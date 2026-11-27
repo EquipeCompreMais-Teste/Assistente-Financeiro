@@ -1796,10 +1796,10 @@
 
             async function fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token, overrideVoiceName = null) {
                 const chosenVoice = overrideVoiceName || getAssistantInfo().neuralVoiceName;
-                for (let attempt = 0; attempt < 2; attempt++) {
+                for (let attempt = 0; attempt < 3; attempt++) {
                     if (token !== activeSpeechToken) return null;
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 12000);
+                    const timeoutId = setTimeout(() => controller.abort(), 14000);
                     try {
                         const res = await fetch(ttsUrl, {
                             method: 'POST',
@@ -1821,8 +1821,8 @@
                         });
                         clearTimeout(timeoutId);
 
-                        if (res.status === 429 && attempt === 0) {
-                            await new Promise(r => setTimeout(r, 2200));
+                        if (res.status === 429 && attempt < 2) {
+                            await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
                             continue;
                         }
                         if (!res.ok) {
@@ -1839,7 +1839,8 @@
                         }
                     } catch (err) {
                         clearTimeout(timeoutId);
-                        if (attempt === 1) throw err;
+                        if (attempt === 2) throw err;
+                        await new Promise(r => setTimeout(r, 800));
                     }
                 }
                 return null;
@@ -1875,20 +1876,18 @@
                 }
 
                 const info = getAssistantInfo();
-                const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
+                // Voz única e fixa por assistente (Millynha = Kore, Jarvis = Orus) sem trocar de voz
+                const fixedVoice = info.gender === 'female' ? 'Kore' : 'Orus';
+                const cacheKey = `${fixedVoice}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
-                    ? `Speak in a sweet, polite, warm, gentle, and professional Brazilian Portuguese female voice: ${cleanSpeechText}`
-                    : `Speak in a clear, calm, and polite Brazilian Portuguese male voice: ${cleanSpeechText}`;
+                    ? `Fale em português do Brasil com voz feminina doce, gentil, educada e profissional: ${cleanSpeechText}`
+                    : `Fale em português do Brasil com voz masculina clara, calma e educada: ${cleanSpeechText}`;
 
                 try {
                     let audioPayload = neuralAudioCache.get(cacheKey);
                     if (!audioPayload) {
                         const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
-                        audioPayload = await fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token);
-                        if (!audioPayload && token === activeSpeechToken) {
-                            const altVoice = info.gender === 'female' ? 'Leda' : 'Puck';
-                            audioPayload = await fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token, altVoice);
-                        }
+                        audioPayload = await fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token, fixedVoice);
                         if (audioPayload && token === activeSpeechToken) {
                             neuralAudioCache.set(cacheKey, audioPayload);
                         }
