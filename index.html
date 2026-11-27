@@ -75,9 +75,17 @@
         .ambient-orb {
             animation: floatGlow 6s ease-in-out infinite;
         }
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(59, 130, 246, 0.14) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+        .bg-dark-grid-pattern {
+            background-image: radial-gradient(rgba(96, 165, 250, 0.16) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center bg-gradient-to-b from-slate-100 via-blue-50/40 to-slate-100">
+<body class="min-h-screen flex flex-col items-center bg-gradient-to-br from-slate-100 via-blue-50/60 to-indigo-50/50 bg-grid-pattern">
 
     <!-- Banner de Notificação / Toast -->
     <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
@@ -119,8 +127,13 @@
     <!-- ===================================================================== -->
     <!-- TELA 0: ENTRADA SEGURA (BIOMETRIA DIGITAL/ROSTO, VOZ OU SENHA)         -->
     <!-- ===================================================================== -->
-    <main id="screenLoginGate" class="w-full min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center px-5 py-8">
-        <div class="w-full max-w-md space-y-6">
+    <main id="screenLoginGate" class="relative w-full min-h-screen bg-slate-950 bg-dark-grid-pattern text-white flex flex-col items-center justify-center px-5 py-8 overflow-hidden">
+        <!-- Luzes decorativas de fundo no Login -->
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+            <div class="ambient-orb absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-blue-600/20 blur-3xl"></div>
+            <div class="ambient-orb absolute -bottom-24 right-0 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl" style="animation-delay: 2.5s;"></div>
+        </div>
+        <div class="relative z-10 w-full max-w-md space-y-6">
             <!-- Identidade Visual Superior -->
             <div class="text-center space-y-2.5">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-950 border border-blue-800/80 flex items-center justify-center shadow-lg">
@@ -330,6 +343,17 @@
                         class="voice-chip-btn bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200/90 shadow-sm text-xs font-bold px-3.5 py-2 rounded-full btn-press">
                         "Onde economizar?"
                     </button>
+                </div>
+            </div>
+
+            <!-- Resumo Vivo de Últimas Movimentações (elimina o vazio da tela) -->
+            <div class="w-full bg-white/85 backdrop-blur-sm border border-slate-200/90 rounded-3xl p-4 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Últimas Movimentações</span>
+                    <button type="button" id="btnVoiceCardSeeAll" class="text-[11px] font-bold text-blue-700 hover:underline">Ver tudo</button>
+                </div>
+                <div id="voiceRecentMovementsList" class="space-y-2">
+                    <p class="text-xs font-medium text-slate-400 text-center py-2">Toque no microfone acima para anotar seu primeiro gasto ou entrada.</p>
                 </div>
             </div>
         </section>
@@ -553,111 +577,22 @@
                     </svg>
                     <h2 class="text-base font-black text-slate-900">Cartões de Crédito</h2>
                 </button>
-                <button type="button" id="btnExportCardsExcel"
-                    class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 btn-press">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-                    </svg>
-                    Exportar Excel
-                </button>
-            </div>
-
-            <div id="secBodyCards" class="space-y-4">
-                <!-- Botão Cadastrar Cartão bem grande e evidente -->
-                <button type="button" id="btnOpenNewCardModal"
-                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base py-4 px-5 rounded-2xl shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2.5 btn-press">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                    </svg>
-                    Cadastrar Cartão de Crédito
-                </button>
-
-                <div id="creditCardsAlertsBox" class="space-y-2"></div>
-                <div id="creditCardsList" class="space-y-3"></div>
-            </div>
-        </section>
-
-        <!-- 5. Meus Objetivos e Sugestão de Investimento -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <button type="button" data-toggle-section="secBodyGoals"
-                    class="flex items-center gap-2 text-left flex-1 min-w-0">
-                    <svg class="section-chevron w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-                    </svg>
-                    <div class="min-w-0">
-                        <h2 class="text-base font-black text-slate-900">Meus Objetivos</h2>
-                        <p class="text-xs font-medium text-slate-500 truncate">Metas e sugestões de investimento</p>
-                    </div>
-                </button>
-                <button type="button" id="btnOpenNewGoalModal"
-                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl btn-press flex-shrink-0">
-                    + Objetivo
-                </button>
-            </div>
-
-            <div id="secBodyGoals" class="space-y-3">
-                <div id="goalsList" class="space-y-3"></div>
-            </div>
-        </section>
-
-        <!-- 6. Filtro por Ano e Mês + Grupos de Gastos + Exportação Integrada -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <button type="button" data-toggle-section="secBodyPeriod"
-                    class="flex items-center gap-2 text-left flex-1 py-0.5">
-                    <svg class="section-chevron w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-                    </svg>
-                    <h2 class="text-base font-black text-slate-900">Gastos por Período</h2>
-                </button>
-                <button type="button" id="btnResetPeriodFilter" class="text-xs font-bold text-blue-700 hover:underline">Mês Atual</button>
-            </div>
-
-            <div id="secBodyPeriod" class="space-y-4">
-                <div class="grid grid-cols-2 gap-2.5">
-                    <select id="filterYearSelect" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900"></select>
-                    <select id="filterMonthSelect" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900">
-                        <option value="all">Todos os meses</option>
-                        <option value="01">Janeiro</option>
-                        <option value="02">Fevereiro</option>
-                        <option value="03">Março</option>
-                        <option value="04">Abril</option>
-                        <option value="05">Maio</option>
-                        <option value="06">Junho</option>
-                        <option value="07">Julho</option>
-                        <option value="08">Agosto</option>
-                        <option value="09">Setembro</option>
-                        <option value="10">Outubro</option>
-                        <option value="11">Novembro</option>
-                        <option value="12">Dezembro</option>
-                    </select>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="btnExportCardsExcel"
+                        class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-2.5 py-2 rounded-xl flex items-center gap-1 btn-press">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                        </svg>
+                        Excel
+                    </button>
+                    <button type="button" id="btnExportCardsPDF"
+                        class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-extrabold px-2.5 py-2 rounded-xl flex items-center gap-1 btn-press">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                        </svg>
+                        PDF
+                    </button>
                 </div>
-
-                <div id="periodSummaryStrip" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold"></div>
-
-                <div class="flex items-center justify-between gap-2 pt-1">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Categorias</span>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="btnClearCategoryFilter" class="hidden text-xs font-bold text-rose-600 mr-1">Limpar filtro</button>
-                        <button type="button" id="btnExportExcel"
-                            class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg flex items-center gap-1 btn-press">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-                            </svg>
-                            Excel
-                        </button>
-                        <button type="button" id="btnExportPDF"
-                            class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg flex items-center gap-1 btn-press">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-                            </svg>
-                            PDF
-                        </button>
-                    </div>
-                </div>
-
-                <div id="categoriesGrid" class="grid grid-cols-2 gap-2.5"></div>
             </div>
         </section>
 
@@ -949,113 +884,211 @@
         </div>
     </div>
 
-    <!-- Modal Admin: Editar Usuário Existente -->
-    <div id="adminEditUserModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Modal: Criar Nova Categoria -->
+    <div id="newCategoryModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
-            <h3 class="text-lg font-black text-slate-900">Editar Perfil e Credenciais</h3>
+            <h3 class="text-lg font-black text-slate-900">Criar Nova Categoria</h3>
+            <p class="text-xs font-medium text-slate-500">Crie categorias personalizadas para organizar seus gastos ou peça por voz para a assistente.</p>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Nome</label>
-                    <input type="text" id="adminEditUserNameInput"
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nome da Categoria</label>
+                    <input type="text" id="newCategoryNameInput" placeholder="Ex: Pets, Educação, Carro, Beleza"
                         class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Senha</label>
-                    <input type="text" id="adminEditUserPasswordInput"
-                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Palavras-chave de Voz (separadas por vírgula)</label>
-                    <input type="text" id="adminEditUserVoiceInput"
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Palavras-chave para reconhecimento automático (opcional)</label>
+                    <input type="text" id="newCategoryKeywordsInput" placeholder="Ex: racao, veterinario, banho, petshop"
                         class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold">
                 </div>
-                <div id="adminEditUserRoleContainer">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Nível de Acesso</label>
-                    <select id="adminEditUserRoleSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
-                        <option value="user">Completo</option>
-                        <option value="demo">Teste Limitado</option>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Cor de Destaque</label>
+                    <select id="newCategoryColorSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        <option value="blue">Azul</option>
+                        <option value="emerald">Verde</option>
+                        <option value="rose">Rosa / Vermelho</option>
+                        <option value="amber">Âmbar / Dourado</option>
+                        <option value="purple">Roxo</option>
+                        <option value="cyan">Ciano</option>
                     </select>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2.5 pt-2">
-                <button type="button" data-close-modal="adminEditUserModal" class="bg-slate-100 text-slate-700 font-bold text-sm py-3 rounded-xl">Cancelar</button>
-                <button type="button" id="btnConfirmAdminEditUser" class="bg-blue-600 text-white font-extrabold text-sm py-3 rounded-xl">Salvar Alterações</button>
+                <button type="button" data-close-modal="newCategoryModal" class="bg-slate-100 text-slate-700 font-bold text-sm py-3 rounded-xl">Cancelar</button>
+                <button type="button" id="btnConfirmNewCategory" class="bg-blue-600 text-white font-extrabold text-sm py-3 rounded-xl">Criar Categoria</button>
             </div>
         </div>
     </div>
 
     <!-- Modal: Confirmação Genérica -->
-    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-            <h3 class="text-lg font-black text-slate-900">Confirmar Ação</h3>
-            <p id="confirmModalDesc" class="text-xs sm:text-sm font-medium text-slate-600"></p>
-            <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" data-close-modal="confirmModal" class="bg-slate-100 text-slate-700 font-bold text-sm py-3 rounded-xl">Cancelar</button>
-                <button type="button" id="btnConfirmModalAction" class="bg-rose-600 text-white font-extrabold text-sm py-3 rounded-xl">Confirmar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal: Zerar Perfil com Senha Master -->
-    <div id="protectedResetModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-            <h3 class="text-lg font-black text-rose-700">Zerar Dados do Perfil</h3>
-            <p class="text-xs font-medium text-slate-600">Digite a senha do Administrador Master para apagar todos os lançamentos, cartões e metas deste perfil:</p>
-            <div class="flex items-center gap-2">
-                <input type="password" id="resetPasswordInput" placeholder="Senha Master"
-                    class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
-                <button type="button" id="btnToggleResetPassword" class="text-xs font-bold text-slate-600 px-2.5 py-2 bg-slate-100 rounded-xl">Mostrar</button>
-            </div>
-            <p id="resetPasswordErrorMsg" class="hidden text-xs font-bold text-rose-600">Senha incorreta.</p>
-            <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" data-close-modal="protectedResetModal" class="bg-slate-100 text-slate-700 font-bold text-sm py-3 rounded-xl">Cancelar</button>
-                <button type="button" id="btnConfirmProtectedReset" class="bg-rose-600 text-white font-extrabold text-sm py-3 rounded-xl">Zerar Tudo</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- LÓGICA COMPLETA DO APLICATIVO (FIREBASE + WEB AUDIO + MULTI-PERFIL)   -->
-    <!-- ===================================================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            // =================================================================
-            // CONFIGURAÇÃO FIREBASE E CONSTANTES GLOBAIS
-            // =================================================================
-            const firebaseConfig = typeof __firebase_config !== 'undefined'
-                ? JSON.parse(__firebase_config)
-                : { databaseURL: "https://projeto-controle-finance-3d970-default-rtdb.firebaseio.com" };
-
-            const EMBEDDED_GEMINI_API_KEY = "";
-            const GEMINI_API_KEY_STORAGE = 'af_gemini_api_key_v1';
-            const USERS_REGISTRY_KEY = 'af_users_registry_v1';
-            const BIOMETRIC_CRED_MAP_KEY = 'af_biometric_cred_map_v1';
-            const VOICE_PREF_STORAGE_KEY = 'af_voice_gender_pref_v1';
-            const MIC_AUTH_STORAGE_KEY = 'af_mic_permission_granted_v1';
-            const PROTECTED_RESET_PASSWORD = 'Xy453200*';
-            const DEMO_MAX_TRANSACTIONS = 8;
-
-            const DEFAULT_USERS = [
-                {
-                    id: 'joabe',
-                    name: 'Joabe',
-                    role: 'admin',
-                    password: 'Xy453200*',
-                    voicePhrases: ['joabe', 'administrador', 'admin'],
-                    preferredVoice: 'male'
+            const DEFAULT_CATEGORY_ORDER = ['farmacia', 'mercado', 'contas', 'lazer', 'outros'];
+            const DEFAULT_CATEGORIES = {
+                farmacia: {
+                    id: 'farmacia',
+                    name: 'Farmácia e Saúde',
+                    keywords: ['farmacia', 'remedio', 'medicamento', 'drogaria', 'medico', 'consulta', 'exame', 'hospital', 'dentista'],
+                    cardBg: 'bg-rose-50/60',
+                    cardBorder: 'border-rose-200',
+                    activeBorder: 'border-rose-600 ring-2 ring-rose-200',
+                    iconBg: 'bg-rose-100 text-rose-700',
+                    textColor: 'text-rose-700',
+                    badgeBg: 'bg-rose-50 text-rose-800 border-rose-200',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>'
                 },
-                {
-                    id: 'anubia',
-                    name: 'Anúbia',
-                    role: 'user',
-                    password: '123',
-                    voicePhrases: ['anubia', 'nubia', 'anúbia', 'núbia'],
-                    preferredVoice: 'female'
+                mercado: {
+                    id: 'mercado',
+                    name: 'Mercado e Feira',
+                    keywords: ['mercado', 'supermercado', 'feira', 'padaria', 'acougue', 'hortifruti', 'compras', 'comida', 'arroz', 'feijao', 'leite', 'pao'],
+                    cardBg: 'bg-emerald-50/60',
+                    cardBorder: 'border-emerald-200',
+                    activeBorder: 'border-emerald-600 ring-2 ring-emerald-200',
+                    iconBg: 'bg-emerald-100 text-emerald-700',
+                    textColor: 'text-emerald-700',
+                    badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"/></svg>'
+                },
+                contas: {
+                    id: 'contas',
+                    name: 'Contas e Casa',
+                    keywords: ['luz', 'agua', 'energia', 'telefone', 'celular', 'internet', 'aluguel', 'condominio', 'gas', 'iptu', 'fatura', 'boleto', 'conta'],
+                    cardBg: 'bg-amber-50/60',
+                    cardBorder: 'border-amber-200',
+                    activeBorder: 'border-amber-600 ring-2 ring-amber-200',
+                    iconBg: 'bg-amber-100 text-amber-700',
+                    textColor: 'text-amber-700',
+                    badgeBg: 'bg-amber-50 text-amber-800 border-amber-200',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>'
+                },
+                lazer: {
+                    id: 'lazer',
+                    name: 'Lazer e Passeios',
+                    keywords: ['lazer', 'passeio', 'lanche', 'restaurante', 'pizza', 'sorvete', 'cinema', 'viagem', 'presente', 'uber', 'taxi'],
+                    cardBg: 'bg-purple-50/60',
+                    cardBorder: 'border-purple-200',
+                    activeBorder: 'border-purple-600 ring-2 ring-purple-200',
+                    iconBg: 'bg-purple-100 text-purple-700',
+                    textColor: 'text-purple-700',
+                    badgeBg: 'bg-purple-50 text-purple-800 border-purple-200',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z"/></svg>'
+                },
+                outros: {
+                    id: 'outros',
+                    name: 'Outros Gastos',
+                    keywords: [],
+                    cardBg: 'bg-slate-50',
+                    cardBorder: 'border-slate-200',
+                    activeBorder: 'border-slate-700 ring-2 ring-slate-200',
+                    iconBg: 'bg-slate-200 text-slate-700',
+                    textColor: 'text-slate-700',
+                    badgeBg: 'bg-slate-100 text-slate-800 border-slate-300',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/></svg>'
                 }
+            };
+
+            const CUSTOM_COLOR_THEMES = {
+                blue: {
+                    cardBg: 'bg-blue-50/60',
+                    cardBorder: 'border-blue-200',
+                    activeBorder: 'border-blue-600 ring-2 ring-blue-200',
+                    iconBg: 'bg-blue-100 text-blue-700',
+                    textColor: 'text-blue-700',
+                    badgeBg: 'bg-blue-50 text-blue-800 border-blue-200'
+                },
+                emerald: {
+                    cardBg: 'bg-emerald-50/60',
+                    cardBorder: 'border-emerald-200',
+                    activeBorder: 'border-emerald-600 ring-2 ring-emerald-200',
+                    iconBg: 'bg-emerald-100 text-emerald-700',
+                    textColor: 'text-emerald-700',
+                    badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                },
+                rose: {
+                    cardBg: 'bg-rose-50/60',
+                    cardBorder: 'border-rose-200',
+                    activeBorder: 'border-rose-600 ring-2 ring-rose-200',
+                    iconBg: 'bg-rose-100 text-rose-700',
+                    textColor: 'text-rose-700',
+                    badgeBg: 'bg-rose-50 text-rose-800 border-rose-200'
+                },
+                amber: {
+                    cardBg: 'bg-amber-50/60',
+                    cardBorder: 'border-amber-200',
+                    activeBorder: 'border-amber-600 ring-2 ring-amber-200',
+                    iconBg: 'bg-amber-100 text-amber-700',
+                    textColor: 'text-amber-700',
+                    badgeBg: 'bg-amber-50 text-amber-800 border-amber-200'
+                },
+                purple: {
+                    cardBg: 'bg-purple-50/60',
+                    cardBorder: 'border-purple-200',
+                    activeBorder: 'border-purple-600 ring-2 ring-purple-200',
+                    iconBg: 'bg-purple-100 text-purple-700',
+                    textColor: 'text-purple-700',
+                    badgeBg: 'bg-purple-50 text-purple-800 border-purple-200'
+                },
+                cyan: {
+                    cardBg: 'bg-cyan-50/60',
+                    cardBorder: 'border-cyan-200',
+                    activeBorder: 'border-cyan-600 ring-2 ring-cyan-200',
+                    iconBg: 'bg-cyan-100 text-cyan-700',
+                    textColor: 'text-cyan-700',
+                    badgeBg: 'bg-cyan-50 text-cyan-800 border-cyan-200'
+                }
+            };
+
+            let CATEGORY_ORDER = [...DEFAULT_CATEGORY_ORDER];
+            let CATEGORIES = { ...DEFAULT_CATEGORIES };
+            let customCategoriesList = [];
+
+            function rebuildCategoriesRegistry() {
+                CATEGORIES = { ...DEFAULT_CATEGORIES };
+                CATEGORY_ORDER = ['farmacia', 'mercado', 'contas', 'lazer'];
+                (customCategoriesList || []).forEach(c => {
+                    const theme = CUSTOM_COLOR_THEMES[c.color] || CUSTOM_COLOR_THEMES.blue;
+                    CATEGORIES[c.id] = {
+                        id: c.id,
+                        name: c.name,
+                        keywords: Array.isArray(c.keywords) && c.keywords.length ? c.keywords : [normalizeText(c.name)],
+                        isCustom: true,
+                        color: c.color || 'blue',
+                        ...theme,
+                        svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"/></svg>'
+                    };
+                    CATEGORY_ORDER.push(c.id);
+                });
+                CATEGORY_ORDER.push('outros');
+            }
+
+            function createCustomCategory(name, rawKeywords = '', colorKey = 'blue') {
+                const cleanName = String(name || '').trim();
+                if (!cleanName) return null;
+                const existing = Object.values(CATEGORIES).find(c => normalizeText(c.name) === normalizeText(cleanName));
+                if (existing) return existing;
+
+                const slug = 'cat_' + normalizeText(cleanName).replace(/[^a-z0-9]/g, '') + '_' + Date.now().toString().slice(-4);
+                const parsedKw = String(rawKeywords || '')
+                    .split(',')
+                    .map(k => normalizeText(k))
+                    .filter(Boolean);
+                const nameKw = normalizeText(cleanName);
+                if (nameKw && !parsedKw.includes(nameKw)) parsedKw.unshift(nameKw);
+
+                const colorsPool = Object.keys(CUSTOM_COLOR_THEMES);
+                const chosenColor = CUSTOM_COLOR_THEMES[colorKey]
+                    ? colorKey
+                    : colorsPool[customCategoriesList.length % colorsPool.length];
+
+                const newCatObj = {
+                    id: slug,
+                    name: cleanName.charAt(0).toUpperCase() + cleanName.slice(1),
+                    keywords: parsedKw,
+                    color: chosenColor
+                };
+                customCategoriesList.push(newCatObj);
+                rebuildCategoriesRegistry();
+                saveState();
+                renderAll();
+                return CATEGORIES[slug];
+            }
             ];
 
             const CATEGORY_ORDER = ['farmacia', 'mercado', 'contas', 'lazer', 'outros'];
@@ -1405,16 +1438,16 @@
                 const periodGreeting = getTimeOfDayGreeting();
 
                 const femaleGreetings = [
-                    `${periodGreeting}, ${userName}! Aqui é a Millynha. Como posso ajudar você com suas finanças hoje?`,
-                    `${periodGreeting}, ${userName}! Tudo bem por aí? Sou a Millynha e estou pronta para anotar ou consultar o que precisar.`,
-                    `Olá, ${userName}, ${periodGreeting.toLowerCase()}! Aqui é a Millynha. Em que posso ser útil agora?`,
-                    `${periodGreeting}, ${userName}! Que bom falar com você. Pode me dizer seus gastos, recebimentos ou tirar qualquer dúvida.`
+                    `${periodGreeting}, ${userName}! Me conta, o que a gente vai anotar ou ver hoje?`,
+                    `Oi, ${userName}! Tô por aqui. Pode falar o que você precisa.`,
+                    `${periodGreeting}, ${userName}! Tudo certo? Pode me dizer seus gastos ou perguntar seu saldo.`,
+                    `Oi, ${userName}, ${periodGreeting.toLowerCase()}! Em que posso te ajudar agora?`
                 ];
                 const maleGreetings = [
-                    `${periodGreeting}, ${userName}. Aqui é o Jarvis. Como posso auxiliar no seu controle financeiro hoje?`,
-                    `${periodGreeting}, ${userName}. Estou à disposição para registrar lançamentos ou consultar seu saldo e cartões.`,
-                    `Olá, ${userName}, ${periodGreeting.toLowerCase()}. Jarvis pronto para ajudar. O que deseja fazer agora?`,
-                    `${periodGreeting}, ${userName}. Pode falar seus gastos, recebimentos ou metas quando estiver pronto.`
+                    `${periodGreeting}, ${userName}. Tô ouvindo, o que vamos registrar ou consultar agora?`,
+                    `Fala, ${userName}. Pode mandar o que você precisa anotar ou saber.`,
+                    `${periodGreeting}, ${userName}. Estou pronto, pode falar seus gastos, entradas ou dúvidas.`,
+                    `Oi, ${userName}, ${periodGreeting.toLowerCase()}. Como posso te ajudar hoje?`
                 ];
 
                 const pool = isMale ? maleGreetings : femaleGreetings;
@@ -1762,18 +1795,22 @@
                         transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
                         creditCards = Array.isArray(parsed.creditCards) ? parsed.creditCards : [];
                         financialGoals = Array.isArray(parsed.financialGoals) ? parsed.financialGoals : [];
+                        customCategoriesList = Array.isArray(parsed.customCategories) ? parsed.customCategories : [];
                     } else {
                         currentBalance = 0;
                         transactions = [];
                         creditCards = [];
                         financialGoals = [];
+                        customCategoriesList = [];
                     }
                 } catch (e) {
                     currentBalance = 0;
                     transactions = [];
                     creditCards = [];
                     financialGoals = [];
+                    customCategoriesList = [];
                 }
+                rebuildCategoriesRegistry();
 
                 if (typeof activeProfileUnsubscribe === 'function') {
                     activeProfileUnsubscribe();
@@ -1789,12 +1826,15 @@
                             transactions = Array.isArray(val.transactions) ? val.transactions : [];
                             creditCards = Array.isArray(val.creditCards) ? val.creditCards : [];
                             financialGoals = Array.isArray(val.financialGoals) ? val.financialGoals : [];
+                            customCategoriesList = Array.isArray(val.customCategories) ? val.customCategories : [];
+                            rebuildCategoriesRegistry();
                             try {
                                 localStorage.setItem(localKey, JSON.stringify({
                                     balance: currentBalance,
                                     transactions,
                                     creditCards,
-                                    financialGoals
+                                    financialGoals,
+                                    customCategories: customCategoriesList
                                 }));
                             } catch (e) {}
                             renderAll();
@@ -1812,6 +1852,7 @@
                     transactions,
                     creditCards,
                     financialGoals,
+                    customCategories: customCategoriesList,
                     updatedAt: Date.now()
                 };
                 try {
@@ -2099,6 +2140,14 @@
                 showScreen('voice');
             });
 
+            const btnVoiceCardSeeAll = document.getElementById('btnVoiceCardSeeAll');
+            if (btnVoiceCardSeeAll) {
+                btnVoiceCardSeeAll.addEventListener('click', () => {
+                    pararVozAgora();
+                    showScreen('details');
+                });
+            }
+
             document.getElementById('btnLogoutProfile').addEventListener('click', () => {
                 loggedInUser = null;
                 activeViewingUserId = null;
@@ -2110,11 +2159,11 @@
                 if (!badge) return;
                 const key = getActiveGeminiApiKey();
                 if (key) {
-                    badge.textContent = 'Ativa (Voz Neural)';
-                    badge.className = 'text-[11px] font-bold text-emerald-400';
-                } else {
-                    badge.textContent = 'Sem Chave Externa';
-                    badge.className = 'text-[11px] font-bold text-amber-400';
+                if (welcomeSpeech) {
+                    const info = getAssistantInfo();
+                    setTimeout(() => {
+                        falarTexto(info.greeting);
+                    }, 350);
                 }
             }
 
@@ -2647,267 +2696,33 @@
             // MOTOR DE COMPREENSÃO FINANCEIRA E CONVERSA CONTÍNUA
             // =================================================================
             function isClosingConversationPhrase(normText) {
-                return /\b(tchau|encerrar|pode encerrar|era so isso|so isso|obrigado|obrigada|ate logo|ate mais|finalizar|pode parar|nada mais)\b/.test(normText);
+                return /\b(tchau|encerrar|pode encerrar|era so isso|so isso|obrigado|obrigada|valeu|beleza|fechou|ta otimo|esta otimo|perfeito|tudo certo|ate logo|ate mais|finalizar|pode parar|nada mais|nao precisa|so isso mesmo)\b/.test(normText);
             }
+            function endConversationTurn(replyText) {
+                continuousConversationActive = false;
+                resetDialogState();
+                stopSpeechRecognitionSafe();
+                hideAllQuickStepButtons();
+                voiceCapturePanel.classList.remove('hidden');
+                voicePanelStatusTitle.textContent = 'Concluído';
+                panelStatusBadge.classList.add('hidden');
+                dialogStepBanner.classList.remove('hidden');
+                dialogStepQuestion.textContent = replyText;
 
-            function parseAmountFromText(text) {
-                const cleaned = String(text || '').replace(/\./g, '').replace(',', '.');
-                const match = cleaned.match(/(\d+(?:\.\d{1,2})?)/);
-                return match ? parseFloat(match[1]) : NaN;
-            }
-
-            function parseDateFromText(text) {
-                const norm = normalizeText(text);
-                if (!norm || norm.includes('hoje') || norm.includes('agora')) return getTodayISO();
-                if (norm.includes('ontem')) return getYesterdayISO();
-
-                const dmy = norm.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-                if (dmy) {
-                    const day = String(Math.min(31, Math.max(1, parseInt(dmy[1], 10)))).padStart(2, '0');
-                    const month = String(Math.min(12, Math.max(1, parseInt(dmy[2], 10)))).padStart(2, '0');
-                    const yearRaw = dmy[3] ? (dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3]) : String(new Date().getFullYear());
-                    return `${yearRaw}-${month}-${day}`;
-                }
-
-                const dayOnly = norm.match(/dia\s+(\d{1,2})/);
-                if (dayOnly) {
-                    const now = new Date();
-                    const day = String(Math.min(31, Math.max(1, parseInt(dayOnly[1], 10)))).padStart(2, '0');
-                    const month = String(now.getMonth() + 1).padStart(2, '0');
-                    return `${now.getFullYear()}-${month}-${day}`;
-                }
-                return '';
-            }
-
-            function detectCategoryFromText(text) {
-                const norm = normalizeText(text);
-                for (const catId of CATEGORY_ORDER) {
-                    const cat = CATEGORIES[catId];
-                    if ((cat.keywords || []).some(kw => norm.includes(kw))) {
-                        return catId;
-                    }
-                }
-                return 'outros';
-            }
-
-            function findCardMentioned(text) {
-                const norm = normalizeText(text);
-                return creditCards.find(c => norm.includes(normalizeText(c.name))) || null;
-            }
-
-            function getFilteredTransactionsByPeriod() {
-                return transactions.filter(tx => {
-                    const d = tx.date || '';
-                    if (selectedFilterYear !== 'all' && !d.startsWith(selectedFilterYear)) return false;
-                    if (selectedFilterMonth !== 'all' && d.slice(5, 7) !== selectedFilterMonth) return false;
-                    return true;
-                });
-            }
-
-            function computeCategoryTotals(txList) {
-                const totals = {};
-                CATEGORY_ORDER.forEach(id => {
-                    totals[id] = { count: 0, total: 0 };
-                });
-                let totalAllExpenses = 0;
-
-                (txList || []).forEach(tx => {
-                    if (tx.type === 'expense') {
-                        const catId = totals[tx.category] ? tx.category : 'outros';
-                        const val = Number(tx.amount || 0);
-                        totals[catId].count += 1;
-                        totals[catId].total += val;
-                        totalAllExpenses += val;
+                falarTexto(replyText, {
+                    autoListenAfter: false,
+                    onAfterSpeech: () => {
+                        setTimeout(() => {
+                            if (!isListening && !continuousConversationActive) {
+                                voiceCapturePanel.classList.add('hidden');
+                            }
+                        }, 1600);
                     }
                 });
-                return { totals, totalAllExpenses };
-            }
-
-            function getSavingsAnalysis() {
-                const periodTx = getFilteredTransactionsByPeriod();
-                const { totals, totalAllExpenses } = computeCategoryTotals(periodTx);
-                if (totalAllExpenses <= 0) {
-                    return {
-                        hasExpenses: false,
-                        highestCat: CATEGORIES.outros,
-                        highestAmount: 0,
-                        percentage: 0,
-                        tips: ['Anote seus gastos diários para identificar onde economizar mais.'],
-                        speechSummary: 'Você ainda não registrou gastos neste período. Quando anotar suas despesas, eu analiso onde você pode economizar.'
-                    };
-                }
-
-                let highestId = 'outros';
-                let highestAmount = 0;
-                CATEGORY_ORDER.forEach(id => {
-                    if (totals[id].total > highestAmount) {
-                        highestAmount = totals[id].total;
-                        highestId = id;
-                    }
-                });
-
-                const highestCat = CATEGORIES[highestId];
-                const percentage = Math.round((highestAmount / totalAllExpenses) * 100);
-                const tipsByCategory = {
-                    farmacia: [
-                        'Pesquise medicamentos genéricos e programas de desconto de laboratório antes de comprar.',
-                        'Compare preços entre duas farmácias para remédios de uso contínuo.'
-                    ],
-                    mercado: [
-                        'Faça uma lista antes de sair de casa para evitar compras por impulso no mercado.',
-                        'Aproveite os dias de oferta de hortifrúti na feira ou supermercado.'
-                    ],
-                    contas: [
-                        'Verifique aparelhos em stand-by e horários de pico para reduzir a conta de energia.',
-                        'Revise assinaturas ou pacotes de telefone e internet pouco utilizados.'
-                    ],
-                    lazer: [
-                        'Defina um limite semanal para lanches fora e passeios sem abrir mão do seu bem-estar.',
-                        'Priorize passeios gratuitos ou em família nos fins de semana.'
-                    ],
-                    outros: [
-                        'Separe seus gastos por categoria para enxergar com clareza para onde vai cada real.',
-                        'Antes de compras não planejadas, aguarde 24 horas para decidir se realmente precisa.'
-                    ]
-                };
-
-                const tips = tipsByCategory[highestId] || tipsByCategory.outros;
-                return {
-                    hasExpenses: true,
-                    highestCat,
-                    highestAmount,
-                    percentage,
-                    tips,
-                    speechSummary: `Seu maior grupo de gasto no período é ${highestCat.name}, somando ${formatBRL(highestAmount)}, o que representa ${percentage} por cento das despesas. Minha principal dica é: ${tips[0]}`
-                };
-            }
-
-            function suggestInvestmentForGoal(targetAmount, monthlyContribution) {
-                const target = Number(targetAmount || 0);
-                const monthly = Number(monthlyContribution || 0);
-                const months = monthly > 0 ? Math.ceil(target / monthly) : 0;
-
-                let product = 'Tesouro Selic ou CDB 100% CDI (Liquidez Diária)';
-                let reason = 'Segurança máxima com rendimento diário acima da poupança e resgate a qualquer momento sem perder rentabilidade.';
-
-                if (target <= 1500) {
-                    product = 'Caixinha / CDB Liquidez Diária (100% CDI)';
-                    reason = 'Ideal para metas de curto prazo e valores menores, permitindo resgate imediato quando precisar.';
-                } else if (target >= 10000) {
-                    product = 'Tesouro Selic + LCI/LCA de Banco Sólido';
-                    reason = 'Combina liquidez diária para emergências com isenção de Imposto de Renda nas letras de crédito para acelerar metas maiores.';
-                }
-
-                const timeLabel = months > 0
-                    ? `Guardando ${formatBRL(monthly)}/mês, você alcança em aproximadamente ${months} ${months === 1 ? 'mês' : 'meses'}.`
-                    : `Sugestão: guardando ${formatBRL(Math.max(50, Math.ceil(target / 12)))}/mês, você chega lá em 12 meses.`;
-
-                return { product, reason, timeLabel };
-            }
-
-            function updateVoiceScreenCardPill() {
-                const pill = document.getElementById('cardAlertVoicePill');
-                const txt = document.getElementById('cardAlertVoiceText');
-                if (!pill || !txt) return;
-                const todayDay = new Date().getDate();
-                const upcoming = creditCards.find(c => (c.dueDay - todayDay) >= 0 && (c.dueDay - todayDay) <= 5 && Number(c.usedAmount || 0) > 0);
-                if (upcoming) {
-                    txt.textContent = `${upcoming.name} vence dia ${upcoming.dueDay} (${formatBRL(upcoming.usedAmount)})`;
-                    pill.classList.remove('hidden');
-                } else {
-                    pill.classList.add('hidden');
-                }
-            }
-
-            function payCreditCardInvoice(cardId, amountPaid, deductFromCash) {
-                const card = creditCards.find(c => c.id === cardId);
-                if (!card) return null;
-                const val = Math.min(Number(card.usedAmount || 0), Number(amountPaid || 0));
-                card.usedAmount = Math.max(0, Number((Number(card.usedAmount || 0) - val).toFixed(2)));
-                if (deductFromCash && val > 0) {
-                    currentBalance = Number((currentBalance - val).toFixed(2));
-                    transactions.push({
-                        id: 'tx-' + Date.now(),
-                        type: 'expense',
-                        amount: val,
-                        description: `Pagamento Fatura ${card.name}`,
-                        category: 'contas',
-                        paymentMethod: 'cash',
-                        date: getTodayISO(),
-                        createdAt: Date.now()
-                    });
-                }
-                saveState();
-                renderAll();
-                return { available: Math.max(0, Number(card.limit || 0) - card.usedAmount) };
-            }
-
-            function finalizeInteractiveIncome(amount, description, dateISO, accumulate) {
-                if (isDemoProfileRestricted()) {
-                    showToast(`Modo Teste: limite de ${DEMO_MAX_TRANSACTIONS} lançamentos atingido.`);
-                    return;
-                }
-                const val = Number(amount || 0);
-                if (accumulate) {
-                    currentBalance = Number((currentBalance + val).toFixed(2));
-                } else {
-                    currentBalance = Number(val.toFixed(2));
-                }
-                transactions.push({
-                    id: 'tx-' + Date.now(),
-                    type: 'income',
-                    amount: val,
-                    description: description || 'Recebimento',
-                    category: 'outros',
-                    paymentMethod: 'cash',
-                    date: dateISO || getTodayISO(),
-                    accumulated: !!accumulate,
-                    createdAt: Date.now()
-                });
-                saveState();
-                renderAll();
-            }
-
-            function finalizeInteractiveExpense(amount, description, categoryId, dateISO, paymentMethod = 'cash', cardId = null) {
-                if (isDemoProfileRestricted()) {
-                    showToast(`Modo Teste: limite de ${DEMO_MAX_TRANSACTIONS} lançamentos atingido.`);
-                    return;
-                }
-                const val = Number(amount || 0);
-                let cardName = '';
-                if (paymentMethod === 'credit_card' && cardId) {
-                    const card = creditCards.find(c => c.id === cardId);
-                    if (card) {
-                        card.usedAmount = Number((Number(card.usedAmount || 0) + val).toFixed(2));
-                        cardName = card.name;
-                    }
-                } else {
-                    currentBalance = Number((currentBalance - val).toFixed(2));
-                }
-
-                transactions.push({
-                    id: 'tx-' + Date.now(),
-                    type: 'expense',
-                    amount: val,
-                    description: description || 'Gasto',
-                    category: CATEGORIES[categoryId] ? categoryId : 'outros',
-                    paymentMethod,
-                    cardId,
-                    cardName,
-                    date: dateISO || getTodayISO(),
-                    createdAt: Date.now()
-                });
-                saveState();
-                renderAll();
             }
 
             function continueOrCloseDialog(replyText) {
-                resetDialogState();
-                if (continuousConversationActive) {
-                    openVoicePanelForStep('Pode continuar falando...', replyText, null, true);
-                } else {
-                    falarTexto(replyText);
-                }
+                endConversationTurn(replyText);
             }
 
             async function processUserVoiceInput(rawText) {
@@ -2918,17 +2733,7 @@
                 const norm = normalizeText(text);
 
                 if (isClosingConversationPhrase(norm)) {
-                    continuousConversationActive = false;
-                    resetDialogState();
-                    const bye = 'Tudo bem! Qualquer coisa é só me chamar novamente. Tenha um excelente dia!';
-                    dialogStepBanner.classList.remove('hidden');
-                    dialogStepQuestion.textContent = bye;
-                    falarTexto(bye, {
-                        autoListenAfter: false,
-                        onAfterSpeech: () => {
-                            voiceCapturePanel.classList.add('hidden');
-                        }
-                    });
+                    endConversationTurn('Beleza! Qualquer coisa é só tocar no microfone de novo.');
                     return;
                 }
 
@@ -2936,7 +2741,7 @@
                 if (dialogState.step === 'awaiting_edit_payment_date') {
                     const parsedDate = parseDateFromText(text);
                     if (!parsedDate) {
-                        openVoicePanelForStep('Informe a data:', 'Não entendi a data. Pode dizer Hoje, Ontem ou o dia do mês?', 'date', true);
+                        openVoicePanelForStep('Informe a data:', 'Não peguei a data direito. Foi hoje, ontem ou qual dia do mês?', 'date', true);
                         return;
                     }
                     const tx = transactions.find(t => t.id === dialogState.targetTxId);
@@ -2945,7 +2750,7 @@
                         saveState();
                         renderAll();
                     }
-                    continueOrCloseDialog(`Pronto! Alterei a data do pagamento para ${formatFriendlyDate(parsedDate)}. Deseja mais alguma coisa?`);
+                    endConversationTurn(`Pronto, mudei a data do pagamento para ${formatFriendlyDate(parsedDate)}.`);
                     return;
                 }
 
@@ -2957,9 +2762,9 @@
                     } else if (/\b(recebi|recebimento|entrada|ganhei|salario|aposentadoria|pensao)\b/.test(norm)) {
                         dialogState.pendingType = 'income';
                         dialogState.step = 'awaiting_subject';
-                        openVoicePanelForStep('Origem do recebimento:', `Perfeito, ${formatBRL(dialogState.amount)}. Esse recebimento foi de quê?`, 'subject', true);
+                        openVoicePanelForStep('Origem do recebimento:', `Boa! ${formatBRL(dialogState.amount)}. Esse dinheiro entrou de quê?`, 'subject', true);
                     } else {
-                        openVoicePanelForStep('Gasto ou Recebimento?', 'Esse valor foi um gasto ou um recebimento?', 'type', true);
+                        openVoicePanelForStep('Gasto ou Recebimento?', 'Esse valor saiu como gasto ou entrou na sua conta?', 'type', true);
                     }
                     return;
                 }
@@ -2968,14 +2773,14 @@
                     dialogState.description = text;
                     dialogState.category = detectCategoryFromText(text);
                     dialogState.step = 'awaiting_date';
-                    openVoicePanelForStep('Quando foi?', `Anotado: ${text}. Foi hoje, ontem ou em outra data?`, 'date', true);
+                    openVoicePanelForStep('Quando foi?', `Anotado: ${text}. Foi hoje, ontem ou outro dia?`, 'date', true);
                     return;
                 }
 
                 if (dialogState.step === 'awaiting_subject') {
                     dialogState.description = text;
                     dialogState.step = 'awaiting_accumulate';
-                    openVoicePanelForStep('Somar ou substituir?', `Certo, ${text}. Você quer somar ao saldo atual de ${formatBRL(currentBalance)} ou substituir o saldo?`, 'accumulate', true);
+                    openVoicePanelForStep('Somar ou substituir?', `Certo, ${text}. Você quer somar aos ${formatBRL(currentBalance)} que já tem ou substituir o saldo?`, 'accumulate', true);
                     return;
                 }
 
@@ -2983,7 +2788,7 @@
                     const shouldSum = /\b(somar|soma|juntar|acrescentar|adicionar)\b/.test(norm);
                     dialogState.accumulate = shouldSum;
                     dialogState.step = 'awaiting_date';
-                    openVoicePanelForStep('Qual a data?', 'Foi hoje, ontem ou em qual data?', 'date', true);
+                    openVoicePanelForStep('Qual a data?', 'Entrou hoje, ontem ou em outra data?', 'date', true);
                     return;
                 }
 
@@ -2991,15 +2796,49 @@
                     const parsedDate = parseDateFromText(text) || getTodayISO();
                     if (dialogState.pendingType === 'income') {
                         finalizeInteractiveIncome(dialogState.amount, dialogState.description, parsedDate, dialogState.accumulate);
-                        continueOrCloseDialog(`Entrada de ${formatBRL(dialogState.amount)} referente a ${dialogState.description} anotada! Seu saldo agora é ${formatBRL(currentBalance)}. Posso ajudar em algo mais?`);
+                        endConversationTurn(`Pronto! Anotei ${formatBRL(dialogState.amount)} de ${dialogState.description}. Seu saldo ficou em ${formatBRL(currentBalance)}.`);
                     } else {
                         finalizeInteractiveExpense(dialogState.amount, dialogState.description, dialogState.category, parsedDate, dialogState.paymentMethod, dialogState.cardId);
-                        continueOrCloseDialog(`Gasto de ${formatBRL(dialogState.amount)} em ${dialogState.description} registrado! Seu saldo disponível ficou em ${formatBRL(currentBalance)}. Mais alguma anotação?`);
+                        endConversationTurn(`Feito! Registrei ${formatBRL(dialogState.amount)} em ${dialogState.description}. Agora você tem ${formatBRL(currentBalance)} disponíveis.`);
                     }
                     return;
                 }
 
                 // Intenções diretas de consulta
+                if (/\b(exportar|baixar|gerar)\b/.test(norm) && /\b(cartao|cartoes|fatura|faturas|relatorio|planilha|excel|pdf)\b/.test(norm)) {
+                    const wantsPDF = /\bpdf\b/.test(norm);
+                    const wantsExcel = /\b(excel|planilha|xlsx)\b/.test(norm);
+                    const wantsCards = /\b(cartao|cartoes|fatura|faturas)\b/.test(norm);
+
+                    if (wantsCards) {
+                        if (wantsPDF && !wantsExcel) {
+                            exportCardsToPDF();
+                            continueOrCloseDialog('Pronto! Já gerei e baixei o relatório em PDF dos seus cartões de crédito. Deseja mais alguma coisa?');
+                        } else if (wantsExcel && !wantsPDF) {
+                            exportCardsToExcel();
+                            continueOrCloseDialog('Pronto! Já baixei a planilha em Excel dos seus cartões de crédito. Precisa de algo mais?');
+                        } else {
+                            exportCardsToExcel();
+                            exportCardsToPDF();
+                            continueOrCloseDialog('Pronto! Baixei tanto o Excel quanto o PDF dos seus cartões de crédito. Posso ajudar em algo mais?');
+                        }
+                        return;
+                    }
+
+                    if (wantsPDF && !wantsExcel) {
+                        exportGeneralReportToPDF();
+                        continueOrCloseDialog('Relatório geral em PDF baixado agora mesmo! Deseja mais alguma informação?');
+                    } else if (wantsExcel && !wantsPDF) {
+                        exportGeneralReportToExcel();
+                        continueOrCloseDialog('Planilha geral em Excel baixada! Precisa de mais alguma coisa?');
+                    } else {
+                        exportGeneralReportToExcel();
+                        exportGeneralReportToPDF();
+                        continueOrCloseDialog('Pronto! Baixei seu relatório completo em Excel e em PDF. Mais alguma coisa?');
+                    }
+                    return;
+                }
+
                 if (/\b(saldo|quanto tenho|quanto eu tenho|dinheiro disponivel)\b/.test(norm)) {
                     continueOrCloseDialog(`Seu saldo atual disponível é de ${formatBRL(currentBalance)}. Deseja anotar algum gasto ou consultar outra coisa?`);
                     return;
@@ -3053,16 +2892,20 @@
                         if (cleanedDesc.length >= 2) {
                             const catId = detectCategoryFromText(cleanedDesc);
                             const finalDate = dateFound || getTodayISO();
+                            const prettyDesc = cleanedDesc.charAt(0).toUpperCase() + cleanedDesc.slice(1);
                             finalizeInteractiveExpense(
                                 amount,
-                                cleanedDesc.charAt(0).toUpperCase() + cleanedDesc.slice(1),
+                                prettyDesc,
                                 catId,
                                 finalDate,
                                 mentionedCard ? 'credit_card' : 'cash',
                                 mentionedCard ? mentionedCard.id : null
                             );
                             const whereTxt = mentionedCard ? `no cartão ${mentionedCard.name}` : 'do seu saldo';
-                            continueOrCloseDialog(`Anotei ${formatBRL(amount)} com ${cleanedDesc} ${whereTxt}. Seu saldo atual é ${formatBRL(currentBalance)}. Deseja anotar mais algo?`);
+                            const suggestCatHint = catId === 'outros'
+                                ? ` Como ficou em Outros Gastos, se quiser posso criar uma categoria exclusiva para "${prettyDesc}" ou abrir os detalhes.`
+                                : '';
+                            continueOrCloseDialog(`Anotei ${formatBRL(amount)} com ${cleanedDesc} ${whereTxt}. Seu saldo atual é ${formatBRL(currentBalance)}.${suggestCatHint} Deseja anotar mais algo?`);
                         } else {
                             dialogState.pendingType = 'expense';
                             dialogState.amount = amount;
@@ -3070,7 +2913,8 @@
                             dialogState.cardId = mentionedCard ? mentionedCard.id : null;
                             dialogState.step = 'awaiting_place';
                             openVoicePanelForStep('Onde foi o gasto?', `Certo, ${formatBRL(amount)}. Onde ou com o que foi esse gasto?`, 'place', true);
-                        }
+                continueOrCloseDialog('Entendi! Você pode anotar gastos, pedir seu saldo, criar uma nova categoria dizendo "Cria uma categoria chamada Pets", ou me pedir para abrir Cartões, Objetivos ou Detalhes. Como posso ajudar?');
+            }
                         return;
                     }
 
@@ -3143,53 +2987,34 @@
                         : 'Nenhum recebimento anotado';
                 }
 
-                // Seletor de Ano
-                const yearsSet = new Set([String(new Date().getFullYear())]);
-                transactions.forEach(tx => {
-                    if (tx.date && tx.date.length >= 4) yearsSet.add(tx.date.slice(0, 4));
-                });
-                const yearsArr = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
-                filterYearSelect.innerHTML = `<option value="all">Todos os anos</option>` +
-                    yearsArr.map(y => `<option value="${y}" ${selectedFilterYear === y ? 'selected' : ''}>${y}</option>`).join('');
-                filterMonthSelect.value = selectedFilterMonth;
-
-                // Período e Categorias
-                const periodTx = getFilteredTransactionsByPeriod();
-                const { totals, totalAllExpenses } = computeCategoryTotals(periodTx);
-                const totalPeriodIncome = periodTx.filter(t => t.type === 'income').reduce((acc, t) => acc + Number(t.amount || 0), 0);
-
-                periodSummaryStrip.innerHTML = `
-                    <span class="text-emerald-700">Entradas: ${formatBRL(totalPeriodIncome)}</span>
-                    <span class="text-rose-700">Gastos: ${formatBRL(totalAllExpenses)}</span>
-                `;
-
-                const voiceIncomeEl = document.getElementById('voiceMonthIncomeVal');
-                const voiceExpenseEl = document.getElementById('voiceMonthExpenseVal');
-                if (voiceIncomeEl) voiceIncomeEl.textContent = formatBRL(totalPeriodIncome);
-                if (voiceExpenseEl) voiceExpenseEl.textContent = formatBRL(totalAllExpenses);
-
-                categoriesGrid.innerHTML = CATEGORY_ORDER.map(catId => {
-                    const cat = CATEGORIES[catId];
-                    const isSelected = selectedCategoryFilter === catId;
-                    return `
-                        <button type="button" data-filter-cat="${cat.id}"
-                            class="cat-filter-card p-3 rounded-xl border ${isSelected ? cat.activeBorder : cat.cardBorder} ${cat.cardBg} text-left space-y-1.5 btn-press">
-                            <div class="flex items-center justify-between">
-                                <span class="w-7 h-7 rounded-lg ${cat.iconBg} flex items-center justify-center">${cat.svg}</span>
-                                <span class="text-[11px] font-bold text-slate-400">${totals[catId].count}x</span>
-                            </div>
-                            <div>
-                                <span class="block text-xs font-extrabold text-slate-800">${cat.name}</span>
-                                <span class="block text-sm font-black ${cat.textColor}">${formatBRL(totals[catId].total)}</span>
-                            </div>
-                        </button>
-                    `;
-                }).join('');
-
-                if (selectedCategoryFilter) {
-                    btnClearCategoryFilter.classList.remove('hidden');
-                } else {
-                    btnClearCategoryFilter.classList.add('hidden');
+                // Mini lista de últimas movimentações na Tela Principal de Voz
+                const voiceRecentList = document.getElementById('voiceRecentMovementsList');
+                if (voiceRecentList) {
+                    const topRecent = sortedByRecent.slice(0, 3);
+                    if (!topRecent.length) {
+                        voiceRecentList.innerHTML = `<p class="text-xs font-medium text-slate-400 text-center py-2">Toque no microfone acima para anotar seu primeiro gasto ou entrada.</p>`;
+                    } else {
+                        voiceRecentList.innerHTML = topRecent.map(tx => {
+                            const isInc = tx.type === 'income';
+                            const cat = CATEGORIES[tx.category] || CATEGORIES.outros;
+                            return `
+                                <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/70 rounded-2xl px-3 py-2">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="w-7 h-7 rounded-xl ${isInc ? 'bg-emerald-100 text-emerald-700' : cat.iconBg} flex items-center justify-center flex-shrink-0">
+                                            ${isInc ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19.5v-15m0 0l-6.75 6.75M12 4.5l6.75 6.75"/></svg>' : cat.svg}
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-extrabold text-slate-800 truncate">${escapeHTML(tx.description)}</p>
+                                            <span class="block text-[10px] font-semibold text-slate-400">${formatFriendlyDate(tx.date)}</span>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-black ${isInc ? 'text-emerald-700' : 'text-rose-700'} flex-shrink-0">
+                                        ${isInc ? '+' : '-'} ${formatBRL(tx.amount)}
+                                    </span>
+                                </div>
+                            `;
+                        }).join('');
+                    }
                 }
 
                 // Análise de Custos
@@ -3275,33 +3100,34 @@
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
                                 <div class="flex items-start justify-between gap-2">
                                     <div>
-                                        <span class="text-sm font-black text-slate-900">${escapeHTML(g.title)}</span>
-                                        <span class="block text-xs font-bold text-emerald-700">${formatBRL(saved)} guardados de ${formatBRL(target)} (${pct}%)</span>
-                                    </div>
-                                    <button type="button" data-delete-goal-id="${escapeHTML(g.id)}"
-                                        class="delete-goal-btn text-[11px] font-bold text-rose-600 hover:underline">
-                                        Excluir
-                                    </button>
-                                </div>
-                                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                                    <div class="h-full bg-emerald-600 rounded-full" style="width: ${pct}%"></div>
-                                </div>
-                                <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 space-y-1">
-                                    <span class="block text-[11px] font-extrabold text-emerald-900">Investimento Sugerido: ${escapeHTML(suggestion.product)}</span>
-                                    <p class="text-[11px] font-medium text-emerald-800 leading-snug">${escapeHTML(suggestion.reason)}</p>
-                                    <p class="text-[11px] font-bold text-emerald-950">${escapeHTML(suggestion.timeLabel)}</p>
-                                </div>
-                                <button type="button" data-deposit-goal-id="${escapeHTML(g.id)}"
-                                    class="deposit-goal-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded-lg btn-press">
-                                    + Guardar Valor neste Objetivo
-                                </button>
+                categoriesGrid.innerHTML = CATEGORY_ORDER.map(catId => {
+                    const cat = CATEGORIES[catId];
+                    const isSelected = selectedCategoryFilter === catId;
+                    return `
+                        <button type="button" data-filter-cat="${cat.id}"
+                            class="cat-filter-card p-3 rounded-xl border ${isSelected ? cat.activeBorder : cat.cardBorder} ${cat.cardBg} text-left space-y-1.5 btn-press">
+                            <div class="flex items-center justify-between">
+                                <span class="w-7 h-7 rounded-lg ${cat.iconBg} flex items-center justify-center">${cat.svg}</span>
+                                <span class="text-[11px] font-bold text-slate-400">${totals[catId].count}x</span>
                             </div>
-                        `;
-                    }).join('');
+                            <div>
+                                <span class="block text-xs font-extrabold text-slate-800">${escapeHTML(cat.name)}</span>
+                                <span class="block text-sm font-black ${cat.textColor}">${formatBRL(totals[catId].total)}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                const exportCatSelect = document.getElementById('exportCategorySelect');
+                if (exportCatSelect) {
+                    const prevVal = exportCatSelect.value || 'all';
+                    exportCatSelect.innerHTML = `<option value="all">Todas as categorias</option>` +
+                        CATEGORY_ORDER.map(catId => `<option value="${catId}">${escapeHTML(CATEGORIES[catId].name)}</option>`).join('');
+                    if (prevVal === 'all' || CATEGORIES[prevVal]) {
+                        exportCatSelect.value = prevVal;
+                    }
                 }
 
-                // Histórico de Anotações
-                let displayTx = [...periodTx];
                 if (selectedCategoryFilter) {
                     displayTx = displayTx.filter(t => t.type === 'expense' && t.category === selectedCategoryFilter);
                     historySectionTitle.textContent = `Histórico • ${CATEGORIES[selectedCategoryFilter].name}`;
@@ -3354,9 +3180,9 @@
             }
 
             // =================================================================
-            // EXPORTAÇÕES (RELATÓRIO GERAL EXCEL/PDF + CARTÃO EXCEL)
+            // EXPORTAÇÕES (RELATÓRIO GERAL EXCEL/PDF + CARTÕES EXCEL/PDF)
             // =================================================================
-            document.getElementById('btnExportCardsExcel').addEventListener('click', () => {
+            function exportCardsToExcel() {
                 pararVozAgora();
                 playBeep(580, 0.09);
 
@@ -3396,9 +3222,93 @@
                     XLSX.writeFile(wb, `Cartoes_${getActiveProfileObj()?.name || 'Perfil'}_${getTodayISO()}.xlsx`);
                     showToast('Planilha dos Cartões (.xlsx) baixada!');
                 }
-            });
+            }
 
-            document.getElementById('btnExportExcel').addEventListener('click', () => {
+            function exportCardsToPDF() {
+                pararVozAgora();
+                playBeep(580, 0.09);
+
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    showToast('Gerador de PDF carregando. Tente novamente em instantes.');
+                    return;
+                }
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                const pName = getActiveProfileObj()?.name || 'Usuário';
+
+                const totalLimit = creditCards.reduce((acc, c) => acc + Number(c.limit || 0), 0);
+                const totalUsed = creditCards.reduce((acc, c) => acc + Number(c.usedAmount || 0), 0);
+                const totalAvail = Math.max(0, totalLimit - totalUsed);
+
+                doc.setFillColor(49, 46, 129);
+                doc.rect(0, 0, 210, 32, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(17);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Relatório de Cartões de Crédito - ${pName}`, 14, 15);
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Emitido em: ${formatFriendlyDate(getTodayISO())}   |   Faturas Totais: ${formatBRL(totalUsed)}`, 14, 24);
+
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(11);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Limite Total: ${formatBRL(totalLimit)}   |   Fatura Atual: ${formatBRL(totalUsed)}   |   Disponível: ${formatBRL(totalAvail)}`, 14, 42);
+
+                const cardsBody = creditCards.length
+                    ? creditCards.map(c => {
+                        const lim = Number(c.limit || 0);
+                        const used = Number(c.usedAmount || 0);
+                        return [
+                            c.name,
+                            formatBRL(lim),
+                            formatBRL(used),
+                            formatBRL(Math.max(0, lim - used)),
+                            `Dia ${c.bestDay}`,
+                            `Dia ${c.dueDay}`
+                        ];
+                    })
+                    : [['Nenhum cartão cadastrado', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00', '-', '-']];
+
+                if (typeof doc.autoTable === 'function') {
+                    doc.autoTable({
+                        startY: 48,
+                        head: [['Cartão', 'Limite Total', 'Fatura Atual', 'Disponível', 'Melhor Compra', 'Vencimento']],
+                        body: cardsBody,
+                        theme: 'grid',
+                        headStyles: { fillColor: [49, 46, 129], fontSize: 9.5 },
+                        styles: { fontSize: 9, cellPadding: 3 }
+                    });
+
+                    const cardTx = transactions
+                        .filter(t => t.paymentMethod === 'credit_card')
+                        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+                    if (cardTx.length) {
+                        const nextY = doc.lastAutoTable.finalY + 10;
+                        doc.autoTable({
+                            startY: nextY,
+                            head: [['Data', 'Cartão', 'Categoria', 'Compra', 'Valor']],
+                            body: cardTx.map(t => [
+                                formatFriendlyDate(t.date),
+                                t.cardName || 'Cartão',
+                                CATEGORIES[t.category]?.name || 'Outros',
+                                t.description,
+                                formatBRL(t.amount)
+                            ]),
+                            theme: 'striped',
+                            headStyles: { fillColor: [15, 23, 42], fontSize: 9.5 },
+                            styles: { fontSize: 9, cellPadding: 3 }
+                        });
+                    }
+                }
+
+                doc.save(`Cartoes_${pName}_${getTodayISO()}.pdf`);
+                showToast('Relatório de Cartões (.pdf) baixado!');
+            }
+
+            function exportGeneralReportToExcel() {
                 pararVozAgora();
                 playBeep(580, 0.09);
                 const periodTx = getFilteredTransactionsByPeriod();
@@ -3439,9 +3349,9 @@
                     XLSX.writeFile(wb, `Financeiro_${getActiveProfileObj()?.name || 'Perfil'}_${selectedFilterYear}_${selectedFilterMonth}.xlsx`);
                     showToast('Planilha Excel (.xlsx) baixada!');
                 }
-            });
+            }
 
-            document.getElementById('btnExportPDF').addEventListener('click', () => {
+            function exportGeneralReportToPDF() {
                 pararVozAgora();
                 playBeep(580, 0.09);
 
@@ -3527,6 +3437,49 @@
 
                 doc.save(`Financeiro_${pName}_${selectedFilterYear}_${selectedFilterMonth}.pdf`);
                 showToast('Relatório PDF (.pdf) baixado!');
+            }
+
+            document.getElementById('btnExportCardsExcel').addEventListener('click', exportCardsToExcel);
+            document.getElementById('btnExportCardsPDF').addEventListener('click', exportCardsToPDF);
+            document.getElementById('btnExportExcel').addEventListener('click', exportGeneralReportToExcel);
+            document.getElementById('btnExportPDF').addEventListener('click', exportGeneralReportToPDF);
+                    return [cat.name, `${totals[catId].count}`, formatBRL(val), pct];
+                });
+
+                if (typeof doc.autoTable === 'function') {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Categoria', 'Qtd.', 'Total Gasto', '%']],
+                        body: catTableBody,
+                        theme: 'grid',
+                        headStyles: { fillColor: [15, 23, 42], fontSize: 10 },
+                        styles: { fontSize: 9.5, cellPadding: 3 }
+                    });
+
+                    const nextY = doc.lastAutoTable.finalY + 10;
+                    const sortedTx = [...periodTx].sort((a, b) => b.date.localeCompare(a.date));
+                    const txTableBody = sortedTx.length
+                        ? sortedTx.map(tx => [
+                            formatFriendlyDate(tx.date),
+                            tx.paymentMethod === 'credit_card' ? `Cartão (${tx.cardName})` : (tx.type === 'income' ? 'Entrada' : 'Conta'),
+                            tx.type === 'income' ? 'Recebimento' : (CATEGORIES[tx.category]?.name || 'Outros'),
+                            tx.description,
+                            `${tx.type === 'income' ? '+' : '-'} ${formatBRL(tx.amount)}`
+                        ])
+                        : [['-', '-', '-', 'Nenhuma anotação no período', 'R$ 0,00']];
+
+                    doc.autoTable({
+                        startY: nextY,
+                        head: [['Data', 'Meio', 'Categoria', 'Assunto', 'Valor']],
+                        body: txTableBody,
+                        theme: 'striped',
+                        headStyles: { fillColor: [30, 64, 175], fontSize: 10 },
+                        styles: { fontSize: 9.5, cellPadding: 3 }
+                    });
+                }
+
+                doc.save(`Financeiro_${pName}_${selectedFilterYear}_${selectedFilterMonth}.pdf`);
+                showToast('Relatório PDF (.pdf) baixado!');
             });
 
             // =================================================================
@@ -3568,128 +3521,43 @@
                 if (!card) return;
                 const catId = card.getAttribute('data-filter-cat');
                 selectedCategoryFilter = (selectedCategoryFilter === catId) ? null : catId;
+                const exportCatSelect = document.getElementById('exportCategorySelect');
+                if (exportCatSelect) {
+                    exportCatSelect.value = selectedCategoryFilter || 'all';
+                }
                 renderAll();
             });
 
             btnClearCategoryFilter.addEventListener('click', () => {
                 selectedCategoryFilter = null;
+                const exportCatSelect = document.getElementById('exportCategorySelect');
+                if (exportCatSelect) exportCatSelect.value = 'all';
                 renderAll();
             });
 
-            document.getElementById('btnSpeakSavingsTips').addEventListener('click', () => {
-                playBeep(560, 0.09);
-                const analysis = getSavingsAnalysis();
-                falarTexto(analysis.speechSummary);
+            // Modal: Criar Nova Categoria
+            document.getElementById('btnOpenNewCategoryModal').addEventListener('click', () => {
+                document.getElementById('newCategoryNameInput').value = '';
+                document.getElementById('newCategoryKeywordsInput').value = '';
+                document.getElementById('newCategoryColorSelect').value = 'blue';
+                openModal('newCategoryModal');
+                setTimeout(() => document.getElementById('newCategoryNameInput').focus(), 80);
             });
 
-            document.getElementById('btnChangePaymentDateQuick').addEventListener('click', () => {
-                pararVozAgora();
-                playBeep(560, 0.09);
-                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                const targetIncome = sortedByRecent.find(t => t.type === 'income') || sortedByRecent[0];
-                if (!targetIncome) {
-                    showToast('Nenhum pagamento anotado para alterar a data.');
-                    return;
-                }
-                showScreen('voice');
-                continuousConversationActive = true;
-                dialogState = {
-                    step: 'awaiting_edit_payment_date',
-                    pendingType: 'income',
-                    amount: targetIncome.amount,
-                    description: targetIncome.description,
-                    category: targetIncome.category || 'outros',
-                    date: '',
-                    accumulate: null,
-                    paymentMethod: 'cash',
-                    cardId: null,
-                    targetTxId: targetIncome.id
-                };
-                openVoicePanelForStep('Nova data do pagamento:', 'Para qual data você quer alterar o pagamento?', 'date', true);
-            });
-
-            function openModal(id) {
-                pararVozAgora();
-                document.getElementById(id).classList.remove('hidden');
-            }
-
-            function closeModal(id) {
-                document.getElementById(id).classList.add('hidden');
-            }
-
-            document.querySelectorAll('[data-close-modal]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    closeModal(btn.getAttribute('data-close-modal'));
-                });
-            });
-
-            // Modal: Novo Cartão
-            document.getElementById('btnOpenNewCardModal').addEventListener('click', () => {
-                document.getElementById('cardNameInput').value = '';
-                document.getElementById('cardLimitInput').value = '';
-                document.getElementById('cardBestDayInput').value = '';
-                document.getElementById('cardDueDayInput').value = '';
-                openModal('newCardModal');
-                setTimeout(() => document.getElementById('cardNameInput').focus(), 80);
-            });
-
-            document.getElementById('btnConfirmNewCard').addEventListener('click', () => {
-                const name = document.getElementById('cardNameInput').value.trim();
-                const limit = parseFloat(document.getElementById('cardLimitInput').value);
-                const bestDay = parseInt(document.getElementById('cardBestDayInput').value, 10) || 1;
-                const dueDay = parseInt(document.getElementById('cardDueDayInput').value, 10) || 10;
-
+            document.getElementById('btnConfirmNewCategory').addEventListener('click', () => {
+                const name = document.getElementById('newCategoryNameInput').value.trim();
+                const keywords = document.getElementById('newCategoryKeywordsInput').value.trim();
+                const color = document.getElementById('newCategoryColorSelect').value;
                 if (!name) {
-                    showToast('Digite o nome do cartão.');
+                    showToast('Informe o nome da categoria.');
                     return;
                 }
-                if (isNaN(limit) || limit <= 0) {
-                    showToast('Digite um limite válido.');
-                    return;
-                }
-
-                creditCards.push({
-                    id: 'card-' + Date.now(),
-                    name: name,
-                    limit: limit,
-                    usedAmount: 0,
-                    bestDay: Math.min(31, Math.max(1, bestDay)),
-                    dueDay: Math.min(31, Math.max(1, dueDay))
-                });
-                saveState();
-                renderAll();
-                closeModal('newCardModal');
-                showToast(`Cartão ${name} cadastrado!`);
-            });
-
-            creditCardsList.addEventListener('click', (e) => {
-                const payBtn = e.target.closest('.pay-card-btn');
-                if (payBtn) {
-                    const id = payBtn.getAttribute('data-pay-card-id');
-                    const card = creditCards.find(c => c.id === id);
-                    if (!card) return;
-                    payingCardId = id;
-                    document.getElementById('payCardModalSubtitle').textContent =
-                        `${card.name} • Fatura atual: ${formatBRL(card.usedAmount)}`;
-                    document.getElementById('payCardAmountInput').value = Number(card.usedAmount || 0).toFixed(2);
-                    document.getElementById('payCardDeductBalanceCheckbox').checked = true;
-                    openModal('payCardModal');
-                    return;
-                }
-
-                const delBtn = e.target.closest('.delete-card-btn');
-                if (delBtn) {
-                    const id = delBtn.getAttribute('data-delete-card-id');
-                    const card = creditCards.find(c => c.id === id);
-                    if (!card) return;
-                    document.getElementById('confirmModalDesc').textContent = `Remover o cartão "${card.name}"?`;
-                    confirmCallback = () => {
-                        creditCards = creditCards.filter(c => c.id !== id);
-                        saveState();
-                        renderAll();
-                        showToast('Cartão removido.');
-                    };
-                    openModal('confirmModal');
+                const created = createCustomCategory(name, keywords, color);
+                if (created) {
+                    const exportCatSelect = document.getElementById('exportCategorySelect');
+                    if (exportCatSelect) exportCatSelect.value = created.id;
+                    closeModal('newCategoryModal');
+                    showToast(`Categoria "${created.name}" criada!`);
                 }
             });
 
