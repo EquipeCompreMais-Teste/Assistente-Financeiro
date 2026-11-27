@@ -1583,8 +1583,12 @@
             async function syncCloudGlobalConfigNow() {
                 if (!db) return getActiveGeminiApiKey();
                 try {
-                    const snap = await get(ref(db, 'dados/assistente_config_global'));
-                    const val = snap.val();
+                    const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 1500));
+                    const snap = await Promise.race([
+                        get(ref(db, 'dados/assistente_config_global')),
+                        timeoutPromise
+                    ]);
+                    const val = snap && typeof snap.val === 'function' ? snap.val() : null;
                     if (val && typeof val === 'object') {
                         if (typeof val.geminiApiKey === 'string' && val.geminiApiKey.trim()) {
                             sharedCloudGeminiKey = val.geminiApiKey.trim();
@@ -1930,12 +1934,10 @@
 
                 pararVozAgora();
                 const token = activeSpeechToken;
-                let apiKey = getActiveGeminiApiKey();
-                if (!apiKey) {
-                    apiKey = await syncCloudGlobalConfigNow();
-                }
+                const apiKey = getActiveGeminiApiKey();
 
                 if (!apiKey) {
+                    syncCloudGlobalConfigNow().catch(() => {});
                     speakWithBrowserFallback(cleanSpeechText, token, finishTurn);
                     return;
                 }
@@ -2024,7 +2026,7 @@
                 }
             }
 
-            async function completeUserLogin(userObj, welcomeSpeech = true) {
+            function completeUserLogin(userObj, welcomeSpeech = true) {
                 loggedInUser = userObj;
                 activeViewingUserId = userObj.id;
                 selectedVoiceGender = userObj.preferredVoice || (userObj.id === 'joabe' ? 'male' : 'female');
@@ -2032,10 +2034,12 @@
                 updateAssistantIdentityUI();
                 loadProfileData(userObj.id);
                 showScreen('voice');
-
-                // Garante que a chave global do administrador esteja sincronizada antes de falar
-                await syncCloudGlobalConfigNow();
                 refreshGeminiKeyUI();
+
+                // Sincroniza chave e usuários em segundo plano sem travar a fala imediata
+                syncCloudGlobalConfigNow().then(() => {
+                    refreshGeminiKeyUI();
+                }).catch(() => {});
 
                 if (welcomeSpeech) {
                     const introMsg = buildDynamicLoginWelcome(userObj);
