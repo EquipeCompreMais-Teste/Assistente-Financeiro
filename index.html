@@ -210,7 +210,7 @@
 
             <!-- Bloco 2: Acesso com Senha -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 space-y-3 shadow-xl">
-                <p class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
+                <p class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 text-center">
                     Ou entre com sua senha
                 </p>
 
@@ -1333,7 +1333,389 @@
             const neuralAudioCache = new Map();
 
             let recognition = null;
-// ... existing code ... -->
+            let isListening = false;
+            let silenceAutoSendTimer = null;
+            let continuousConversationActive = false;
+
+            const nowInit = new Date();
+            let selectedFilterYear = String(nowInit.getFullYear());
+            let selectedFilterMonth = String(nowInit.getMonth() + 1).padStart(2, '0');
+            let selectedCategoryFilter = null;
+            let manualSelectedCategory = 'outros';
+            let editingCategoryTxId = null;
+            let payingCardId = null;
+            let depositingGoalId = null;
+            let adminEditingTargetUserId = null;
+            let confirmCallback = null;
+
+            let dialogState = {
+                step: null,
+                pendingType: null,
+                amount: 0,
+                description: '',
+                category: 'outros',
+                date: '',
+                accumulate: null,
+                paymentMethod: 'cash',
+                cardId: null,
+                targetTxId: null
+            };
+
+            // Referências principais do DOM
+            const mainAppHeader = document.getElementById('mainAppHeader');
+            const headerScreenSubtitle = document.getElementById('headerScreenSubtitle');
+            const screenLoginGate = document.getElementById('screenLoginGate');
+            const screenVoiceOnly = document.getElementById('screenVoiceOnly');
+            const screenDetailsPanel = document.getElementById('screenDetailsPanel');
+            const btnSwitchToDetailsScreen = document.getElementById('btnSwitchToDetailsScreen');
+            const btnSwitchToVoiceScreen = document.getElementById('btnSwitchToVoiceScreen');
+
+            const balanceDisplayVoice = document.getElementById('balanceDisplayVoice');
+            const balanceDisplayDetails = document.getElementById('balanceDisplayDetails');
+            const lastPaymentDateText = document.getElementById('lastPaymentDateText');
+
+            const btnMainSpeakAI = document.getElementById('btnMainSpeakAI');
+            const mainMicCircle = document.getElementById('mainMicCircle');
+            const mainMicLabel = document.getElementById('mainMicLabel');
+            const mainMicSublabel = document.getElementById('mainMicSublabel');
+            const speakingWaveIndicator = document.getElementById('speakingWaveIndicator');
+            const speakingAssistantNameLabel = document.getElementById('speakingAssistantNameLabel');
+
+            const voiceCapturePanel = document.getElementById('voiceCapturePanel');
+            const panelStatusBadge = document.getElementById('panelStatusBadge');
+            const voicePanelStatusTitle = document.getElementById('voicePanelStatusTitle');
+            const dialogStepBanner = document.getElementById('dialogStepBanner');
+            const dialogStepQuestion = document.getElementById('dialogStepQuestion');
+            const voiceTextInput = document.getElementById('voiceTextInput');
+
+            const quickTypeStepButtons = document.getElementById('quickTypeStepButtons');
+            const quickAccumulateStepButtons = document.getElementById('quickAccumulateStepButtons');
+            const quickDateStepButtons = document.getElementById('quickDateStepButtons');
+            const quickPlaceStepButtons = document.getElementById('quickPlaceStepButtons');
+            const quickIncomeSubjectButtons = document.getElementById('quickIncomeSubjectButtons');
+
+            const filterYearSelect = document.getElementById('filterYearSelect');
+            const filterMonthSelect = document.getElementById('filterMonthSelect');
+            const periodSummaryStrip = document.getElementById('periodSummaryStrip');
+            const categoriesGrid = document.getElementById('categoriesGrid');
+            const btnClearCategoryFilter = document.getElementById('btnClearCategoryFilter');
+            const highestCostBox = document.getElementById('highestCostBox');
+            const savingsTipsBox = document.getElementById('savingsTipsBox');
+            const creditCardsAlertsBox = document.getElementById('creditCardsAlertsBox');
+            const creditCardsList = document.getElementById('creditCardsList');
+            const goalsList = document.getElementById('goalsList');
+            const historySectionTitle = document.getElementById('historySectionTitle');
+            const transactionsList = document.getElementById('transactionsList');
+
+            // =================================================================
+            // FUNÇÕES AUXILIARES E GERENCIAMENTO DE PERFIS
+            // =================================================================
+            function escapeHTML(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function normalizeText(str) {
+                return String(str || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .trim();
+            }
+
+            function formatBRL(val) {
+                const num = Number(val || 0);
+                return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            function getTodayISO() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+
+            function getYesterdayISO() {
+                const d = new Date();
+                d.setDate(d.getDate() - 1);
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+
+            function formatFriendlyDate(isoStr) {
+                if (!isoStr || !isoStr.includes('-')) return isoStr || '-';
+                const today = getTodayISO();
+                const yesterday = getYesterdayISO();
+                if (isoStr === today) return 'Hoje';
+                if (isoStr === yesterday) return 'Ontem';
+                const [y, m, d] = isoStr.split('-');
+                return `${d}/${m}/${y}`;
+            }
+
+            function showToast(msg, durationMs = 2800) {
+                const banner = document.getElementById('toastBanner');
+                if (!banner) return;
+                banner.textContent = msg;
+                banner.classList.remove('hidden');
+                clearTimeout(banner._hideTimer);
+                banner._hideTimer = setTimeout(() => {
+                    banner.classList.add('hidden');
+                }, durationMs);
+            }
+
+            function openModal(modalId) {
+                const el = document.getElementById(modalId);
+                if (el) el.classList.remove('hidden');
+            }
+
+            function closeModal(modalId) {
+                const el = document.getElementById(modalId);
+                if (el) el.classList.add('hidden');
+            }
+
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    closeModal(btn.getAttribute('data-close-modal'));
+                });
+            });
+
+            function getUserStorageKey(userId) {
+                return `af_profile_data_${userId}_v1`;
+            }
+
+            function loadUsersRegistry() {
+                try {
+                    const raw = localStorage.getItem(USERS_REGISTRY_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length) {
+                            registeredUsers = parsed;
+                        }
+                    }
+                } catch (e) {}
+
+                if (!registeredUsers.length) {
+                    registeredUsers = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                }
+
+                // Garante que Joabe e Anúbia existam com acesso válido
+                DEFAULT_USERS.forEach(defUser => {
+                    if (!registeredUsers.some(u => u.id === defUser.id)) {
+                        registeredUsers.unshift({ ...defUser });
+                    }
+                });
+            }
+
+            function saveUsersRegistry() {
+                try {
+                    localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers));
+                } catch (e) {}
+                if (db) {
+                    set(ref(db, 'dados/assistente_config_global'), {
+                        users: registeredUsers,
+                        geminiApiKey: sharedCloudGeminiKey || getActiveGeminiApiKey() || '',
+                        updatedAt: Date.now()
+                    }).catch(() => {});
+                }
+            }
+
+            function getActiveProfileObj() {
+                const targetId = activeViewingUserId || loggedInUser?.id || 'anubia';
+                return registeredUsers.find(u => u.id === targetId) || registeredUsers[0] || DEFAULT_USERS[1];
+            }
+
+            function isDemoProfileRestricted() {
+                const p = getActiveProfileObj();
+                return p && p.role === 'demo' && transactions.length >= DEMO_MAX_TRANSACTIONS;
+            }
+
+            function seedInvitingDemoData(userId) {
+                const today = getTodayISO();
+                const demoPayload = {
+                    balance: 1850.50,
+                    transactions: [
+                        { id: 'demo-1', type: 'income', amount: 2200.00, description: 'Recebimento Mensal', category: 'outros', date: today, accumulated: false, createdAt: Date.now() - 40000 },
+                        { id: 'demo-2', type: 'expense', amount: 245.50, description: 'Compras no Mercado', category: 'mercado', paymentMethod: 'cash', date: today, createdAt: Date.now() - 30000 },
+                        { id: 'demo-3', type: 'expense', amount: 104.00, description: 'Farmácia', category: 'farmacia', paymentMethod: 'cash', date: today, createdAt: Date.now() - 20000 }
+                    ],
+                    creditCards: [
+                        { id: 'demo-card-1', name: 'Cartão Exemplo', limit: 1500, usedAmount: 180, bestDay: 5, dueDay: 12 }
+                    ],
+                    financialGoals: [
+                        { id: 'demo-goal-1', title: 'Reserva Tranquila', targetAmount: 3000, savedAmount: 600, monthlyContribution: 300, createdAt: Date.now() }
+                    ],
+                    customCategories: [],
+                    updatedAt: Date.now()
+                };
+                try {
+                    localStorage.setItem(getUserStorageKey(userId), JSON.stringify(demoPayload));
+                } catch (e) {}
+                if (db) {
+                    set(ref(db, `dados/perfis/${userId}`), demoPayload).catch(() => {});
+                }
+            }
+
+            function getActiveGeminiApiKey() {
+                if (sharedCloudGeminiKey) return sharedCloudGeminiKey;
+                try {
+                    const localKey = (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+                    if (localKey) return localKey;
+                } catch (e) {}
+                return (EMBEDDED_GEMINI_API_KEY || '').trim();
+            }
+
+            function getAssistantInfo() {
+                const ownerName = getActiveProfileObj()?.name || '';
+                const firstName = ownerName.split(' ')[0] || '';
+                const isMale = selectedVoiceGender === 'male';
+
+                const femaleGreetings = [
+                    `Oi${firstName ? ', ' + firstName : ''}! Me conta, o que a gente vai anotar ou ver hoje?`,
+                    `Oi! Tô por aqui, pode falar o que você precisa.`,
+                    `Tudo certo${firstName ? ', ' + firstName : ''}? Pode mandar seu gasto, entrada ou dúvida.`
+                ];
+                const maleGreetings = [
+                    `Fala${firstName ? ', ' + firstName : ''}! Tô te ouvindo, pode mandar.`,
+                    `Tudo certo${firstName ? ', ' + firstName : ''}? O que vamos registrar ou consultar agora?`,
+                    `Pronto por aqui${firstName ? ', ' + firstName : ''}. Pode falar.`
+                ];
+
+                const pool = isMale ? maleGreetings : femaleGreetings;
+                let idx = Math.floor(Math.random() * pool.length);
+                if (idx === lastGreetingIndex) idx = (idx + 1) % pool.length;
+                lastGreetingIndex = idx;
+
+                return isMale
+                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
+                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Leda', greeting: pool[idx] };
+            }
+
+            function updateAssistantIdentityUI() {
+                const info = getAssistantInfo();
+                const btnFem = document.getElementById('btnSelectVoiceFemale');
+                const btnMale = document.getElementById('btnSelectVoiceMale');
+                if (btnFem && btnMale) {
+                    if (selectedVoiceGender === 'female') {
+                        btnFem.className = 'p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-left flex items-center gap-3 btn-press';
+                        btnMale.className = 'p-3.5 rounded-xl border border-slate-200 bg-white text-left flex items-center gap-3 btn-press';
+                    } else {
+                        btnMale.className = 'p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-left flex items-center gap-3 btn-press';
+                        btnFem.className = 'p-3.5 rounded-xl border border-slate-200 bg-white text-left flex items-center gap-3 btn-press';
+                    }
+                }
+                if (mainMicSublabel) {
+                    mainMicSublabel.textContent = selectedVoiceGender === 'male'
+                        ? 'Converse com o Jarvis sobre seus gastos e saldo'
+                        : 'Converse com a Millynha sobre seus gastos e saldo';
+                }
+                if (speakingAssistantNameLabel) {
+                    speakingAssistantNameLabel.textContent = `${info.name} falando...`;
+                }
+            }
+
+            // =================================================================
+            // ÁUDIO, VOZ NEURAL (GEMINI TTS) E WEB AUDIO API
+            // =================================================================
+            function unlockBrowserAudioContext() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!sharedAudioCtx) {
+                        sharedAudioCtx = new AudioCtx();
+                    }
+                    if (sharedAudioCtx.state === 'suspended') {
+                        sharedAudioCtx.resume().catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            function playBeep(freq = 540, durationSec = 0.08) {
+                try {
+                    unlockBrowserAudioContext();
+                    if (!sharedAudioCtx) return;
+                    const osc = sharedAudioCtx.createOscillator();
+                    const gain = sharedAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.06, sharedAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, sharedAudioCtx.currentTime + durationSec);
+                    osc.connect(gain);
+                    gain.connect(sharedAudioCtx.destination);
+                    osc.start();
+                    osc.stop(sharedAudioCtx.currentTime + durationSec);
+                } catch (e) {}
+            }
+
+            function setSpeakingUI(isSpeaking) {
+                if (!speakingWaveIndicator) return;
+                if (isSpeaking) {
+                    const info = getAssistantInfo();
+                    if (speakingAssistantNameLabel) {
+                        speakingAssistantNameLabel.textContent = `${info.name} falando...`;
+                    }
+                    speakingWaveIndicator.classList.remove('hidden');
+                } else {
+                    speakingWaveIndicator.classList.add('hidden');
+                }
+            }
+
+            function pararVozAgora() {
+                activeSpeechToken += 1;
+                setSpeakingUI(false);
+                if (currentAudioSourceNode) {
+                    try { currentAudioSourceNode.stop(); } catch (e) {}
+                    currentAudioSourceNode = null;
+                }
+                if (currentAudioPlayer) {
+                    try {
+                        currentAudioPlayer.pause();
+                        currentAudioPlayer.src = '';
+                    } catch (e) {}
+                    currentAudioPlayer = null;
+                }
+                if ('speechSynthesis' in window) {
+                    try { window.speechSynthesis.cancel(); } catch (e) {}
+                }
+            }
+
+            function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+                const binaryStr = atob(base64Pcm);
+                const pcmLength = binaryStr.length;
+                const wavBuffer = new ArrayBuffer(44 + pcmLength);
+                const view = new DataView(wavBuffer);
+
+                const writeStr = (offset, str) => {
+                    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+                };
+
+                writeStr(0, 'RIFF');
+                view.setUint32(4, 36 + pcmLength, true);
+                writeStr(8, 'WAVE');
+                writeStr(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, 1, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
+                writeStr(36, 'data');
+                view.setUint32(40, pcmLength, true);
+
+                const bytes = new Uint8Array(wavBuffer, 44);
+                for (let i = 0; i < pcmLength; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                return URL.createObjectURL(new Blob([wavBuffer], { type: 'audio/wav' }));
+            }
+
             function speakWithBrowserFallback(cleanSpeechText, token, finishCallback) {
                 if (!('speechSynthesis' in window)) {
                     finishCallback();
@@ -1369,7 +1751,44 @@
             }
 
             async function playPcm16ViaWebAudio(base64Pcm, sampleRate, token, onDone) {
-// ... existing code ... -->
+                try {
+                    unlockBrowserAudioContext();
+                    if (!sharedAudioCtx) return false;
+                    if (sharedAudioCtx.state === 'suspended') {
+                        await sharedAudioCtx.resume();
+                    }
+
+                    const binaryStr = atob(base64Pcm);
+                    const sampleCount = Math.floor(binaryStr.length / 2);
+                    const audioBuffer = sharedAudioCtx.createBuffer(1, sampleCount, sampleRate);
+                    const channelData = audioBuffer.getChannelData(0);
+
+                    for (let i = 0; i < sampleCount; i++) {
+                        const lo = binaryStr.charCodeAt(i * 2);
+                        const hi = binaryStr.charCodeAt(i * 2 + 1);
+                        let val = (hi << 8) | lo;
+                        if (val >= 0x8000) val -= 0x10000;
+                        channelData[i] = val / 32768;
+                    }
+
+                    if (token !== activeSpeechToken) return true;
+                    const source = sharedAudioCtx.createBufferSource();
+                    source.buffer = audioBuffer;
+                    source.connect(sharedAudioCtx.destination);
+                    currentAudioSourceNode = source;
+
+                    setSpeakingUI(true);
+                    source.onended = () => {
+                        if (currentAudioSourceNode === source) currentAudioSourceNode = null;
+                        if (token === activeSpeechToken) onDone();
+                    };
+                    source.start(0);
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
             async function fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token) {
                 for (let attempt = 0; attempt < 2; attempt++) {
                     if (token !== activeSpeechToken) return null;
