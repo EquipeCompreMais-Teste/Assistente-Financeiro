@@ -4,9 +4,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0F4C81">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Assistente Financeiro">
     <title>Assistente Financeiro - Voz e Gestão</title>
+
+    <!-- Ícone e Manifesto PWA embutidos para instalação real no Android/iOS -->
+    <link id="appIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F4C81'/%3E%3Ccircle cx='256' cy='256' r='176' fill='%231D4ED8'/%3E%3Cpath d='M256 136a48 48 0 0 0-48 48v80a48 48 0 0 0 96 0v-80a48 48 0 0 0-48-48zm-88 128a8 8 0 0 0-16 0c0 53.7 40.9 98 93.3 103.4V404h-37.3a12 12 0 0 0 0 24h96a12 12 0 0 0 0-24h-37.3v-36.6C319.1 362 360 317.7 360 264a8 8 0 0 0-16 0c0 48.5-39.5 88-88 88s-88-39.5-88-88z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
+    <link id="pwaManifestLink" rel="manifest" href="">
+
+    <script>
+        // Gera o ícone PNG em alta resolução (192x192 e 512x512) e injeta o Web App Manifest no carregamento
+        (function setupPWAInstall() {
+            try {
+                function createPngIcon(size) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // Fundo azul profundo arredondado
+                    const r = size * 0.22;
+                    ctx.fillStyle = '#0F4C81';
+                    ctx.beginPath();
+                    ctx.moveTo(r, 0);
+                    ctx.arcTo(size, 0, size, size, r);
+                    ctx.arcTo(size, size, 0, size, r);
+                    ctx.arcTo(0, size, 0, 0, r);
+                    ctx.arcTo(0, 0, size, 0, r);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Círculo central vibrante
+                    ctx.fillStyle = '#2563EB';
+                    ctx.beginPath();
+                    ctx.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Desenho do microfone branco nítido
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineCap = 'round';
+
+                    const micW = size * 0.16;
+                    const micH = size * 0.26;
+                    const micX = (size - micW) / 2;
+                    const micY = size * 0.27;
+                    const micR = micW / 2;
+
+                    ctx.beginPath();
+                    ctx.moveTo(micX + micR, micY);
+                    ctx.arcTo(micX + micW, micY, micX + micW, micY + micH, micR);
+                    ctx.arcTo(micX + micW, micY + micH, micX, micY + micH, micR);
+                    ctx.arcTo(micX, micY + micH, micX, micY, micR);
+                    ctx.arcTo(micX, micY, micX + micW, micY, micR);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Arco e haste do microfone
+                    ctx.lineWidth = size * 0.036;
+                    ctx.beginPath();
+                    ctx.arc(size / 2, size * 0.48, size * 0.15, 0, Math.PI, false);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(size / 2, size * 0.63);
+                    ctx.lineTo(size / 2, size * 0.73);
+                    ctx.moveTo(size * 0.39, size * 0.73);
+                    ctx.lineTo(size * 0.61, size * 0.73);
+                    ctx.stroke();
+
+                    return canvas.toDataURL('image/png');
+                }
+
+                const icon192 = createPngIcon(192);
+                const icon512 = createPngIcon(512);
+
+                const appleLink = document.getElementById('appleTouchIconLink');
+                if (appleLink) appleLink.href = icon192;
+
+                const manifestObj = {
+                    name: "Assistente Financeiro",
+                    short_name: "Assistente",
+                    description: "Assistente Financeiro por Voz",
+                    start_url: window.location.href,
+                    scope: "./",
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: "#0F4C81",
+                    theme_color: "#0F4C81",
+                    icons: [
+                        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+
+                const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestURL = URL.createObjectURL(blob);
+                const manifestLink = document.getElementById('pwaManifestLink');
+                if (manifestLink) manifestLink.href = manifestURL;
+            } catch (e) {}
+        })();
+    </script>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
