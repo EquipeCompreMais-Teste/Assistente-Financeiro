@@ -1330,404 +1330,10 @@
             let currentAudioPlayer = null;
             let currentAudioSourceNode = null;
             let sharedAudioCtx = null;
+            const neuralAudioCache = new Map();
 
             let recognition = null;
-            let isListening = false;
-            let silenceAutoSendTimer = null;
-            let continuousConversationActive = false;
-
-            const nowInit = new Date();
-            let selectedFilterYear = String(nowInit.getFullYear());
-            let selectedFilterMonth = String(nowInit.getMonth() + 1).padStart(2, '0');
-            let selectedCategoryFilter = null;
-
-            let manualSelectedCategory = 'outros';
-            let editingCategoryTxId = null;
-            let payingCardId = null;
-            let depositingGoalId = null;
-            let adminEditingTargetUserId = null;
-            let confirmCallback = null;
-
-            let dialogState = {
-                step: null,
-                pendingType: null,
-                amount: 0,
-                description: '',
-                category: 'outros',
-                date: '',
-                accumulate: null,
-                paymentMethod: 'cash',
-                cardId: null,
-                targetTxId: null
-            };
-
-            function getUserStorageKey(userId) {
-                return `af_profile_data_v1_${userId}`;
-            }
-
-            function getActiveGeminiApiKey() {
-                if (sharedCloudGeminiKey && sharedCloudGeminiKey.trim()) return sharedCloudGeminiKey.trim();
-                try {
-                    const localKey = localStorage.getItem(GEMINI_API_KEY_STORAGE);
-                    if (localKey && localKey.trim()) return localKey.trim();
-                } catch (e) {}
-                return (EMBEDDED_GEMINI_API_KEY || '').trim();
-            }
-
-            function loadUsersRegistry() {
-                try {
-                    const raw = localStorage.getItem(USERS_REGISTRY_KEY);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (Array.isArray(parsed) && parsed.length) {
-                            registeredUsers = parsed;
-                            return;
-                        }
-                    }
-                } catch (e) {}
-                registeredUsers = JSON.parse(JSON.stringify(DEFAULT_USERS));
-                saveUsersRegistry();
-            }
-
-            function saveUsersRegistry() {
-                try {
-                    localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers));
-                } catch (e) {}
-                if (db) {
-                    set(ref(db, 'dados/assistente_config_global'), {
-                        users: registeredUsers,
-                        geminiApiKey: getActiveGeminiApiKey(),
-                        updatedAt: Date.now()
-                    }).catch(() => {});
-                }
-            }
-
-            function isDemoProfileRestricted() {
-                const activeObj = getActiveProfileObj();
-                return activeObj?.role === 'demo' && transactions.length >= DEMO_MAX_TRANSACTIONS;
-            }
-
-            function seedInvitingDemoData(userId) {
-                const today = getTodayISO();
-                const yesterday = getYesterdayISO();
-                const demoPayload = {
-                    balance: 1850.00,
-                    transactions: [
-                        { id: 'demo-1', type: 'income', amount: 2200.00, description: 'Salário / Aposentadoria Demo', category: 'outros', date: yesterday, accumulated: false, createdAt: Date.now() - 80000 },
-                        { id: 'demo-2', type: 'expense', amount: 185.50, description: 'Supermercado da Semana', category: 'mercado', paymentMethod: 'cash', date: yesterday, createdAt: Date.now() - 60000 },
-                        { id: 'demo-3', type: 'expense', amount: 74.50, description: 'Farmácia e Vitaminas', category: 'farmacia', paymentMethod: 'cash', date: today, createdAt: Date.now() - 40000 },
-                        { id: 'demo-4', type: 'expense', amount: 90.00, description: 'Conta de Energia', category: 'contas', paymentMethod: 'cash', date: today, createdAt: Date.now() - 20000 }
-                    ],
-                    creditCards: [
-                        { id: 'demo-card-1', name: 'Cartão Exemplo', limit: 1500, usedAmount: 240, bestDay: 5, dueDay: 15 }
-                    ],
-                    financialGoals: [
-                        { id: 'demo-goal-1', title: 'Reserva de Tranquilidade', targetAmount: 3000, savedAmount: 650, monthlyContribution: 250, createdAt: Date.now() }
-                    ],
-                    customCategories: [],
-                    updatedAt: Date.now()
-                };
-                try {
-                    localStorage.setItem(getUserStorageKey(userId), JSON.stringify(demoPayload));
-                } catch (e) {}
-                if (db) {
-                    set(ref(db, `dados/perfis/${userId}`), demoPayload).catch(() => {});
-                }
-            }
-
-            function unlockBrowserAudioContext() {
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return null;
-                    if (!sharedAudioCtx) {
-                        sharedAudioCtx = new AudioCtx();
-                    }
-                    if (sharedAudioCtx.state === 'suspended') {
-                        sharedAudioCtx.resume().catch(() => {});
-                    }
-                    return sharedAudioCtx;
-                } catch (e) {
-                    return null;
-                }
-            }
-
-            // =================================================================
-            // REFERÊNCIAS DOM E CONTROLE DE MODAIS
-            // =================================================================
-            const mainAppHeader = document.getElementById('mainAppHeader');
-            const screenLoginGate = document.getElementById('screenLoginGate');
-            const screenVoiceOnly = document.getElementById('screenVoiceOnly');
-            const screenDetailsPanel = document.getElementById('screenDetailsPanel');
-            const headerScreenSubtitle = document.getElementById('headerScreenSubtitle');
-            const btnSwitchToDetailsScreen = document.getElementById('btnSwitchToDetailsScreen');
-            const btnSwitchToVoiceScreen = document.getElementById('btnSwitchToVoiceScreen');
-
-            const balanceDisplayVoice = document.getElementById('balanceDisplayVoice');
-            const balanceDisplayDetails = document.getElementById('balanceDisplayDetails');
-            const lastPaymentDateText = document.getElementById('lastPaymentDateText');
-            const btnMainSpeakAI = document.getElementById('btnMainSpeakAI');
-            const mainMicCircle = document.getElementById('mainMicCircle');
-            const mainMicLabel = document.getElementById('mainMicLabel');
-            const mainMicSublabel = document.getElementById('mainMicSublabel');
-            const speakingWaveIndicator = document.getElementById('speakingWaveIndicator');
-            const speakingAssistantNameLabel = document.getElementById('speakingAssistantNameLabel');
-
-            const voiceCapturePanel = document.getElementById('voiceCapturePanel');
-            const voicePanelStatusTitle = document.getElementById('voicePanelStatusTitle');
-            const panelStatusBadge = document.getElementById('panelStatusBadge');
-            const dialogStepBanner = document.getElementById('dialogStepBanner');
-            const dialogStepQuestion = document.getElementById('dialogStepQuestion');
-            const quickTypeStepButtons = document.getElementById('quickTypeStepButtons');
-            const quickAccumulateStepButtons = document.getElementById('quickAccumulateStepButtons');
-            const quickDateStepButtons = document.getElementById('quickDateStepButtons');
-            const quickPlaceStepButtons = document.getElementById('quickPlaceStepButtons');
-            const quickIncomeSubjectButtons = document.getElementById('quickIncomeSubjectButtons');
-            const voiceTextInput = document.getElementById('voiceTextInput');
-
-            const filterYearSelect = document.getElementById('filterYearSelect');
-            const filterMonthSelect = document.getElementById('filterMonthSelect');
-            const periodSummaryStrip = document.getElementById('periodSummaryStrip');
-            const categoriesGrid = document.getElementById('categoriesGrid');
-            const btnClearCategoryFilter = document.getElementById('btnClearCategoryFilter');
-            const highestCostBox = document.getElementById('highestCostBox');
-            const savingsTipsBox = document.getElementById('savingsTipsBox');
-            const transactionsList = document.getElementById('transactionsList');
-            const historySectionTitle = document.getElementById('historySectionTitle');
-            const creditCardsList = document.getElementById('creditCardsList');
-            const creditCardsAlertsBox = document.getElementById('creditCardsAlertsBox');
-            const goalsList = document.getElementById('goalsList');
-            const toastBanner = document.getElementById('toastBanner');
-
-            function openModal(id) {
-                const el = document.getElementById(id);
-                if (el) el.classList.remove('hidden');
-            }
-
-            function closeModal(id) {
-                const el = document.getElementById(id);
-                if (el) el.classList.add('hidden');
-            }
-
-            document.querySelectorAll('[data-close-modal]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    closeModal(btn.getAttribute('data-close-modal'));
-                });
-            });
-
-            // =================================================================
-            // UTILITÁRIOS DE DATA, MOEDA E TEXTO
-            // =================================================================
-            function getTodayISO() {
-                const d = new Date();
-                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            }
-
-            function getYesterdayISO() {
-                const d = new Date();
-                d.setDate(d.getDate() - 1);
-                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            }
-
-            function formatBRL(val) {
-                const num = Number(val || 0);
-                return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            }
-
-            function formatFriendlyDate(isoDate) {
-                if (!isoDate || typeof isoDate !== 'string') return '';
-                const today = getTodayISO();
-                const yesterday = getYesterdayISO();
-                const [y, m, d] = isoDate.split('-');
-                const br = `${d}/${m}/${y}`;
-                if (isoDate === today) return `Hoje (${br})`;
-                if (isoDate === yesterday) return `Ontem (${br})`;
-                return br;
-            }
-
-            function normalizeText(str) {
-                return String(str || '')
-                    .toLowerCase()
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .trim();
-            }
-
-            function escapeHTML(str) {
-                return String(str || '')
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;');
-            }
-
-            let toastTimer = null;
-            function showToast(msg) {
-                if (!toastBanner) return;
-                toastBanner.textContent = msg;
-                toastBanner.classList.remove('hidden');
-                if (toastTimer) clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => {
-                    toastBanner.classList.add('hidden');
-                }, 3600);
-            }
-
-            function playBeep(freq = 540, duration = 0.08) {
-                try {
-                    const ctx = unlockBrowserAudioContext();
-                    if (!ctx) return;
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.value = freq;
-                    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start();
-                    osc.stop(ctx.currentTime + duration);
-                } catch (e) {}
-            }
-
-            function getActiveProfileObj() {
-                const id = activeViewingUserId || loggedInUser?.id || 'anubia';
-                return registeredUsers.find(u => u.id === id) || registeredUsers[0];
-            }
-
-            function getTimeOfDayGreeting() {
-                const hr = new Date().getHours();
-                if (hr < 12) return 'Bom dia';
-                if (hr < 18) return 'Boa tarde';
-                return 'Boa noite';
-            }
-
-            function getAssistantInfo() {
-                const isMale = selectedVoiceGender === 'male';
-                const profile = getActiveProfileObj();
-                const userName = profile?.name || 'Anúbia';
-                const periodGreeting = getTimeOfDayGreeting();
-
-                const femaleGreetings = [
-                    `${periodGreeting}, ${userName}! Me conta, o que a gente vai anotar ou ver hoje?`,
-                    `Oi, ${userName}! Tô por aqui. Pode falar o que você precisa.`,
-                    `${periodGreeting}, ${userName}! Tudo certo? Pode me dizer seus gastos ou perguntar seu saldo.`,
-                    `Oi, ${userName}, ${periodGreeting.toLowerCase()}! Em que posso te ajudar agora?`
-                ];
-                const maleGreetings = [
-                    `${periodGreeting}, ${userName}. Tô ouvindo, o que vamos registrar ou consultar agora?`,
-                    `Fala, ${userName}. Pode mandar o que você precisa anotar ou saber.`,
-                    `${periodGreeting}, ${userName}. Estou pronto, pode falar seus gastos, entradas ou dúvidas.`,
-                    `Oi, ${userName}, ${periodGreeting.toLowerCase()}. Como posso te ajudar hoje?`
-                ];
-
-                const pool = isMale ? maleGreetings : femaleGreetings;
-                let idx = Math.floor(Math.random() * pool.length);
-                if (idx === lastGreetingIndex && pool.length > 1) {
-                    idx = (idx + 1) % pool.length;
-                }
-                lastGreetingIndex = idx;
-
-                return {
-                    gender: isMale ? 'male' : 'female',
-                    name: isMale ? 'Jarvis' : 'Millynha',
-                    neuralVoiceName: isMale ? 'Orus' : 'Leda',
-                    greeting: pool[idx]
-                };
-            }
-
-            function updateAssistantIdentityUI() {
-                const info = getAssistantInfo();
-                if (mainMicSublabel) {
-                    mainMicSublabel.textContent = `Converse com ${info.gender === 'female' ? 'a Millynha' : 'o Jarvis'} sobre seus gastos e saldo`;
-                }
-                if (speakingAssistantNameLabel) {
-                    speakingAssistantNameLabel.textContent = `${info.name} falando...`;
-                }
-
-                const btnFem = document.getElementById('btnSelectVoiceFemale');
-                const btnMale = document.getElementById('btnSelectVoiceMale');
-                if (btnFem && btnMale) {
-                    if (info.gender === 'female') {
-                        btnFem.className = 'p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-left flex items-center gap-3 btn-press transition-all';
-                        btnMale.className = 'p-3.5 rounded-xl border border-slate-200 bg-white text-left flex items-center gap-3 btn-press transition-all';
-                    } else {
-                        btnMale.className = 'p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-left flex items-center gap-3 btn-press transition-all';
-                        btnFem.className = 'p-3.5 rounded-xl border border-slate-200 bg-white text-left flex items-center gap-3 btn-press transition-all';
-                    }
-                }
-            }
-
-            // =================================================================
-            // SÍNTESE DE VOZ NEURAL (WEB AUDIO API + WAV FALLBACK + BROWSER)
-            // =================================================================
-            function setSpeakingUI(isSpeaking) {
-                if (!speakingWaveIndicator) return;
-                if (isSpeaking) {
-                    speakingWaveIndicator.classList.remove('hidden');
-                } else {
-                    speakingWaveIndicator.classList.add('hidden');
-                }
-            }
-
-            function pararVozAgora() {
-                activeSpeechToken++;
-                if (currentAudioSourceNode) {
-                    try {
-                        currentAudioSourceNode.onended = null;
-                        currentAudioSourceNode.stop();
-                        currentAudioSourceNode.disconnect();
-                    } catch (e) {}
-                    currentAudioSourceNode = null;
-                }
-                if (currentAudioPlayer) {
-                    try {
-                        currentAudioPlayer.pause();
-                        currentAudioPlayer.src = '';
-                    } catch (e) {}
-                    currentAudioPlayer = null;
-                }
-                try {
-                    if ('speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
-                    }
-                } catch (e) {}
-                setSpeakingUI(false);
-            }
-
-            function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
-                const binary = atob(base64Pcm);
-                const pcmLength = binary.length;
-                const wavBuffer = new ArrayBuffer(44 + pcmLength);
-                const view = new DataView(wavBuffer);
-
-                function writeString(offset, str) {
-                    for (let i = 0; i < str.length; i++) {
-                        view.setUint8(offset + i, str.charCodeAt(i));
-                    }
-                }
-
-                writeString(0, 'RIFF');
-                view.setUint32(4, 36 + pcmLength, true);
-                writeString(8, 'WAVE');
-                writeString(12, 'fmt ');
-                view.setUint32(16, 16, true);
-                view.setUint16(20, 1, true);
-                view.setUint16(22, 1, true);
-                view.setUint32(24, sampleRate, true);
-                view.setUint32(28, sampleRate * 2, true);
-                view.setUint16(32, 2, true);
-                view.setUint16(34, 16, true);
-                writeString(36, 'data');
-                view.setUint32(40, pcmLength, true);
-
-                const bytes = new Uint8Array(wavBuffer, 44);
-                for (let i = 0; i < pcmLength; i++) {
-                    bytes[i] = binary.charCodeAt(i);
-                }
-
-                const blob = new Blob([wavBuffer], { type: 'audio/wav' });
-                return URL.createObjectURL(blob);
-            }
-
+// ... existing code ... -->
             function speakWithBrowserFallback(cleanSpeechText, token, finishCallback) {
                 if (!('speechSynthesis' in window)) {
                     finishCallback();
@@ -1743,13 +1349,13 @@
 
                     let chosen = null;
                     if (isMale) {
-                        chosen = ptVoices.find(v => /daniel|antonio|fabio|male|masculin/i.test(v.name)) || ptVoices[0];
-                        utter.pitch = 0.92;
-                        utter.rate = 0.98;
+                        chosen = ptVoices.find(v => /antonio.*natural|fabio.*natural|daniel|antonio|fabio|male|masculin/i.test(v.name)) || ptVoices[0];
+                        utter.pitch = 0.95;
+                        utter.rate = 1.0;
                     } else {
-                        chosen = ptVoices.find(v => /thalita|francisca|google portugues|luciana|maria|femin/i.test(v.name)) || ptVoices[0];
-                        utter.pitch = 1.12;
-                        utter.rate = 1.03;
+                        chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues|thalita|francisca|luciana|maria|femin/i.test(v.name)) || ptVoices[0];
+                        utter.pitch = 1.06;
+                        utter.rate = 1.02;
                     }
                     if (chosen) utter.voice = chosen;
 
@@ -1763,45 +1369,61 @@
             }
 
             async function playPcm16ViaWebAudio(base64Pcm, sampleRate, token, onDone) {
-                const ctx = unlockBrowserAudioContext();
-                if (!ctx) return false;
-                try {
-                    if (ctx.state === 'suspended') {
-                        await ctx.resume();
-                    }
-                    const binary = atob(base64Pcm);
-                    const len = binary.length;
-                    const bytes = new Uint8Array(len);
-                    for (let i = 0; i < len; i++) {
-                        bytes[i] = binary.charCodeAt(i);
-                    }
-                    const int16 = new Int16Array(bytes.buffer);
-                    const frameCount = int16.length;
-                    const audioBuffer = ctx.createBuffer(1, frameCount, sampleRate);
-                    const channelData = audioBuffer.getChannelData(0);
-                    for (let i = 0; i < frameCount; i++) {
-                        channelData[i] = int16[i] / 32768.0;
-                    }
+// ... existing code ... -->
+            async function fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token) {
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    if (token !== activeSpeechToken) return null;
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 12000);
+                    try {
+                        const res = await fetch(ttsUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            signal: controller.signal,
+                            body: JSON.stringify({
+                                model: 'gemini-2.5-flash-preview-tts',
+                                contents: [{ parts: [{ text: stylePrompt }] }],
+                                generationConfig: {
+                                    responseModalities: ['AUDIO'],
+                                    speechConfig: {
+                                        voiceConfig: {
+                                            prebuiltVoiceConfig: {
+                                                voiceName: getAssistantInfo().neuralVoiceName
+                                            }
+                                        }
+                                    }
+                                }
+                            })
+                        });
+                        clearTimeout(timeoutId);
 
-                    if (token !== activeSpeechToken) return true;
-                    const source = ctx.createBufferSource();
-                    source.buffer = audioBuffer;
-                    source.connect(ctx.destination);
-                    currentAudioSourceNode = source;
-
-                    source.onended = () => {
-                        if (currentAudioSourceNode === source) {
-                            currentAudioSourceNode = null;
+                        if (res.status === 429 && attempt === 0) {
+                            await new Promise(r => setTimeout(r, 1250));
+                            continue;
                         }
-                        if (token === activeSpeechToken) onDone();
-                    };
+                        if (!res.ok) {
+                            const errText = await res.text().catch(() => '');
+                            throw new Error(`HTTP ${res.status} ${errText.slice(0, 80)}`);
+                        }
 
-                    setSpeakingUI(true);
-                    source.start(0);
-                    return true;
-                } catch (e) {
-                    return false;
+                        const data = await res.json();
+                        const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                        const inlineData = part?.inlineData;
+                        if (!inlineData || !inlineData.data) throw new Error('Resposta sem áudio neural');
+
+                        const rateMatch = (inlineData.mimeType || '').match(/rate=(\d+)/);
+                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                        return { base64Pcm: inlineData.data, sampleRate };
+                    } catch (err) {
+                        clearTimeout(timeoutId);
+                        if (attempt === 0 && token === activeSpeechToken) {
+                            await new Promise(r => setTimeout(r, 900));
+                            continue;
+                        }
+                        throw err;
+                    }
                 }
+                return null;
             }
 
             async function falarTexto(texto, options = {}) {
@@ -1836,58 +1458,35 @@
                 }
 
                 const info = getAssistantInfo();
+                const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
-                    ? `Fale em português do Brasil com voz jovem, leve, natural, simpática e educada: ${cleanSpeechText}`
-                    : `Fale em português do Brasil com voz masculina calma, natural, clara e educada: ${cleanSpeechText}`;
+                    ? `Leia em português do Brasil com voz feminina jovem, constante, suave e natural: ${cleanSpeechText}`
+                    : `Leia em português do Brasil com voz masculina calma, constante, clara e natural: ${cleanSpeechText}`;
 
                 try {
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 10000);
-                    const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
-
-                    const res = await fetch(ttsUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        signal: controller.signal,
-                        body: JSON.stringify({
-                            model: 'gemini-2.5-flash-preview-tts',
-                            contents: [{ parts: [{ text: stylePrompt }] }],
-                            generationConfig: {
-                                responseModalities: ['AUDIO'],
-                                speechConfig: {
-                                    voiceConfig: {
-                                        prebuiltVoiceConfig: {
-                                            voiceName: info.neuralVoiceName
-                                        }
-                                    }
-                                }
+                    let audioPayload = neuralAudioCache.get(cacheKey);
+                    if (!audioPayload) {
+                        const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                        audioPayload = await fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token);
+                        if (audioPayload) {
+                            if (neuralAudioCache.size > 40) {
+                                const firstKey = neuralAudioCache.keys().next().value;
+                                neuralAudioCache.delete(firstKey);
                             }
-                        })
-                    });
-                    clearTimeout(timeoutId);
-
-                    if (token !== activeSpeechToken) return;
-                    if (!res.ok) {
-                        const errText = await res.text().catch(() => '');
-                        throw new Error(`HTTP ${res.status} ${errText.slice(0, 80)}`);
+                            neuralAudioCache.set(cacheKey, audioPayload);
+                        }
                     }
 
-                    const data = await res.json();
-                    const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-                    const inlineData = part?.inlineData;
-                    if (!inlineData || !inlineData.data) throw new Error('Resposta sem áudio neural');
-
-                    const rateMatch = (inlineData.mimeType || '').match(/rate=(\d+)/);
-                    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                    if (!audioPayload || token !== activeSpeechToken) return;
 
                     if (reportDiagnostics) {
                         showToast(`Voz Neural (${info.name}) ativa!`);
                     }
 
-                    const playedViaWebAudio = await playPcm16ViaWebAudio(inlineData.data, sampleRate, token, finishCallback);
+                    const playedViaWebAudio = await playPcm16ViaWebAudio(audioPayload.base64Pcm, audioPayload.sampleRate, token, finishCallback);
                     if (playedViaWebAudio) return;
 
-                    const wavUrl = pcmBase64ToWavUrl(inlineData.data, sampleRate);
+                    const wavUrl = pcmBase64ToWavUrl(audioPayload.base64Pcm, audioPayload.sampleRate);
                     const audio = new Audio(wavUrl);
                     currentAudioPlayer = audio;
 
