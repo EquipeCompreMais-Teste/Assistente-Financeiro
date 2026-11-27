@@ -709,18 +709,40 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- JAVASCRIPT COMPLETO E AUTO-CONTIDO                                    -->
+    <!-- JAVASCRIPT COMPLETO COM FIREBASE FIRESTORE INTEGRADO                  -->
     <!-- ===================================================================== -->
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', async () => {
             // =================================================================
             // CONFIGURAÇÕES E CONSTANTES GLOBAIS
             // =================================================================
-            const STORAGE_KEY_BALANCE = 'meu_dinheiro_facil_v6_balance';
-            const STORAGE_KEY_TRANSACTIONS = 'meu_dinheiro_facil_v6_transactions';
             const PROTECTED_RESET_PASSWORD = 'Xy453200*';
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'assistente-financeiro-app';
 
-            // Ícones SVG refinados para a Tela 2 (sem emojis gigantes)
+            // Configuração do Firebase (usa variável de ambiente se disponível ou preencha com os dados do seu projeto Firebase)
+            const defaultFirebaseConfig = {
+                apiKey: "SUA_API_KEY_AQUI",
+                authDomain: "SEU_PROJETO.firebaseapp.com",
+                projectId: "SEU_PROJETO",
+                storageBucket: "SEU_PROJETO.firebasestorage.app",
+                messagingSenderId: "SEU_SENDER_ID",
+                appId: "SEU_APP_ID"
+            };
+
+            const firebaseConfig = typeof __firebase_config !== 'undefined'
+                ? JSON.parse(__firebase_config)
+                : defaultFirebaseConfig;
+
+            let db = null;
+            let auth = null;
+            let currentUser = null;
+            let unsubscribeSnapshot = null;
+
+            // Ícones SVG refinados para a Tela 2
             const CATEGORIES = {
                 farmacia: {
                     id: 'farmacia',
@@ -797,11 +819,9 @@
             let confirmCallback = null;
             let preferredPtVoice = null;
 
-            // Estado do Diálogo Interativo Multi-Etapas
-            // step: null | 'awaiting_type' | 'awaiting_subject' | 'awaiting_place' | 'awaiting_date' | 'awaiting_accumulate' | 'awaiting_edit_payment_date'
             let dialogState = {
                 step: null,
-                pendingType: null, // 'expense' | 'income'
+                pendingType: null,
                 amount: 0,
                 description: '',
                 category: 'outros',
@@ -856,6 +876,72 @@
             const transactionsList = document.getElementById('transactionsList');
 
             // =================================================================
+            // 3. SINCRONIZAÇÃO COM FIREBASE FIRESTORE (NUVEM EM TEMPO REAL)
+            // =================================================================
+            function getUserStateDocRef() {
+                if (!db || !currentUser) return null;
+                return doc(db, 'artifacts', appId, 'users', currentUser.uid, 'finance_state', 'main');
+            }
+
+            async function saveState() {
+                const docRef = getUserStateDocRef();
+                if (!docRef) return;
+                try {
+                    await setDoc(docRef, {
+                        balance: Number(currentBalance || 0),
+                        transactions: transactions,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (err) {
+                    showToast('Aviso: não foi possível sincronizar na nuvem agora.');
+                }
+            }
+
+            async function initFirebaseAndLoadState() {
+                try {
+                    if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey === 'SUA_API_KEY_AQUI') {
+                        headerScreenSubtitle.textContent = 'Modo Voz • Configure o Firebase';
+                        return;
+                    }
+
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+
+                    if (!currentUser) return;
+
+                    const docRef = getUserStateDocRef();
+                    unsubscribeSnapshot = onSnapshot(
+                        docRef,
+                        (snapshot) => {
+                            if (snapshot.exists()) {
+                                const data = snapshot.data();
+                                currentBalance = typeof data.balance === 'number' ? data.balance : 0;
+                                transactions = Array.isArray(data.transactions) ? data.transactions : [];
+                            } else {
+                                currentBalance = 0;
+                                transactions = [];
+                            }
+                            renderAll();
+                        },
+                        (error) => {
+                            showToast('Erro de sincronização com a nuvem.');
+                        }
+                    );
+                } catch (err) {
+                    showToast('Conectando em modo local temporário.');
+                }
+            }
+
+            // =================================================================
             // ALTERNÂNCIA ENTRE TELA 1 (VOZ) E TELA 2 (DETALHES PROFISSIONAL)
             // =================================================================
             function showScreen(screenName) {
@@ -872,7 +958,7 @@
                     screenVoiceOnly.classList.remove('hidden');
                     btnSwitchToVoiceScreen.classList.add('hidden');
                     btnSwitchToDetailsScreen.classList.remove('hidden');
-                    headerScreenSubtitle.textContent = 'Modo Voz • Assistente';
+                    headerScreenSubtitle.textContent = 'Modo Voz • Interativo';
                 }
             }
 
@@ -1166,32 +1252,6 @@
                 pararVozAgora();
                 playBeep(360, 0.08);
             });
-
-            // =================================================================
-            // 3. PERSISTÊNCIA LOCAL
-            // =================================================================
-            function saveState() {
-                try {
-                    localStorage.setItem(STORAGE_KEY_BALANCE, String(currentBalance));
-                    localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(transactions));
-                } catch (e) {}
-            }
-
-            function loadState() {
-                try {
-                    const savedBal = localStorage.getItem(STORAGE_KEY_BALANCE);
-                    const savedTx = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
-
-                    currentBalance = savedBal !== null ? parseFloat(savedBal) : 0;
-                    if (isNaN(currentBalance)) currentBalance = 0;
-
-                    transactions = savedTx ? JSON.parse(savedTx) : [];
-                    if (!Array.isArray(transactions)) transactions = [];
-                } catch (e) {
-                    currentBalance = 0;
-                    transactions = [];
-                }
-            }
 
             // =================================================================
             // 4. ANÁLISE DE MAIOR CUSTO E DICAS DE ECONOMIA
@@ -2193,60 +2253,6 @@
                 lastSpokenMessage = msg;
             }
 
-            function finalizeInteractiveIncome(amount, description, dateISO, accumulate) {
-                if (accumulate) {
-                    currentBalance = Number((currentBalance + amount).toFixed(2));
-                } else {
-                    currentBalance = Number(amount.toFixed(2));
-                }
-
-                transactions.unshift({
-                    id: 'tx-' + Date.now(),
-                    type: 'income',
-                    amount: amount,
-                    description: description || 'Pagamento',
-                    category: 'outros',
-                    date: dateISO || getTodayISO(),
-                    accumulated: Boolean(accumulate),
-                    createdAt: Date.now()
-                });
-
-                resetDialogState();
-                saveState();
-                renderAll();
-
-                const reply = accumulate
-                    ? `Pronto, somei ${formatSpeechBRL(amount)} de ${description}, na data ${formatSpeechDate(dateISO)}, seu saldo total agora é ${formatSpeechBRL(currentBalance)}.`
-                    : `Pronto, anotei ${formatSpeechBRL(amount)} de ${description}, na data ${formatSpeechDate(dateISO)}, seu saldo atual é ${formatSpeechBRL(currentBalance)}.`;
-
-                aiReplyMessage.textContent = reply;
-                falarTexto(reply);
-            }
-
-            function applyPaymentDateChange(txId, newDateISO) {
-                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                const targetTx = (txId && transactions.find(t => t.id === txId)) ||
-                    sortedByRecent.find(t => t.type === 'income') ||
-                    sortedByRecent[0];
-
-                if (!targetTx) {
-                    resetDialogState();
-                    const noTxMsg = 'Não encontrei nenhum pagamento anotado para mudar a data.';
-                    aiReplyMessage.textContent = noTxMsg;
-                    falarTexto(noTxMsg);
-                    return;
-                }
-
-                targetTx.date = newDateISO;
-                resetDialogState();
-                saveState();
-                renderAll();
-
-                const msg = `Pronto, alterei a data de ${targetTx.description} para ${formatSpeechDate(newDateISO)}.`;
-                aiReplyMessage.textContent = msg;
-                falarTexto(msg);
-            }
-
             function answerExpenseByDateQuery(targetDateISO) {
                 const dayExpenses = transactions.filter(
                     t => t.type === 'expense' && t.date === targetDateISO
@@ -2845,6 +2851,22 @@ REGRAS ESTRITAS:
                 doc.save(`Assistente_Financeiro_${getTodayISO()}.pdf`);
                 showToast('Relatório PDF (.pdf) baixado!');
             });
+            document.getElementById('manualCategorySelector').addEventListener('click', (e) => {
+                const btn = e.target.closest('.manual-cat-btn');
+                if (!btn) return;
+                manualSelectedCategory = btn.getAttribute('data-manual-cat');
+                renderManualCategoryButtons();
+            });
+
+            document.getElementById('btnOpenExpenseModal').addEventListener('click', () => {
+                document.getElementById('expenseAmountInput').value = '';
+                document.getElementById('expenseDescInput').value = '';
+                document.getElementById('expenseDateInput').value = getTodayISO();
+                manualSelectedCategory = 'outros';
+                renderManualCategoryButtons();
+                openModal('expenseModal');
+                setTimeout(() => document.getElementById('expenseAmountInput').focus(), 80);
+            });
 
             document.getElementById('btnConfirmExpense').addEventListener('click', () => {
                 const val = parseFloat(document.getElementById('expenseAmountInput').value);
@@ -3005,9 +3027,9 @@ REGRAS ESTRITAS:
             // =================================================================
             // INICIALIZAÇÃO
             // =================================================================
-            loadState();
             renderAll();
             initWebSpeech();
+            await initFirebaseAndLoadState();
 
             if ('speechSynthesis' in window) {
                 preferredPtVoice = selectBestPortugueseVoice();
