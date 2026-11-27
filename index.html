@@ -1328,6 +1328,8 @@
 
             let selectedVoiceGender = 'female';
             let lastGreetingIndex = -1;
+            let lastLoginGreetingIndex = -1;
+            let conversationMemory = [];
             let activeSpeechToken = 0;
             let currentAudioPlayer = null;
             let currentAudioSourceNode = null;
@@ -1597,6 +1599,36 @@
                 return isMale
                     ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
                     : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', greeting: pool[idx] };
+            }
+
+            function buildDynamicLoginWelcome(userObj) {
+                const info = getAssistantInfo();
+                const firstName = (userObj?.name || '').split(' ')[0] || '';
+                const hour = new Date().getHours();
+                const timeGreeting = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+                const saldoTxt = formatBRL(currentBalance);
+
+                const femalePool = [
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Que bom te ver por aqui. Eu sou a Millynha e já tô pronta pra gente cuidar das suas finanças. O que você gostaria de fazer agora?`,
+                    `Oi${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Aqui é a Millynha. Seu saldo atual tá em ${saldoTxt}. Quer anotar algum gasto ou bater um papo sobre suas contas?`,
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Millynha na área! Tô te ouvindo, pode me contar se gastou algo, recebeu ou tirar qualquer dúvida.`,
+                    `Olá${firstName ? ', ' + firstName : ''}! Seja bem-vinda de volta. Sou a Millynha, sua assistente. Me diz, como posso te ajudar hoje?`,
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Tudo certinho? Aqui é a Millynha. Pode falar comigo naturalmente sobre seu dinheiro, cartões ou metas.`
+                ];
+
+                const malePool = [
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Aqui é o Jarvis. Seu saldo disponível hoje é ${saldoTxt}. Como posso te ajudar agora?`,
+                    `Olá${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Jarvis pronto por aqui. Pode me falar seus gastos, entradas ou qualquer dúvida financeira.`,
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Que bom ter você de volta. Sou o Jarvis, tô te ouvindo — o que vamos organizar hoje?`,
+                    `Fala${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Jarvis na escuta. Pode conversar comigo à vontade sobre suas contas e objetivos.`,
+                    `Tudo pronto por aqui${firstName ? ', ' + firstName : ''}! ${timeGreeting}. Sou o Jarvis, me diga o que você precisa registrar ou consultar.`
+                ];
+
+                const pool = info.gender === 'female' ? femalePool : malePool;
+                let idx = Math.floor(Math.random() * pool.length);
+                if (idx === lastLoginGreetingIndex) idx = (idx + 1) % pool.length;
+                lastLoginGreetingIndex = idx;
+                return pool[idx];
             }
 
             function updateAssistantIdentityUI() {
@@ -1965,17 +1997,15 @@
                 loggedInUser = userObj;
                 activeViewingUserId = userObj.id;
                 selectedVoiceGender = userObj.preferredVoice || (userObj.id === 'joabe' ? 'male' : 'female');
+                conversationMemory = [];
                 updateAssistantIdentityUI();
                 loadProfileData(userObj.id);
                 showScreen('voice');
                 refreshGeminiKeyUI();
 
                 if (welcomeSpeech) {
-                    const info = getAssistantInfo();
-                    const firstName = (userObj.name || '').split(' ')[0] || '';
-                    const introMsg = info.gender === 'female'
-                        ? `Oi${firstName ? ', ' + firstName : ''}! Eu sou a Millynha, sua assistente financeira. Pode me falar seus gastos, entradas ou tirar dúvidas quando quiser.`
-                        : `Oi${firstName ? ', ' + firstName : ''}! Eu sou o Jarvis, seu assistente financeiro. Estou pronto para registrar seus gastos ou consultar seu saldo.`;
+                    const introMsg = buildDynamicLoginWelcome(userObj);
+                    conversationMemory.push({ role: 'model', text: introMsg });
 
                     continuousConversationActive = true;
                     resetDialogState();
@@ -2275,6 +2305,76 @@
                     targetTxId: null
                 };
                 hideAllQuickStepButtons();
+            }
+
+            async function askGeminiConversationBrain(userMessage) {
+                const apiKey = getActiveGeminiApiKey();
+                const info = getAssistantInfo();
+                const profile = getActiveProfileObj();
+                const userName = (profile?.name || 'Usuário').split(' ')[0];
+
+                if (!apiKey) {
+                    return `Estou te ouvindo, ${userName}! Para conversas livres e respostas mais inteligentes, peça ao administrador para ativar a chave da IA nas configurações.`;
+                }
+
+                const recentSummary = transactions.slice(0, 6).map(t =>
+                    `${t.type === 'income' ? 'Entrada' : 'Gasto'}: ${t.description} (${formatBRL(t.amount)} em ${formatFriendlyDate(t.date)})`
+                ).join('; ') || 'Nenhuma movimentação recente';
+
+                const cardsSummary = creditCards.map(c =>
+                    `${c.name} (fatura ${formatBRL(c.usedAmount || 0)} de ${formatBRL(c.limit || 0)}, vence dia ${c.dueDay || '-'})`
+                ).join('; ') || 'Nenhum cartão cadastrado';
+
+                const goalsSummary = financialGoals.map(g =>
+                    `${g.title} (${formatBRL(g.savedAmount || 0)} de ${formatBRL(g.targetAmount || 0)})`
+                ).join('; ') || 'Nenhum objetivo cadastrado';
+
+                const systemInstruction = info.gender === 'female'
+                    ? `Você é a Millynha, assistente financeira pessoal de ${userName}. Fale como uma humana brasileira jovem, doce, acolhedora, educada e natural. Responda de forma clara, direta e fluida em no máximo 2 ou 3 frases curtas (ideal para leitura em voz alta), sem usar asteriscos, listas com símbolos ou emojis. Dados financeiros atuais de ${userName}: Saldo disponível ${formatBRL(currentBalance)}; Últimos lançamentos: ${recentSummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}. Se ${userName} quiser anotar um gasto ou entrada sem dizer o valor, pergunte o valor de forma simpática.`
+                    : `Você é o Jarvis, assistente financeiro pessoal de ${userName}. Fale como um consultor brasileiro calmo, educado, humano e natural. Responda de forma clara e fluida em no máximo 2 ou 3 frases curtas (ideal para leitura em voz alta), sem usar asteriscos, listas com símbolos ou emojis. Dados financeiros atuais de ${userName}: Saldo disponível ${formatBRL(currentBalance)}; Últimos lançamentos: ${recentSummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`;
+
+                conversationMemory.push({ role: 'user', text: userMessage });
+                if (conversationMemory.length > 10) {
+                    conversationMemory = conversationMemory.slice(-10);
+                }
+
+                const contentsPayload = conversationMemory.map(turn => ({
+                    role: turn.role,
+                    parts: [{ text: turn.text }]
+                }));
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                systemInstruction: { parts: [{ text: systemInstruction }] },
+                                contents: contentsPayload,
+                                generationConfig: {
+                                    temperature: 0.75,
+                                    maxOutputTokens: 220
+                                }
+                            })
+                        });
+                        if (res.status === 429 && attempt === 0) {
+                            await new Promise(r => setTimeout(r, 1200));
+                            continue;
+                        }
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const data = await res.json();
+                        const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (replyText && replyText.trim()) {
+                            const cleanedReply = replyText.replace(/[*#_`]/g, '').trim();
+                            conversationMemory.push({ role: 'model', text: cleanedReply });
+                            return cleanedReply;
+                        }
+                    } catch (e) {
+                        if (attempt === 1) break;
+                    }
+                }
+                return `Tô aqui te ouvindo, ${userName}! Pode me contar o que você precisa anotar ou saber sobre suas contas.`;
             }
 
             function hideAllQuickStepButtons() {
@@ -2674,13 +2774,16 @@
                     }
                 }
 
-                // Resposta acolhedora caso não tenha entendido
-                openVoicePanelForStep(
-                    'Pode repetir?',
-                    'Não peguei o valor ou o comando certinho. Você pode dizer, por exemplo: "Gastei 45 na farmácia" ou "Qual meu saldo?".',
-                    null,
-                    true
-                );
+                // 8. Conversa livre e humana com o cérebro da IA (Gemini 3 Flash)
+                voiceCapturePanel.classList.remove('hidden');
+                voicePanelStatusTitle.textContent = `${getAssistantInfo().name} pensando...`;
+                dialogStepBanner.classList.remove('hidden');
+                dialogStepQuestion.textContent = `"${text}"`;
+
+                askGeminiConversationBrain(text).then((humanReply) => {
+                    continuousConversationActive = true;
+                    openVoicePanelForStep('Ouvindo você...', humanReply, null, true);
+                });
             }
 
             // =================================================================
