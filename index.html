@@ -2704,6 +2704,9 @@ REGRAS ESTRITAS:
                     showToast('Planilha Excel (.xlsx) baixada!');
                 }
             });
+
+            document.getElementById('btnExportPDF').addEventListener('click', () => {
+// ... existing code ... -->
                     doc.autoTable({
                         startY: nextY,
                         head: [['Data', 'Tipo', 'Categoria', 'Assunto', 'Valor']],
@@ -2717,6 +2720,166 @@ REGRAS ESTRITAS:
                 doc.save(`Assistente_Financeiro_${getTodayISO()}.pdf`);
                 showToast('Relatório PDF (.pdf) baixado!');
             });
+
+            // =================================================================
+            // 10. INTERAÇÕES DE CATEGORIAS, DICAS, MODAIS E SENHA (Xy453200*)
+            // =================================================================
+            categoriesGrid.addEventListener('click', (e) => {
+                const card = e.target.closest('.cat-filter-card');
+                if (!card) return;
+                const catId = card.getAttribute('data-filter-cat');
+                if (selectedCategoryFilter === catId) {
+                    selectedCategoryFilter = null;
+                } else {
+                    selectedCategoryFilter = catId;
+                }
+                renderAll();
+            });
+
+            btnClearCategoryFilter.addEventListener('click', () => {
+                selectedCategoryFilter = null;
+                renderAll();
+            });
+
+            document.getElementById('btnSpeakSavingsTips').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const analysis = getSavingsAnalysis();
+                falarTexto(analysis.speechSummary);
+            });
+
+            document.getElementById('btnSpeakBalanceTop').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const msg = currentBalance >= 0
+                    ? `Você tem agora ${formatSpeechBRL(currentBalance)}.`
+                    : `Seu saldo está negativo em ${formatSpeechBRL(Math.abs(currentBalance))}.`;
+                aiHeardSubtitle.classList.add('hidden');
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            });
+
+            document.getElementById('btnChangePaymentDateQuick').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const targetIncome = sortedByRecent.find(t => t.type === 'income') || sortedByRecent[0];
+                if (!targetIncome) {
+                    showToast('Nenhum pagamento anotado para alterar a data.');
+                    return;
+                }
+                showScreen('voice');
+                dialogState = {
+                    step: 'awaiting_edit_payment_date',
+                    pendingType: 'income',
+                    amount: targetIncome.amount,
+                    description: targetIncome.description,
+                    category: targetIncome.category || 'outros',
+                    date: '',
+                    accumulate: null,
+                    targetTxId: targetIncome.id
+                };
+                const askMsg = 'Para qual data você quer alterar o pagamento?';
+                aiReplyMessage.textContent = askMsg;
+                openVoicePanelForStep('Nova data do pagamento:', askMsg, 'date', true);
+            });
+
+            document.getElementById('btnListenSummaryTop').addEventListener('click', () => {
+                document.getElementById('btnListenAllExpenses').click();
+            });
+
+            document.getElementById('btnListenAllExpenses').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const gastos = transactions.filter(t => t.type === 'expense');
+                if (!gastos.length) {
+                    const msg = 'Você ainda não anotou nenhum gasto.';
+                    aiHeardSubtitle.classList.add('hidden');
+                    aiReplyMessage.textContent = msg;
+                    falarTexto(msg);
+                    return;
+                }
+                const listaFalada = gastos
+                    .slice(0, 8)
+                    .map(g => `${formatSpeechBRL(g.amount)} com ${g.description}, ${formatSpeechDate(g.date)}`)
+                    .join(', ');
+                const msg = `Seus últimos gastos foram ${listaFalada}, e ainda sobram ${formatSpeechBRL(currentBalance)}.`;
+                aiHeardSubtitle.classList.add('hidden');
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            });
+
+            document.getElementById('btnRepeatReply').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                falarTexto(lastSpokenMessage);
+            });
+
+            function openModal(id) {
+                pararVozAgora();
+                document.getElementById(id).classList.remove('hidden');
+            }
+
+            function closeModal(id) {
+                document.getElementById(id).classList.add('hidden');
+            }
+
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    closeModal(btn.getAttribute('data-close-modal'));
+                });
+            });
+
+            // Modal: Anotar Pagamento
+            document.getElementById('btnOpenIncomeModal').addEventListener('click', () => {
+                document.getElementById('incomeAmountInput').value = '';
+                document.getElementById('incomeDescInput').value = '';
+                document.getElementById('incomeDateInput').value = getTodayISO();
+                document.getElementById('incomeAccumulateCheckbox').checked = false;
+                openModal('incomeModal');
+                setTimeout(() => document.getElementById('incomeAmountInput').focus(), 80);
+            });
+
+            document.getElementById('btnConfirmIncome').addEventListener('click', () => {
+                const val = parseFloat(document.getElementById('incomeAmountInput').value);
+                const desc = document.getElementById('incomeDescInput').value.trim();
+                const dateVal = document.getElementById('incomeDateInput').value || getTodayISO();
+                const accumulate = document.getElementById('incomeAccumulateCheckbox').checked;
+
+                if (isNaN(val) || val <= 0) {
+                    showToast('Digite um valor válido.');
+                    return;
+                }
+                if (!desc) {
+                    showToast('Informe do que se trata o recebimento.');
+                    document.getElementById('incomeDescInput').focus();
+                    return;
+                }
+
+                closeModal('incomeModal');
+                finalizeInteractiveIncome(val, desc, dateVal, accumulate);
+                showToast('Recebimento salvo!');
+            });
+
+            // Modal: Anotar Gasto Manual
+            function renderManualCategoryButtons() {
+                const container = document.getElementById('manualCategorySelector');
+                container.innerHTML = CATEGORY_ORDER.map(catId => {
+                    const cat = CATEGORIES[catId];
+                    const isSelected = manualSelectedCategory === catId;
+                    const activeClass = isSelected
+                        ? `${cat.activeBorder} bg-slate-50`
+                        : 'bg-white border-slate-200';
+                    return `
+                        <button type="button" data-manual-cat="${cat.id}"
+                            class="manual-cat-btn p-2.5 rounded-xl border ${activeClass} flex items-center gap-2 text-left font-bold text-xs text-slate-900 btn-press">
+                            <span class="w-6 h-6 rounded-lg ${cat.iconBg} flex items-center justify-center">${cat.svg}</span>
+                            <span>${cat.name}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
             document.getElementById('manualCategorySelector').addEventListener('click', (e) => {
                 const btn = e.target.closest('.manual-cat-btn');
                 if (!btn) return;
