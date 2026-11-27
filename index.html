@@ -491,7 +491,7 @@
                         <div class="w-9 h-9 rounded-full bg-pink-100 text-pink-700 font-black text-sm flex items-center justify-center">M</div>
                         <div>
                             <span class="block text-sm font-black text-slate-900">Millynha</span>
-                            <span class="block text-[11px] font-semibold text-slate-500">Voz feminina</span>
+                            <span class="block text-[11px] font-semibold text-slate-500">Voz feminina delicada</span>
                         </div>
                     </button>
                     <button type="button" id="btnSelectVoiceMale"
@@ -499,7 +499,7 @@
                         <div class="w-9 h-9 rounded-full bg-slate-200 text-slate-800 font-black text-sm flex items-center justify-center">J</div>
                         <div>
                             <span class="block text-sm font-black text-slate-900">Jarvis</span>
-                            <span class="block text-[11px] font-semibold text-slate-500">Voz masculina</span>
+                            <span class="block text-[11px] font-semibold text-slate-500">Voz masculina calma</span>
                         </div>
                     </button>
                 </div>
@@ -1372,6 +1372,13 @@
                 targetTxId: null
             };
 
+            // Contexto da última consulta por data/intervalo ou último lançamento citado
+            let lastQueriedExpensesContext = {
+                label: '',
+                items: []
+            };
+            let lastReferencedTxId = null;
+
             // Referências principais do DOM
             const mainAppHeader = document.getElementById('mainAppHeader');
             const headerScreenSubtitle = document.getElementById('headerScreenSubtitle');
@@ -1503,6 +1510,155 @@
                 if (isoStr === yesterday) return 'Ontem';
                 const [y, m, d] = isoStr.split('-');
                 return `${d}/${m}/${y}`;
+            }
+
+            const MONTH_NAMES_MAP = {
+                janeiro: '01', jan: '01',
+                fevereiro: '02', fev: '02',
+                marco: '03', mar: '03',
+                abril: '04', abr: '04',
+                maio: '05', mai: '05',
+                junho: '06', jun: '06',
+                julho: '07', jul: '07',
+                agosto: '08', ago: '08',
+                setembro: '09', set: '09',
+                outubro: '10', out: '10',
+                novembro: '11', nov: '11',
+                dezembro: '12', dez: '12'
+            };
+
+            const MONTH_PT_LABELS = {
+                '01': 'janeiro', '02': 'fevereiro', '03': 'março', '04': 'abril',
+                '05': 'maio', '06': 'junho', '07': 'julho', '08': 'agosto',
+                '09': 'setembro', '10': 'outubro', '11': 'novembro', '12': 'dezembro'
+            };
+
+            function formatSpokenDate(isoStr) {
+                if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+                if (isoStr === getTodayISO()) return 'hoje';
+                if (isoStr === getYesterdayISO()) return 'ontem';
+                const [y, m, d] = isoStr.split('-');
+                const dayNum = parseInt(d, 10);
+                const dayWord = dayNum === 1 ? '1º' : String(dayNum);
+                const mWord = MONTH_PT_LABELS[m] || m;
+                return `dia ${dayWord} de ${mWord} de ${y}`;
+            }
+
+            // Interpreta data única ou intervalo de datas (ex: "1º de novembro de 2026", "1º de novembro até 28 de novembro de 2026", "01/11/2026", "dia 15")
+            function parseDateRangeFromNaturalText(rawText) {
+                const norm = normalizeText(rawText)
+                    .replace(/\bprimeiro\b/g, '1')
+                    .replace(/(\d+)[º°o]/g, '$1');
+
+                const now = new Date();
+                const defaultYear = String(now.getFullYear());
+                const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+
+                if (norm.includes('hoje')) {
+                    const iso = getTodayISO();
+                    return { startISO: iso, endISO: iso, label: 'hoje' };
+                }
+                if (norm.includes('ontem')) {
+                    const iso = getYesterdayISO();
+                    return { startISO: iso, endISO: iso, label: 'ontem' };
+                }
+
+                // 1. Intervalo por extenso: "1 de novembro (de 2026) ate (o dia) 28 de novembro de 2026"
+                const rangeExtRegex = /(?:dia\s+)?(\d{1,2})\s*(?:de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\s*(?:de\s+)?(\d{4}))?\s*(?:ate|a|ao)\s*(?:o\s+dia\s+|dia\s+)?(\d{1,2})\s*(?:de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\s*(?:de\s+)?(\d{4}))?/;
+                const mRangeExt = norm.match(rangeExtRegex);
+                if (mRangeExt) {
+                    const d1 = mRangeExt[1].padStart(2, '0');
+                    const mo1 = MONTH_NAMES_MAP[mRangeExt[2]];
+                    const d2 = mRangeExt[4].padStart(2, '0');
+                    const mo2 = MONTH_NAMES_MAP[mRangeExt[5]];
+                    const y2 = mRangeExt[6] || mRangeExt[3] || defaultYear;
+                    const y1 = mRangeExt[3] || y2;
+                    const startISO = `${y1}-${mo1}-${d1}`;
+                    const endISO = `${y2}-${mo2}-${d2}`;
+                    return {
+                        startISO,
+                        endISO,
+                        label: `de ${formatSpokenDate(startISO)} até ${formatSpokenDate(endISO)}`
+                    };
+                }
+
+                // 2. Intervalo numérico: "01/11/2026 ate 28/11/2026"
+                const rangeNumRegex = /(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\s*(?:ate|a|ao)\s*(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/;
+                const mRangeNum = norm.match(rangeNumRegex);
+                if (mRangeNum) {
+                    const d1 = mRangeNum[1].padStart(2, '0');
+                    const mo1 = mRangeNum[2].padStart(2, '0');
+                    const d2 = mRangeNum[4].padStart(2, '0');
+                    const mo2 = mRangeNum[5].padStart(2, '0');
+                    const rawY2 = mRangeNum[6] ? (mRangeNum[6].length === 2 ? `20${mRangeNum[6]}` : mRangeNum[6]) : null;
+                    const rawY1 = mRangeNum[3] ? (mRangeNum[3].length === 2 ? `20${mRangeNum[3]}` : mRangeNum[3]) : null;
+                    const y2 = rawY2 || rawY1 || defaultYear;
+                    const y1 = rawY1 || y2;
+                    const startISO = `${y1}-${mo1}-${d1}`;
+                    const endISO = `${y2}-${mo2}-${d2}`;
+                    return {
+                        startISO,
+                        endISO,
+                        label: `de ${formatSpokenDate(startISO)} até ${formatSpokenDate(endISO)}`
+                    };
+                }
+
+                // 3. Data única por extenso: "(dia) 1 de novembro (de 2026)"
+                const singleExtRegex = /(?:dia\s+)?(\d{1,2})\s*(?:de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\s*(?:de\s+)?(\d{4}))?/;
+                const mSingleExt = norm.match(singleExtRegex);
+                if (mSingleExt) {
+                    const d = mSingleExt[1].padStart(2, '0');
+                    const mo = MONTH_NAMES_MAP[mSingleExt[2]];
+                    const y = mSingleExt[3] || defaultYear;
+                    const iso = `${y}-${mo}-${d}`;
+                    return { startISO: iso, endISO: iso, label: formatSpokenDate(iso) };
+                }
+
+                // 4. Data única numérica: "01/11/2026" ou "01/11"
+                const singleNumRegex = /(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/;
+                const mSingleNum = norm.match(singleNumRegex);
+                if (mSingleNum) {
+                    const d = mSingleNum[1].padStart(2, '0');
+                    const mo = mSingleNum[2].padStart(2, '0');
+                    const y = mSingleNum[3]
+                        ? (mSingleNum[3].length === 2 ? `20${mSingleNum[3]}` : mSingleNum[3])
+                        : defaultYear;
+                    const iso = `${y}-${mo}-${d}`;
+                    return { startISO: iso, endISO: iso, label: formatSpokenDate(iso) };
+                }
+
+                // 5. Apenas "dia 15" (assume mês/ano filtrados ou atuais)
+                const singleDayRegex = /\bdia\s+(\d{1,2})\b/;
+                const mSingleDay = norm.match(singleDayRegex);
+                if (mSingleDay) {
+                    const d = mSingleDay[1].padStart(2, '0');
+                    const y = selectedFilterYear !== 'all' ? selectedFilterYear : defaultYear;
+                    const mo = selectedFilterMonth !== 'all' ? selectedFilterMonth : defaultMonth;
+                    const iso = `${y}-${mo}-${d}`;
+                    return { startISO: iso, endISO: iso, label: formatSpokenDate(iso) };
+                }
+
+                return null;
+            }
+
+            function removeTransactionById(txId) {
+                const idx = transactions.findIndex(t => t.id === txId);
+                if (idx === -1) return null;
+                const [tx] = transactions.splice(idx, 1);
+                if (tx.type === 'income') {
+                    currentBalance = Number((currentBalance - Number(tx.amount || 0)).toFixed(2));
+                } else if (tx.paymentMethod === 'credit' && tx.cardId) {
+                    const card = creditCards.find(c => c.id === tx.cardId);
+                    if (card) {
+                        card.usedAmount = Math.max(0, Number(((card.usedAmount || 0) - Number(tx.amount || 0)).toFixed(2)));
+                    }
+                } else {
+                    currentBalance = Number((currentBalance + Number(tx.amount || 0)).toFixed(2));
+                }
+                if (lastReferencedTxId === txId) lastReferencedTxId = null;
+                saveState();
+                renderAll();
+                return tx;
             }
 
             function showToast(msg, durationMs = 2800) {
@@ -1661,8 +1817,8 @@
                     `Tudo certo${firstName ? ', ' + firstName : ''}? Pode me falar seu gasto, entrada ou tirar qualquer dúvida.`
                 ];
                 const maleGreetings = [
-                    `Oi${firstName ? ', ' + firstName : ''}! Pode falar, tô te ouvindo. O que vamos anotar ou ver hoje?`,
-                    `Tudo certo${firstName ? ', ' + firstName : ''}? Tô por aqui, pode falar o que precisa.`,
+                    `Oi${firstName ? ', ' + firstName : ''}! Pode falar, estou te ouvindo. O que vamos anotar ou consultar hoje?`,
+                    `Tudo certo${firstName ? ', ' + firstName : ''}? Estou por aqui, pode me dizer o que precisa.`,
                     `Pronto por aqui${firstName ? ', ' + firstName : ''}. Me diga como posso te ajudar agora.`
                 ];
 
@@ -1672,8 +1828,8 @@
                 lastGreetingIndex = idx;
 
                 return isMale
-                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
-                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', greeting: pool[idx] };
+                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Charon', greeting: pool[idx] }
+                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Leda', greeting: pool[idx] };
             }
 
             function buildDynamicLoginWelcome(userObj) {
@@ -1839,16 +1995,18 @@
 
                     let chosen = null;
                     if (isMale) {
-                        chosen = ptVoices.find(v => /antonio.*natural|fabio.*natural|daniel|antonio|fabio|male|masculin/i.test(v.name)) || ptVoices[0];
-                        utter.pitch = 0.98;
-                        utter.rate = 1.04;
+                        chosen = ptVoices.find(v => /antonio.*natural|fabio.*natural|daniel|antonio|fabio|ricardo|felipe|male|masculin/i.test(v.name))
+                            || ptVoices.find(v => !/maria|thalita|francisca|luciana|google portugu/i.test(v.name))
+                            || ptVoices[0];
+                        utter.pitch = 0.85;
+                        utter.rate = 0.96;
                     } else {
                         chosen = ptVoices.find(v => /google portugu[eê]s do brasil/i.test(v.name))
                             || ptVoices.find(v => /thalita.*natural|francisca.*natural|maria.*natural/i.test(v.name))
                             || ptVoices.find(v => !/daniel|antonio|fabio|ricardo|felipe|male|masculin/i.test(v.name))
                             || ptVoices[0];
-                        utter.pitch = 1.03;
-                        utter.rate = 1.06;
+                        utter.pitch = 1.08;
+                        utter.rate = 1.03;
                     }
                     if (chosen) utter.voice = chosen;
 
@@ -1983,11 +2141,11 @@
                 }
 
                 const info = getAssistantInfo();
-                const fixedVoice = info.gender === 'female' ? 'Aoede' : 'Orus';
+                const fixedVoice = info.gender === 'female' ? 'Leda' : 'Charon';
                 const cacheKey = `${fixedVoice}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
-                    ? `Leia em voz alta em português do Brasil com tom jovem, leve, simpático e natural, como uma conversa amigável no dia a dia: "${cleanSpeechText}"`
-                    : `Leia em voz alta em português do Brasil com tom leve, natural, calmo e amigável: "${cleanSpeechText}"`;
+                    ? `Fale em português do Brasil com uma voz feminina delicada, doce, suave, educada e acolhedora: "${cleanSpeechText}"`
+                    : `Fale em português do Brasil com uma voz masculina grave, calma, serena e tranquila de homem: "${cleanSpeechText}"`;
 
                 try {
                     let audioPayload = neuralAudioCache.get(cacheKey);
@@ -2388,7 +2546,7 @@
                 if (/(qual.*seu nome|como.*se chama|quem e voce|quem fala|seu nome|teu nome|quem e a ia|nome da ia)/.test(norm)) {
                     return isFemale
                         ? `Meu nome é Millynha! Sou sua assistente virtual financeira e tô aqui pra cuidar das suas contas junto com você, ${userName}. Como posso te ajudar agora?`
-                        : `Meu nome é Jarvis! Sou seu assistente virtual financeiro e tô aqui pra te ajudar a organizar seu dinheiro, ${userName}. O que você gostaria de ver ou anotar?`;
+                        : `Meu nome é Jarvis! Sou seu assistente virtual financeiro e estou aqui para te ajudar a organizar seu dinheiro, ${userName}. O que você gostaria de ver ou anotar?`;
                 }
 
                 // Cumprimentos simples e leves
@@ -2453,24 +2611,15 @@
 
                 // Fallback local quando estiver sem chave neural
                 if (!apiKey) {
-                    const dayMatch = normQ.match(/dia\s+(\d{1,2})/);
-                    if (normQ.includes('hoje') && (normQ.includes('gast') || normQ.includes('comprei'))) {
-                        return todaySpentTotal > 0
-                            ? `Hoje você gastou ${formatBRL(todaySpentTotal)}, ${userName} (${todayExpenses.map(e => `${e.description} de ${formatBRL(e.amount)}`).join(', ')}).`
-                            : `Hoje você ainda não teve nenhum gasto anotado, ${userName}! Seu saldo segue em ${formatBRL(currentBalance)}.`;
-                    }
-                    if (normQ.includes('ontem') && (normQ.includes('gast') || normQ.includes('comprei'))) {
-                        return yesterdaySpentTotal > 0
-                            ? `Ontem seus gastos somaram ${formatBRL(yesterdaySpentTotal)}, ${userName}.`
-                            : `Ontem não teve nenhum gasto registrado por aqui, ${userName}.`;
-                    }
-                    if (dayMatch) {
-                        const targetDay = dayMatch[1].padStart(2, '0');
-                        const dayItems = transactions.filter(t => t.type === 'expense' && t.date && t.date.endsWith(`-${targetDay}`));
-                        const daySum = dayItems.reduce((acc, t) => acc + Number(t.amount || 0), 0);
-                        return daySum > 0
-                            ? `No dia ${Number(targetDay)}, você gastou ${formatBRL(daySum)} (${dayItems.map(i => `${i.description} de ${formatBRL(i.amount)}`).join(', ')}).`
-                            : `No dia ${Number(targetDay)} não encontrei nenhum gasto anotado, ${userName}.`;
+                    const parsedRange = parseDateRangeFromNaturalText(userMessage);
+                    if (parsedRange) {
+                        const matched = transactions.filter(t => t.type === 'expense' && t.date && t.date >= parsedRange.startISO && t.date <= parsedRange.endISO);
+                        const sum = matched.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+                        lastQueriedExpensesContext = { label: parsedRange.label, items: matched };
+                        if (matched.length === 1) lastReferencedTxId = matched[0].id;
+                        return sum > 0
+                            ? `${parsedRange.startISO === parsedRange.endISO ? 'No ' + parsedRange.label : parsedRange.label.charAt(0).toUpperCase() + parsedRange.label.slice(1)}, você gastou ${formatBRL(sum)}. Você quer o detalhamento?`
+                            : `${parsedRange.startISO === parsedRange.endISO ? 'No ' + parsedRange.label : parsedRange.label.charAt(0).toUpperCase() + parsedRange.label.slice(1)}, você não teve nenhum gasto anotado.`;
                     }
                     if (/(saldo|cartao|cartoes|objetivo|meta|economia|economizar|extrato|gasto|entrada|dinheiro|conta)/.test(normQ)) {
                         return `Seu saldo atual está em ${formatBRL(currentBalance)}, ${userName}. Hoje você gastou ${formatBRL(todaySpentTotal)}. Pode me perguntar sobre qualquer dia ou anotar um novo valor!`;
@@ -2612,18 +2761,8 @@
             }
 
             function extractDateFromText(text) {
-                const norm = normalizeText(text);
-                if (norm.includes('ontem')) return getYesterdayISO();
-                if (norm.includes('hoje')) return getTodayISO();
-                const dateMatch = norm.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-                if (dateMatch) {
-                    const day = dateMatch[1].padStart(2, '0');
-                    const month = dateMatch[2].padStart(2, '0');
-                    const year = dateMatch[3]
-                        ? (dateMatch[3].length === 2 ? `20${dateMatch[3]}` : dateMatch[3])
-                        : String(new Date().getFullYear());
-                    return `${year}-${month}-${day}`;
-                }
+                const parsed = parseDateRangeFromNaturalText(text);
+                if (parsed && parsed.startISO) return parsed.startISO;
                 return getTodayISO();
             }
 
@@ -2644,7 +2783,7 @@
                     currentBalance = Number(val.toFixed(2));
                 }
 
-                transactions.unshift({
+                const newTx = {
                     id: 'tx_' + Date.now(),
                     type: 'income',
                     amount: val,
@@ -2653,15 +2792,17 @@
                     date: dateISO,
                     accumulated: shouldSum,
                     createdAt: Date.now()
-                });
+                };
+                transactions.unshift(newTx);
+                lastReferencedTxId = newTx.id;
 
                 saveState();
                 renderAll();
                 const reply = `Prontinho! Anotei ${formatBRL(val)} de ${desc}. Seu saldo agora é ${formatBRL(currentBalance)}.`;
+                conversationMemory.push({ role: 'model', text: reply });
                 resetDialogState();
-                continuousConversationActive = false;
-                voiceCapturePanel.classList.add('hidden');
-                falarTexto(reply, { listenAfter: false });
+                continuousConversationActive = true;
+                openVoicePanelForStep('Ouvindo você...', reply, null, true);
             }
 
             function finalizeInteractiveExpense() {
@@ -2686,7 +2827,7 @@
                     currentBalance = Number((currentBalance - val).toFixed(2));
                 }
 
-                transactions.unshift({
+                const newTx = {
                     id: 'tx_' + Date.now(),
                     type: 'expense',
                     amount: val,
@@ -2696,7 +2837,9 @@
                     cardId: dialogState.cardId || null,
                     date: dateISO,
                     createdAt: Date.now()
-                });
+                };
+                transactions.unshift(newTx);
+                lastReferencedTxId = newTx.id;
 
                 saveState();
                 renderAll();
@@ -2707,10 +2850,10 @@
                     extraHint = ' Se quiser, você pode criar uma categoria própria pra esse tipo de gasto.';
                 }
                 const reply = `Anotado! ${formatBRL(val)} em ${desc}, na categoria ${catName}. Saldo disponível: ${formatBRL(currentBalance)}.${extraHint}`;
+                conversationMemory.push({ role: 'model', text: reply });
                 resetDialogState();
-                continuousConversationActive = false;
-                voiceCapturePanel.classList.add('hidden');
-                falarTexto(reply, { listenAfter: false });
+                continuousConversationActive = true;
+                openVoicePanelForStep('Ouvindo você...', reply, null, true);
             }
 
             function processUserVoiceInput(rawText) {
@@ -2727,6 +2870,33 @@
                 }
 
                 // 2. Fluxo de perguntas pendentes no diálogo
+                if (dialogState.step === 'ask_detail_confirmation') {
+                    if (/^(sim|quero|pode|fala|detalha|detalhar|mostra|claro|por favor|manda|isso|aha|uhum)/.test(norm) || norm.includes('detalh')) {
+                        const items = lastQueriedExpensesContext.items || [];
+                        dialogState.step = null;
+                        if (!items.length) {
+                            const emptyReply = 'Não há itens para detalhar nesse período.';
+                            openVoicePanelForStep('Ouvindo você...', emptyReply, null, true);
+                            return;
+                        }
+                        if (items.length === 1) lastReferencedTxId = items[0].id;
+                        const detailList = items.map(t => `${formatBRL(t.amount)} em ${t.description} (${formatSpokenDate(t.date)})`).join('; ');
+                        const detailReply = `Aqui está o detalhamento ${lastQueriedExpensesContext.label}: ${detailList}. Se quiser remover algum deles, é só me dizer.`;
+                        conversationMemory.push({ role: 'user', text });
+                        conversationMemory.push({ role: 'model', text: detailReply });
+                        continuousConversationActive = true;
+                        openVoicePanelForStep('Ouvindo você...', detailReply, null, true);
+                        return;
+                    }
+                    if (/^(nao|nao precisa|so isso|obrigado|obrigada|deixa)/.test(norm)) {
+                        dialogState.step = null;
+                        const okReply = 'Tudo bem! Se precisar ver outra data ou anotar algo, estou por aqui.';
+                        openVoicePanelForStep('Ouvindo você...', okReply, null, true);
+                        return;
+                    }
+                    dialogState.step = null;
+                }
+
                 if (dialogState.step === 'ask_type') {
                     if (norm.includes('receb') || norm.includes('entrad') || norm.includes('ganh')) {
                         dialogState.pendingType = 'income';
@@ -2813,10 +2983,160 @@
                     return;
                 }
 
-                // 5. Consultas e perguntas naturais (identificadas ANTES de navegação para não abrir menu quando você só perguntou "como estão os cartões?")
+                // 5. Remoção de lançamentos / custos / ajustes negativos por voz (ex: "remova isso daí", "remove esse gasto de 25", "está menos 25, quero remover")
+                const isRemoveCommand = /(remov|apag|exclu|tir|cancel|desfaz|estorn)/.test(norm);
+                if (isRemoveCommand) {
+                    const parsedDateRange = parseDateRangeFromNaturalText(text);
+                    const textNoDate = text
+                        .replace(/\bdia\s+\d{1,2}(?:\s*(?:de\s+)?[a-zç]+(?:\s*(?:de\s+)?\d{4})?)?/gi, ' ')
+                        .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
+                    const targetVal = extractCurrencyValue(textNoDate);
+
+                    let candidateTx = null;
+
+                    // Procura por valor + data se ambos foram informados
+                    if (targetVal > 0 && parsedDateRange) {
+                        candidateTx = transactions.find(t =>
+                            Math.abs(Number(t.amount || 0) - targetVal) < 0.01 &&
+                            t.date >= parsedDateRange.startISO &&
+                            t.date <= parsedDateRange.endISO
+                        );
+                    }
+                    // Procura por valor exato
+                    if (!candidateTx && targetVal > 0) {
+                        candidateTx = transactions.find(t => Math.abs(Number(t.amount || 0) - targetVal) < 0.01);
+                    }
+                    // Procura por data específica mencionada
+                    if (!candidateTx && parsedDateRange) {
+                        const inDate = transactions.filter(t => t.date >= parsedDateRange.startISO && t.date <= parsedDateRange.endISO);
+                        if (inDate.length) candidateTx = inDate[0];
+                    }
+                    // Referência direta ao que acabou de ser falado ("remova isso daí", "apaga esse", "quero remover")
+                    if (!candidateTx && lastReferencedTxId) {
+                        candidateTx = transactions.find(t => t.id === lastReferencedTxId);
+                    }
+                    if (!candidateTx && lastQueriedExpensesContext.items && lastQueriedExpensesContext.items.length === 1) {
+                        candidateTx = transactions.find(t => t.id === lastQueriedExpensesContext.items[0].id);
+                    }
+                    if (!candidateTx && /(isso|esse|essa|ultimo|ultima|lancamento|gasto|saldo)/.test(norm) && transactions.length) {
+                        candidateTx = transactions[0];
+                    }
+
+                    if (candidateTx) {
+                        const removed = removeTransactionById(candidateTx.id);
+                        if (removed) {
+                            const wasExpense = removed.type === 'expense';
+                            const reply = wasExpense
+                                ? `Pronto! Removi o gasto de ${formatBRL(removed.amount)} (${removed.description}) do ${formatSpokenDate(removed.date)} e devolvi ao seu saldo. Seu saldo atualizado é ${formatBRL(currentBalance)}.`
+                                : `Pronto! Removi a entrada de ${formatBRL(removed.amount)} (${removed.description}) e atualizei seu saldo para ${formatBRL(currentBalance)}.`;
+                            conversationMemory.push({ role: 'user', text });
+                            conversationMemory.push({ role: 'model', text: reply });
+                            continuousConversationActive = true;
+                            openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                            return;
+                        }
+                    } else if (targetVal > 0 && currentBalance < 0) {
+                        // Caso o saldo esteja negativo (ex: -25) sem transação correspondente e o usuário peça para remover esse saldo negativo
+                        currentBalance = Number((currentBalance + targetVal).toFixed(2));
+                        saveState();
+                        renderAll();
+                        const reply = `Ajustado! Removi os ${formatBRL(targetVal)} negativos e seu saldo agora é ${formatBRL(currentBalance)}.`;
+                        conversationMemory.push({ role: 'user', text });
+                        conversationMemory.push({ role: 'model', text: reply });
+                        continuousConversationActive = true;
+                        openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                        return;
+                    } else {
+                        const notFoundReply = 'Não encontrei exatamente qual lançamento você quer remover. Me diga o valor ou a data do gasto que eu apago para você.';
+                        continuousConversationActive = true;
+                        openVoicePanelForStep('Ouvindo você...', notFoundReply, null, true);
+                        return;
+                    }
+                }
+
+                // 6. Correção direta ou inclusão no saldo ("não, eu tenho 1.150", "meu saldo é 1.150", "coloca meu saldo em 1.150")
+                const isBalanceCorrection = /(?:nao[,.]?\s*)?(?:eu\s+tenho|meu\s+saldo\s+(?:e|esta|ficou|vai\s+para)|ajusta\s+(?:o\s+)?saldo\s+para|corrige\s+(?:o\s+)?saldo\s+para|atualiza\s+(?:o\s+)?saldo\s+para|define\s+(?:o\s+)?saldo\s+(?:em|para))\s*(?:r\$\s*)?[\d.,]+/.test(norm);
+                if (isBalanceCorrection) {
+                    const newVal = extractCurrencyValue(text);
+                    if (newVal >= 0) {
+                        const diff = Number((newVal - currentBalance).toFixed(2));
+                        currentBalance = Number(newVal.toFixed(2));
+                        if (diff !== 0) {
+                            const adjTx = {
+                                id: 'tx_' + Date.now(),
+                                type: diff > 0 ? 'income' : 'expense',
+                                amount: Math.abs(diff),
+                                description: 'Ajuste de Saldo',
+                                category: 'outros',
+                                paymentMethod: 'cash',
+                                date: getTodayISO(),
+                                accumulated: true,
+                                createdAt: Date.now()
+                            };
+                            transactions.unshift(adjTx);
+                            lastReferencedTxId = adjTx.id;
+                        }
+                        saveState();
+                        renderAll();
+                        const reply = `Certo! Atualizei seu saldo para ${formatBRL(currentBalance)}.`;
+                        conversationMemory.push({ role: 'user', text });
+                        conversationMemory.push({ role: 'model', text: reply });
+                        continuousConversationActive = true;
+                        openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                        return;
+                    }
+                }
+
+                // 7. Consulta de gastos por data específica ou intervalo de datas (ex: "quanto eu gastei no dia 1º de novembro de 2026?", "de 1º de novembro até 28 de novembro de 2026")
+                const parsedDateQuery = parseDateRangeFromNaturalText(text);
+                const asksAboutSpendingOrBalanceOnDate = parsedDateQuery && (
+                    text.includes('?') ||
+                    /(quanto|qual|quais|gast|comprei|despesa|extrato|moviment|saldo|detalh|mostra|me diz|me fala)/.test(norm)
+                ) && !/(gastei\s+r?\$?\s*\d|paguei\s+r?\$?\s*\d|comprei\s+.*por\s+\d|recebi\s+r?\$?\s*\d)/.test(norm);
+
+                if (asksAboutSpendingOrBalanceOnDate) {
+                    const matchedExpenses = transactions.filter(t =>
+                        t.type === 'expense' &&
+                        t.date &&
+                        t.date >= parsedDateQuery.startISO &&
+                        t.date <= parsedDateQuery.endISO
+                    );
+                    const totalSpent = matchedExpenses.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+                    lastQueriedExpensesContext = {
+                        label: parsedDateQuery.label,
+                        items: matchedExpenses
+                    };
+                    if (matchedExpenses.length === 1) {
+                        lastReferencedTxId = matchedExpenses[0].id;
+                    }
+
+                    const isRange = parsedDateQuery.startISO !== parsedDateQuery.endISO;
+                    const prefixWhen = isRange
+                        ? parsedDateQuery.label.charAt(0).toUpperCase() + parsedDateQuery.label.slice(1)
+                        : (parsedDateQuery.label === 'hoje' || parsedDateQuery.label === 'ontem'
+                            ? parsedDateQuery.label.charAt(0).toUpperCase() + parsedDateQuery.label.slice(1)
+                            : `No ${parsedDateQuery.label}`);
+
+                    let reply = '';
+                    if (matchedExpenses.length === 0) {
+                        reply = `${prefixWhen}, você não teve nenhum gasto registrado. Seu saldo atual disponível é ${formatBRL(currentBalance)}.`;
+                        dialogState.step = null;
+                    } else {
+                        reply = `${prefixWhen}, você gastou ${formatBRL(totalSpent)}. Você quer o detalhamento?`;
+                        dialogState.step = 'ask_detail_confirmation';
+                    }
+
+                    conversationMemory.push({ role: 'user', text });
+                    conversationMemory.push({ role: 'model', text: reply });
+                    continuousConversationActive = true;
+                    openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                    return;
+                }
+
+                // 8. Consultas e perguntas naturais gerais
                 const isQuestionPhrase = text.includes('?')
                     || /^(quanto|qual|quais|como|onde|quando|quem|me diz|me fala|fala ai|mostra|tem algum|tive algum|o que)/.test(norm)
-                    || /(quanto eu gastei|quanto gastei|quanto foi|quanto sobrou|quanto tenho|gastei hoje|gastei ontem|gastei dia|seu nome|se chama)/.test(norm);
+                    || /(quanto eu gastei|quanto gastei|quanto foi|quanto sobrou|quanto tenho|seu nome|se chama)/.test(norm);
 
                 // Navegação direta entre menus apenas quando for comando de abrir/ir
                 if (!isQuestionPhrase && /(abre|abrir|vai para|ir para|mostra|mostrar|ver|entrar em|acessar)\s+(?:os\s+|as\s+|o\s+|a\s+|meu\s+|meus\s+)?(detalhe|painel|menu|cartao|cartoes|objetivo|meta|historico|periodo)/.test(norm)) {
@@ -2858,12 +3178,13 @@
                     return;
                 }
 
-                // 6. Detecção de lançamento financeiro (Entrada ou Gasto) — ignora números que são datas (ex: "dia 25")
+                // 9. Detecção de lançamento financeiro (Entrada ou Gasto) — ignora números que são datas (ex: "dia 25" ou "1º de novembro de 2026")
                 const textWithoutDates = text
-                    .replace(/\bdia\s+\d{1,2}(?:[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)?/gi, ' ')
+                    .replace(/\bdia\s+\d{1,2}(?:[º°o])?(?:\s*(?:de\s+)?[a-zç]+(?:\s*(?:de\s+)?\d{4})?)?/gi, ' ')
+                    .replace(/\b\d{1,2}(?:[º°o])?\s*(?:de\s+)?(?:janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s*(?:de\s+)?\d{4})?/gi, ' ')
                     .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
                 const amount = isQuestionPhrase ? 0 : extractCurrencyValue(textWithoutDates);
-                const isIncome = /(recebi|ganhei|entrou|depositaram|salario|aposentadoria|pensao|pagamento)/.test(norm);
+                const isIncome = /(recebi|ganhei|entrou|depositaram|salario|aposentadoria|pensao|pagamento|inclui|incluir|adiciona|adicionar)/.test(norm);
                 const isExpense = /(gastei|paguei|comprei|passei|despesa|saida|custou)/.test(norm);
 
                 if (!isQuestionPhrase && amount > 0 && (isIncome || isExpense || /reais|real|r\$/.test(norm))) {
@@ -2883,7 +3204,7 @@
                         dialogState.pendingType = 'income';
                         const cleanedDesc = text
                             .replace(/r\$\s*[\d.,]+/gi, '')
-                            .replace(/(recebi|ganhei|entrou|hoje|ontem|de|no|na)/gi, ' ')
+                            .replace(/(recebi|ganhei|entrou|inclui|incluir|adiciona|adicionar|hoje|ontem|de|no|na)/gi, ' ')
                             .replace(/\s+/g, ' ')
                             .trim();
                         dialogState.description = cleanedDesc.length >= 3
@@ -2920,7 +3241,7 @@
                     }
                 }
 
-                // 7. Conversa livre, leve e humana com o cérebro da IA
+                // 10. Conversa livre, leve e humana com o cérebro da IA
                 voiceCapturePanel.classList.remove('hidden');
                 voicePanelStatusTitle.textContent = `${getAssistantInfo().name} pensando...`;
                 dialogStepBanner.classList.remove('hidden');
@@ -3562,17 +3883,7 @@
                         const tx = transactions.find(t => t.id === txId);
                         if (!tx) return;
                         askConfirm(`Excluir "${tx.description}" (${formatBRL(tx.amount)})?`, () => {
-                            if (tx.type === 'income') {
-                                currentBalance = Number((currentBalance - Number(tx.amount || 0)).toFixed(2));
-                            } else if (tx.paymentMethod === 'credit' && tx.cardId) {
-                                const card = creditCards.find(c => c.id === tx.cardId);
-                                if (card) card.usedAmount = Math.max(0, Number(((card.usedAmount || 0) - Number(tx.amount || 0)).toFixed(2)));
-                            } else {
-                                currentBalance = Number((currentBalance + Number(tx.amount || 0)).toFixed(2));
-                            }
-                            transactions = transactions.filter(t => t.id !== txId);
-                            saveState();
-                            renderAll();
+                            removeTransactionById(txId);
                             showToast('Anotação excluída e saldo ajustado.');
                         });
                     });
@@ -3850,14 +4161,14 @@
                 const p = getActiveProfileObj();
                 if (p) { p.preferredVoice = 'female'; saveUsersRegistry(); }
                 updateAssistantIdentityUI();
-                showToast('Assistente alterada para Millynha (Voz feminina)');
+                showToast('Assistente alterada para Millynha (Voz feminina delicada)');
             });
             document.getElementById('btnSelectVoiceMale')?.addEventListener('click', () => {
                 selectedVoiceGender = 'male';
                 const p = getActiveProfileObj();
                 if (p) { p.preferredVoice = 'male'; saveUsersRegistry(); }
                 updateAssistantIdentityUI();
-                showToast('Assistente alterado para Jarvis (Voz masculina)');
+                showToast('Assistente alterado para Jarvis (Voz masculina calma)');
             });
             document.getElementById('btnTestAssistantVoice')?.addEventListener('click', () => {
                 unlockBrowserAudioContext();
