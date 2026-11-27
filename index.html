@@ -54,9 +54,30 @@
         .section-chevron.is-collapsed {
             transform: rotate(-90deg);
         }
+        @keyframes slowSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes reverseSlowSpin {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes floatGlow {
+            0%, 100% { transform: translateY(0px) scale(1); opacity: 0.7; }
+            50% { transform: translateY(-6px) scale(1.04); opacity: 1; }
+        }
+        .orbit-ring-outer {
+            animation: slowSpin 26s linear infinite;
+        }
+        .orbit-ring-inner {
+            animation: reverseSlowSpin 18s linear infinite;
+        }
+        .ambient-orb {
+            animation: floatGlow 6s ease-in-out infinite;
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center">
+<body class="min-h-screen flex flex-col items-center bg-gradient-to-b from-slate-100 via-blue-50/40 to-slate-100">
 
     <!-- Banner de Notificação / Toast -->
     <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 max-w-[92vw] text-center"></div>
@@ -206,33 +227,57 @@
     <!-- ===================================================================== -->
     <!-- TELA 1: INTERAÇÃO POR VOZ (FOCO PRINCIPAL E ACESSÍVEL)                -->
     <!-- ===================================================================== -->
-    <main id="screenVoiceOnly" class="hidden w-full max-w-lg flex-1 flex flex-col justify-between px-4 py-6 space-y-6">
-        <!-- Cartão de Saldo Atual -->
-        <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center space-y-2">
-            <div class="flex items-center justify-center gap-2">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Saldo Atual Disponível</span>
-                <span id="voiceScreenUserGreetingBadge" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">Usuário: Anúbia</span>
+    <main id="screenVoiceOnly" class="hidden relative w-full max-w-lg flex-1 flex flex-col justify-between px-4 py-5 space-y-5 overflow-hidden">
+        <!-- Arte de Fundo Decorativa (Brilhos Suaves) -->
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden -z-10">
+            <div class="ambient-orb absolute top-24 -left-16 w-64 h-64 rounded-full bg-blue-300/20 blur-3xl"></div>
+            <div class="ambient-orb absolute bottom-20 -right-16 w-72 h-72 rounded-full bg-indigo-300/20 blur-3xl" style="animation-delay: 2s;"></div>
+        </div>
+
+        <!-- Cartão de Saldo Atual Premium -->
+        <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white rounded-3xl p-6 shadow-xl border border-slate-800 text-center space-y-2.5">
+            <!-- Arte SVG Geométrica Sutil no Cartão -->
+            <svg aria-hidden="true" class="pointer-events-none absolute -right-8 -top-8 w-44 h-44 text-blue-400/10" viewBox="0 0 200 200" fill="none">
+                <circle cx="100" cy="100" r="85" stroke="currentColor" stroke-width="18"/>
+                <circle cx="100" cy="100" r="52" stroke="currentColor" stroke-width="10"/>
+            </svg>
+
+            <div class="relative flex items-center justify-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-widest text-blue-200/80">Saldo Atual Disponível</span>
+                <span id="voiceScreenUserGreetingBadge" class="text-[11px] font-bold bg-white/10 text-blue-100 border border-white/15 px-2.5 py-0.5 rounded-full">Usuário: Anúbia</span>
             </div>
-            <p id="balanceDisplayVoice" class="text-[44px] leading-none font-black text-emerald-700 tracking-tight break-words">R$ 0,00</p>
-            <p class="text-xs font-semibold text-slate-500 pt-1">
-                Última entrada: <span id="lastPaymentDateText" class="text-slate-700 font-bold">Nenhum recebimento anotado</span>
+            <p id="balanceDisplayVoice" class="relative text-[44px] leading-none font-black text-emerald-400 tracking-tight break-words">R$ 0,00</p>
+            <p class="relative text-xs font-medium text-slate-300 pt-1">
+                Última entrada: <span id="lastPaymentDateText" class="text-white font-bold">Nenhum recebimento anotado</span>
             </p>
 
+            <!-- Mini Resumo Visual do Mês na Tela Principal -->
+            <div id="voiceMonthlyMiniStats" class="relative grid grid-cols-2 gap-2 pt-2">
+                <div class="bg-white/5 border border-white/10 rounded-2xl px-3 py-2 text-left">
+                    <span class="block text-[10px] font-bold uppercase text-emerald-300/80">Entradas no Mês</span>
+                    <span id="voiceMonthIncomeVal" class="text-xs sm:text-sm font-black text-emerald-300">R$ 0,00</span>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl px-3 py-2 text-left">
+                    <span class="block text-[10px] font-bold uppercase text-rose-300/80">Gastos no Mês</span>
+                    <span id="voiceMonthExpenseVal" class="text-xs sm:text-sm font-black text-rose-300">R$ 0,00</span>
+                </div>
+            </div>
+
             <!-- Alerta discreto de vencimento de cartão -->
-            <div id="cardAlertVoicePill" class="hidden mt-2 inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold px-3 py-1.5 rounded-xl">
+            <div id="cardAlertVoicePill" class="relative hidden mt-2 inline-flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-xl">
                 <span id="cardAlertVoiceText"></span>
             </div>
 
             <!-- Aviso se for conta de demonstração -->
-            <div id="demoAccountVoiceNotice" class="hidden mt-2 bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold px-3 py-2 rounded-xl">
+            <div id="demoAccountVoiceNotice" class="relative hidden mt-2 bg-indigo-500/25 border border-indigo-400/40 text-indigo-100 text-xs font-bold px-3 py-2 rounded-xl">
                 <span id="demoAccountVoiceNoticeText">Modo Demonstração</span>
             </div>
         </section>
 
-        <!-- Botão Central de Voz + Ondas Sonoras -->
-        <section class="flex-1 flex flex-col items-center justify-center py-4 space-y-5">
+        <!-- Núcleo Central de Voz com Arte Orbital Animada -->
+        <section class="flex-1 flex flex-col items-center justify-center py-2 space-y-4">
             <!-- Indicador de Fala da Assistente -->
-            <div id="speakingWaveIndicator" class="hidden flex items-center gap-2.5 bg-blue-50 border border-blue-200 px-4 py-2 rounded-full">
+            <div id="speakingWaveIndicator" class="hidden flex items-center gap-2.5 bg-white border border-blue-200 shadow-sm px-4 py-2 rounded-full">
                 <div class="flex items-end gap-1 h-4">
                     <span class="voice-bar"></span>
                     <span class="voice-bar"></span>
@@ -243,18 +288,50 @@
             </div>
 
             <button type="button" id="btnMainSpeakAI"
-                class="group flex flex-col items-center justify-center focus:outline-none btn-press">
-                <div id="mainMicCircle"
-                    class="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-2xl shadow-blue-600/35 border-4 border-white">
-                    <svg class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                class="group relative flex flex-col items-center justify-center focus:outline-none btn-press">
+                <!-- Arte Orbital ao Redor do Microfone -->
+                <div class="relative w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center">
+                    <svg aria-hidden="true" class="orbit-ring-outer pointer-events-none absolute inset-0 w-full h-full text-blue-400/35" viewBox="0 0 220 220" fill="none">
+                        <circle cx="110" cy="110" r="102" stroke="currentColor" stroke-width="1.5" stroke-dasharray="10 8"/>
+                        <circle cx="110" cy="8" r="4" fill="#3b82f6"/>
+                        <circle cx="110" cy="212" r="3" fill="#6366f1"/>
                     </svg>
+                    <svg aria-hidden="true" class="orbit-ring-inner pointer-events-none absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] text-indigo-400/30" viewBox="0 0 200 200" fill="none">
+                        <circle cx="100" cy="100" r="88" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 10"/>
+                        <circle cx="188" cy="100" r="3.5" fill="#10b981"/>
+                    </svg>
+
+                    <div id="mainMicCircle"
+                        class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white flex items-center justify-center shadow-2xl shadow-blue-600/40 border-4 border-white group-hover:scale-105 transition-transform">
+                        <svg class="w-16 h-16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                        </svg>
+                    </div>
                 </div>
-                <span id="mainMicLabel" class="mt-4 text-lg font-black text-slate-900 tracking-tight">APERTE E FALE</span>
+                <span id="mainMicLabel" class="mt-2 text-lg font-black text-slate-900 tracking-tight">APERTE E FALE</span>
                 <span id="mainMicSublabel" class="text-xs font-semibold text-slate-500 mt-0.5 text-center max-w-xs">
                     Converse com a Millynha sobre seus gastos e saldo
                 </span>
             </button>
+
+            <!-- Sugestões Rápidas para Iniciar Conversa em 1 Toque -->
+            <div id="voicePromptChips" class="w-full pt-1">
+                <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 text-center mb-2">Ou toque em uma sugestão</p>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" data-voice-chip="Qual meu saldo atual?"
+                        class="voice-chip-btn bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200/90 shadow-sm text-xs font-bold px-3.5 py-2 rounded-full btn-press">
+                        "Qual meu saldo?"
+                    </button>
+                    <button type="button" data-voice-chip="Resumo dos meus cartões"
+                        class="voice-chip-btn bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200/90 shadow-sm text-xs font-bold px-3.5 py-2 rounded-full btn-press">
+                        "Como estão os cartões?"
+                    </button>
+                    <button type="button" data-voice-chip="Onde posso economizar mais?"
+                        class="voice-chip-btn bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200/90 shadow-sm text-xs font-bold px-3.5 py-2 rounded-full btn-press">
+                        "Onde economizar?"
+                    </button>
+                </div>
+            </div>
         </section>
 
         <!-- Painel Interativo de Conversa Contínua -->
@@ -2555,508 +2632,28 @@
             document.querySelectorAll('.quick-subject-btn').forEach(btn => {
                 btn.addEventListener('click', () => processUserVoiceInput(btn.getAttribute('data-quick-subject')));
             });
+            document.querySelectorAll('.voice-chip-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    unlockBrowserAudioContext();
+                    continuousConversationActive = true;
+                    resetDialogState();
+                    const promptText = btn.getAttribute('data-voice-chip');
+                    voiceCapturePanel.classList.remove('hidden');
+                    processUserVoiceInput(promptText);
+                });
+            });
 
             // =================================================================
             // MOTOR DE COMPREENSÃO FINANCEIRA E CONVERSA CONTÍNUA
-            // =================================================================
-            function isClosingConversationPhrase(text) {
-                const norm = normalizeText(text);
-                return /^(tchau|ate logo|ate mais|encerrar|so isso|era so isso|obrigado|obrigada|muito obrigado|muito obrigada|pode fechar|pode encerrar|fim|parar)$/.test(norm) ||
-                    /(encerrar assunto|pode encerrar|era so isso|nao preciso de mais nada|tchau millynha|tchau jarvis)/.test(norm);
-            }
-
-            function extractMoneyValue(text) {
-                const cleaned = String(text || '').replace(/r\$/gi, '').trim();
-                const match = cleaned.match(/(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+(?:[.,]\d{1,2})?)/);
-                if (!match) return null;
-                let raw = match[1];
-                if (raw.includes(',') && raw.includes('.')) {
-                    raw = raw.replace(/\./g, '').replace(',', '.');
-                } else if (raw.includes(',')) {
-                    raw = raw.replace(',', '.');
-                }
-                const num = parseFloat(raw);
-                return (!isNaN(num) && num > 0) ? num : null;
-            }
-
-            function extractDateFromSpeech(text) {
-                const norm = normalizeText(text);
-                if (norm.includes('hoje') || norm.includes('agora')) return getTodayISO();
-                if (norm.includes('ontem')) return getYesterdayISO();
-
-                const ddmmyyyy = norm.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
-                if (ddmmyyyy) {
-                    const day = String(ddmmyyyy[1]).padStart(2, '0');
-                    const month = String(ddmmyyyy[2]).padStart(2, '0');
-                    const year = ddmmyyyy[3] ? (ddmmyyyy[3].length === 2 ? `20${ddmmyyyy[3]}` : ddmmyyyy[3]) : String(new Date().getFullYear());
-                    return `${year}-${month}-${day}`;
-                }
-
-                const dayOnly = norm.match(/dia\s+(\d{1,2})/);
-                if (dayOnly) {
-                    const now = new Date();
-                    const day = String(Math.min(31, Math.max(1, parseInt(dayOnly[1], 10)))).padStart(2, '0');
-                    const month = String(now.getMonth() + 1).padStart(2, '0');
-                    return `${now.getFullYear()}-${month}-${day}`;
-                }
-                return null;
-            }
-
-            function detectCategoryFromText(text) {
-                const norm = normalizeText(text);
-                for (const catId of CATEGORY_ORDER) {
-                    if (catId === 'outros') continue;
-                    if (CATEGORIES[catId].keywords.some(kw => norm.includes(kw))) {
-                        return catId;
-                    }
-                }
-                return 'outros';
-            }
-
-            function detectCardFromText(text) {
-                const norm = normalizeText(text);
-                return creditCards.find(c => norm.includes(normalizeText(c.name))) || null;
-            }
-
-            function finalizeInteractiveIncome(amount, description, dateISO, accumulate) {
-                if (isDemoProfileRestricted()) {
-                    falarTexto('Este perfil de demonstração atingiu o limite de lançamentos. Solicite ao administrador Joabe para liberar o plano completo.');
-                    return;
-                }
-                const newVal = Number(amount || 0);
-                if (accumulate) {
-                    currentBalance = Number((currentBalance + newVal).toFixed(2));
-                } else {
-                    currentBalance = Number(newVal.toFixed(2));
-                }
-
-                transactions.unshift({
-                    id: 'tx-' + Date.now(),
-                    type: 'income',
-                    amount: newVal,
-                    description: description || 'Recebimento',
-                    category: 'outros',
-                    date: dateISO || getTodayISO(),
-                    accumulated: Boolean(accumulate),
-                    createdAt: Date.now()
-                });
-
-                saveState();
-                renderAll();
-                resetDialogState();
-
-                const reply = `Anotado com sucesso! Recebimento de ${formatBRL(newVal)} referente a ${description}. Seu saldo atual agora é ${formatBRL(currentBalance)}. Deseja anotar ou consultar mais alguma coisa?`;
-                openVoicePanelForStep('Anotado!', reply, null, true);
-            }
-
-            function finalizeInteractiveExpense(amount, description, category, dateISO, paymentMethod = 'cash', cardId = null) {
-                if (isDemoProfileRestricted()) {
-                    falarTexto('Este perfil de demonstração atingiu o limite de lançamentos.');
-                    return;
-                }
-                const val = Number(amount || 0);
-                let cardName = '';
-                if (paymentMethod === 'credit_card' && cardId) {
-                    const card = creditCards.find(c => c.id === cardId);
-                    if (card) {
-                        card.usedAmount = Number((Number(card.usedAmount || 0) + val).toFixed(2));
-                        cardName = card.name;
-                    } else {
-                        paymentMethod = 'cash';
-                    }
-                }
-
-                if (paymentMethod !== 'credit_card') {
-                    currentBalance = Number((currentBalance - val).toFixed(2));
-                }
-
-                transactions.unshift({
-                    id: 'tx-' + Date.now(),
-                    type: 'expense',
-                    amount: val,
-                    description: description || 'Gasto',
-                    category: category || 'outros',
-                    paymentMethod,
-                    cardId,
-                    cardName,
-                    date: dateISO || getTodayISO(),
-                    createdAt: Date.now()
-                });
-
-                saveState();
-                renderAll();
-                resetDialogState();
-
-                const reply = paymentMethod === 'credit_card'
-                    ? `Pronto! Registrei o gasto de ${formatBRL(val)} em ${description} no cartão ${cardName}. Seu saldo em dinheiro continua ${formatBRL(currentBalance)}. Posso ajudar em algo mais?`
-                    : `Anotado! Gasto de ${formatBRL(val)} em ${description}. Seu saldo disponível agora é ${formatBRL(currentBalance)}. Gostaria de fazer mais alguma anotação?`;
-
-                openVoicePanelForStep('Gasto salvo!', reply, null, true);
-            }
-
-            function payCreditCardInvoice(cardId, amount, deductFromBalance = true) {
-                const card = creditCards.find(c => c.id === cardId);
-                if (!card) return null;
-                const payVal = Number(amount || 0);
-                card.usedAmount = Math.max(0, Number((Number(card.usedAmount || 0) - payVal).toFixed(2)));
-                if (deductFromBalance) {
-                    currentBalance = Number((currentBalance - payVal).toFixed(2));
-                }
-                transactions.unshift({
-                    id: 'tx-' + Date.now(),
-                    type: 'expense',
-                    amount: payVal,
-                    description: `Pagamento Fatura ${card.name}`,
-                    category: 'contas',
-                    paymentMethod: 'cash',
-                    date: getTodayISO(),
-                    createdAt: Date.now()
-                });
-                saveState();
-                renderAll();
-                return {
-                    card,
-                    available: Math.max(0, Number(card.limit || 0) - Number(card.usedAmount || 0))
-                };
-            }
-
-            async function queryGeminiConversation(userText) {
-                const apiKey = getActiveGeminiApiKey();
-                const insidePreviewIframe = (window.self !== window.top);
-                if (!apiKey && !insidePreviewIframe) return null;
-
-                const info = getAssistantInfo();
-                const profile = getActiveProfileObj();
-                const cardsSummary = creditCards.length
-                    ? creditCards.map(c => `${c.name}: limite ${formatBRL(c.limit)}, usado ${formatBRL(c.usedAmount)}, vence dia ${c.dueDay}`).join('; ')
-                    : 'Nenhum cartão cadastrado';
-                const goalsSummary = financialGoals.length
-                    ? financialGoals.map(g => `${g.title}: guardado ${formatBRL(g.savedAmount)} de ${formatBRL(g.targetAmount)}`).join('; ')
-                    : 'Nenhum objetivo cadastrado';
-
-                const sysPrompt = `Você é ${info.name}, assistente financeiro pessoal de ${profile?.name || 'Usuário'}.
-Responda sempre em português do Brasil, de forma muito educada, acolhedora, clara, natural e profissional (máximo 3 frases curtas).
-Dados atuais do usuário:
-- Saldo disponível: ${formatBRL(currentBalance)}
-- Cartões: ${cardsSummary}
-- Objetivos: ${goalsSummary}
-Se o usuário perguntar algo financeiro ou pedir conselho, responda com base nesses dados e sempre pergunte educadamente se deseja continuar ou fazer algo mais.`;
-
-                try {
-                    const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), 9000);
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        signal: controller.signal,
-                        body: JSON.stringify({
-                            systemInstruction: { parts: [{ text: sysPrompt }] },
-                            contents: [{ parts: [{ text: userText }] }]
-                        })
-                    });
-                    clearTimeout(timer);
-                    if (!res.ok) return null;
-                    const data = await res.json();
-                    return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-                } catch (e) {
-                    return null;
-                }
-            }
-
-            async function processUserVoiceInput(rawText) {
-                stopSpeechRecognitionSafe();
-                const text = String(rawText || '').trim();
-                if (!text) return;
-                voiceTextInput.value = '';
-                const norm = normalizeText(text);
-
-                // 1. Encerramento educado da conversa
-                if (isClosingConversationPhrase(text)) {
-                    continuousConversationActive = false;
-                    resetDialogState();
-                    const info = getAssistantInfo();
-                    falarTexto(`Por nada! Foi um prazer ajudar você. Quando precisar, é só apertar o botão e falar com ${info.gender === 'female' ? 'a Millynha' : 'o Jarvis'}. Até breve!`, {
-                        autoListenAfter: false,
-                        onAfterSpeech: () => {
-                            voiceCapturePanel.classList.add('hidden');
-                        }
-                    });
-                    return;
-                }
-
-                // 2. Fluxos guiados em andamento
-                if (dialogState.step === 'awaiting_edit_payment_date') {
-                    const parsedDate = extractDateFromSpeech(text) || getTodayISO();
-                    const tx = transactions.find(t => t.id === dialogState.targetTxId);
-                    if (tx) {
-                        tx.date = parsedDate;
-                        saveState();
-                        renderAll();
-                    }
-                    resetDialogState();
-                    openVoicePanelForStep('Data atualizada!', `Pronto! Alterei a data do pagamento para ${formatFriendlyDate(parsedDate)}. Deseja alterar ou consultar mais alguma coisa?`, null, true);
-                    return;
-                }
-
-                if (dialogState.step === 'awaiting_type') {
-                    if (/(receb|ganh|salari|aposentad|pensao|entrou)/.test(norm)) {
-                        dialogState.pendingType = 'income';
-                        dialogState.step = 'awaiting_accumulate';
-                        openVoicePanelForStep('Recebimento', `Você quer somar ${formatBRL(dialogState.amount)} ao saldo atual ou substituir o saldo?`, 'accumulate', true);
-                    } else {
-                        dialogState.pendingType = 'expense';
-                        dialogState.step = 'awaiting_description';
-                        openVoicePanelForStep('Onde foi o gasto?', `Onde você gastou ${formatBRL(dialogState.amount)}? Pode tocar em uma opção ou falar.`, 'place', true);
-                    }
-                    return;
-                }
-
-                if (dialogState.step === 'awaiting_accumulate') {
-                    const acc = /(somar|juntar|acrescentar|adicionar|mais)/.test(norm);
-                    dialogState.accumulate = acc;
-                    dialogState.step = 'awaiting_income_subject';
-                    openVoicePanelForStep('Origem do valor', 'Esse recebimento é de aposentadoria, pensão ou outro motivo?', 'subject', true);
-                    return;
-                }
-
-                if (dialogState.step === 'awaiting_income_subject') {
-                    dialogState.description = text;
-                    dialogState.step = 'awaiting_date';
-                    openVoicePanelForStep('Data do recebimento', 'Esse valor entrou hoje, ontem ou em outro dia?', 'date', true);
-                    return;
-                }
-
-                if (dialogState.step === 'awaiting_description') {
-                    dialogState.description = text;
-                    dialogState.category = detectCategoryFromText(text);
-                    dialogState.step = 'awaiting_date';
-                    openVoicePanelForStep('Data do gasto', 'Esse gasto foi hoje, ontem ou em outro dia?', 'date', true);
-                    return;
-                }
-
-                if (dialogState.step === 'awaiting_date') {
-                    const dt = extractDateFromSpeech(text) || getTodayISO();
-                    if (dialogState.pendingType === 'income') {
-                        finalizeInteractiveIncome(dialogState.amount, dialogState.description, dt, dialogState.accumulate);
-                    } else {
-                        finalizeInteractiveExpense(dialogState.amount, dialogState.description, dialogState.category, dt, dialogState.paymentMethod, dialogState.cardId);
-                    }
-                    return;
-                }
-
-                // 3. Consultas diretas de saldo, cartões e objetivos
-                if (/(qual meu saldo|quanto eu tenho|quanto tenho|meu saldo|saldo atual)/.test(norm)) {
-                    const reply = `Seu saldo disponível neste momento é de ${formatBRL(currentBalance)}. Deseja saber mais alguma informação?`;
-                    openVoicePanelForStep('Consulta de Saldo', reply, null, true);
-                    return;
-                }
-
-                if (/(cartao|cartoes|fatura|limite)/.test(norm) && !extractMoneyValue(text)) {
-                    if (!creditCards.length) {
-                        openVoicePanelForStep('Cartões de Crédito', 'Você ainda não tem cartões cadastrados. Você pode cadastrar na tela de Detalhes. Posso ajudar em algo mais?', null, true);
-                    } else {
-                        const resumo = creditCards.map(c => `${c.name}, fatura atual de ${formatBRL(c.usedAmount)} e limite disponível de ${formatBRL(Math.max(0, c.limit - c.usedAmount))}, vencimento dia ${c.dueDay}`).join('. ');
-                        openVoicePanelForStep('Resumo dos Cartões', `Aqui está o resumo dos seus cartões: ${resumo}. Gostaria de perguntar mais alguma coisa?`, null, true);
-                    }
-                    return;
-                }
-
-                // 4. Detecção de lançamento com valor numérico
-                const value = extractMoneyValue(text);
-                if (value !== null) {
-                    const isIncome = /(recebi|ganhei|entrou|aposentadoria|pensao|salario|deposito)/.test(norm);
-                    const isExpense = /(gastei|paguei|comprei|despesa|conta|remedio|farmacia|mercado)/.test(norm);
-                    const detectedDate = extractDateFromSpeech(text);
-                    const matchedCard = detectCardFromText(text);
-
-                    if (isIncome) {
-                        dialogState.pendingType = 'income';
-                        dialogState.amount = value;
-                        dialogState.step = 'awaiting_accumulate';
-                        openVoicePanelForStep('Recebimento identificado', `Entendi um recebimento de ${formatBRL(value)}. Você deseja somar ao seu saldo atual ou substituir o saldo?`, 'accumulate', true);
-                        return;
-                    }
-
-                    if (isExpense) {
-                        const cat = detectCategoryFromText(text);
-                        const cleanDesc = text.replace(/r\$\s*[\d.,]+/gi, '').trim() || CATEGORIES[cat].name;
-                        if (detectedDate) {
-                            finalizeInteractiveExpense(
-                                value,
-                                cleanDesc,
-                                cat,
-                                detectedDate,
-                                matchedCard ? 'credit_card' : 'cash',
-                                matchedCard ? matchedCard.id : null
-                            );
-                        } else {
-                            dialogState.pendingType = 'expense';
-                            dialogState.amount = value;
-                            dialogState.description = cleanDesc;
-                            dialogState.category = cat;
-                            dialogState.paymentMethod = matchedCard ? 'credit_card' : 'cash';
-                            dialogState.cardId = matchedCard ? matchedCard.id : null;
-                            dialogState.step = 'awaiting_date';
-                            openVoicePanelForStep('Data do gasto', `Gasto de ${formatBRL(value)} em ${cleanDesc}. Foi hoje, ontem ou em outro dia?`, 'date', true);
-                        }
-                        return;
-                    }
-
-                    dialogState.amount = value;
-                    dialogState.step = 'awaiting_type';
-                    openVoicePanelForStep('Valor identificado', `Você informou ${formatBRL(value)}. Isso foi um gasto ou um recebimento?`, 'type', true);
-                    return;
-                }
-
-                // 5. Conversa livre com a IA (Gemini)
-                voicePanelStatusTitle.textContent = 'Pensando...';
-                const aiReply = await queryGeminiConversation(text);
-                if (aiReply) {
-                    openVoicePanelForStep('Assistente Financeiro', aiReply, null, true);
-                } else {
-                    const fallbackReply = `Entendi. Seu saldo atual é ${formatBRL(currentBalance)}. Se quiser anotar um gasto ou recebimento, basta me dizer o valor e o motivo. Como posso continuar ajudando?`;
-                    openVoicePanelForStep('Assistente Financeiro', fallbackReply, null, true);
-                }
-            }
-
-            // =================================================================
-            // RENDERIZAÇÃO DA INTERFACE (SALDO, CARTÕES, METAS, HISTÓRICO)
-            // =================================================================
-            function getFilteredTransactionsByPeriod() {
-                return transactions.filter(tx => {
-                    if (!tx.date) return true;
-                    const [y, m] = tx.date.split('-');
-                    if (selectedFilterYear !== 'all' && y !== selectedFilterYear) return false;
-                    if (selectedFilterMonth !== 'all' && m !== selectedFilterMonth) return false;
-                    return true;
-                });
-            }
-
-            function computeCategoryTotals(txList) {
-                const totals = {};
-                CATEGORY_ORDER.forEach(c => { totals[c] = { count: 0, total: 0 }; });
-                let totalAllExpenses = 0;
-
-                txList.forEach(tx => {
-                    if (tx.type === 'expense') {
-                        const cat = CATEGORIES[tx.category] ? tx.category : 'outros';
-                        const val = Number(tx.amount || 0);
-                        totals[cat].count += 1;
-                        totals[cat].total += val;
-                        totalAllExpenses += val;
-                    }
-                });
-                return { totals, totalAllExpenses };
-            }
-
-            function getSavingsAnalysis() {
-                const periodTx = getFilteredTransactionsByPeriod();
-                const { totals, totalAllExpenses } = computeCategoryTotals(periodTx);
-
-                let highestId = 'outros';
-                let highestAmount = 0;
-                CATEGORY_ORDER.forEach(catId => {
-                    if (totals[catId].total > highestAmount) {
-                        highestAmount = totals[catId].total;
-                        highestId = catId;
-                    }
-                });
-
-                if (totalAllExpenses <= 0) {
-                    return {
-                        hasExpenses: false,
-                        speechSummary: 'Você ainda não tem gastos anotados neste período. Continue registrando para receber dicas personalizadas de economia.',
-                        tips: ['Anote seus gastos diários para identificar onde economizar mais.']
-                    };
-                }
-
-                const highestCat = CATEGORIES[highestId];
-                const pct = Math.round((highestAmount / totalAllExpenses) * 100);
-                const tipsMap = {
-                    farmacia: [
-                        'Peça sempre medicamentos genéricos na farmácia e compare preços entre duas drogarias.',
-                        'Verifique programas de desconto de laboratório pelo CPF antes de finalizar a compra.'
-                    ],
-                    mercado: [
-                        'Faça uma lista fechada antes de ir ao mercado e aproveite os dias de promoção de hortifrúti.',
-                        'Evite fazer compras com pressa ou sem conferir o que já tem na despensa.'
-                    ],
-                    contas: [
-                        'Revise assinaturas ou tarifas bancárias que podem ser reduzidas ou isentas.',
-                        'Desligue aparelhos da tomada quando não estiver em uso para aliviar a conta de luz.'
-                    ],
-                    lazer: [
-                        'Defina um valor máximo semanal para passeios e lanches fora de casa.',
-                        'Priorize programas gratuitos ou encontros em família para equilibrar o orçamento.'
-                    ],
-                    outros: [
-                        'Separe os gastos pequenos do dia a dia em categorias específicas para enxergar para onde vai o dinheiro.'
-                    ]
-                };
-
-                const tips = tipsMap[highestId] || tipsMap.outros;
-                return {
-                    hasExpenses: true,
-                    highestCat,
-                    highestAmount,
-                    percentage: pct,
-                    tips,
-                    speechSummary: `Seu maior custo neste período foi com ${highestCat.name}, somando ${formatBRL(highestAmount)}, o que representa ${pct} por cento dos seus gastos. Dica: ${tips[0]}`
-                };
-            }
-
-            function suggestInvestmentForGoal(targetAmount, monthlyContribution) {
-                const target = Number(targetAmount || 0);
-                const monthly = Number(monthlyContribution || 0);
-                const monthsNeeded = monthly > 0 ? Math.ceil(target / monthly) : null;
-
-                let product = 'Tesouro Selic ou CDB Liquidez Diária (100% CDI)';
-                let reason = 'Segurança máxima, rendimento diário acima da poupança e resgate imediato quando precisar.';
-
-                if (target <= 2000) {
-                    product = 'Caixinha / CDB Liquidez Diária (100% CDI)';
-                    reason = 'Ideal para objetivos de curto prazo e valores menores, com liquidez diária sem risco.';
-                } else if (monthsNeeded && monthsNeeded > 18) {
-                    product = 'Tesouro Selic + Tesouro IPCA+';
-                    reason = 'Para metas acima de 1 ano e meio, protege seu dinheiro contra a inflação e faz render mais.';
-                }
-
-                const timeLabel = monthsNeeded
-                    ? `Guardando ${formatBRL(monthly)}/mês, você alcança em aproximadamente ${monthsNeeded} ${monthsNeeded === 1 ? 'mês' : 'meses'} (ainda antes com os rendimentos!).`
-                    : `Sugestão de aporte: guardar ${formatBRL(target / 12)}/mês para concluir em 12 meses.`;
-
-                return { product, reason, timeLabel };
-            }
-
-            function updateVoiceScreenCardPill() {
-                const pill = document.getElementById('cardAlertVoicePill');
-                const pillText = document.getElementById('cardAlertVoiceText');
-                if (!pill || !pillText) return;
-
-                if (!creditCards.length) {
-                    pill.classList.add('hidden');
-                    return;
-                }
-                const todayDay = new Date().getDate();
-                const nearDue = creditCards.find(c => {
-                    const diff = c.dueDay - todayDay;
-                    return diff >= 0 && diff <= 5 && Number(c.usedAmount || 0) > 0;
-                });
-                if (nearDue) {
-                    pill.classList.remove('hidden');
-                    pillText.textContent = `Atenção: Fatura ${nearDue.name} (${formatBRL(nearDue.usedAmount)}) vence dia ${nearDue.dueDay}`;
-                } else {
-                    pill.classList.add('hidden');
-                }
-            }
-
+// ... existing code ... -->
             function renderAll() {
                 const balFormatted = formatBRL(currentBalance);
                 const balColorClass = currentBalance >= 0 ? 'text-emerald-700' : 'text-rose-700';
+                const balDarkColorClass = currentBalance >= 0 ? 'text-emerald-400' : 'text-rose-400';
 
                 if (balanceDisplayVoice) {
                     balanceDisplayVoice.textContent = balFormatted;
-                    balanceDisplayVoice.className = `text-[44px] leading-none font-black ${balColorClass} tracking-tight break-words`;
+                    balanceDisplayVoice.className = `relative text-[44px] leading-none font-black ${balDarkColorClass} tracking-tight break-words`;
                 }
                 if (balanceDisplayDetails) {
                     balanceDisplayDetails.textContent = balFormatted;
@@ -3091,6 +2688,11 @@ Se o usuário perguntar algo financeiro ou pedir conselho, responda com base nes
                     <span class="text-emerald-700">Entradas: ${formatBRL(totalPeriodIncome)}</span>
                     <span class="text-rose-700">Gastos: ${formatBRL(totalAllExpenses)}</span>
                 `;
+
+                const voiceIncomeEl = document.getElementById('voiceMonthIncomeVal');
+                const voiceExpenseEl = document.getElementById('voiceMonthExpenseVal');
+                if (voiceIncomeEl) voiceIncomeEl.textContent = formatBRL(totalPeriodIncome);
+                if (voiceExpenseEl) voiceExpenseEl.textContent = formatBRL(totalAllExpenses);
 
                 categoriesGrid.innerHTML = CATEGORY_ORDER.map(catId => {
                     const cat = CATEGORIES[catId];
