@@ -1,0 +1,3021 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0F4C81">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Assistente Financeiro - Voz e Gestão</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- SheetJS para exportação real em Excel (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- jsPDF e AutoTable para exportação real em PDF (.pdf) -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Fonte Inter com pesos fortes para alta legibilidade -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #F1F5F9;
+            color: #0F172A;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        input, textarea, select {
+            user-select: text;
+        }
+        .btn-press {
+            transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+        @keyframes pulse-ring {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+            50% { box-shadow: 0 0 0 22px rgba(37, 99, 235, 0); }
+        }
+        .mic-idle-glow {
+            animation: pulse-ring 2.6s infinite ease-in-out;
+        }
+        @keyframes pulse-listening {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65); }
+            50% { box-shadow: 0 0 0 24px rgba(220, 38, 38, 0); }
+        }
+        .mic-active-pulse {
+            animation: pulse-listening 1.25s infinite ease-in-out;
+        }
+        @keyframes wave-bar {
+            0%, 100% { height: 6px; }
+            50% { height: 22px; }
+        }
+        .wave-1 { animation: wave-bar 0.65s infinite ease-in-out 0.05s; }
+        .wave-2 { animation: wave-bar 0.65s infinite ease-in-out 0.2s; }
+        .wave-3 { animation: wave-bar 0.65s infinite ease-in-out 0.1s; }
+        .wave-4 { animation: wave-bar 0.65s infinite ease-in-out 0.3s; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- Container principal mobile-first -->
+    <div class="w-full max-w-md min-h-screen bg-[#F8FAFC] flex flex-col shadow-2xl relative border-x border-slate-200">
+
+        <!-- ================================================================= -->
+        <!-- BARRA FIXA DE INTERRUPÇÃO IMEDIATA DA VOZ DA IA                   -->
+        <!-- ================================================================= -->
+        <div id="stopVoiceStickyBar" class="hidden sticky top-0 z-50 bg-red-600 px-4 py-3 shadow-xl border-b border-red-800">
+            <button id="btnStopVoiceGlobal" type="button"
+                class="w-full bg-white hover:bg-red-50 text-red-700 font-extrabold text-xl py-3.5 px-4 rounded-2xl shadow flex items-center justify-center gap-2.5 btn-press">
+                <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                <span>PARAR VOZ AGORA</span>
+            </button>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- CABEÇALHO UNIFICADO COM ALTERNÂNCIA ENTRE AS DUAS TELAS           -->
+        <!-- ================================================================= -->
+        <header class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight leading-none">Assistente Financeiro</h1>
+                    <span id="headerScreenSubtitle" class="text-xs font-semibold text-slate-400">Modo Voz • Interativo</span>
+                </div>
+            </div>
+
+            <!-- Botão para alternar entre Tela 1 (Voz) e Tela 2 (Detalhes) -->
+            <button id="btnSwitchToDetailsScreen" type="button"
+                class="bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 flex items-center gap-2 btn-press">
+                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+                </svg>
+                <span>Detalhes</span>
+            </button>
+
+            <button id="btnSwitchToVoiceScreen" type="button"
+                class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-2 btn-press shadow">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                </svg>
+                <span>Voltar para Voz</span>
+            </button>
+        </header>
+
+        <!-- ================================================================= -->
+        <!-- TELA 1: EXCLUSIVA PARA A IDOSA (SOMENTE MICROFONE E VOZ)          -->
+        <!-- ================================================================= -->
+        <main id="screenVoiceOnly" class="flex-1 px-5 py-6 flex flex-col justify-between gap-6">
+
+            <!-- Bloco Superior: Saldo Atual Limpo -->
+            <section aria-label="Saldo Atual" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center space-y-2">
+                <span class="text-sm font-extrabold text-slate-500 uppercase tracking-wider">
+                    Saldo Disponível Agora
+                </span>
+                <div id="balanceDisplayVoice" class="text-[44px] leading-none font-black text-emerald-700 tracking-tight break-words">
+                    R$ 0,00
+                </div>
+                <div class="pt-2">
+                    <button id="btnSpeakBalanceTop" type="button"
+                        class="inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-base px-4 py-2 rounded-xl btn-press">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+                        </svg>
+                        <span>Ouvir meu saldo</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Bloco Central: Microfone Principal Gigante e Limpo -->
+            <section aria-label="Falar com a Inteligência Artificial" class="flex-1 flex flex-col items-center justify-center space-y-5">
+                <button id="btnMainSpeakAI" type="button"
+                    class="w-full bg-gradient-to-b from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-3xl p-8 shadow-xl border-b-4 border-blue-900 flex flex-col items-center justify-center text-center gap-4 btn-press mic-idle-glow">
+                    <div id="mainMicCircle" class="w-28 h-28 rounded-full bg-white/15 flex items-center justify-center border-2 border-white/30">
+                        <svg id="mainMicSvg" class="w-14 h-14 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                        </svg>
+                    </div>
+                    <span id="mainMicLabel" class="text-[28px] font-black tracking-tight leading-tight uppercase">
+                        APERTE E FALE
+                    </span>
+                    <span id="mainMicSublabel" class="text-lg font-semibold text-blue-100 leading-snug">
+                        Diga o que gastou, o que recebeu ou pergunte seus gastos
+                    </span>
+                </button>
+
+                <!-- Painel de Captura e Resposta Rápida por Etapa -->
+                <div id="voiceCapturePanel" class="hidden w-full bg-white rounded-3xl p-5 shadow-xl border-2 border-blue-600 space-y-4">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span id="panelStatusBadge" class="inline-block w-3.5 h-3.5 rounded-full bg-red-600 animate-ping flex-shrink-0"></span>
+                            <span id="voicePanelStatusTitle" class="text-lg font-extrabold text-slate-900">
+                                Ouvindo você...
+                            </span>
+                        </div>
+                        <button id="btnCloseVoicePanel" type="button"
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm px-3 py-1.5 rounded-xl btn-press">
+                            Fechar
+                        </button>
+                    </div>
+
+                    <!-- Pergunta da Etapa Atual -->
+                    <div id="dialogStepBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-3">
+                        <p id="dialogStepQuestion" class="text-xl font-extrabold text-amber-950 leading-snug"></p>
+
+                        <!-- Botões de 1 toque para Gasto vs Recebimento -->
+                        <div id="quickTypeStepButtons" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+                            <button id="btnQuickTypeExpense" type="button"
+                                class="bg-red-600 hover:bg-red-700 text-white font-extrabold text-lg py-4 px-3 rounded-2xl shadow btn-press">
+                                Foi um Gasto
+                            </button>
+                            <button id="btnQuickTypeIncome" type="button"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg py-4 px-3 rounded-2xl shadow btn-press">
+                                Recebimento
+                            </button>
+                        </div>
+
+                        <!-- Botões de 1 toque para Substituir vs Somar -->
+                        <div id="quickAccumulateStepButtons" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+                            <button id="btnQuickReplaceBalance" type="button"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-lg py-4 px-3 rounded-2xl shadow btn-press">
+                                Substituir Saldo
+                            </button>
+                            <button id="btnQuickSumBalance" type="button"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg py-4 px-3 rounded-2xl shadow btn-press">
+                                Somar ao Saldo
+                            </button>
+                        </div>
+
+                        <!-- Botões de 1 toque para Data -->
+                        <div id="quickDateStepButtons" class="hidden grid grid-cols-3 gap-2 pt-1">
+                            <button id="btnQuickDateToday" type="button"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base py-3.5 px-2 rounded-xl shadow btn-press">
+                                Hoje
+                            </button>
+                            <button id="btnQuickDateYesterday" type="button"
+                                class="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base py-3.5 px-2 rounded-xl shadow btn-press">
+                                Ontem
+                            </button>
+                            <button id="btnQuickDateOther" type="button"
+                                class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-base py-3.5 px-2 rounded-xl shadow btn-press">
+                                Outro dia
+                            </button>
+                        </div>
+
+                        <!-- Botões de 1 toque para Categoria/Local de Gasto -->
+                        <div id="quickPlaceStepButtons" class="hidden grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" data-quick-place="Farmácia"
+                                class="quick-place-btn bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Farmácia
+                            </button>
+                            <button type="button" data-quick-place="Mercado"
+                                class="quick-place-btn bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Mercado
+                            </button>
+                            <button type="button" data-quick-place="Contas"
+                                class="quick-place-btn bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Contas
+                            </button>
+                            <button type="button" data-quick-place="Lazer"
+                                class="quick-place-btn bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Lazer
+                            </button>
+                        </div>
+
+                        <!-- Botões de 1 toque para Origem do Recebimento -->
+                        <div id="quickIncomeSubjectButtons" class="hidden grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" data-quick-subject="Aposentadoria"
+                                class="quick-subject-btn bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Aposentadoria
+                            </button>
+                            <button type="button" data-quick-subject="Pensão"
+                                class="quick-subject-btn bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Pensão
+                            </button>
+                            <button type="button" data-quick-subject="Ajuda da família"
+                                class="quick-subject-btn bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Ajuda da família
+                            </button>
+                            <button type="button" data-quick-subject="Outro recebimento"
+                                class="quick-subject-btn bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold text-base py-3 px-3 rounded-xl btn-press">
+                                Outro valor
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea id="voiceTextInput" rows="2"
+                        placeholder="Fale agora ou digite aqui..."
+                        class="w-full bg-slate-50 border-2 border-blue-500 focus:border-blue-700 rounded-2xl p-3.5 text-xl font-bold text-slate-900 outline-none leading-snug"></textarea>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="btnFocusKeyboardMic" type="button"
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-base py-3.5 px-3 rounded-2xl btn-press">
+                            Usar Teclado
+                        </button>
+                        <button id="btnSendToAI" type="button"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg py-3.5 px-3 rounded-2xl shadow btn-press">
+                            Confirmar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card de Resposta Falada da IA -->
+                <div id="aiResponseCard" class="w-full bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-blue-700 uppercase tracking-wider">
+                            Assistente IA
+                        </span>
+                        <div id="speakingWaveIndicator" class="hidden flex items-center gap-2 bg-blue-50 text-blue-800 px-3 py-1 rounded-full font-bold text-xs border border-blue-200">
+                            <div class="flex items-end gap-0.5 h-4">
+                                <span class="w-1 bg-blue-600 rounded-full wave-1"></span>
+                                <span class="w-1 bg-blue-600 rounded-full wave-2"></span>
+                                <span class="w-1 bg-blue-600 rounded-full wave-3"></span>
+                                <span class="w-1 bg-blue-600 rounded-full wave-4"></span>
+                            </div>
+                            <span>Falando...</span>
+                        </div>
+                    </div>
+
+                    <p id="aiHeardSubtitle" class="hidden text-sm font-semibold text-slate-500 italic"></p>
+
+                    <p id="aiReplyMessage" class="text-xl font-bold text-slate-900 leading-snug">
+                        Olá! Aperte o botão azul acima e fale comigo o que você recebeu, o que gastou ou pergunte seus gastos.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Bloco Inferior: Ações Rápidas de Voz para a Idosa -->
+            <section aria-label="Ouvir Gastos e Repetir" class="grid grid-cols-2 gap-3">
+                <button id="btnListenSummaryTop" type="button"
+                    class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-lg py-4 px-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center gap-2.5 btn-press">
+                    <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+                    </svg>
+                    <span>Ouvir Gastos</span>
+                </button>
+
+                <button id="btnRepeatReply" type="button"
+                    class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-lg py-4 px-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center gap-2.5 btn-press">
+                    <svg class="w-6 h-6 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                    </svg>
+                    <span>Repetir Voz</span>
+                </button>
+            </section>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- TELA 2: PAINEL DETALHADO E PROFISSIONAL (GESTÃO E ANOTAÇÕES)      -->
+        <!-- ================================================================= -->
+        <main id="screenDetailsPanel" class="hidden flex-1 px-4 pt-5 pb-10 space-y-5">
+
+            <!-- 1. Resumo Executivo do Saldo e Último Pagamento -->
+            <section aria-label="Resumo Financeiro" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Saldo Atual em Caixa</span>
+                        <div id="balanceDisplayDetails" class="text-3xl font-black text-emerald-700 tracking-tight mt-0.5">
+                            R$ 0,00
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Último Pagamento</span>
+                        <p id="lastPaymentDateText" class="text-sm font-bold text-slate-800 mt-1">Nenhum anotado</p>
+                        <button id="btnChangePaymentDateQuick" type="button"
+                            class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg border border-blue-200 btn-press">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+                            </svg>
+                            <span>Alterar Data</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ações Manuais Refinadas -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                    <button id="btnOpenIncomeModal" type="button"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 px-3 rounded-xl shadow-sm flex items-center justify-center gap-2 btn-press">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                        <span>Novo Pagamento</span>
+                    </button>
+
+                    <button id="btnOpenExpenseModal" type="button"
+                        class="bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm py-3 px-3 rounded-xl shadow-sm flex items-center justify-center gap-2 btn-press">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15"/>
+                        </svg>
+                        <span>Novo Gasto</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. Distribuição por Categorias (Acabamento Fino) -->
+            <section aria-label="Categorias de Gastos" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Gastos por Categoria</h2>
+                        <p class="text-xs font-medium text-slate-500">Toque para filtrar os lançamentos</p>
+                    </div>
+                    <button id="btnClearCategoryFilter" type="button"
+                        class="hidden bg-slate-800 text-white font-bold text-xs px-3 py-1.5 rounded-lg btn-press">
+                        Limpar filtro
+                    </button>
+                </div>
+
+                <div id="categoriesGrid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Renderizado via JS com ícones SVG limpos -->
+                </div>
+            </section>
+
+            <!-- 3. Análise de Maior Custo e Dicas de Economia -->
+            <section aria-label="Análise e Dicas de Economia" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+                            </svg>
+                        </div>
+                        <h2 class="text-base font-extrabold text-slate-900">Maior Custo e Economia</h2>
+                    </div>
+                    <button id="btnSpeakSavingsTips" type="button"
+                        class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 btn-press">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+                        </svg>
+                        <span>Ouvir Dicas</span>
+                    </button>
+                </div>
+
+                <div id="highestCostBox" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                    <p class="text-sm font-medium text-slate-600">
+                        Anote seus gastos para identificar onde está o maior custo e receber recomendações.
+                    </p>
+                </div>
+
+                <div id="savingsTipsBox" class="space-y-2">
+                    <!-- Dicas personalizadas renderizadas via JS -->
+                </div>
+            </section>
+
+            <!-- 4. Histórico Detalhado de Anotações -->
+            <section aria-label="Histórico de Anotações" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="historySectionTitle" class="text-base font-extrabold text-slate-900">
+                        Histórico de Anotações
+                    </h2>
+                    <button id="btnListenAllExpenses" type="button"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 btn-press">
+                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+                        </svg>
+                        <span>Ouvir Lista</span>
+                    </button>
+                </div>
+
+                <div id="transactionsList" class="space-y-2.5">
+                    <!-- Renderizado via JS -->
+                </div>
+            </section>
+
+            <!-- 5. Exportação em Excel (.xlsx) e PDF (.pdf) -->
+            <section aria-label="Exportar Relatórios" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Exportar Relatórios</h2>
+                    <p class="text-xs font-medium text-slate-500">Baixe os dados organizados em planilha ou documento</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="btnExportExcel" type="button"
+                        class="bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm py-3 px-3 rounded-xl shadow-sm flex items-center justify-center gap-2 btn-press">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                        </svg>
+                        <span>Baixar Excel</span>
+                    </button>
+
+                    <button id="btnExportPDF" type="button"
+                        class="bg-rose-700 hover:bg-rose-800 text-white font-bold text-sm py-3 px-3 rounded-xl shadow-sm flex items-center justify-center gap-2 btn-press">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                        </svg>
+                        <span>Baixar PDF</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 6. Área Protegida por Senha para Zerar -->
+            <footer class="pt-2 pb-4 text-center space-y-2.5">
+                <p class="text-xs font-medium text-slate-400">
+                    Controle manual sem acúmulo automático
+                </p>
+                <button id="btnOpenProtectedReset" type="button"
+                    class="w-full bg-slate-200/80 hover:bg-slate-200 text-slate-700 font-bold text-sm px-4 py-3 rounded-xl border border-slate-300 inline-flex items-center justify-center gap-2 btn-press">
+                    <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+                    </svg>
+                    <span>Zerar Tudo (Área Protegida)</span>
+                </button>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL A: ANOTAR PAGAMENTO                                             -->
+    <!-- ===================================================================== -->
+    <div id="incomeModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-4 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-extrabold text-slate-900">Anotar Pagamento / Inclusão</h3>
+                <button type="button" data-close-modal="incomeModal"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base w-9 h-9 rounded-xl btn-press">✕</button>
+            </div>
+
+            <div>
+                <label for="incomeAmountInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                    Valor recebido (R$):
+                </label>
+                <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xl font-extrabold text-emerald-700">R$</span>
+                    <input id="incomeAmountInput" type="number" inputmode="decimal" step="0.01" placeholder="0,00"
+                        class="w-full bg-emerald-50/70 border-2 border-emerald-600 rounded-xl pl-12 pr-4 py-3 text-2xl font-black text-slate-900 outline-none">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="incomeDescInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                        Do que se trata?
+                    </label>
+                    <input id="incomeDescInput" type="text" placeholder="Ex: Aposentadoria"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-semibold text-slate-900 outline-none">
+                </div>
+                <div>
+                    <label for="incomeDateInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                        Data:
+                    </label>
+                    <input id="incomeDateInput" type="date"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none">
+                </div>
+            </div>
+
+            <label for="incomeAccumulateCheckbox"
+                class="flex items-start gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 cursor-pointer">
+                <input id="incomeAccumulateCheckbox" type="checkbox"
+                    class="w-5 h-5 mt-0.5 accent-emerald-600 rounded cursor-pointer flex-shrink-0">
+                <span class="text-sm font-bold text-slate-800 leading-snug">
+                    Somar ao saldo atual
+                    <span class="block text-xs font-medium text-slate-500 mt-0.5">
+                        Se desmarcado, substitui o saldo anterior por este valor.
+                    </span>
+                </span>
+            </label>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" data-close-modal="incomeModal"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-base py-3 rounded-xl btn-press">
+                    Cancelar
+                </button>
+                <button id="btnConfirmIncome" type="button"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base py-3 rounded-xl shadow btn-press">
+                    Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL B: ANOTAR GASTO MANUAL COM CATEGORIA E DATA                     -->
+    <!-- ===================================================================== -->
+    <div id="expenseModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-4 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-extrabold text-slate-900">Anotar Gasto</h3>
+                <button type="button" data-close-modal="expenseModal"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base w-9 h-9 rounded-xl btn-press">✕</button>
+            </div>
+
+            <div>
+                <label for="expenseAmountInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                    Valor gasto (R$):
+                </label>
+                <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xl font-extrabold text-rose-700">R$</span>
+                    <input id="expenseAmountInput" type="number" inputmode="decimal" step="0.01" placeholder="0,00"
+                        class="w-full bg-rose-50/60 border-2 border-rose-600 rounded-xl pl-12 pr-4 py-3 text-2xl font-black text-slate-900 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label for="expenseDescInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                    Do que se trata / Onde gastou?
+                </label>
+                <input id="expenseDescInput" type="text" placeholder="Ex: Remédio, Mercado, Conta de Luz..."
+                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-semibold text-slate-900 outline-none">
+            </div>
+
+            <div>
+                <span class="block text-sm font-bold text-slate-700 mb-1.5">
+                    Categoria:
+                </span>
+                <div id="manualCategorySelector" class="grid grid-cols-2 gap-2">
+                    <!-- Botões das 5 categorias via JS -->
+                </div>
+            </div>
+
+            <div>
+                <label for="expenseDateInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                    Data do Gasto:
+                </label>
+                <input id="expenseDateInput" type="date"
+                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-semibold text-slate-900 outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" data-close-modal="expenseModal"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-base py-3 rounded-xl btn-press">
+                    Cancelar
+                </button>
+                <button id="btnConfirmExpense" type="button"
+                    class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-base py-3 rounded-xl shadow btn-press">
+                    Salvar Gasto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL C: TROCAR CATEGORIA DE UM LANÇAMENTO                            -->
+    <!-- ===================================================================== -->
+    <div id="editCategoryModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">Alterar Categoria</h3>
+                <button type="button" data-close-modal="editCategoryModal"
+                    class="bg-slate-100 text-slate-700 font-bold text-sm w-8 h-8 rounded-lg btn-press">✕</button>
+            </div>
+            <p id="editCategoryItemTitle" class="text-sm font-bold text-slate-700"></p>
+            <div id="editCategoryButtonsList" class="grid grid-cols-1 gap-2">
+                <!-- Botões gerados via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL D: CONFIRMAÇÃO PARA EXCLUIR LANÇAMENTO INDIVIDUAL               -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-700 mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Apagar esta anotação?</h3>
+            <p id="confirmModalDesc" class="text-sm font-semibold text-slate-600 leading-snug"></p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" data-close-modal="confirmModal"
+                    class="bg-slate-100 text-slate-800 font-bold text-sm py-3 rounded-xl btn-press">
+                    Cancelar
+                </button>
+                <button id="btnConfirmModalAction" type="button"
+                    class="bg-rose-600 text-white font-extrabold text-sm py-3 rounded-xl shadow btn-press">
+                    Sim, Apagar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL E: ÁREA PROTEGIDA POR SENHA EXATA (Xy453200*) PARA ZERAR        -->
+    <!-- ===================================================================== -->
+    <div id="protectedResetModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-extrabold text-slate-900">Área Protegida</h3>
+                <button type="button" data-close-modal="protectedResetModal"
+                    class="bg-slate-100 text-slate-700 font-bold text-sm w-8 h-8 rounded-lg btn-press">✕</button>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+                <p class="text-sm font-bold text-amber-950 leading-snug">
+                    Esta ação apaga todas as anotações e volta o saldo para R$ 0,00. Digite a senha do responsável:
+                </p>
+            </div>
+
+            <div>
+                <label for="resetPasswordInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                    Senha do responsável:
+                </label>
+                <div class="relative flex items-center">
+                    <input id="resetPasswordInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+                        placeholder="Digite a senha..."
+                        class="w-full bg-slate-50 border-2 border-slate-300 focus:border-blue-600 rounded-xl pl-3.5 pr-20 py-3 text-lg font-extrabold text-slate-900 outline-none">
+                    <button id="btnToggleResetPassword" type="button"
+                        class="absolute right-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs px-2.5 py-2 rounded-lg btn-press">
+                        Mostrar
+                    </button>
+                </div>
+                <p id="resetPasswordErrorMsg" class="hidden mt-2.5 bg-rose-50 border border-rose-300 text-rose-800 font-bold text-xs p-2.5 rounded-xl">
+                    Senha incorreta! Os dados continuam salvos.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" data-close-modal="protectedResetModal"
+                    class="bg-slate-100 text-slate-800 font-bold text-sm py-3 rounded-xl btn-press">
+                    Cancelar
+                </button>
+                <button id="btnConfirmProtectedReset" type="button"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm py-3 rounded-xl shadow btn-press">
+                    Zerar Tudo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Aviso -->
+    <div id="toastBanner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md bg-slate-900 text-white text-sm font-bold px-4 py-3.5 rounded-xl shadow-2xl text-center border border-slate-700">
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT COMPLETO E AUTO-CONTIDO                                    -->
+    <!-- ===================================================================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // =================================================================
+            // CONFIGURAÇÕES E CONSTANTES GLOBAIS
+            // =================================================================
+            const STORAGE_KEY_BALANCE = 'meu_dinheiro_facil_v6_balance';
+            const STORAGE_KEY_TRANSACTIONS = 'meu_dinheiro_facil_v6_transactions';
+            const PROTECTED_RESET_PASSWORD = 'Xy453200*';
+
+            // Ícones SVG refinados para a Tela 2 (sem emojis gigantes)
+            const CATEGORIES = {
+                farmacia: {
+                    id: 'farmacia',
+                    name: 'Farmácia',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>',
+                    iconBg: 'bg-rose-100 text-rose-700',
+                    cardBg: 'bg-white',
+                    cardBorder: 'border-slate-200',
+                    activeBorder: 'border-rose-500 ring-2 ring-rose-100',
+                    badgeBg: 'bg-rose-50 text-rose-800 border-rose-200',
+                    textColor: 'text-rose-700',
+                    keywords: ['farmacia', 'drogaria', 'remedio', 'medicamento', 'consulta', 'exame', 'dentista', 'medico', 'hospital', 'pomada', 'vitamina', 'curativo', 'dipirona', 'pressao']
+                },
+                mercado: {
+                    id: 'mercado',
+                    name: 'Mercado',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"/></svg>',
+                    iconBg: 'bg-emerald-100 text-emerald-700',
+                    cardBg: 'bg-white',
+                    cardBorder: 'border-slate-200',
+                    activeBorder: 'border-emerald-500 ring-2 ring-emerald-100',
+                    badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    textColor: 'text-emerald-700',
+                    keywords: ['mercado', 'supermercado', 'acougue', 'feira', 'padaria', 'pao', 'leite', 'carne', 'arroz', 'feijao', 'fruta', 'verdura', 'legume', 'hortifruti', 'sacolao', 'mercearia', 'comida', 'alimento', 'cafe']
+                },
+                contas: {
+                    id: 'contas',
+                    name: 'Contas',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>',
+                    iconBg: 'bg-amber-100 text-amber-700',
+                    cardBg: 'bg-white',
+                    cardBorder: 'border-slate-200',
+                    activeBorder: 'border-amber-500 ring-2 ring-amber-100',
+                    badgeBg: 'bg-amber-50 text-amber-800 border-amber-200',
+                    textColor: 'text-amber-700',
+                    keywords: ['conta', 'contas', 'luz', 'energia', 'agua', 'internet', 'telefone', 'celular', 'aluguel', 'gas', 'boleto', 'condominio', 'iptu', 'imposto', 'fatura', 'prestacao', 'cartao']
+                },
+                lazer: {
+                    id: 'lazer',
+                    name: 'Lazer',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z"/></svg>',
+                    iconBg: 'bg-purple-100 text-purple-700',
+                    cardBg: 'bg-white',
+                    cardBorder: 'border-slate-200',
+                    activeBorder: 'border-purple-500 ring-2 ring-purple-100',
+                    badgeBg: 'bg-purple-50 text-purple-800 border-purple-200',
+                    textColor: 'text-purple-700',
+                    keywords: ['lazer', 'cinema', 'passeio', 'restaurante', 'viagem', 'lanche', 'sorvete', 'pizza', 'festa', 'presente', 'roupa', 'salao', 'cabelo', 'manicure', 'bingo', 'parque', 'almoco', 'jantar']
+                },
+                outros: {
+                    id: 'outros',
+                    name: 'Outros',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>',
+                    iconBg: 'bg-slate-200 text-slate-700',
+                    cardBg: 'bg-white',
+                    cardBorder: 'border-slate-200',
+                    activeBorder: 'border-slate-600 ring-2 ring-slate-200',
+                    badgeBg: 'bg-slate-100 text-slate-800 border-slate-300',
+                    textColor: 'text-slate-800',
+                    keywords: []
+                }
+            };
+
+            const CATEGORY_ORDER = ['farmacia', 'mercado', 'contas', 'lazer', 'outros'];
+
+            // =================================================================
+            // ESTADO DA APLICAÇÃO
+            // =================================================================
+            let currentBalance = 0;
+            let transactions = [];
+            let selectedCategoryFilter = null;
+            let manualSelectedCategory = 'outros';
+            let editingCategoryTxId = null;
+            let confirmCallback = null;
+            let preferredPtVoice = null;
+
+            // Estado do Diálogo Interativo Multi-Etapas
+            // step: null | 'awaiting_type' | 'awaiting_subject' | 'awaiting_place' | 'awaiting_date' | 'awaiting_accumulate' | 'awaiting_edit_payment_date'
+            let dialogState = {
+                step: null,
+                pendingType: null, // 'expense' | 'income'
+                amount: 0,
+                description: '',
+                category: 'outros',
+                date: '',
+                accumulate: null,
+                targetTxId: null
+            };
+
+            let recognition = null;
+            let isListening = false;
+            let lastSpokenMessage = 'Olá! Aperte o botão azul acima e fale comigo o que você recebeu, o que gastou ou pergunte seus gastos.';
+
+            // Referências DOM das Duas Telas
+            const screenVoiceOnly = document.getElementById('screenVoiceOnly');
+            const screenDetailsPanel = document.getElementById('screenDetailsPanel');
+            const btnSwitchToDetailsScreen = document.getElementById('btnSwitchToDetailsScreen');
+            const btnSwitchToVoiceScreen = document.getElementById('btnSwitchToVoiceScreen');
+            const headerScreenSubtitle = document.getElementById('headerScreenSubtitle');
+
+            const stopVoiceStickyBar = document.getElementById('stopVoiceStickyBar');
+            const btnStopVoiceGlobal = document.getElementById('btnStopVoiceGlobal');
+            const balanceDisplayVoice = document.getElementById('balanceDisplayVoice');
+            const balanceDisplayDetails = document.getElementById('balanceDisplayDetails');
+            const lastPaymentDateText = document.getElementById('lastPaymentDateText');
+
+            const btnMainSpeakAI = document.getElementById('btnMainSpeakAI');
+            const mainMicLabel = document.getElementById('mainMicLabel');
+            const mainMicSublabel = document.getElementById('mainMicSublabel');
+
+            const voiceCapturePanel = document.getElementById('voiceCapturePanel');
+            const panelStatusBadge = document.getElementById('panelStatusBadge');
+            const voicePanelStatusTitle = document.getElementById('voicePanelStatusTitle');
+            const voiceTextInput = document.getElementById('voiceTextInput');
+
+            const dialogStepBanner = document.getElementById('dialogStepBanner');
+            const dialogStepQuestion = document.getElementById('dialogStepQuestion');
+            const quickTypeStepButtons = document.getElementById('quickTypeStepButtons');
+            const quickAccumulateStepButtons = document.getElementById('quickAccumulateStepButtons');
+            const quickDateStepButtons = document.getElementById('quickDateStepButtons');
+            const quickPlaceStepButtons = document.getElementById('quickPlaceStepButtons');
+            const quickIncomeSubjectButtons = document.getElementById('quickIncomeSubjectButtons');
+
+            const aiHeardSubtitle = document.getElementById('aiHeardSubtitle');
+            const aiReplyMessage = document.getElementById('aiReplyMessage');
+            const speakingWaveIndicator = document.getElementById('speakingWaveIndicator');
+
+            const categoriesGrid = document.getElementById('categoriesGrid');
+            const btnClearCategoryFilter = document.getElementById('btnClearCategoryFilter');
+            const highestCostBox = document.getElementById('highestCostBox');
+            const savingsTipsBox = document.getElementById('savingsTipsBox');
+            const historySectionTitle = document.getElementById('historySectionTitle');
+            const transactionsList = document.getElementById('transactionsList');
+
+            // =================================================================
+            // ALTERNÂNCIA ENTRE TELA 1 (VOZ) E TELA 2 (DETALHES PROFISSIONAL)
+            // =================================================================
+            function showScreen(screenName) {
+                if (screenName === 'details') {
+                    pararVozAgora();
+                    screenVoiceOnly.classList.add('hidden');
+                    screenDetailsPanel.classList.remove('hidden');
+                    btnSwitchToDetailsScreen.classList.add('hidden');
+                    btnSwitchToVoiceScreen.classList.remove('hidden');
+                    headerScreenSubtitle.textContent = 'Painel Detalhado';
+                    renderAll();
+                } else {
+                    screenDetailsPanel.classList.add('hidden');
+                    screenVoiceOnly.classList.remove('hidden');
+                    btnSwitchToVoiceScreen.classList.add('hidden');
+                    btnSwitchToDetailsScreen.classList.remove('hidden');
+                    headerScreenSubtitle.textContent = 'Modo Voz • Assistente';
+                }
+            }
+
+            btnSwitchToDetailsScreen.addEventListener('click', () => showScreen('details'));
+            btnSwitchToVoiceScreen.addEventListener('click', () => showScreen('voice'));
+
+            // =================================================================
+            // 1. UTILITÁRIOS DE DATA, MOEDA E CLASSIFICAÇÃO
+            // =================================================================
+            function normalizeText(str) {
+                return String(str || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '');
+            }
+
+            function getTodayISO() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function getYesterdayISO() {
+                const d = new Date();
+                d.setDate(d.getDate() - 1);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatBRL(value) {
+                return Number(value || 0).toLocaleString('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL'
+                });
+            }
+
+            function formatSpeechBRL(value) {
+                const absVal = Math.abs(Number(value || 0));
+                const reais = Math.floor(absVal);
+                const centavos = Math.round((absVal - reais) * 100);
+                let out = reais === 1 ? '1 real' : `${reais} reais`;
+                if (centavos > 0) {
+                    out += centavos === 1 ? ' e 1 centavo' : ` e ${centavos} centavos`;
+                }
+                return out;
+            }
+
+            function formatFriendlyDate(isoStr) {
+                if (!isoStr) return 'Hoje';
+                if (isoStr === getTodayISO()) return 'Hoje';
+                if (isoStr === getYesterdayISO()) return 'Ontem';
+                const parts = isoStr.split('-');
+                if (parts.length === 3) {
+                    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
+                return isoStr;
+            }
+
+            function formatSpeechDate(isoStr) {
+                if (!isoStr || isoStr === getTodayISO()) return 'hoje';
+                if (isoStr === getYesterdayISO()) return 'ontem';
+                const parts = isoStr.split('-');
+                if (parts.length === 3) {
+                    return `dia ${parseInt(parts[2], 10)} do ${parseInt(parts[1], 10)}`;
+                }
+                return isoStr;
+            }
+
+            function escapeHTML(text) {
+                return String(text || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function showToast(msg) {
+                const toast = document.getElementById('toastBanner');
+                toast.textContent = msg;
+                toast.classList.remove('hidden');
+                clearTimeout(window._mdfToastTimer);
+                window._mdfToastTimer = setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 3400);
+            }
+
+            function classifyCategory(text) {
+                const norm = normalizeText(text);
+                for (const catId of CATEGORY_ORDER) {
+                    if (catId === 'outros') continue;
+                    const cat = CATEGORIES[catId];
+                    for (const kw of cat.keywords) {
+                        const regex = new RegExp(`\\b${kw}s?\\b`, 'i');
+                        if (regex.test(norm) || norm.includes(kw)) {
+                            return catId;
+                        }
+                    }
+                }
+                return 'outros';
+            }
+
+            function parseDateFromText(rawText) {
+                const norm = normalizeText(rawText);
+                const now = new Date();
+                const currentYear = now.getFullYear();
+                const currentMonth = now.getMonth() + 1;
+
+                if (/\bhoje\b/.test(norm)) return getTodayISO();
+                if (/\bontem\b/.test(norm)) return getYesterdayISO();
+                if (/\banteontem\b/.test(norm)) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - 2);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                }
+
+                const fullDateMatch = norm.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\b/);
+                if (fullDateMatch) {
+                    const day = parseInt(fullDateMatch[1], 10);
+                    const month = parseInt(fullDateMatch[2], 10);
+                    let year = parseInt(fullDateMatch[3], 10);
+                    if (year < 100) year += 2000;
+                    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+                        return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    }
+                }
+
+                const shortDateMatch = norm.match(/\b(\d{1,2})[\/\-](\d{1,2})\b/);
+                if (shortDateMatch) {
+                    const day = parseInt(shortDateMatch[1], 10);
+                    const month = parseInt(shortDateMatch[2], 10);
+                    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+                        return `${currentYear}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    }
+                }
+
+                const monthsMap = {
+                    janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6,
+                    julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12
+                };
+                const monthNameMatch = norm.match(/\b(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?\b/);
+                if (monthNameMatch) {
+                    const day = parseInt(monthNameMatch[1], 10);
+                    const month = monthsMap[monthNameMatch[2]];
+                    const year = monthNameMatch[3] ? parseInt(monthNameMatch[3], 10) : currentYear;
+                    if (day >= 1 && day <= 31 && month) {
+                        return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    }
+                }
+
+                const dayOnlyMatch = norm.match(/\b(?:no\s+)?dia\s+(\d{1,2})\b/);
+                if (dayOnlyMatch) {
+                    const day = parseInt(dayOnlyMatch[1], 10);
+                    if (day >= 1 && day <= 31) {
+                        return `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    }
+                }
+
+                if (dialogState.step === 'awaiting_date' || dialogState.step === 'awaiting_edit_payment_date') {
+                    const pureNumMatch = norm.match(/^\s*(\d{1,2})\s*$/);
+                    if (pureNumMatch) {
+                        const day = parseInt(pureNumMatch[1], 10);
+                        if (day >= 1 && day <= 31) {
+                            return `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        }
+                    }
+                }
+
+                return null;
+            }
+
+            // =================================================================
+            // 2. VOZ NATURAL FLUIDA EM PORTUGUÊS + INTERRUPÇÃO IMEDIATA
+            // =================================================================
+            function selectBestPortugueseVoice() {
+                if (!('speechSynthesis' in window)) return null;
+                const voices = window.speechSynthesis.getVoices() || [];
+                const ptVoices = voices.filter(v => (v.lang || '').toLowerCase().includes('pt'));
+                if (!ptVoices.length) return null;
+
+                // Prioriza vozes neurais/naturais de alta fluidez
+                const priorityPatterns = [
+                    /google\s+portugu/i,
+                    /francisca/i,
+                    /thalita/i,
+                    /antonio/i,
+                    /luciana/i,
+                    /maria/i,
+                    /natural/i,
+                    /neural/i,
+                    /pt-br/i
+                ];
+
+                for (const pattern of priorityPatterns) {
+                    const found = ptVoices.find(v => pattern.test(v.name) || pattern.test(v.lang));
+                    if (found) return found;
+                }
+                return ptVoices[0];
+            }
+
+            function playBeep(freq = 540, duration = 0.09) {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.11, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            function setSpeakingUI(isSpeaking) {
+                if (isSpeaking) {
+                    stopVoiceStickyBar.classList.remove('hidden');
+                    speakingWaveIndicator.classList.remove('hidden');
+                } else {
+                    stopVoiceStickyBar.classList.add('hidden');
+                    speakingWaveIndicator.classList.add('hidden');
+                }
+            }
+
+            function pararVozAgora() {
+                try {
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                    }
+                } catch (e) {}
+                setSpeakingUI(false);
+            }
+
+            function falarTexto(texto, options = {}) {
+                if (!texto) return;
+                const { autoListenAfter = false, onAfterSpeech = null } = options;
+                lastSpokenMessage = texto;
+                pararVozAgora();
+
+                // Suaviza pontuação para evitar pausas longas e robóticas no navegador
+                const fluidText = String(texto)
+                    .replace(/\.\s+/g, ', ')
+                    .replace(/:\s+/g, ', ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                const triggerPostSpeech = () => {
+                    setSpeakingUI(false);
+                    if (typeof onAfterSpeech === 'function') {
+                        onAfterSpeech();
+                    }
+                    if (autoListenAfter) {
+                        setTimeout(() => {
+                            if (!isListening && !voiceCapturePanel.classList.contains('hidden')) {
+                                startSpeechRecognitionSafe();
+                            }
+                        }, 280);
+                    }
+                };
+
+                if (!('speechSynthesis' in window)) {
+                    triggerPostSpeech();
+                    return;
+                }
+
+                try {
+                    if (!preferredPtVoice) {
+                        preferredPtVoice = selectBestPortugueseVoice();
+                    }
+                    const utterance = new SpeechSynthesisUtterance(fluidText);
+                    if (preferredPtVoice) {
+                        utterance.voice = preferredPtVoice;
+                    }
+                    utterance.lang = 'pt-BR';
+                    utterance.rate = 1.03; // Ritmo conversacional natural e fluido
+                    utterance.pitch = 1.02;
+
+                    utterance.onstart = () => setSpeakingUI(true);
+                    utterance.onend = () => triggerPostSpeech();
+                    utterance.onerror = () => triggerPostSpeech();
+
+                    setSpeakingUI(true);
+                    window.speechSynthesis.speak(utterance);
+                } catch (err) {
+                    triggerPostSpeech();
+                }
+            }
+
+            btnStopVoiceGlobal.addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(360, 0.08);
+            });
+
+            // =================================================================
+            // 3. PERSISTÊNCIA LOCAL
+            // =================================================================
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_BALANCE, String(currentBalance));
+                    localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(transactions));
+                } catch (e) {}
+            }
+
+            function loadState() {
+                try {
+                    const savedBal = localStorage.getItem(STORAGE_KEY_BALANCE);
+                    const savedTx = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
+
+                    currentBalance = savedBal !== null ? parseFloat(savedBal) : 0;
+                    if (isNaN(currentBalance)) currentBalance = 0;
+
+                    transactions = savedTx ? JSON.parse(savedTx) : [];
+                    if (!Array.isArray(transactions)) transactions = [];
+                } catch (e) {
+                    currentBalance = 0;
+                    transactions = [];
+                }
+            }
+
+            // =================================================================
+            // 4. ANÁLISE DE MAIOR CUSTO E DICAS DE ECONOMIA
+            // =================================================================
+            function computeCategoryTotals() {
+                const totals = {
+                    farmacia: { total: 0, count: 0 },
+                    mercado: { total: 0, count: 0 },
+                    contas: { total: 0, count: 0 },
+                    lazer: { total: 0, count: 0 },
+                    outros: { total: 0, count: 0 }
+                };
+
+                let totalAllExpenses = 0;
+
+                for (const tx of transactions) {
+                    if (tx.type === 'expense') {
+                        const catId = CATEGORIES[tx.category] ? tx.category : 'outros';
+                        const val = Number(tx.amount || 0);
+                        totals[catId].total += val;
+                        totals[catId].count += 1;
+                        totalAllExpenses += val;
+                    }
+                }
+
+                return { totals, totalAllExpenses };
+            }
+
+            function getSavingsAnalysis() {
+                const { totals, totalAllExpenses } = computeCategoryTotals();
+
+                if (totalAllExpenses <= 0) {
+                    return {
+                        hasExpenses: false,
+                        highestCat: null,
+                        highestAmount: 0,
+                        percentage: 0,
+                        tips: [],
+                        speechSummary: 'Você ainda não registrou gastos, assim que anotar suas compras eu mostro onde está seu maior custo e dou dicas para economizar.'
+                    };
+                }
+
+                let highestCatId = 'outros';
+                let highestAmount = -1;
+
+                for (const catId of CATEGORY_ORDER) {
+                    if (totals[catId].total > highestAmount) {
+                        highestAmount = totals[catId].total;
+                        highestCatId = catId;
+                    }
+                }
+
+                const highestCat = CATEGORIES[highestCatId];
+                const percentage = Math.round((highestAmount / totalAllExpenses) * 100);
+
+                const tipsByCategory = {
+                    farmacia: [
+                        'Peça o medicamento genérico pelo princípio ativo, que costuma custar bem menos.',
+                        'Verifique se o medicamento está disponível no programa Farmácia Popular com receita e CPF.',
+                        'Compare o preço em duas drogarias antes de comprar itens de uso contínuo.'
+                    ],
+                    mercado: [
+                        'Faça uma lista curta antes de sair para comprar apenas o que está faltando.',
+                        'Aproveite os dias de oferta de hortifruti no mercado do bairro.',
+                        'Compare preços de marcas alternativas nos itens básicos do dia a dia.'
+                    ],
+                    contas: [
+                        'Desligue luzes de ambientes vazios e retire aparelhos em espera da tomada.',
+                        'Reduza alguns minutos no banho quente para aliviar a conta de energia elétrica.',
+                        'Verifique o direito à Tarifa Social de energia elétrica e água para aposentados.'
+                    ],
+                    lazer: [
+                        'Defina um limite semanal para passeios e lanches fora de casa.',
+                        'Priorize passeios gratuitos em parques e encontros em família.',
+                        'Utilize a gratuidade ou meia-entrada garantida por lei para idosos.'
+                    ],
+                    outros: [
+                        'Espere um dia antes de fazer compras por impulso fora do planejado.',
+                        'Registre todos os pequenos valores do dia para manter o controle total do troco.',
+                        'Evite parcelamentos longos que comprometem o orçamento futuro.'
+                    ]
+                };
+
+                const selectedTips = tipsByCategory[highestCatId] || tipsByCategory.outros;
+                const speechSummary = `Seu maior gasto até agora é com ${highestCat.name}, somando ${formatSpeechBRL(highestAmount)}, que representa ${percentage} por cento dos seus gastos, uma boa dica é ${selectedTips[0]}`;
+
+                return {
+                    hasExpenses: true,
+                    highestCat,
+                    highestAmount,
+                    percentage,
+                    tips: selectedTips,
+                    speechSummary
+                };
+            }
+
+            // =================================================================
+            // 5. RENDERIZAÇÃO DAS DUAS TELAS
+            // =================================================================
+            function renderAll() {
+                const formattedBal = formatBRL(currentBalance);
+                balanceDisplayVoice.textContent = formattedBal;
+                balanceDisplayDetails.textContent = formattedBal;
+
+                [balanceDisplayVoice, balanceDisplayDetails].forEach(el => {
+                    if (currentBalance < 0) {
+                        el.classList.remove('text-emerald-700');
+                        el.classList.add('text-rose-700');
+                    } else {
+                        el.classList.remove('text-rose-700');
+                        el.classList.add('text-emerald-700');
+                    }
+                });
+
+                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const latestIncome = sortedByRecent.find(t => t.type === 'income');
+                if (latestIncome) {
+                    lastPaymentDateText.textContent = `${formatBRL(latestIncome.amount)} (${latestIncome.description}) • ${formatFriendlyDate(latestIncome.date)}`;
+                } else {
+                    lastPaymentDateText.textContent = 'Nenhum anotado';
+                }
+
+                // Grade de Categorias com acabamento refinado
+                const { totals } = computeCategoryTotals();
+                btnClearCategoryFilter.classList.toggle('hidden', !selectedCategoryFilter);
+
+                categoriesGrid.innerHTML = CATEGORY_ORDER.map(catId => {
+                    const cat = CATEGORIES[catId];
+                    const stat = totals[catId];
+                    const isSelected = selectedCategoryFilter === catId;
+                    const borderStyle = isSelected ? cat.activeBorder : cat.cardBorder;
+
+                    return `
+                        <button type="button" data-filter-cat="${cat.id}"
+                            class="cat-filter-card text-left p-3.5 rounded-xl border ${cat.cardBg} ${borderStyle} flex flex-col justify-between gap-2 btn-press transition-all">
+                            <div class="flex items-center justify-between w-full">
+                                <div class="w-7 h-7 rounded-lg ${cat.iconBg} flex items-center justify-center">
+                                    ${cat.svg}
+                                </div>
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                                    ${stat.count}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="block text-xs font-bold text-slate-500">${cat.name}</span>
+                                <span class="text-base font-extrabold ${cat.textColor}">${formatBRL(stat.total)}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                // Análise de Maior Custo e Dicas
+                const analysis = getSavingsAnalysis();
+                if (!analysis.hasExpenses) {
+                    highestCostBox.innerHTML = `
+                        <p class="text-sm font-medium text-slate-600">
+                            Anote seus gastos para identificar onde está o maior custo e receber recomendações.
+                        </p>
+                    `;
+                    savingsTipsBox.innerHTML = '';
+                } else {
+                    highestCostBox.innerHTML = `
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl ${analysis.highestCat.iconBg} flex items-center justify-center">
+                                    ${analysis.highestCat.svg}
+                                </div>
+                                <div>
+                                    <span class="text-xs font-bold text-slate-500 uppercase">Maior Categoria</span>
+                                    <p class="text-base font-extrabold text-slate-900">${analysis.highestCat.name}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-block bg-rose-100 text-rose-800 font-bold text-xs px-2 py-0.5 rounded-md">
+                                    ${analysis.percentage}%
+                                </span>
+                                <p class="text-base font-extrabold text-rose-700 mt-0.5">${formatBRL(analysis.highestAmount)}</p>
+                            </div>
+                        </div>
+                    `;
+
+                    savingsTipsBox.innerHTML = analysis.tips.map(tip => `
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 flex-shrink-0"></span>
+                            <p class="text-xs font-semibold text-slate-700 leading-relaxed">${escapeHTML(tip)}</p>
+                        </div>
+                    `).join('');
+                }
+
+                // Histórico Ordenado por Data
+                const sortedTx = [...transactions].sort((a, b) => {
+                    if (a.date !== b.date) return b.date.localeCompare(a.date);
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+
+                const filteredTx = selectedCategoryFilter
+                    ? sortedTx.filter(t => t.type === 'expense' && (t.category || 'outros') === selectedCategoryFilter)
+                    : sortedTx;
+
+                historySectionTitle.textContent = selectedCategoryFilter
+                    ? `Gastos: ${CATEGORIES[selectedCategoryFilter].name}`
+                    : 'Histórico de Anotações';
+
+                if (!filteredTx.length) {
+                    transactionsList.innerHTML = `
+                        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-5 text-center">
+                            <p class="text-sm font-semibold text-slate-500">
+                                ${selectedCategoryFilter ? 'Nenhum gasto nesta categoria.' : 'Nenhuma anotação registrada ainda.'}
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                transactionsList.innerHTML = filteredTx.map(tx => {
+                    const isIncome = tx.type === 'income';
+                    const cat = CATEGORIES[tx.category] || CATEGORIES.outros;
+                    const iconWrapper = isIncome
+                        ? `<div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg></div>`
+                        : `<div class="w-9 h-9 rounded-xl ${cat.iconBg} flex items-center justify-center flex-shrink-0">${cat.svg}</div>`;
+
+                    const valueClasses = isIncome ? 'text-emerald-700' : 'text-rose-700';
+                    const prefix = isIncome ? (tx.accumulated ? '+' : '=') : '-';
+                    const catBadge = isIncome
+                        ? `<span class="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded-md">${tx.accumulated ? 'Somado' : 'Novo saldo'}</span>`
+                        : `<button type="button" data-edit-cat-id="${escapeHTML(tx.id)}" class="edit-cat-btn inline-flex items-center gap-1 border ${cat.badgeBg} text-[11px] font-bold px-2 py-0.5 rounded-md btn-press">${cat.name} ✎</button>`;
+
+                    return `
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                ${iconWrapper}
+                                <div class="min-w-0">
+                                    <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHTML(tx.description)}</p>
+                                    <div class="flex items-center gap-2 flex-wrap mt-1">
+                                        <span class="text-xs font-semibold text-slate-500">${formatFriendlyDate(tx.date)}</span>
+                                        ${catBadge}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="text-sm font-extrabold ${valueClasses}">
+                                    ${prefix} ${formatBRL(tx.amount)}
+                                </span>
+                                <button type="button" data-delete-id="${escapeHTML(tx.id)}" aria-label="Excluir anotação"
+                                    class="delete-tx-btn text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 btn-press">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // =================================================================
+            // 6. DIÁLOGO INTERATIVO E MICROFONE (PERGUNTA "DO QUE SE TRATA")
+            // =================================================================
+            function resetDialogState() {
+                dialogState = {
+                    step: null,
+                    pendingType: null,
+                    amount: 0,
+                    description: '',
+                    category: 'outros',
+                    date: '',
+                    accumulate: null,
+                    targetTxId: null
+                };
+                dialogStepBanner.classList.add('hidden');
+                quickTypeStepButtons.classList.add('hidden');
+                quickAccumulateStepButtons.classList.add('hidden');
+                quickDateStepButtons.classList.add('hidden');
+                quickPlaceStepButtons.classList.add('hidden');
+                quickIncomeSubjectButtons.classList.add('hidden');
+            }
+
+            function openVoicePanelForStep(stepTitle, questionText = '', mode = null, speakAndListen = false) {
+                if (!speakAndListen) {
+                    pararVozAgora();
+                }
+                voiceTextInput.value = '';
+                voiceCapturePanel.classList.remove('hidden');
+                voicePanelStatusTitle.textContent = stepTitle;
+
+                if (questionText) {
+                    dialogStepBanner.classList.remove('hidden');
+                    dialogStepQuestion.textContent = questionText;
+                    quickTypeStepButtons.classList.toggle('hidden', mode !== 'type');
+                    quickAccumulateStepButtons.classList.toggle('hidden', mode !== 'accumulate');
+                    quickDateStepButtons.classList.toggle('hidden', mode !== 'date');
+                    quickPlaceStepButtons.classList.toggle('hidden', mode !== 'place');
+                    quickIncomeSubjectButtons.classList.toggle('hidden', mode !== 'income_subject');
+                } else {
+                    dialogStepBanner.classList.add('hidden');
+                    quickTypeStepButtons.classList.add('hidden');
+                    quickAccumulateStepButtons.classList.add('hidden');
+                    quickDateStepButtons.classList.add('hidden');
+                    quickPlaceStepButtons.classList.add('hidden');
+                    quickIncomeSubjectButtons.classList.add('hidden');
+                }
+
+                if (speakAndListen && questionText) {
+                    falarTexto(questionText, { autoListenAfter: true });
+                } else {
+                    startSpeechRecognitionSafe();
+                }
+            }
+
+            function initWebSpeech() {
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRec) {
+                    recognition = null;
+                    return;
+                }
+
+                try {
+                    recognition = new SpeechRec();
+                    recognition.lang = 'pt-BR';
+                    recognition.interimResults = true;
+                    recognition.continuous = false;
+                    recognition.maxAlternatives = 1;
+
+                    recognition.onstart = () => {
+                        isListening = true;
+                        setMainButtonListeningState(true);
+                        panelStatusBadge.className = 'inline-block w-3.5 h-3.5 rounded-full bg-red-600 animate-ping flex-shrink-0';
+                    };
+
+                    recognition.onresult = (event) => {
+                        let interim = '';
+                        let finalText = '';
+                        for (let i = event.resultIndex; i < event.results.length; i++) {
+                            const transcript = event.results[i][0].transcript;
+                            if (event.results[i].isFinal) {
+                                finalText += transcript;
+                            } else {
+                                interim += transcript;
+                            }
+                        }
+                        const currentSpeech = (finalText || interim).trim();
+                        if (currentSpeech) {
+                            voiceTextInput.value = currentSpeech;
+                        }
+                    };
+
+                    recognition.onerror = () => {
+                        stopListeningUI();
+                        panelStatusBadge.className = 'inline-block w-3.5 h-3.5 rounded-full bg-amber-500 flex-shrink-0';
+                    };
+
+                    recognition.onend = async () => {
+                        stopListeningUI();
+                        const captured = voiceTextInput.value.trim();
+                        if (captured && !voiceCapturePanel.classList.contains('hidden')) {
+                            voiceCapturePanel.classList.add('hidden');
+                            await processUserInput(captured);
+                        }
+                    };
+                } catch (e) {
+                    recognition = null;
+                }
+            }
+
+            function startSpeechRecognitionSafe() {
+                const insideIframe = (window.self !== window.top);
+                setTimeout(() => voiceTextInput.focus(), 80);
+
+                if (!recognition) {
+                    stopListeningUI();
+                    panelStatusBadge.className = 'inline-block w-3.5 h-3.5 rounded-full bg-amber-500 flex-shrink-0';
+                    return;
+                }
+
+                try {
+                    setMainButtonListeningState(true);
+                    recognition.start();
+                    if (insideIframe) {
+                        setTimeout(() => {
+                            if (!isListening) {
+                                stopListeningUI();
+                                panelStatusBadge.className = 'inline-block w-3.5 h-3.5 rounded-full bg-amber-500 flex-shrink-0';
+                            }
+                        }, 850);
+                    }
+                } catch (err) {
+                    stopListeningUI();
+                    panelStatusBadge.className = 'inline-block w-3.5 h-3.5 rounded-full bg-amber-500 flex-shrink-0';
+                }
+            }
+
+            function setMainButtonListeningState(active) {
+                if (active) {
+                    btnMainSpeakAI.classList.remove('from-blue-600', 'to-blue-700', 'border-blue-900', 'mic-idle-glow');
+                    btnMainSpeakAI.classList.add('from-red-600', 'to-red-700', 'border-red-950', 'mic-active-pulse');
+                    mainMicLabel.textContent = 'OUVINDO... PODE FALAR';
+                    mainMicSublabel.textContent = 'Fale agora perto do celular';
+                } else {
+                    btnMainSpeakAI.classList.remove('from-red-600', 'to-red-700', 'border-red-950', 'mic-active-pulse');
+                    btnMainSpeakAI.classList.add('from-blue-600', 'to-blue-700', 'border-blue-900', 'mic-idle-glow');
+                    mainMicLabel.textContent = 'APERTE E FALE';
+                    mainMicSublabel.textContent = 'Diga o que gastou, o que recebeu ou pergunte seus gastos';
+                }
+            }
+
+            function stopListeningUI() {
+                isListening = false;
+                setMainButtonListeningState(false);
+            }
+
+            // Clique no botão principal azul (Tela 1)
+            btnMainSpeakAI.addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(640, 0.1);
+
+                if (isListening) {
+                    if (recognition) {
+                        try { recognition.stop(); } catch (e) {}
+                    }
+                    stopListeningUI();
+                    return;
+                }
+
+                if (dialogState.step === 'awaiting_type') {
+                    openVoicePanelForStep(
+                        'Gasto ou Recebimento?',
+                        `Esses ${formatBRL(dialogState.amount)} foram um gasto que você pagou, ou um dinheiro que você recebeu?`,
+                        'type',
+                        false
+                    );
+                } else if (dialogState.step === 'awaiting_subject') {
+                    const isInc = dialogState.pendingType === 'income';
+                    openVoicePanelForStep(
+                        'Do que se trata?',
+                        isInc ? `Do que se trata esse recebimento de ${formatBRL(dialogState.amount)}?` : `Do que se trata esse gasto de ${formatBRL(dialogState.amount)}?`,
+                        isInc ? 'income_subject' : 'place',
+                        false
+                    );
+                } else if (dialogState.step === 'awaiting_accumulate') {
+                    openVoicePanelForStep(
+                        'Substituir ou Somar?',
+                        `Você quer substituir o saldo atual por ${formatBRL(dialogState.amount)}, ou somar com o que já estava guardado?`,
+                        'accumulate',
+                        false
+                    );
+                } else if (dialogState.step === 'awaiting_date') {
+                    openVoicePanelForStep(
+                        'Qual foi a data?',
+                        `Qual foi a data de "${dialogState.description}"?`,
+                        'date',
+                        false
+                    );
+                } else if (dialogState.step === 'awaiting_edit_payment_date') {
+                    openVoicePanelForStep(
+                        'Nova data do pagamento:',
+                        'Para qual data você quer alterar o pagamento?',
+                        'date',
+                        false
+                    );
+                } else {
+                    openVoicePanelForStep('Ouvindo você... Pode falar');
+                }
+            });
+
+            document.getElementById('btnCloseVoicePanel').addEventListener('click', () => {
+                if (recognition && isListening) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                stopListeningUI();
+                resetDialogState();
+                voiceCapturePanel.classList.add('hidden');
+            });
+
+            document.getElementById('btnFocusKeyboardMic').addEventListener('click', () => {
+                playBeep(500, 0.08);
+                voiceTextInput.focus();
+                showToast('Toque no microfone do teclado do celular para ditar.');
+            });
+
+            document.getElementById('btnSendToAI').addEventListener('click', async () => {
+                const text = voiceTextInput.value.trim();
+                if (!text) {
+                    showToast('Fale ou escreva primeiro na caixa acima.');
+                    voiceTextInput.focus();
+                    return;
+                }
+                if (recognition && isListening) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                stopListeningUI();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput(text);
+            });
+
+            voiceTextInput.addEventListener('keydown', async (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    const text = voiceTextInput.value.trim();
+                    if (text) {
+                        voiceCapturePanel.classList.add('hidden');
+                        await processUserInput(text);
+                    }
+                }
+            });
+
+            // Botões de 1 toque nas etapas
+            document.getElementById('btnQuickTypeExpense').addEventListener('click', async () => {
+                pararVozAgora();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput('Foi um gasto');
+            });
+
+            document.getElementById('btnQuickTypeIncome').addEventListener('click', async () => {
+                pararVozAgora();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput('Foi um recebimento');
+            });
+
+            document.getElementById('btnQuickReplaceBalance').addEventListener('click', async () => {
+                pararVozAgora();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput('Substituir saldo');
+            });
+
+            document.getElementById('btnQuickSumBalance').addEventListener('click', async () => {
+                pararVozAgora();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput('Somar ao saldo');
+            });
+
+            document.getElementById('btnQuickDateToday').addEventListener('click', async () => {
+                pararVozAgora();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput('Hoje');
+            });
+
+            document.getElementById('btnQuickDateYesterday').addEventListener('click', async () => {
+                pararVozAgora();
+                voiceCapturePanel.classList.add('hidden');
+                await processUserInput('Ontem');
+            });
+
+            document.getElementById('btnQuickDateOther').addEventListener('click', () => {
+                pararVozAgora();
+                const askDay = 'Diga em voz alta qual foi o dia, por exemplo dia 25, ou 25 do 11.';
+                aiReplyMessage.textContent = askDay;
+                openVoicePanelForStep('Diga o dia:', askDay, 'date', true);
+            });
+
+            document.querySelectorAll('.quick-place-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    pararVozAgora();
+                    const place = btn.getAttribute('data-quick-place');
+                    voiceCapturePanel.classList.add('hidden');
+                    await processUserInput(place);
+                });
+            });
+
+            document.querySelectorAll('.quick-subject-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    pararVozAgora();
+                    const subj = btn.getAttribute('data-quick-subject');
+                    voiceCapturePanel.classList.add('hidden');
+                    await processUserInput(subj);
+                });
+            });
+
+            // =================================================================
+            // 7. MOTOR DE INTERPRETAÇÃO INTERATIVA (PERGUNTA DO QUE SE TRATA)
+            // =================================================================
+            function proceedNextStepForExpense() {
+                if (!dialogState.description) {
+                    dialogState.step = 'awaiting_subject';
+                    const askSubject = `Do que se trata esse gasto de ${formatSpeechBRL(dialogState.amount)}?`;
+                    aiReplyMessage.textContent = askSubject;
+                    openVoicePanelForStep('Do que se trata esse gasto?', askSubject, 'place', true);
+                    return;
+                }
+                if (!dialogState.date) {
+                    dialogState.step = 'awaiting_date';
+                    const askDate = `Qual foi a data desse gasto com ${dialogState.description}? Pode dizer hoje, ontem ou o dia.`;
+                    aiReplyMessage.textContent = askDate;
+                    openVoicePanelForStep('Qual foi a data?', askDate, 'date', true);
+                    return;
+                }
+                finalizeInteractiveExpense(dialogState.amount, dialogState.description, dialogState.category, dialogState.date);
+            }
+
+            function proceedNextStepForIncome() {
+                if (!dialogState.description) {
+                    dialogState.step = 'awaiting_subject';
+                    const askSubject = `Do que se trata esse recebimento de ${formatSpeechBRL(dialogState.amount)}?`;
+                    aiReplyMessage.textContent = askSubject;
+                    openVoicePanelForStep('Do que se trata essa inclusão?', askSubject, 'income_subject', true);
+                    return;
+                }
+                if (!dialogState.date) {
+                    dialogState.step = 'awaiting_date';
+                    const askDate = `Qual foi a data desse recebimento de ${dialogState.description}? Pode dizer hoje, ontem ou o dia.`;
+                    aiReplyMessage.textContent = askDate;
+                    openVoicePanelForStep('Qual foi a data do recebimento?', askDate, 'date', true);
+                    return;
+                }
+                if (dialogState.accumulate === null) {
+                    dialogState.step = 'awaiting_accumulate';
+                    const askAcc = `Você quer substituir o saldo atual por ${formatSpeechBRL(dialogState.amount)}, ou somar com o que já estava guardado?`;
+                    aiReplyMessage.textContent = askAcc;
+                    openVoicePanelForStep('Substituir ou Somar?', askAcc, 'accumulate', true);
+                    return;
+                }
+                finalizeInteractiveIncome(
+                    dialogState.amount,
+                    dialogState.description,
+                    dialogState.date,
+                    dialogState.accumulate
+                );
+            }
+
+            async function processUserInput(rawInput) {
+                const cleanInput = String(rawInput || '').trim();
+                if (!cleanInput) return;
+
+                const normInput = normalizeText(cleanInput);
+                aiHeardSubtitle.textContent = `Você disse: "${cleanInput}"`;
+                aiHeardSubtitle.classList.remove('hidden');
+
+                // -------------------------------------------------------------
+                // ETAPA 0: USUÁRIO ESTÁ RESPONDENDO "GASTO OU RECEBIMENTO?"
+                // -------------------------------------------------------------
+                if (dialogState.step === 'awaiting_type') {
+                    const isExpenseReply = /\b(gasto|gastei|paguei|compra|comprei|despesa|saida|saiu)\b/.test(normInput);
+                    const isIncomeReply = /\b(recebimento|recebi|ganhei|entrou|entrada|pagamento|salario|aposentadoria|pensao|inclusao)\b/.test(normInput);
+
+                    if (!isExpenseReply && !isIncomeReply) {
+                        const askTypeAgain = `Não entendi, esses ${formatSpeechBRL(dialogState.amount)} foram um gasto ou um recebimento?`;
+                        aiReplyMessage.textContent = askTypeAgain;
+                        openVoicePanelForStep('Gasto ou Recebimento?', askTypeAgain, 'type', true);
+                        return;
+                    }
+
+                    dialogState.pendingType = (isIncomeReply && !isExpenseReply) ? 'income' : 'expense';
+                    if (dialogState.pendingType === 'income') {
+                        proceedNextStepForIncome();
+                    } else {
+                        proceedNextStepForExpense();
+                    }
+                    return;
+                }
+
+                // -------------------------------------------------------------
+                // ETAPA 1: USUÁRIO ESTÁ RESPONDENDO "DO QUE SE TRATA?"
+                // -------------------------------------------------------------
+                if (dialogState.step === 'awaiting_subject') {
+                    const detectedDateInReply = parseDateFromText(cleanInput);
+                    let subjectText = cleanInput
+                        .replace(/^\s*(foi\s+)?(de|do|da|na|no|em|com|para|pro|pra|um|uma)\s+/i, '')
+                        .replace(/\b(hoje|ontem|anteontem)\b/gi, '')
+                        .replace(/\b(?:no\s+)?dia\s+\d{1,2}(?:[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)?\b/gi, '')
+                        .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/gi, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+
+                    if (!subjectText) {
+                        const isInc = dialogState.pendingType === 'income';
+                        const askAgain = isInc
+                            ? `Não entendi, do que se trata esse recebimento de ${formatSpeechBRL(dialogState.amount)}?`
+                            : `Não entendi, do que se trata esse gasto de ${formatSpeechBRL(dialogState.amount)}?`;
+                        aiReplyMessage.textContent = askAgain;
+                        openVoicePanelForStep('Do que se trata?', askAgain, isInc ? 'income_subject' : 'place', true);
+                        return;
+                    }
+
+                    subjectText = subjectText.charAt(0).toUpperCase() + subjectText.slice(1);
+                    dialogState.description = subjectText;
+                    if (detectedDateInReply && !dialogState.date) {
+                        dialogState.date = detectedDateInReply;
+                    }
+
+                    if (dialogState.pendingType === 'income') {
+                        proceedNextStepForIncome();
+                    } else {
+                        dialogState.category = classifyCategory(subjectText);
+                        proceedNextStepForExpense();
+                    }
+                    return;
+                }
+
+                // -------------------------------------------------------------
+                // ETAPA 2: USUÁRIO ESTÁ RESPONDENDO "SUBSTITUIR OU SOMAR?"
+                // -------------------------------------------------------------
+                if (dialogState.step === 'awaiting_accumulate') {
+                    const wantsSum = /\b(somar|soma|acumular|acumula|juntar|junta|acrescentar|adicionar|mais)\b/.test(normInput);
+                    const wantsReplace = /\b(substituir|substitui|trocar|novo|so\s+esse|apenas\s+esse)\b/.test(normInput);
+
+                    if (!wantsSum && !wantsReplace) {
+                        const askAccAgain = `Não entendi, diga substituir para deixar apenas ${formatSpeechBRL(dialogState.amount)} de saldo, ou diga somar para juntar com o que já estava guardado.`;
+                        aiReplyMessage.textContent = askAccAgain;
+                        openVoicePanelForStep('Substituir ou Somar?', askAccAgain, 'accumulate', true);
+                        return;
+                    }
+
+                    dialogState.accumulate = wantsSum;
+                    proceedNextStepForIncome();
+                    return;
+                }
+
+                // -------------------------------------------------------------
+                // ETAPA 3: USUÁRIO ESTÁ RESPONDENDO "QUAL FOI A DATA?"
+                // -------------------------------------------------------------
+                if (dialogState.step === 'awaiting_date') {
+                    const chosenDate = parseDateFromText(cleanInput);
+                    if (!chosenDate) {
+                        const askDateAgain = 'Não entendi a data, pode dizer hoje, ontem ou o dia do mês.';
+                        aiReplyMessage.textContent = askDateAgain;
+                        openVoicePanelForStep('Qual foi a data?', askDateAgain, 'date', true);
+                        return;
+                    }
+
+                    dialogState.date = chosenDate;
+                    if (dialogState.pendingType === 'income') {
+                        proceedNextStepForIncome();
+                    } else {
+                        proceedNextStepForExpense();
+                    }
+                    return;
+                }
+
+                // -------------------------------------------------------------
+                // ETAPA 4: USUÁRIO ESTÁ RESPONDENDO NOVA DATA DO PAGAMENTO
+                // -------------------------------------------------------------
+                if (dialogState.step === 'awaiting_edit_payment_date') {
+                    const chosenDate = parseDateFromText(cleanInput);
+                    if (!chosenDate) {
+                        const askEditDateAgain = 'Não entendi a nova data, para qual data você quer alterar o pagamento?';
+                        aiReplyMessage.textContent = askEditDateAgain;
+                        openVoicePanelForStep('Nova data do pagamento:', askEditDateAgain, 'date', true);
+                        return;
+                    }
+
+                    applyPaymentDateChange(dialogState.targetTxId, chosenDate);
+                    return;
+                }
+
+                // -------------------------------------------------------------
+                // NOVA FALA DO USUÁRIO
+                // -------------------------------------------------------------
+                aiReplyMessage.textContent = 'Entendendo o que você disse...';
+
+                let parsed = null;
+                try {
+                    parsed = await queryGeminiAPI(cleanInput);
+                } catch (err) {
+                    parsed = null;
+                }
+
+                if (!parsed || !parsed.intent) {
+                    parsed = deterministicLocalParser(cleanInput);
+                }
+
+                // 1. ALTERAR DATA DO PAGAMENTO
+                if (parsed.intent === 'edit_payment_date') {
+                    const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    const targetIncome = sortedByRecent.find(t => t.type === 'income') || sortedByRecent[0];
+
+                    if (!targetIncome) {
+                        const noTxMsg = 'Você ainda não tem nenhum pagamento anotado para alterar a data.';
+                        aiReplyMessage.textContent = noTxMsg;
+                        falarTexto(noTxMsg);
+                        return;
+                    }
+
+                    const newDate = parsed.date || parseDateFromText(cleanInput);
+                    if (!newDate) {
+                        dialogState = {
+                            step: 'awaiting_edit_payment_date',
+                            pendingType: 'income',
+                            amount: targetIncome.amount,
+                            description: targetIncome.description,
+                            category: targetIncome.category || 'outros',
+                            date: '',
+                            accumulate: null,
+                            targetTxId: targetIncome.id
+                        };
+                        const askNewDateMsg = 'Para qual data você quer alterar o pagamento?';
+                        aiReplyMessage.textContent = askNewDateMsg;
+                        openVoicePanelForStep('Nova data do pagamento:', askNewDateMsg, 'date', true);
+                        return;
+                    }
+
+                    applyPaymentDateChange(targetIncome.id, newDate);
+                    return;
+                }
+
+                // 2. CONSULTAS
+                if (parsed.intent === 'query_date') {
+                    const targetDate = parsed.date || parseDateFromText(cleanInput) || getTodayISO();
+                    answerExpenseByDateQuery(targetDate);
+                    return;
+                }
+
+                if (parsed.intent === 'query_category') {
+                    const targetCat = CATEGORIES[parsed.category] ? parsed.category : classifyCategory(cleanInput);
+                    answerExpenseByCategoryQuery(targetCat);
+                    return;
+                }
+
+                if (parsed.intent === 'query_tips') {
+                    const analysis = getSavingsAnalysis();
+                    aiReplyMessage.textContent = analysis.speechSummary;
+                    falarTexto(analysis.speechSummary);
+                    return;
+                }
+
+                if (parsed.intent === 'query_balance') {
+                    const msg = currentBalance >= 0
+                        ? `Você tem agora ${formatSpeechBRL(currentBalance)} de saldo.`
+                        : `Atenção, seu saldo está negativo em ${formatSpeechBRL(Math.abs(currentBalance))}.`;
+                    aiReplyMessage.textContent = msg;
+                    falarTexto(msg);
+                    return;
+                }
+
+                // 3. VALOR AMBÍGUO (SEM SABER SE É GASTO OU RECEBIMENTO)
+                if (parsed.intent === 'ambiguous_amount') {
+                    const amount = Math.abs(Number(parsed.amount || 0));
+                    if (amount <= 0) {
+                        const askVal = 'Não entendi o valor, diga quanto você recebeu ou gastou.';
+                        aiReplyMessage.textContent = askVal;
+                        falarTexto(askVal);
+                        return;
+                    }
+
+                    dialogState = {
+                        step: 'awaiting_type',
+                        pendingType: null,
+                        amount: amount,
+                        description: String(parsed.description || '').trim(),
+                        category: parsed.description ? classifyCategory(parsed.description) : 'outros',
+                        date: parsed.date || parseDateFromText(cleanInput) || '',
+                        accumulate: null,
+                        targetTxId: null
+                    };
+
+                    const askTypeMsg = `Esses ${formatSpeechBRL(amount)} foram um gasto que você pagou, ou um dinheiro que você recebeu?`;
+                    aiReplyMessage.textContent = askTypeMsg;
+                    openVoicePanelForStep('Gasto ou Recebimento?', askTypeMsg, 'type', true);
+                    return;
+                }
+
+                // 4. REGISTRO DE INCLUSÃO / PAGAMENTO (SEMPRE PERGUNTA DO QUE SE TRATA SE NÃO DISSER)
+                // 4. REGISTRO DE INCLUSÃO / PAGAMENTO (SEMPRE PERGUNTA DO QUE SE TRATA E DATA SE NÃO DISSER)
+                if (parsed.intent === 'income') {
+                    const amount = Math.abs(Number(parsed.amount || 0));
+                    if (amount <= 0) {
+                        const askVal = 'Não entendi o valor recebido, diga quanto entrou em reais.';
+                        aiReplyMessage.textContent = askVal;
+                        falarTexto(askVal);
+                        return;
+                    }
+
+                    let desc = String(parsed.description || '').trim();
+                    if (/^(pagamento|recebimento|entrada|dinheiro)$/i.test(desc)) {
+                        desc = '';
+                    }
+
+                    const explicitAccumulate = Boolean(parsed.accumulate);
+                    const explicitReplace = /\b(substituir|substitui|trocar|novo\s+saldo)\b/.test(normInput);
+
+                    dialogState = {
+                        step: null,
+                        pendingType: 'income',
+                        amount: amount,
+                        description: desc,
+                        category: 'outros',
+                        date: parsed.date || parseDateFromText(cleanInput) || '',
+                        accumulate: explicitAccumulate ? true : (explicitReplace ? false : null),
+                        targetTxId: null
+                    };
+
+                    proceedNextStepForIncome();
+                    return;
+                }
+
+                // 5. REGISTRO DE GASTO (SEMPRE PERGUNTA DO QUE SE TRATA SE NÃO DISSER)
+                if (parsed.intent === 'expense') {
+                    const amount = Math.abs(Number(parsed.amount || 0));
+                    if (amount <= 0) {
+                        const askVal = 'Não entendi o valor do gasto, diga quanto você gastou em reais.';
+                        aiReplyMessage.textContent = askVal;
+                        falarTexto(askVal);
+                        return;
+                    }
+
+                    let desc = String(parsed.description || '').trim();
+                    if (/^(gasto|compra|despesa|dinheiro)$/i.test(desc)) {
+                        desc = '';
+                    }
+
+                    dialogState = {
+                        step: null,
+                        pendingType: 'expense',
+                        amount: amount,
+                        description: desc,
+                        category: desc ? (CATEGORIES[parsed.category] ? parsed.category : classifyCategory(desc)) : 'outros',
+                        date: parsed.date || parseDateFromText(cleanInput) || '',
+                        accumulate: null,
+                        targetTxId: null
+                    };
+
+                    proceedNextStepForExpense();
+                    return;
+                }
+
+                const unclearMsg = 'Não entendi, você pode dizer por exemplo: gastei 50 reais, recebi 1500 reais, ou quanto gastei hoje.';
+                aiReplyMessage.textContent = unclearMsg;
+                falarTexto(unclearMsg);
+            }
+
+            function finalizeInteractiveExpense(amount, description, categoryId, dateISO) {
+                const cat = CATEGORIES[categoryId] || CATEGORIES.outros;
+                currentBalance = Number((currentBalance - amount).toFixed(2));
+
+                transactions.unshift({
+                    id: 'tx-' + Date.now(),
+                    type: 'expense',
+                    amount: amount,
+                    description: description,
+                    category: cat.id,
+                    date: dateISO || getTodayISO(),
+                    createdAt: Date.now()
+                });
+
+                resetDialogState();
+                saveState();
+                renderAll();
+
+                const textReply = currentBalance >= 0
+                    ? `Pronto, anotei ${formatSpeechBRL(amount)} com ${description}, em ${formatSpeechDate(dateISO)}. Sobrou ${formatSpeechBRL(currentBalance)}.`
+                    : `Anotei ${formatSpeechBRL(amount)} com ${description}, em ${formatSpeechDate(dateISO)}. Você passou ${formatSpeechBRL(Math.abs(currentBalance))} do valor que tinha.`;
+
+                const spokenBalanceOnly = currentBalance >= 0
+                    ? `Sobrou ${formatSpeechBRL(currentBalance)}.`
+                    : `Você passou ${formatSpeechBRL(Math.abs(currentBalance))} do valor que tinha.`;
+
+                aiReplyMessage.textContent = textReply;
+                falarTexto(spokenBalanceOnly);
+            }
+
+            function finalizeInteractiveIncome(amount, description, dateISO, accumulate) {
+                if (accumulate) {
+                    currentBalance = Number((currentBalance + amount).toFixed(2));
+                } else {
+                    currentBalance = Number(amount.toFixed(2));
+                }
+
+                transactions.unshift({
+                    id: 'tx-' + Date.now(),
+                    type: 'income',
+                    amount: amount,
+                    description: description || 'Pagamento',
+                    category: 'outros',
+                    date: dateISO || getTodayISO(),
+                    accumulated: Boolean(accumulate),
+                    createdAt: Date.now()
+                });
+
+                resetDialogState();
+                saveState();
+                renderAll();
+
+                const reply = accumulate
+                    ? `Pronto, somei ${formatSpeechBRL(amount)} de ${description}, na data ${formatSpeechDate(dateISO)}, seu saldo total agora é ${formatSpeechBRL(currentBalance)}.`
+                    : `Pronto, anotei ${formatSpeechBRL(amount)} de ${description}, na data ${formatSpeechDate(dateISO)}, seu saldo atual é ${formatSpeechBRL(currentBalance)}.`;
+
+                aiReplyMessage.textContent = reply;
+                lastSpokenMessage = reply;
+            }
+
+            function applyPaymentDateChange(txId, newDateISO) {
+                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const targetTx = (txId && transactions.find(t => t.id === txId)) ||
+                    sortedByRecent.find(t => t.type === 'income') ||
+                    sortedByRecent[0];
+
+                if (!targetTx) {
+                    resetDialogState();
+                    const noTxMsg = 'Não encontrei nenhum pagamento anotado para mudar a data.';
+                    aiReplyMessage.textContent = noTxMsg;
+                    return;
+                }
+
+                targetTx.date = newDateISO;
+                resetDialogState();
+                saveState();
+                renderAll();
+
+                const msg = `Pronto, alterei a data de ${targetTx.description} para ${formatSpeechDate(newDateISO)}.`;
+                aiReplyMessage.textContent = msg;
+                lastSpokenMessage = msg;
+            }
+
+            function finalizeInteractiveIncome(amount, description, dateISO, accumulate) {
+                if (accumulate) {
+                    currentBalance = Number((currentBalance + amount).toFixed(2));
+                } else {
+                    currentBalance = Number(amount.toFixed(2));
+                }
+
+                transactions.unshift({
+                    id: 'tx-' + Date.now(),
+                    type: 'income',
+                    amount: amount,
+                    description: description || 'Pagamento',
+                    category: 'outros',
+                    date: dateISO || getTodayISO(),
+                    accumulated: Boolean(accumulate),
+                    createdAt: Date.now()
+                });
+
+                resetDialogState();
+                saveState();
+                renderAll();
+
+                const reply = accumulate
+                    ? `Pronto, somei ${formatSpeechBRL(amount)} de ${description}, na data ${formatSpeechDate(dateISO)}, seu saldo total agora é ${formatSpeechBRL(currentBalance)}.`
+                    : `Pronto, anotei ${formatSpeechBRL(amount)} de ${description}, na data ${formatSpeechDate(dateISO)}, seu saldo atual é ${formatSpeechBRL(currentBalance)}.`;
+
+                aiReplyMessage.textContent = reply;
+                falarTexto(reply);
+            }
+
+            function applyPaymentDateChange(txId, newDateISO) {
+                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const targetTx = (txId && transactions.find(t => t.id === txId)) ||
+                    sortedByRecent.find(t => t.type === 'income') ||
+                    sortedByRecent[0];
+
+                if (!targetTx) {
+                    resetDialogState();
+                    const noTxMsg = 'Não encontrei nenhum pagamento anotado para mudar a data.';
+                    aiReplyMessage.textContent = noTxMsg;
+                    falarTexto(noTxMsg);
+                    return;
+                }
+
+                targetTx.date = newDateISO;
+                resetDialogState();
+                saveState();
+                renderAll();
+
+                const msg = `Pronto, alterei a data de ${targetTx.description} para ${formatSpeechDate(newDateISO)}.`;
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            }
+
+            function answerExpenseByDateQuery(targetDateISO) {
+                const dayExpenses = transactions.filter(
+                    t => t.type === 'expense' && t.date === targetDateISO
+                );
+
+                const friendlyDate = formatFriendlyDate(targetDateISO);
+                const speechDate = formatSpeechDate(targetDateISO);
+
+                if (!dayExpenses.length) {
+                    const msg = `Você não tem nenhum gasto anotado em ${friendlyDate}, seu saldo atual é ${formatSpeechBRL(currentBalance)}.`;
+                    aiReplyMessage.textContent = msg;
+                    falarTexto(msg);
+                    return;
+                }
+
+                const totalDay = dayExpenses.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+                const itemsSpoken = dayExpenses
+                    .map(item => `${formatSpeechBRL(item.amount)} com ${item.description}`)
+                    .join(', ');
+
+                const msg = `Em ${speechDate}, você gastou ao todo ${formatSpeechBRL(totalDay)}, sendo ${itemsSpoken}, e ainda sobram ${formatSpeechBRL(currentBalance)}.`;
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            }
+
+            function answerExpenseByCategoryQuery(catId) {
+                const cat = CATEGORIES[catId] || CATEGORIES.outros;
+                const catExpenses = transactions.filter(
+                    t => t.type === 'expense' && (t.category || 'outros') === cat.id
+                );
+
+                if (!catExpenses.length) {
+                    const msg = `Você ainda não tem gastos anotados em ${cat.name}.`;
+                    aiReplyMessage.textContent = msg;
+                    falarTexto(msg);
+                    return;
+                }
+
+                const totalCat = catExpenses.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+                const itemsSpoken = catExpenses
+                    .slice(0, 5)
+                    .map(item => `${formatSpeechBRL(item.amount)} com ${item.description}`)
+                    .join(', ');
+
+                const msg = `Em ${cat.name}, você gastou ao todo ${formatSpeechBRL(totalCat)}, incluindo ${itemsSpoken}.`;
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            }
+
+            // =================================================================
+            // 8. INTEGRAÇÃO COM GEMINI API + PARSER DETERMINÍSTICO LOCAL
+            // =================================================================
+            async function queryGeminiAPI(userText) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const systemInstructionText = `Você é o interpretador do aplicativo "Assistente Financeiro" para uma senhora idosa.
+Data de hoje (ISO): ${getTodayISO()}. Data de ontem (ISO): ${getYesterdayISO()}.
+
+REGRAS ESTRITAS:
+1. Se o usuário disser apenas um valor sem deixar claro se gastou ou recebeu (ex: "50 reais", "anota 200"), retorne intent: "ambiguous_amount".
+2. NUNCA invente descrição/motivo se o usuário não explicou do que se trata o gasto ou o recebimento. Se disser apenas "gastei 50 reais" ou "recebi 1500 reais", retorne description: "".
+3. NUNCA invente data se o usuário não disse a data. Se não informou data explícita, retorne date: "".
+4. Classifique "intent" como:
+   - "edit_payment_date": usuário quer alterar/mudar a data de um pagamento ou recebimento.
+   - "ambiguous_amount": valor informado sem verbo claro de gasto ou recebimento.
+   - "expense": registrar um gasto.
+   - "income": registrar pagamento/inclusão recebida.
+   - "query_date": pergunta sobre gastos em uma data.
+   - "query_category": pergunta sobre gastos em uma categoria.
+   - "query_tips": pergunta sobre maior custo ou dicas de economia.
+   - "query_balance": pergunta sobre quanto tem/sobrou.
+   - "unknown": não foi possível entender.
+5. Para "category", use apenas: "farmacia", "mercado", "contas", "lazer" ou "outros".
+6. Para "income", "accumulate" é true APENAS se o usuário pedir explicitamente para somar/acumular com o saldo anterior.`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userText }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemInstructionText }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                intent: {
+                                    type: "STRING",
+                                    enum: ["edit_payment_date", "ambiguous_amount", "expense", "income", "query_date", "query_category", "query_tips", "query_balance", "unknown"]
+                                },
+                                amount: { type: "NUMBER" },
+                                description: { type: "STRING" },
+                                category: {
+                                    type: "STRING",
+                                    enum: ["farmacia", "mercado", "contas", "lazer", "outros"]
+                                },
+                                date: { type: "STRING" },
+                                accumulate: { type: "BOOLEAN" }
+                            },
+                            required: ["intent", "amount", "description", "category", "date", "accumulate"]
+                        }
+                    }
+                };
+
+                let delay = 800;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        const res = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error('Status ' + res.status);
+                        const json = await res.json();
+                        const textPart = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (textPart) {
+                            return JSON.parse(textPart);
+                        }
+                    } catch (e) {
+                        if (attempt === 1) throw e;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    }
+                }
+                return null;
+            }
+
+            function deterministicLocalParser(rawText) {
+                const original = String(rawText || '').trim();
+                const norm = normalizeText(original);
+                const extractedDate = parseDateFromText(original) || '';
+
+                const wantsEditDate =
+                    (/\b(alterar|altera|mudar|muda|trocar|troca|corrigir|corrige|ajustar|ajusta|arrumar|arruma)\b/.test(norm) &&
+                     /\b(data|dia|pagamento|recebimento|salario|aposentadoria|pensao|lancamento|ultimo)\b/.test(norm)) ||
+                    (/\b(data\s+do\s+(pagamento|recebimento|salario|lancamento))\b/.test(norm) &&
+                     (extractedDate !== '' || /\b(foi|era|para|pro)\b/.test(norm)));
+
+                if (wantsEditDate) {
+                    return {
+                        intent: 'edit_payment_date',
+                        amount: 0,
+                        description: '',
+                        category: 'outros',
+                        date: extractedDate,
+                        accumulate: false
+                    };
+                }
+
+                if (
+                    norm.includes('dica') ||
+                    norm.includes('economizar') ||
+                    norm.includes('economia') ||
+                    norm.includes('maior custo') ||
+                    norm.includes('maior gasto') ||
+                    norm.includes('gasto mais') ||
+                    norm.includes('gastando mais')
+                ) {
+                    return { intent: 'query_tips', amount: 0, description: '', category: 'outros', date: '', accumulate: false };
+                }
+
+                const isQuestion = /\b(quanto|qual|quais|o que|onde|extrato|relatorio)\b/.test(norm) || original.includes('?');
+                if (isQuestion) {
+                    if (extractedDate || /\b(dia|data|hoje|ontem|anteontem)\b/.test(norm)) {
+                        return {
+                            intent: 'query_date',
+                            amount: 0,
+                            description: '',
+                            category: 'outros',
+                            date: extractedDate || getTodayISO(),
+                            accumulate: false
+                        };
+                    }
+
+                    for (const catId of CATEGORY_ORDER) {
+                        if (catId === 'outros') continue;
+                        const cat = CATEGORIES[catId];
+                        if (cat.keywords.some(kw => norm.includes(kw))) {
+                            return {
+                                intent: 'query_category',
+                                amount: 0,
+                                description: '',
+                                category: catId,
+                                date: '',
+                                accumulate: false
+                            };
+                        }
+                    }
+
+                    return { intent: 'query_balance', amount: 0, description: '', category: 'outros', date: '', accumulate: false };
+                }
+
+                const withoutDatesForAmount = original
+                    .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ')
+                    .replace(/\b(?:no\s+)?dia\s+\d{1,2}\b/gi, ' ');
+
+                const numRegex = /(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)/;
+                const matchNum = withoutDatesForAmount.match(numRegex);
+
+                if (!matchNum) {
+                    return { intent: 'unknown', amount: 0, description: '', category: 'outros', date: '', accumulate: false };
+                }
+
+                let numStr = matchNum[1];
+                if (numStr.includes('.') && numStr.includes(',')) {
+                    numStr = numStr.replace(/\./g, '').replace(',', '.');
+                } else if (numStr.includes(',')) {
+                    numStr = numStr.replace(',', '.');
+                }
+                const amount = parseFloat(numStr);
+
+                if (isNaN(amount) || amount <= 0) {
+                    return { intent: 'unknown', amount: 0, description: '', category: 'outros', date: '', accumulate: false };
+                }
+
+                const hasIncomeVerb = /\b(recebi|ganhei|entrou|salario|aposentadoria|pensao|pagamento|recebimento|inclusao)\b/.test(norm);
+                const hasExpenseVerb = /\b(gastei|comprei|paguei|gasto|despesa|compra)\b/.test(norm);
+                const wantsAccumulate = /\b(somar|soma|acumular|acumula|juntar|junta|acrescentar)\b/.test(norm);
+
+                let subjectClean = withoutDatesForAmount
+                    .replace(numRegex, ' ')
+                    .replace(/\b(reais|real|centavos|centavo|r\$)\b/gi, ' ')
+                    .replace(/^\s*(eu\s+)?(anota|anote|coloca|bota|registra|gastei|comprei|paguei|recebi|ganhei|entrou|somar|acumular|juntar|meu|minha)\s+/gi, ' ')
+                    .replace(/\b(somar|acumular|juntar)\s+(ao|com\s+o|no)\s+saldo\b/gi, ' ')
+                    .replace(/\b(hoje|ontem|anteontem)\b/gi, ' ')
+                    .replace(/^\s*(de|do|da|dos|das|no|na|nos|nas|em|com|para|pro|pra)\s+/i, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (subjectClean) {
+                    subjectClean = subjectClean.charAt(0).toUpperCase() + subjectClean.slice(1);
+                }
+
+                if (!hasIncomeVerb && !hasExpenseVerb) {
+                    return {
+                        intent: 'ambiguous_amount',
+                        amount: amount,
+                        description: subjectClean,
+                        category: subjectClean ? classifyCategory(subjectClean) : 'outros',
+                        date: extractedDate,
+                        accumulate: false
+                    };
+                }
+
+                const isIncome = hasIncomeVerb && !hasExpenseVerb;
+
+                return {
+                    intent: isIncome ? 'income' : 'expense',
+                    amount: amount,
+                    description: subjectClean,
+                    category: subjectClean ? classifyCategory(subjectClean) : 'outros',
+                    date: extractedDate,
+                    accumulate: isIncome ? wantsAccumulate : false
+                };
+            }
+
+            // =================================================================
+            // 9. EXPORTAÇÃO REAL EM EXCEL (.XLSX) E PDF (.PDF)
+            // =================================================================
+            document.getElementById('btnExportExcel').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(580, 0.09);
+
+                const sortedTx = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+                const { totals, totalAllExpenses } = computeCategoryTotals();
+
+                const historyRows = sortedTx.map(tx => ({
+                    'Data': formatFriendlyDate(tx.date),
+                    'Tipo': tx.type === 'income' ? 'Recebimento' : 'Gasto',
+                    'Categoria': tx.type === 'income' ? 'Entrada' : (CATEGORIES[tx.category]?.name || 'Outros'),
+                    'Descrição / Assunto': tx.description,
+                    'Valor (R$)': Number(tx.type === 'income' ? tx.amount : -tx.amount)
+                }));
+
+                if (!historyRows.length) {
+                    historyRows.push({
+                        'Data': formatFriendlyDate(getTodayISO()),
+                        'Tipo': 'Sem lançamentos',
+                        'Categoria': '-',
+                        'Descrição / Assunto': 'Saldo inicial zerado',
+                        'Valor (R$)': 0
+                    });
+                }
+
+                const summaryRows = CATEGORY_ORDER.map(catId => {
+                    const cat = CATEGORIES[catId];
+                    const val = Number(totals[catId].total.toFixed(2));
+                    const pct = totalAllExpenses > 0 ? `${Math.round((val / totalAllExpenses) * 100)}%` : '0%';
+                    return {
+                        'Categoria': cat.name,
+                        'Quantidade': totals[catId].count,
+                        'Total Gasto (R$)': val,
+                        'Percentual': pct
+                    };
+                });
+
+                summaryRows.push({
+                    'Categoria': 'TOTAL DE GASTOS',
+                    'Quantidade': sortedTx.filter(t => t.type === 'expense').length,
+                    'Total Gasto (R$)': Number(totalAllExpenses.toFixed(2)),
+                    'Percentual': '100%'
+                });
+
+                summaryRows.push({
+                    'Categoria': 'SALDO ATUAL',
+                    'Quantidade': '-',
+                    'Total Gasto (R$)': Number(currentBalance.toFixed(2)),
+                    'Percentual': '-'
+                });
+
+                if (window.XLSX) {
+                    const wb = XLSX.utils.book_new();
+                    const wsHistory = XLSX.utils.json_to_sheet(historyRows);
+                    const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+
+                    wsHistory['!cols'] = [{ wch: 15 }, { wch: 18 }, { wch: 16 }, { wch: 32 }, { wch: 16 }];
+                    wsSummary['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 14 }];
+
+                    XLSX.utils.book_append_sheet(wb, wsHistory, 'Histórico');
+                    XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo por Categoria');
+
+                    XLSX.writeFile(wb, `Meu_Dinheiro_Facil_${getTodayISO()}.xlsx`);
+                    showToast('Planilha Excel (.xlsx) baixada!');
+                }
+            });
+
+            document.getElementById('btnExportPDF').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(580, 0.09);
+
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    showToast('Gerador de PDF carregando. Tente novamente em instantes.');
+                    return;
+                }
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                const { totals, totalAllExpenses } = computeCategoryTotals();
+                const analysis = getSavingsAnalysis();
+
+                doc.setFillColor(15, 23, 42);
+                doc.rect(0, 0, 210, 32, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(18);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Assistente Financeiro - Relatório', 14, 15);
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Gerado em: ${formatFriendlyDate(getTodayISO())}   |   Saldo Atual: ${formatBRL(currentBalance)}`, 14, 24);
+
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(12);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Saldo Atual Disponível: ${formatBRL(currentBalance)}`, 14, 43);
+                doc.text(`Total Gasto Registrado: ${formatBRL(totalAllExpenses)}`, 14, 50);
+
+                let currentY = 58;
+                if (analysis.hasExpenses) {
+                    doc.setFillColor(248, 250, 252);
+                    doc.roundedRect(14, currentY - 4, 182, 20, 2, 2, 'F');
+                    doc.setFontSize(10);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(`Maior Custo: ${analysis.highestCat.name} (${formatBRL(analysis.highestAmount)} - ${analysis.percentage}% dos gastos)`, 18, currentY + 3);
+                    doc.setFont('helvetica', 'normal');
+                    const tipShort = doc.splitTextToSize(`Dica: ${analysis.tips[0]}`, 174);
+                    doc.text(tipShort, 18, currentY + 10);
+                    currentY += 24;
+                }
+
+                const catTableBody = CATEGORY_ORDER.map(catId => {
+                    const cat = CATEGORIES[catId];
+                    const val = totals[catId].total;
+                    const pct = totalAllExpenses > 0 ? `${Math.round((val / totalAllExpenses) * 100)}%` : '0%';
+                    return [cat.name, `${totals[catId].count}`, formatBRL(val), pct];
+                });
+
+                if (typeof doc.autoTable === 'function') {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Categoria', 'Qtd.', 'Total Gasto', '%']],
+                        body: catTableBody,
+                        theme: 'grid',
+                        headStyles: { fillColor: [15, 23, 42], fontSize: 10 },
+                        styles: { fontSize: 9.5, cellPadding: 3 }
+                    });
+
+                    const nextY = doc.lastAutoTable.finalY + 10;
+                    const sortedTx = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+                    const txTableBody = sortedTx.length
+                        ? sortedTx.map(tx => [
+                            formatFriendlyDate(tx.date),
+                            tx.type === 'income' ? 'Recebimento' : 'Gasto',
+                            tx.type === 'income' ? 'Entrada' : (CATEGORIES[tx.category]?.name || 'Outros'),
+                            tx.description,
+                            `${tx.type === 'income' ? '+' : '-'} ${formatBRL(tx.amount)}`
+                        ])
+                        : [['-', '-', '-', 'Nenhuma anotação registrada', 'R$ 0,00']];
+
+                    doc.autoTable({
+                        startY: nextY,
+                        head: [['Data', 'Tipo', 'Categoria', 'Assunto', 'Valor']],
+                        body: txTableBody,
+                        theme: 'striped',
+                        headStyles: { fillColor: [30, 64, 175], fontSize: 10 },
+                        styles: { fontSize: 9.5, cellPadding: 3 }
+                    });
+                }
+
+                doc.save(`Meu_Dinheiro_Facil_${getTodayISO()}.pdf`);
+                showToast('Relatório PDF (.pdf) baixado!');
+            });
+
+            // =================================================================
+            // 10. INTERAÇÕES DE CATEGORIAS, DICAS, MODAIS E SENHA (Xy453200*)
+            // =================================================================
+            categoriesGrid.addEventListener('click', (e) => {
+                const card = e.target.closest('.cat-filter-card');
+                if (!card) return;
+                const catId = card.getAttribute('data-filter-cat');
+                if (selectedCategoryFilter === catId) {
+                    selectedCategoryFilter = null;
+                } else {
+                    selectedCategoryFilter = catId;
+                }
+                renderAll();
+            });
+
+            btnClearCategoryFilter.addEventListener('click', () => {
+                selectedCategoryFilter = null;
+                renderAll();
+            });
+
+            document.getElementById('btnSpeakSavingsTips').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const analysis = getSavingsAnalysis();
+                falarTexto(analysis.speechSummary);
+            });
+
+            document.getElementById('btnSpeakBalanceTop').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const msg = currentBalance >= 0
+                    ? `Você tem agora ${formatSpeechBRL(currentBalance)}.`
+                    : `Seu saldo está negativo em ${formatSpeechBRL(Math.abs(currentBalance))}.`;
+                aiHeardSubtitle.classList.add('hidden');
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            });
+
+            document.getElementById('btnChangePaymentDateQuick').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const sortedByRecent = [...transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const targetIncome = sortedByRecent.find(t => t.type === 'income') || sortedByRecent[0];
+                if (!targetIncome) {
+                    showToast('Nenhum pagamento anotado para alterar a data.');
+                    return;
+                }
+                showScreen('voice');
+                dialogState = {
+                    step: 'awaiting_edit_payment_date',
+                    pendingType: 'income',
+                    amount: targetIncome.amount,
+                    description: targetIncome.description,
+                    category: targetIncome.category || 'outros',
+                    date: '',
+                    accumulate: null,
+                    targetTxId: targetIncome.id
+                };
+                const askMsg = 'Para qual data você quer alterar o pagamento?';
+                aiReplyMessage.textContent = askMsg;
+                openVoicePanelForStep('Nova data do pagamento:', askMsg, 'date', true);
+            });
+
+            document.getElementById('btnListenSummaryTop').addEventListener('click', () => {
+                document.getElementById('btnListenAllExpenses').click();
+            });
+
+            document.getElementById('btnListenAllExpenses').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                const gastos = transactions.filter(t => t.type === 'expense');
+                if (!gastos.length) {
+                    const msg = 'Você ainda não anotou nenhum gasto.';
+                    aiHeardSubtitle.classList.add('hidden');
+                    aiReplyMessage.textContent = msg;
+                    falarTexto(msg);
+                    return;
+                }
+                const listaFalada = gastos
+                    .slice(0, 8)
+                    .map(g => `${formatSpeechBRL(g.amount)} com ${g.description}, ${formatSpeechDate(g.date)}`)
+                    .join(', ');
+                const msg = `Seus últimos gastos foram ${listaFalada}, e ainda sobram ${formatSpeechBRL(currentBalance)}.`;
+                aiHeardSubtitle.classList.add('hidden');
+                aiReplyMessage.textContent = msg;
+                falarTexto(msg);
+            });
+
+            document.getElementById('btnRepeatReply').addEventListener('click', () => {
+                pararVozAgora();
+                playBeep(560, 0.09);
+                falarTexto(lastSpokenMessage);
+            });
+
+            function openModal(id) {
+                pararVozAgora();
+                document.getElementById(id).classList.remove('hidden');
+            }
+
+            function closeModal(id) {
+                document.getElementById(id).classList.add('hidden');
+            }
+
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    closeModal(btn.getAttribute('data-close-modal'));
+                });
+            });
+
+            // Modal: Anotar Pagamento
+            document.getElementById('btnOpenIncomeModal').addEventListener('click', () => {
+                document.getElementById('incomeAmountInput').value = '';
+                document.getElementById('incomeDescInput').value = '';
+                document.getElementById('incomeDateInput').value = getTodayISO();
+                document.getElementById('incomeAccumulateCheckbox').checked = false;
+                openModal('incomeModal');
+                setTimeout(() => document.getElementById('incomeAmountInput').focus(), 80);
+            });
+
+            document.getElementById('btnConfirmIncome').addEventListener('click', () => {
+                const val = parseFloat(document.getElementById('incomeAmountInput').value);
+                const desc = document.getElementById('incomeDescInput').value.trim();
+                const dateVal = document.getElementById('incomeDateInput').value || getTodayISO();
+                const accumulate = document.getElementById('incomeAccumulateCheckbox').checked;
+
+                if (isNaN(val) || val <= 0) {
+                    showToast('Digite um valor válido.');
+                    return;
+                }
+                if (!desc) {
+                    showToast('Informe do que se trata o recebimento.');
+                    document.getElementById('incomeDescInput').focus();
+                    return;
+                }
+
+                closeModal('incomeModal');
+                finalizeInteractiveIncome(val, desc, dateVal, accumulate);
+                showToast('Recebimento salvo!');
+            });
+
+            // Modal: Anotar Gasto Manual
+            function renderManualCategoryButtons() {
+                const container = document.getElementById('manualCategorySelector');
+                container.innerHTML = CATEGORY_ORDER.map(catId => {
+                    const cat = CATEGORIES[catId];
+                    const isSelected = manualSelectedCategory === catId;
+                    const activeClass = isSelected
+                        ? `${cat.activeBorder} bg-slate-50`
+                        : 'bg-white border-slate-200';
+                    return `
+                        <button type="button" data-manual-cat="${cat.id}"
+                            class="manual-cat-btn p-2.5 rounded-xl border ${activeClass} flex items-center gap-2 text-left font-bold text-xs text-slate-900 btn-press">
+                            <span class="w-6 h-6 rounded-lg ${cat.iconBg} flex items-center justify-center">${cat.svg}</span>
+                            <span>${cat.name}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('manualCategorySelector').addEventListener('click', (e) => {
+                const btn = e.target.closest('.manual-cat-btn');
+                if (!btn) return;
+                manualSelectedCategory = btn.getAttribute('data-manual-cat');
+                renderManualCategoryButtons();
+            });
+
+                    XLSX.utils.book_append_sheet(wb, wsHistory, 'Histórico');
+                    XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo por Categoria');
+
+                    XLSX.writeFile(wb, `Assistente_Financeiro_${getTodayISO()}.xlsx`);
+                    showToast('Planilha Excel (.xlsx) baixada!');
+                }
+            });
+                    doc.autoTable({
+                        startY: nextY,
+                        head: [['Data', 'Tipo', 'Categoria', 'Assunto', 'Valor']],
+                        body: txTableBody,
+                        theme: 'striped',
+                        headStyles: { fillColor: [30, 64, 175], fontSize: 10 },
+                        styles: { fontSize: 9.5, cellPadding: 3 }
+                    });
+                }
+
+                doc.save(`Assistente_Financeiro_${getTodayISO()}.pdf`);
+                showToast('Relatório PDF (.pdf) baixado!');
+            });
+
+            document.getElementById('btnConfirmExpense').addEventListener('click', () => {
+                const val = parseFloat(document.getElementById('expenseAmountInput').value);
+                const desc = document.getElementById('expenseDescInput').value.trim();
+                const dateVal = document.getElementById('expenseDateInput').value || getTodayISO();
+
+                if (isNaN(val) || val <= 0) {
+                    showToast('Digite o valor gasto.');
+                    return;
+                }
+                if (!desc) {
+                    showToast('Informe do que se trata o gasto.');
+                    document.getElementById('expenseDescInput').focus();
+                    return;
+                }
+
+                closeModal('expenseModal');
+                finalizeInteractiveExpense(val, desc, manualSelectedCategory, dateVal);
+                showToast('Gasto salvo!');
+            });
+
+            // Trocar categoria ou excluir item no histórico
+            transactionsList.addEventListener('click', (e) => {
+                const editCatBtn = e.target.closest('.edit-cat-btn');
+                if (editCatBtn) {
+                    editingCategoryTxId = editCatBtn.getAttribute('data-edit-cat-id');
+                    const tx = transactions.find(t => t.id === editingCategoryTxId);
+                    if (!tx) return;
+
+                    document.getElementById('editCategoryItemTitle').textContent =
+                        `${tx.description} (${formatBRL(tx.amount)})`;
+
+                    document.getElementById('editCategoryButtonsList').innerHTML = CATEGORY_ORDER.map(catId => {
+                        const cat = CATEGORIES[catId];
+                        return `
+                            <button type="button" data-choose-new-cat="${cat.id}"
+                                class="choose-new-cat-btn w-full p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center gap-3 text-left font-bold text-sm text-slate-900 btn-press">
+                                <span class="w-7 h-7 rounded-lg ${cat.iconBg} flex items-center justify-center">${cat.svg}</span>
+                                <span>${cat.name}</span>
+                            </button>
+                        `;
+                    }).join('');
+
+                    openModal('editCategoryModal');
+                    return;
+                }
+
+                const delBtn = e.target.closest('.delete-tx-btn');
+                if (delBtn) {
+                    const txId = delBtn.getAttribute('data-delete-id');
+                    const tx = transactions.find(item => item.id === txId);
+                    if (!tx) return;
+
+                    document.getElementById('confirmModalDesc').textContent =
+                        `${tx.description} (${formatBRL(tx.amount)})`;
+
+                    confirmCallback = () => {
+                        if (tx.type === 'expense') {
+                            currentBalance = Number((currentBalance + Number(tx.amount)).toFixed(2));
+                        } else if (tx.type === 'income') {
+                            currentBalance = Number((currentBalance - Number(tx.amount)).toFixed(2));
+                        }
+                        transactions = transactions.filter(item => item.id !== txId);
+                        saveState();
+                        renderAll();
+                        showToast('Anotação apagada.');
+                    };
+                    openModal('confirmModal');
+                }
+            });
+
+            document.getElementById('editCategoryButtonsList').addEventListener('click', (e) => {
+                const btn = e.target.closest('.choose-new-cat-btn');
+                if (!btn || !editingCategoryTxId) return;
+                const newCatId = btn.getAttribute('data-choose-new-cat');
+                const tx = transactions.find(t => t.id === editingCategoryTxId);
+                if (tx && CATEGORIES[newCatId]) {
+                    tx.category = newCatId;
+                    saveState();
+                    renderAll();
+                    showToast(`Categoria alterada para ${CATEGORIES[newCatId].name}.`);
+                }
+                editingCategoryTxId = null;
+                closeModal('editCategoryModal');
+            });
+
+            document.getElementById('btnConfirmModalAction').addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+                confirmCallback = null;
+                closeModal('confirmModal');
+            });
+
+            // =================================================================
+            // ÁREA PROTEGIDA POR SENHA EXATA (Xy453200*) PARA ZERAR
+            // =================================================================
+            const resetPasswordInput = document.getElementById('resetPasswordInput');
+            const resetPasswordErrorMsg = document.getElementById('resetPasswordErrorMsg');
+            const btnToggleResetPassword = document.getElementById('btnToggleResetPassword');
+
+            document.getElementById('btnOpenProtectedReset').addEventListener('click', () => {
+                resetPasswordInput.value = '';
+                resetPasswordInput.type = 'password';
+                btnToggleResetPassword.textContent = 'Mostrar';
+                resetPasswordErrorMsg.classList.add('hidden');
+                openModal('protectedResetModal');
+                setTimeout(() => resetPasswordInput.focus(), 100);
+            });
+
+            btnToggleResetPassword.addEventListener('click', () => {
+                if (resetPasswordInput.type === 'password') {
+                    resetPasswordInput.type = 'text';
+                    btnToggleResetPassword.textContent = 'Ocultar';
+                } else {
+                    resetPasswordInput.type = 'password';
+                    btnToggleResetPassword.textContent = 'Mostrar';
+                }
+                resetPasswordInput.focus();
+            });
+
+            resetPasswordInput.addEventListener('input', () => {
+                resetPasswordErrorMsg.classList.add('hidden');
+            });
+
+            function executeProtectedReset() {
+                const typedPassword = resetPasswordInput.value;
+                if (typedPassword !== PROTECTED_RESET_PASSWORD) {
+                    playBeep(240, 0.2);
+                    resetPasswordErrorMsg.classList.remove('hidden');
+                    resetPasswordInput.focus();
+                    return;
+                }
+
+                currentBalance = 0;
+                transactions = [];
+                selectedCategoryFilter = null;
+                resetDialogState();
+                saveState();
+                renderAll();
+                closeModal('protectedResetModal');
+
+                const msg = 'Tudo zerado com sucesso, seu saldo agora é zero reais.';
+                aiHeardSubtitle.classList.add('hidden');
+                aiReplyMessage.textContent = msg;
+                lastSpokenMessage = msg;
+                showToast('Tudo zerado!');
+            }
+
+            document.getElementById('btnConfirmProtectedReset').addEventListener('click', executeProtectedReset);
+            resetPasswordInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    executeProtectedReset();
+                }
+            });
+
+            // =================================================================
+            // INICIALIZAÇÃO
+            // =================================================================
+            loadState();
+            renderAll();
+            initWebSpeech();
+
+            if ('speechSynthesis' in window) {
+                preferredPtVoice = selectBestPortugueseVoice();
+                window.speechSynthesis.onvoiceschanged = () => {
+                    preferredPtVoice = selectBestPortugueseVoice();
+                };
+            }
+        });
+    </script>
+</body>
+</html>
