@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Assistente Financeiro">
     <title>Assistente Financeiro • Millynha & Jarvis</title>
     <link id="dynamicAppManifest" rel="manifest">
-    <link id="dynamicAppIcon" rel="icon" type="image/svg+xml">
+    <link id="dynamicAppIcon" rel="icon" type="image/png">
     <link id="dynamicAppleTouchIcon" rel="apple-touch-icon">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1357,54 +1358,107 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
         import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-        import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
+        import { getDatabase, ref, set, get, onValue, update } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
 
         document.addEventListener('DOMContentLoaded', async () => {
             // =================================================================
-            // INICIALIZAÇÃO DO PWA (INSTALAÇÃO COMO APP NO ANDROID)
+            // INICIALIZAÇÃO DO PWA (ÍCONES PNG REAIS + MANIFEST DATA URL PARA ANDROID)
             // =================================================================
             let deferredInstallPrompt = null;
 
+            function generatePngIconDataUrl(size) {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // Fundo arredondado escuro
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, size, size);
+
+                // Círculo azul central
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2);
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fill();
+
+                // Ícone de microfone estilizado branco
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = Math.max(4, Math.round(size * 0.065));
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                const cx = size / 2;
+                const cy = size * 0.46;
+                const rx = size * 0.09;
+                const ry = size * 0.14;
+
+                ctx.beginPath();
+                ctx.roundRect(cx - rx, cy - ry, rx * 2, ry * 2, rx);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy + ry * 0.25, rx * 1.65, 0, Math.PI, false);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy + ry * 1.9);
+                ctx.lineTo(cx, cy + ry * 2.55);
+                ctx.moveTo(cx - rx * 1.1, cy + ry * 2.55);
+                ctx.lineTo(cx + rx * 1.1, cy + ry * 2.55);
+                ctx.stroke();
+
+                return canvas.toDataURL('image/png');
+            }
+
             function setupAndroidPWAInstallSupport() {
                 try {
-                    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f172a"/><circle cx="256" cy="256" r="184" fill="#1d4ed8"/><path fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" d="M256 320a72 72 0 0072-72v-56a72 72 0 10-144 0v56a72 72 0 0072 72zm0 0v56m-56 0h112"/></svg>`;
-                    const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+                    const icon192 = generatePngIconDataUrl(192);
+                    const icon512 = generatePngIconDataUrl(512);
 
                     const iconLink = document.getElementById('dynamicAppIcon');
                     const appleIconLink = document.getElementById('dynamicAppleTouchIcon');
-                    if (iconLink) iconLink.href = iconDataUrl;
-                    if (appleIconLink) appleIconLink.href = iconDataUrl;
+                    if (iconLink) iconLink.href = icon192;
+                    if (appleIconLink) appleIconLink.href = icon192;
 
-                    const startUrl = window.location.href.split('#')[0];
+                    const currentUrl = new URL(window.location.href);
+                    currentUrl.hash = '';
+                    const startUrl = currentUrl.toString();
+                    const scopeUrl = startUrl.substring(0, startUrl.lastIndexOf('/') + 1) || './';
+
                     const manifestObj = {
+                        id: startUrl,
                         name: 'Assistente Financeiro',
                         short_name: 'Financeiro IA',
                         description: 'Assistente Financeiro inteligente com Millynha e Jarvis',
                         start_url: startUrl,
-                        scope: './',
+                        scope: scopeUrl,
                         display: 'standalone',
                         orientation: 'portrait',
                         background_color: '#020617',
                         theme_color: '#020617',
                         icons: [
-                            { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                            { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
                         ]
                     };
-                    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-                    const manifestUrl = URL.createObjectURL(manifestBlob);
+
+                    const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
                     const manifestLink = document.getElementById('dynamicAppManifest');
-                    if (manifestLink) manifestLink.href = manifestUrl;
+                    if (manifestLink) manifestLink.setAttribute('href', manifestDataUrl);
 
                     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
                         const swCode = `
+                            const CACHE_NAME = 'assistente-financeiro-v2';
                             self.addEventListener('install', (e) => { self.skipWaiting(); });
                             self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
-                            self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });
+                            self.addEventListener('fetch', (e) => {
+                                e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                            });
                         `;
-                        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                        const swUrl = URL.createObjectURL(swBlob);
-                        navigator.serviceWorker.register(swUrl).catch(() => {});
+                        const swDataUrl = 'data:application/javascript;charset=utf-8,' + encodeURIComponent(swCode);
+                        navigator.serviceWorker.register(swDataUrl).catch(() => {});
                     }
                 } catch (e) {}
             }
@@ -1434,7 +1488,7 @@
                         deferredInstallPrompt = null;
                     }
                 } else {
-                    showToast('No Chrome do Android: toque nos 3 pontinhos (⋮) no canto superior direito e escolha "Adicionar à tela inicial" ou "Instalar aplicativo".', 6500);
+                    showToast('No Chrome do Android: toque nos 3 pontinhos (⋮) no canto superior direito e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".', 6500);
                 }
             });
 
@@ -1589,6 +1643,8 @@
             let silenceAutoSendTimer = null;
             let idleCloseTimer = null;
             let continuousConversationActive = false;
+            let activeProfileUnsubscribe = null;
+            let isInitialProfileSyncDone = false;
 
             const nowInit = new Date();
             let selectedFilterYear = String(nowInit.getFullYear());
@@ -1778,6 +1834,10 @@
                 return `af_profile_data_${userId}_v1`;
             }
 
+            function getUserBackupStorageKey(userId) {
+                return `af_profile_backup_${userId}_permanent`;
+            }
+
             function loadUsersRegistry() {
                 try {
                     const raw = localStorage.getItem(USERS_REGISTRY_KEY);
@@ -1795,14 +1855,34 @@
                         registeredUsers.unshift({ ...defUser });
                     }
                 });
+
+                // Reidrata assinaturas faciais salvas dentro dos próprios perfis de usuários
+                registeredUsers.forEach(u => {
+                    if (u.facialSignature && Array.isArray(u.facialSignature) && u.facialSignature.length) {
+                        sharedFacialProfiles[u.id] = {
+                            signature: u.facialSignature,
+                            name: u.name,
+                            updatedAt: u.facialUpdatedAt || Date.now()
+                        };
+                    }
+                });
             }
 
             function saveUsersRegistry() {
+                // Vincula sempre a assinatura facial dentro do cadastro do usuário para nunca se perder
+                registeredUsers.forEach(u => {
+                    if (sharedFacialProfiles[u.id]?.signature) {
+                        u.facialSignature = sharedFacialProfiles[u.id].signature;
+                        u.facialUpdatedAt = sharedFacialProfiles[u.id].updatedAt || Date.now();
+                    }
+                });
+
                 try {
                     localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers));
+                    localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles));
                 } catch (e) {}
                 if (db) {
-                    set(ref(db, 'dados/assistente_config_global'), {
+                    update(ref(db, 'dados/assistente_config_global'), {
                         users: registeredUsers,
                         geminiApiKey: sharedCloudGeminiKey || getActiveGeminiApiKey() || '',
                         facialProfiles: sharedFacialProfiles,
@@ -1888,7 +1968,7 @@
                 lastGreetingIndex = idx;
 
                 return isMaleAssistant
-                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Algenib', greeting: pool[idx] }
+                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
                     : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Leda', greeting: pool[idx] };
             }
 
@@ -2072,26 +2152,43 @@
                 try {
                     window.speechSynthesis.cancel();
                     const utter = new SpeechSynthesisUtterance(cleanSpeechText);
-                    utter.lang = 'pt-BR';
                     const voices = window.speechSynthesis.getVoices() || [];
                     const ptVoices = voices.filter(v => (v.lang || '').toLowerCase().includes('pt'));
                     const isMale = selectedVoiceGender === 'male';
 
                     let chosen = null;
                     if (isMale) {
-                        chosen = ptVoices.find(v => /daniel|antonio|fabio|ricardo|felipe|carlos|paulo|male|masculin/i.test(v.name) && !/google portugues|francisca|thalita|maria|luciana|femin|woman|female/i.test(v.name))
-                            || ptVoices.find(v => !/google portugues|francisca|thalita|maria|luciana|femin|woman|female/i.test(v.name))
+                        // Procura estritamente voz masculina em português (pt-BR ou pt-PT)
+                        chosen = ptVoices.find(v => /daniel|antonio|fabio|ricardo|felipe|carlos|paulo|duarte|cristiano|male|masculin/i.test(v.name) && !/google portugues|francisca|thalita|maria|luciana|joana|raquel|ines|femin|woman|female/i.test(v.name))
+                            || voices.find(v => /^(en|es|pt)/i.test(v.lang || '') && /david|mark|daniel|antonio|jorge|diego|male/i.test(v.name) && !/female|woman|zira|aria/i.test(v.name))
                             || null;
-                        utter.pitch = chosen ? 0.88 : 0.72;
-                        utter.rate = 0.99;
+
+                        if (chosen) {
+                            utter.voice = chosen;
+                            utter.lang = chosen.lang || 'pt-BR';
+                            utter.pitch = 0.85;
+                            utter.rate = 0.98;
+                        } else {
+                            // Se o aparelho Android só tiver voz feminina do Google, usa pt-PT com tom bem grave para não soar feminino
+                            const ptPtVoice = ptVoices.find(v => /pt[-_]pt/i.test(v.lang || ''));
+                            if (ptPtVoice) {
+                                utter.voice = ptPtVoice;
+                                utter.lang = 'pt-PT';
+                            } else {
+                                utter.lang = 'pt-BR';
+                            }
+                            utter.pitch = 0.58;
+                            utter.rate = 0.95;
+                        }
                     } else {
+                        utter.lang = 'pt-BR';
                         chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues do brasil|google portugues/i.test(v.name))
                             || ptVoices.find(v => !/maria/i.test(v.name) && /femin|woman|female|luciana/i.test(v.name))
                             || ptVoices[0];
+                        if (chosen) utter.voice = chosen;
                         utter.pitch = 1.08;
                         utter.rate = 1.03;
                     }
-                    if (chosen) utter.voice = chosen;
 
                     utter.onstart = () => { if (token === activeSpeechToken) setSpeakingUI(true); };
                     utter.onend = () => { if (token === activeSpeechToken) finishCallback(); };
@@ -2140,6 +2237,7 @@
             }
 
             async function fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token) {
+                const chosenVoice = getAssistantInfo().neuralVoiceName;
                 for (let attempt = 0; attempt < 2; attempt++) {
                     if (token !== activeSpeechToken) return null;
                     const controller = new AbortController();
@@ -2150,14 +2248,13 @@
                             headers: { 'Content-Type': 'application/json' },
                             signal: controller.signal,
                             body: JSON.stringify({
-                                model: 'gemini-2.5-flash-preview-tts',
                                 contents: [{ parts: [{ text: stylePrompt }] }],
                                 generationConfig: {
                                     responseModalities: ['AUDIO'],
                                     speechConfig: {
                                         voiceConfig: {
                                             prebuiltVoiceConfig: {
-                                                voiceName: getAssistantInfo().neuralVoiceName
+                                                voiceName: chosenVoice
                                             }
                                         }
                                     }
@@ -2220,8 +2317,8 @@
                 const info = getAssistantInfo();
                 const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
-                    ? `Speak naturally, warmly, and gently like a real Brazilian woman in a friendly conversation: ${cleanSpeechText}`
-                    : `Speak naturally, calmly, and clearly like a real Brazilian man in a relaxed conversation: ${cleanSpeechText}`;
+                    ? `Read aloud in a gentle, warm, feminine Brazilian Portuguese voice: ${cleanSpeechText}`
+                    : `Read aloud in a deep, calm, masculine Brazilian Portuguese male voice: ${cleanSpeechText}`;
 
                 try {
                     let audioPayload = neuralAudioCache.get(cacheKey);
@@ -2495,18 +2592,24 @@ Regras importantes:
                         if (mode === 'enroll') {
                             const profile = getActiveProfileObj();
                             if (profile) {
+                                const nowTs = Date.now();
                                 sharedFacialProfiles[profile.id] = {
                                     signature: avgSig,
                                     name: profile.name,
-                                    updatedAt: Date.now()
+                                    updatedAt: nowTs
                                 };
+                                profile.facialSignature = avgSig;
+                                profile.facialUpdatedAt = nowTs;
                                 try {
                                     localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles));
                                 } catch (e) {}
                                 saveUsersRegistry();
+                                if (db) {
+                                    set(ref(db, `dados/facial_profiles/${profile.id}`), sharedFacialProfiles[profile.id]).catch(() => {});
+                                }
                                 closeModal('facialCameraModal');
                                 renderAll();
-                                showToast(`Biometria facial de ${profile.name} cadastrada com sucesso!`);
+                                showToast(`Biometria facial de ${profile.name} salva permanentemente!`);
                             }
                         } else {
                             let bestUserId = null;
@@ -2523,7 +2626,7 @@ Regras importantes:
 
                             const matchedUser = registeredUsers.find(u => u.id === bestUserId);
                             closeModal('facialCameraModal');
-                            if (matchedUser && bestScore >= 0.62) {
+                            if (matchedUser && bestScore >= 0.56) {
                                 if (matchedUser.role === 'pending') {
                                     showToast(`Olá ${matchedUser.name}! Seu cadastro ainda aguarda aprovação do Joabe.`);
                                     return;
@@ -2547,34 +2650,151 @@ Regras importantes:
             });
 
             // =================================================================
-            // NAVEGAÇÃO DE TELAS, AUTENTICAÇÃO E AUTO-CADASTRO
+            // PERSISTÊNCIA BLINDADA E IMUTÁVEL POR PERFIL (NUNCA ZERA OU PERDE DADOS)
             // =================================================================
-            function showScreen(screenName) {
-                screenLoginGate.classList.add('hidden');
-                screenVoiceOnly.classList.add('hidden');
-                screenDetailsPanel.classList.add('hidden');
-                mainAppHeader.classList.add('hidden');
+            function mergeUniqueById(primaryArr, secondaryArr) {
+                const map = new Map();
+                (Array.isArray(primaryArr) ? primaryArr : []).forEach(item => {
+                    if (item && item.id) map.set(item.id, item);
+                });
+                (Array.isArray(secondaryArr) ? secondaryArr : []).forEach(item => {
+                    if (item && item.id && !map.has(item.id)) map.set(item.id, item);
+                });
+                return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            }
 
-                if (screenName === 'login') {
-                    pararVozAgora();
-                    stopSpeechRecognitionSafe();
-                    continuousConversationActive = false;
-                    screenLoginGate.classList.remove('hidden');
-                    return;
+            function applyProfilePayloadToState(data) {
+                if (!data || typeof data !== 'object') return;
+                const incomingTxs = Array.isArray(data.transactions) ? data.transactions : [];
+                const incomingCards = Array.isArray(data.creditCards) ? data.creditCards : [];
+                const incomingGoals = Array.isArray(data.financialGoals) ? data.financialGoals : [];
+                const incomingBills = Array.isArray(data.billsList) ? data.billsList : [];
+                const incomingCats = Array.isArray(data.customCategories) ? data.customCategories : [];
+
+                // Mescla sem nunca apagar registros já existentes
+                transactions = mergeUniqueById(incomingTxs, transactions);
+                creditCards = mergeUniqueById(incomingCards, creditCards);
+                financialGoals = mergeUniqueById(incomingGoals, financialGoals);
+                billsList = mergeUniqueById(incomingBills, billsList);
+                customCategoriesList = mergeUniqueById(incomingCats, customCategoriesList);
+
+                if (typeof data.balance === 'number' && !isNaN(data.balance)) {
+                    if (data.balance !== 0 || transactions.length === 0) {
+                        currentBalance = Number(data.balance);
+                    }
+                }
+                rebuildCategoriesRegistry();
+            }
+
+            function tryRecoverLegacyProfileData(userId) {
+                // Varre chaves locais antigas ou backups permanentes caso o cache principal tenha sido limpo
+                const candidateKeys = [
+                    getUserStorageKey(userId),
+                    getUserBackupStorageKey(userId),
+                    userId === 'anubia' ? 'af_profile_data_nubia_v1' : null,
+                    userId === 'anubia' ? 'af_profile_backup_nubia_permanent' : null,
+                    'assistente_financeiro_data_v1'
+                ].filter(Boolean);
+
+                for (const k of candidateKeys) {
+                    try {
+                        const raw = localStorage.getItem(k);
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (parsed && (Array.isArray(parsed.transactions) && parsed.transactions.length > 0 || Number(parsed.balance || 0) !== 0)) {
+                                applyProfilePayloadToState(parsed);
+                            }
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            function loadProfileData(userId) {
+                currentBalance = 0;
+                transactions = [];
+                creditCards = [];
+                financialGoals = [];
+                billsList = [];
+                customCategoriesList = [];
+                isInitialProfileSyncDone = false;
+
+                tryRecoverLegacyProfileData(userId);
+                rebuildCategoriesRegistry();
+
+                if (typeof activeProfileUnsubscribe === 'function') {
+                    try { activeProfileUnsubscribe(); } catch (e) {}
+                    activeProfileUnsubscribe = null;
                 }
 
-                mainAppHeader.classList.remove('hidden');
-                const profile = getActiveProfileObj();
-                headerScreenSubtitle.textContent = `Usuário: ${profile?.name || 'Anúbia'}`;
-
-                if (screenName === 'details') {
-                    screenDetailsPanel.classList.remove('hidden');
-                    btnSwitchToVoiceScreen.classList.remove('hidden');
-                    renderAll();
+                if (db) {
+                    const profileRef = ref(db, `dados/perfis/${userId}`);
+                    activeProfileUnsubscribe = onValue(profileRef, async (snap) => {
+                        if (activeViewingUserId !== userId) return;
+                        const data = snap.val();
+                        if (data && typeof data === 'object') {
+                            applyProfilePayloadToState(data);
+                            try {
+                                const mergedSnapshot = {
+                                    balance: Number(currentBalance || 0),
+                                    transactions,
+                                    creditCards,
+                                    financialGoals,
+                                    billsList,
+                                    customCategories: customCategoriesList,
+                                    updatedAt: Date.now()
+                                };
+                                localStorage.setItem(getUserStorageKey(userId), JSON.stringify(mergedSnapshot));
+                                localStorage.setItem(getUserBackupStorageKey(userId), JSON.stringify(mergedSnapshot));
+                            } catch (e) {}
+                            renderAll();
+                        } else if (!isInitialProfileSyncDone) {
+                            // Se a nuvem ainda não tiver o nó principal, verifica backup na nuvem ou legado antes de criar
+                            try {
+                                const backupSnap = await get(ref(db, `dados/backups_perfis/${userId}`));
+                                if (backupSnap.exists() && backupSnap.val()) {
+                                    applyProfilePayloadToState(backupSnap.val());
+                                    saveState(true);
+                                    renderAll();
+                                } else if (userId === 'anubia') {
+                                    const legacyNubiaSnap = await get(ref(db, 'dados/perfis/nubia'));
+                                    if (legacyNubiaSnap.exists() && legacyNubiaSnap.val()) {
+                                        applyProfilePayloadToState(legacyNubiaSnap.val());
+                                        saveState(true);
+                                        renderAll();
+                                    }
+                                }
+                            } catch (e) {}
+                        }
+                        isInitialProfileSyncDone = true;
+                    });
                 } else {
-                    screenVoiceOnly.classList.remove('hidden');
-                    btnSwitchToVoiceScreen.classList.add('hidden');
-                    renderAll();
+                    isInitialProfileSyncDone = true;
+                }
+            }
+
+            function saveState(forceOverwrite = false) {
+                const userId = activeViewingUserId || loggedInUser?.id || 'anubia';
+                const payload = {
+                    balance: Number(currentBalance || 0),
+                    transactions,
+                    creditCards,
+                    financialGoals,
+                    billsList,
+                    customCategories: customCategoriesList,
+                    updatedAt: Date.now()
+                };
+                try {
+                    localStorage.setItem(getUserStorageKey(userId), JSON.stringify(payload));
+                    if (payload.transactions.length > 0 || payload.balance !== 0 || forceOverwrite) {
+                        localStorage.setItem(getUserBackupStorageKey(userId), JSON.stringify(payload));
+                    }
+                } catch (e) {}
+
+                if (db) {
+                    set(ref(db, `dados/perfis/${userId}`), payload).catch(() => {});
+                    if (payload.transactions.length > 0 || payload.balance !== 0 || forceOverwrite) {
+                        set(ref(db, `dados/backups_perfis/${userId}`), payload).catch(() => {});
+                    }
                 }
             }
 
@@ -5099,7 +5319,7 @@ Regras importantes:
                 billsList = [];
                 customCategoriesList = [];
                 rebuildCategoriesRegistry();
-                saveState();
+                saveState(true);
                 renderAll();
                 closeModal('protectedResetModal');
                 showToast('Dados deste perfil zerados com sucesso.');
@@ -5151,9 +5371,31 @@ Regras importantes:
                                     registeredUsers.unshift({ ...defUser });
                                 }
                             });
-                            try { localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers)); } catch (e) {}
+                            registeredUsers.forEach(u => {
+                                if (u.facialSignature && Array.isArray(u.facialSignature) && !sharedFacialProfiles[u.id]) {
+                                    sharedFacialProfiles[u.id] = {
+                                        signature: u.facialSignature,
+                                        name: u.name,
+                                        updatedAt: u.facialUpdatedAt || Date.now()
+                                    };
+                                }
+                            });
+                            try {
+                                localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers));
+                                localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles));
+                            } catch (e) {}
                         }
                         refreshGeminiKeyUI();
+                        if (loggedInUser) renderAll();
+                    }
+                });
+
+                // Sincroniza também o nó dedicado de perfis faciais
+                onValue(ref(db, 'dados/facial_profiles'), (fSnap) => {
+                    const fVal = fSnap.val();
+                    if (fVal && typeof fVal === 'object') {
+                        sharedFacialProfiles = { ...sharedFacialProfiles, ...fVal };
+                        try { localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles)); } catch (e) {}
                         if (loggedInUser) renderAll();
                     }
                 });
