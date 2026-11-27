@@ -1598,7 +1598,7 @@
 
                 return isMale
                     ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
-                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Leda', greeting: pool[idx] };
+                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', greeting: pool[idx] };
             }
 
             function updateAssistantIdentityUI() {
@@ -1736,12 +1736,14 @@
                     let chosen = null;
                     if (isMale) {
                         chosen = ptVoices.find(v => /antonio.*natural|fabio.*natural|daniel|antonio|fabio|male|masculin/i.test(v.name)) || ptVoices[0];
-                        utter.pitch = 0.95;
-                        utter.rate = 1.0;
-                    } else {
-                        chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues|thalita|francisca|luciana|maria|femin/i.test(v.name)) || ptVoices[0];
-                        utter.pitch = 1.06;
+                        utter.pitch = 0.96;
                         utter.rate = 1.02;
+                    } else {
+                        chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues do brasil|google portugues/i.test(v.name))
+                            || ptVoices.find(v => !/maria/i.test(v.name) && /femin|woman|female|luciana/i.test(v.name))
+                            || ptVoices[0];
+                        utter.pitch = 1.12;
+                        utter.rate = 1.05;
                     }
                     if (chosen) utter.voice = chosen;
 
@@ -1876,14 +1878,19 @@
             const info = getAssistantInfo();
             const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
             const stylePrompt = info.gender === 'female'
-                ? `Fale com voz feminina jovem, leve, doce e natural em português do Brasil: ${cleanSpeechText}`
-                : `Fale com voz masculina jovem, leve, clara e natural em português do Brasil: ${cleanSpeechText}`;
+                ? `Say cheerfully and warmly in Brazilian Portuguese: ${cleanSpeechText}`
+                : `Say clearly and warmly in Brazilian Portuguese: ${cleanSpeechText}`;
 
             try {
                 let audioPayload = neuralAudioCache.get(cacheKey);
                 if (!audioPayload) {
                     const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
                     audioPayload = await fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token);
+                    if (!audioPayload && token === activeSpeechToken) {
+                        // Tenta voz neural feminina alternativa (Zephyr) caso Aoede oscile
+                        const altVoice = info.gender === 'female' ? 'Zephyr' : 'Puck';
+                        audioPayload = await fetchGeminiNeuralAudioWithVoice(ttsUrl, stylePrompt, altVoice, token);
+                    }
                     if (audioPayload && token === activeSpeechToken) {
                         neuralAudioCache.set(cacheKey, audioPayload);
                     }
