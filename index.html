@@ -1098,7 +1098,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
         import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-        import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
+        import { getDatabase, ref, set, onValue, get } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js';
 
         document.addEventListener('DOMContentLoaded', async () => {
             // =================================================================
@@ -1567,12 +1567,42 @@
             }
 
             function getActiveGeminiApiKey() {
-                if (sharedCloudGeminiKey) return sharedCloudGeminiKey;
+                if (sharedCloudGeminiKey && sharedCloudGeminiKey.trim()) {
+                    return sharedCloudGeminiKey.trim();
+                }
                 try {
                     const localKey = (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
-                    if (localKey) return localKey;
+                    if (localKey) {
+                        sharedCloudGeminiKey = localKey;
+                        return localKey;
+                    }
                 } catch (e) {}
                 return (EMBEDDED_GEMINI_API_KEY || '').trim();
+            }
+
+            async function syncCloudGlobalConfigNow() {
+                if (!db) return getActiveGeminiApiKey();
+                try {
+                    const snap = await get(ref(db, 'dados/assistente_config_global'));
+                    const val = snap.val();
+                    if (val && typeof val === 'object') {
+                        if (typeof val.geminiApiKey === 'string' && val.geminiApiKey.trim()) {
+                            sharedCloudGeminiKey = val.geminiApiKey.trim();
+                            try { localStorage.setItem(GEMINI_API_KEY_STORAGE, sharedCloudGeminiKey); } catch (e) {}
+                        }
+                        if (Array.isArray(val.users) && val.users.length) {
+                            registeredUsers = val.users;
+                            DEFAULT_USERS.forEach(defUser => {
+                                if (!registeredUsers.some(u => u.id === defUser.id)) {
+                                    registeredUsers.unshift({ ...defUser });
+                                }
+                            });
+                            try { localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers)); } catch (e) {}
+                        }
+                        refreshGeminiKeyUI();
+                    }
+                } catch (e) {}
+                return getActiveGeminiApiKey();
             }
 
             function getAssistantInfo() {
@@ -1769,7 +1799,6 @@
                         utter.pitch = 0.98;
                         utter.rate = 1.04;
                     } else {
-                        // No Chrome, "Google português do Brasil" é a voz mais leve e natural disponível nativamente
                         chosen = ptVoices.find(v => /google portugu[eê]s do brasil/i.test(v.name))
                             || ptVoices.find(v => /thalita.*natural|francisca.*natural|maria.*natural/i.test(v.name))
                             || ptVoices.find(v => !/daniel|antonio|fabio|ricardo|felipe|male|masculin/i.test(v.name))
@@ -1901,7 +1930,10 @@
 
                 pararVozAgora();
                 const token = activeSpeechToken;
-                const apiKey = getActiveGeminiApiKey();
+                let apiKey = getActiveGeminiApiKey();
+                if (!apiKey) {
+                    apiKey = await syncCloudGlobalConfigNow();
+                }
 
                 if (!apiKey) {
                     speakWithBrowserFallback(cleanSpeechText, token, finishTurn);
@@ -1909,7 +1941,6 @@
                 }
 
                 const info = getAssistantInfo();
-                // Voz única e fixa por assistente (Millynha = Aoede, Jarvis = Orus) com entonação leve e natural
                 const fixedVoice = info.gender === 'female' ? 'Aoede' : 'Orus';
                 const cacheKey = `${fixedVoice}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
@@ -1993,7 +2024,7 @@
                 }
             }
 
-            function completeUserLogin(userObj, welcomeSpeech = true) {
+            async function completeUserLogin(userObj, welcomeSpeech = true) {
                 loggedInUser = userObj;
                 activeViewingUserId = userObj.id;
                 selectedVoiceGender = userObj.preferredVoice || (userObj.id === 'joabe' ? 'male' : 'female');
@@ -2001,6 +2032,9 @@
                 updateAssistantIdentityUI();
                 loadProfileData(userObj.id);
                 showScreen('voice');
+
+                // Garante que a chave global do administrador esteja sincronizada antes de falar
+                await syncCloudGlobalConfigNow();
                 refreshGeminiKeyUI();
 
                 if (welcomeSpeech) {
@@ -2009,9 +2043,7 @@
 
                     continuousConversationActive = true;
                     resetDialogState();
-                    setTimeout(() => {
-                        openVoicePanelForStep('Ouvindo você...', introMsg, null, true);
-                    }, 300);
+                    openVoicePanelForStep('Ouvindo você...', introMsg, null, true);
                 }
             }
 
@@ -2308,13 +2340,16 @@
             }
 
             async function askGeminiConversationBrain(userMessage) {
-                const apiKey = getActiveGeminiApiKey();
+                let apiKey = getActiveGeminiApiKey();
+                if (!apiKey) {
+                    apiKey = await syncCloudGlobalConfigNow();
+                }
                 const info = getAssistantInfo();
                 const profile = getActiveProfileObj();
                 const userName = (profile?.name || 'Usuário').split(' ')[0];
 
                 if (!apiKey) {
-                    return `Estou te ouvindo, ${userName}! Para conversas livres e respostas mais inteligentes, peça ao administrador para ativar a chave da IA nas configurações.`;
+                    return `Estou te ouvindo, ${userName}! Você pode me falar qualquer gasto como "Gastei 30 reais no mercado", perguntar seu saldo ou pedir um resumo dos cartões.`;
                 }
 
                 const recentSummary = transactions.slice(0, 6).map(t =>
