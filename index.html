@@ -10,13 +10,13 @@
     <meta name="apple-mobile-web-app-title" content="Assistente Financeiro">
     <title>Assistente Financeiro - Voz e Gestão</title>
 
-    <!-- Ícone e Manifesto PWA com Cifrão ($) e nome Assistente Financeiro -->
-    <link id="appIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F4C81'/%3E%3Ccircle cx='256' cy='256' r='176' fill='%23059669'/%3E%3Ctext x='256' y='342' text-anchor='middle' font-family='Arial, sans-serif' font-weight='900' font-size='260' fill='%23FFFFFF'%3E%24%3C/text%3E%3C/svg%3E">
+    <!-- Ícone e Manifesto PWA embutidos com Cifrão ($) e nome Assistente Financeiro -->
+    <link id="appIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F4C81'/%3E%3Ccircle cx='256' cy='256' r='176' fill='%23059669'/%3E%3Ctext x='256' y='344' text-anchor='middle' font-family='Arial, Helvetica, sans-serif' font-weight='900' font-size='260' fill='%23FFFFFF'%3E%24%3C/text%3E%3C/svg%3E">
     <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
-    <link id="pwaManifestLink" rel="manifest" href="manifest.json">
+    <link id="pwaManifestLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Assistente%20Financeiro%22%2C%22short_name%22%3A%22Assistente%20Financeiro%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%230F4C81%22%2C%22theme_color%22%3A%22%230F4C81%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520width%3D'512'%2520height%3D'512'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'112'%2520fill%3D'%25230F4C81'%2F%253E%253Ccircle%2520cx%3D'256'%2520cy%3D'256'%2520r%3D'176'%2520fill%3D'%2523059669'%2F%253E%253Ctext%2520x%3D'256'%2520y%3D'344'%2520text-anchor%3D'middle'%2520font-family%3D'Arial%2C%2520sans-serif'%2520font-weight%3D'900'%2520font-size%3D'260'%2520fill%3D'%2523FFFFFF'%253E%2524%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
 
     <script>
-        // Gera o ícone PNG em alta resolução (192x192 e 512x512) com Cifrão ($)
+        // Gera o ícone PNG em alta resolução (192x192 e 512x512) com Cifrão ($) e atualiza o manifesto
         (function setupPWAInstall() {
             try {
                 function createPngIcon(size) {
@@ -25,7 +25,6 @@
                     canvas.height = size;
                     const ctx = canvas.getContext('2d');
 
-                    // Fundo azul profundo arredondado
                     const r = size * 0.22;
                     ctx.fillStyle = '#0F4C81';
                     ctx.beginPath();
@@ -37,13 +36,11 @@
                     ctx.closePath();
                     ctx.fill();
 
-                    // Círculo central verde esmeralda
                     ctx.fillStyle = '#059669';
                     ctx.beginPath();
                     ctx.arc(size / 2, size / 2, size * 0.37, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // Símbolo do Cifrão ($) branco em destaque
                     ctx.fillStyle = '#FFFFFF';
                     ctx.font = `900 ${Math.round(size * 0.52)}px Arial, Helvetica, sans-serif`;
                     ctx.textAlign = 'center';
@@ -58,6 +55,32 @@
 
                 const appleLink = document.getElementById('appleTouchIconLink');
                 if (appleLink) appleLink.href = icon192;
+
+                const manifestObj = {
+                    name: 'Assistente Financeiro',
+                    short_name: 'Assistente Financeiro',
+                    start_url: window.location.href,
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#0F4C81',
+                    theme_color: '#0F4C81',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestLink = document.getElementById('pwaManifestLink');
+                if (manifestLink) {
+                    manifestLink.href = URL.createObjectURL(manifestBlob);
+                }
+
+                // Registra Service Worker se existir no repositório sem quebrar caso não exista
+                if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                    navigator.serviceWorker.register('sw.js').catch(() => {});
+                }
             } catch (e) {}
         })();
     </script>
