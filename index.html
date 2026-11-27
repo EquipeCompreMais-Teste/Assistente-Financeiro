@@ -372,7 +372,7 @@
             </div>
         </section>
 
-        <!-- Painel Interativo de Conversa Contínua -->
+        <!-- Painel Interativo de Conversa -->
         <section id="voiceCapturePanel" class="hidden bg-white rounded-3xl p-4 shadow-lg border border-blue-200 space-y-3">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -385,12 +385,17 @@
                 </button>
             </div>
 
-            <!-- Pergunta atual da Assistente -->
+            <!-- Pergunta / Fala atual da Assistente -->
             <div id="dialogStepBanner" class="hidden bg-blue-50/90 border border-blue-200 rounded-2xl p-3">
                 <p id="dialogStepQuestion" class="text-xs sm:text-sm font-bold text-blue-950 leading-snug"></p>
             </div>
 
             <!-- Botões Rápidos de Resposta em 1 Toque -->
+            <div id="quickMoreHelpButtons" class="hidden grid grid-cols-2 gap-2">
+                <button type="button" id="btnQuickMoreYes" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs py-2.5 rounded-xl btn-press">Sim, quero mais</button>
+                <button type="button" id="btnQuickMoreNo" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-extrabold text-xs py-2.5 rounded-xl btn-press">Não, obrigado</button>
+            </div>
+
             <div id="quickTypeStepButtons" class="hidden grid grid-cols-2 gap-2">
                 <button type="button" id="btnQuickTypeExpense" class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-extrabold text-xs py-2.5 rounded-xl btn-press">Foi um Gasto</button>
                 <button type="button" id="btnQuickTypeIncome" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs py-2.5 rounded-xl btn-press">Foi Recebimento</button>
@@ -979,6 +984,14 @@
                         class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
                 </div>
                 <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tratamento (Gênero do Usuário)</label>
+                    <select id="newUserGenderSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        <option value="auto">Automático pelo nome</option>
+                        <option value="female">Feminino (ela / bem-vinda)</option>
+                        <option value="male">Masculino (ele / bem-vindo)</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Frase / Nome para Reconhecimento de Voz</label>
                     <input type="text" id="newUserVoicePhraseInput" placeholder="Ex: maria, sou a maria"
                         class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold">
@@ -1012,6 +1025,14 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">Senha de Acesso</label>
                     <input type="text" id="adminEditUserPasswordInput"
                         class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tratamento (Gênero do Usuário)</label>
+                    <select id="adminEditUserGenderSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        <option value="auto">Automático pelo nome</option>
+                        <option value="female">Feminino (ela / bem-vinda)</option>
+                        <option value="male">Masculino (ele / bem-vindo)</option>
+                    </select>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Frases de Reconhecimento de Voz (separadas por vírgula)</label>
@@ -1131,6 +1152,7 @@
                     id: 'joabe',
                     name: 'Joabe',
                     role: 'admin',
+                    gender: 'male',
                     password: 'Xy453200*',
                     voicePhrases: ['joabe', 'sou o joabe', 'administrador'],
                     preferredVoice: 'male'
@@ -1139,6 +1161,7 @@
                     id: 'anubia',
                     name: 'Anúbia',
                     role: 'user',
+                    gender: 'female',
                     password: '123',
                     voicePhrases: ['anubia', 'nubia', 'sou a anubia', 'sou a nubia'],
                     preferredVoice: 'female'
@@ -1346,6 +1369,7 @@
             let recognition = null;
             let isListening = false;
             let silenceAutoSendTimer = null;
+            let noSpeechAutoCloseTimer = null;
             let continuousConversationActive = false;
 
             const nowInit = new Date();
@@ -1372,7 +1396,6 @@
                 targetTxId: null
             };
 
-            // Contexto da última consulta por data/intervalo ou último lançamento citado
             let lastQueriedExpensesContext = {
                 label: '',
                 items: []
@@ -1409,6 +1432,7 @@
             const dialogStepQuestion = document.getElementById('dialogStepQuestion');
             const voiceTextInput = document.getElementById('voiceTextInput');
 
+            const quickMoreHelpButtons = document.getElementById('quickMoreHelpButtons');
             const quickTypeStepButtons = document.getElementById('quickTypeStepButtons');
             const quickAccumulateStepButtons = document.getElementById('quickAccumulateStepButtons');
             const quickDateStepButtons = document.getElementById('quickDateStepButtons');
@@ -1427,6 +1451,37 @@
             const goalsList = document.getElementById('goalsList');
             const historySectionTitle = document.getElementById('historySectionTitle');
             const transactionsList = document.getElementById('transactionsList');
+
+            // =================================================================
+            // DETECÇÃO DE GÊNERO DO USUÁRIO (TRATAMENTO NO FEMININO / MASCULINO)
+            // =================================================================
+            function getUserGender(userObj = null) {
+                const target = userObj || getActiveProfileObj();
+                if (!target) return 'female';
+                if (target.gender === 'female' || target.gender === 'male') {
+                    return target.gender;
+                }
+                const firstName = normalizeText((target.name || '').split(' ')[0]);
+                const maleExceptions = new Set([
+                    'joabe', 'luca', 'lucas', 'josue', 'noa', 'nikita', 'jorge', 'andre', 'felipe',
+                    'carlos', 'joao', 'pedro', 'paulo', 'marcos', 'mateus', 'gabriel', 'rafael',
+                    'daniel', 'bruno', 'tiago', 'thiago', 'rodrigo', 'fernando', 'eduardo', 'gustavo',
+                    'leonardo', 'ricardo', 'antonio', 'jose', 'francisco', 'luis', 'luiz', 'miguel',
+                    'arthur', 'davi', 'heitor', 'bernardo', 'samuel', 'enzo', 'henrique', 'murilo',
+                    'vinicius', 'caio', 'vitor', 'victor', 'igor', 'marcelo', 'fabio', 'renato', 'sergio'
+                ]);
+                const femaleExceptions = new Set([
+                    'anubia', 'nubia', 'beatriz', 'raquel', 'ester', 'ruth', 'miriam', 'ingrid',
+                    'astrid', 'alice', 'clarice', 'janete', 'elisabete', 'elizabete', 'simone',
+                    'ivone', 'irene', 'solange', 'denise', 'monique', 'jaqueline', 'caroline',
+                    'viviane', 'cristiane', 'luciane', 'regiane', 'rosane', 'eliane', 'juliane'
+                ]);
+
+                if (maleExceptions.has(firstName)) return 'male';
+                if (femaleExceptions.has(firstName)) return 'female';
+                if (firstName.endsWith('a')) return 'female';
+                return 'male';
+            }
 
             // =================================================================
             // ATUALIZAÇÃO VISUAL DO BOTÃO CENTRAL (OUVINDO / FALANDO / PARAR)
@@ -1449,14 +1504,14 @@
                     mainMicCircle.className = 'relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-emerald-500 via-teal-600 to-blue-700 text-white flex items-center justify-center shadow-2xl shadow-emerald-600/40 border-4 border-white mic-active-pulse transition-all';
                     mainOrbIconEar?.classList.remove('hidden');
                     mainMicLabel.textContent = 'ESTOU OUVINDO...';
-                    mainMicSublabel.textContent = 'Pode falar agora (toque se quiser pausar)';
+                    mainMicSublabel.textContent = 'Pode falar agora (ou toque para pausar)';
                 } else {
                     mainMicCircle.className = 'relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white flex items-center justify-center shadow-2xl shadow-blue-600/40 border-4 border-white group-hover:scale-105 transition-all';
                     mainOrbIconMic?.classList.remove('hidden');
                     mainMicLabel.textContent = 'APERTE E FALE';
                     mainMicSublabel.textContent = selectedVoiceGender === 'male'
-                        ? 'Converse com o Jarvis sobre seus gastos e saldo'
-                        : 'Converse com a Millynha sobre seus gastos e saldo';
+                        ? 'Aperte o botão para falar com o Jarvis'
+                        : 'Aperte o botão para falar com a Millynha';
                 }
             }
 
@@ -1544,7 +1599,6 @@
                 return `dia ${dayWord} de ${mWord} de ${y}`;
             }
 
-            // Interpreta data única ou intervalo de datas (ex: "1º de novembro de 2026", "1º de novembro até 28 de novembro de 2026", "01/11/2026", "dia 15")
             function parseDateRangeFromNaturalText(rawText) {
                 const norm = normalizeText(rawText)
                     .replace(/\bprimeiro\b/g, '1')
@@ -1563,7 +1617,6 @@
                     return { startISO: iso, endISO: iso, label: 'ontem' };
                 }
 
-                // 1. Intervalo por extenso: "1 de novembro (de 2026) ate (o dia) 28 de novembro de 2026"
                 const rangeExtRegex = /(?:dia\s+)?(\d{1,2})\s*(?:de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\s*(?:de\s+)?(\d{4}))?\s*(?:ate|a|ao)\s*(?:o\s+dia\s+|dia\s+)?(\d{1,2})\s*(?:de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\s*(?:de\s+)?(\d{4}))?/;
                 const mRangeExt = norm.match(rangeExtRegex);
                 if (mRangeExt) {
@@ -1582,7 +1635,6 @@
                     };
                 }
 
-                // 2. Intervalo numérico: "01/11/2026 ate 28/11/2026"
                 const rangeNumRegex = /(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\s*(?:ate|a|ao)\s*(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/;
                 const mRangeNum = norm.match(rangeNumRegex);
                 if (mRangeNum) {
@@ -1603,7 +1655,6 @@
                     };
                 }
 
-                // 3. Data única por extenso: "(dia) 1 de novembro (de 2026)"
                 const singleExtRegex = /(?:dia\s+)?(\d{1,2})\s*(?:de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\s*(?:de\s+)?(\d{4}))?/;
                 const mSingleExt = norm.match(singleExtRegex);
                 if (mSingleExt) {
@@ -1614,7 +1665,6 @@
                     return { startISO: iso, endISO: iso, label: formatSpokenDate(iso) };
                 }
 
-                // 4. Data única numérica: "01/11/2026" ou "01/11"
                 const singleNumRegex = /(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/;
                 const mSingleNum = norm.match(singleNumRegex);
                 if (mSingleNum) {
@@ -1627,7 +1677,6 @@
                     return { startISO: iso, endISO: iso, label: formatSpokenDate(iso) };
                 }
 
-                // 5. Apenas "dia 15" (assume mês/ano filtrados ou atuais)
                 const singleDayRegex = /\bdia\s+(\d{1,2})\b/;
                 const mSingleDay = norm.match(singleDayRegex);
                 if (mSingleDay) {
@@ -1835,21 +1884,23 @@
             function buildDynamicLoginWelcome(userObj) {
                 const info = getAssistantInfo();
                 const firstName = (userObj?.name || '').split(' ')[0] || '';
+                const userIsFemale = getUserGender(userObj) === 'female';
+                const welcomeAdj = userIsFemale ? 'bem-vinda' : 'bem-vindo';
                 const hour = new Date().getHours();
                 const timeGreeting = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
                 const saldoTxt = formatBRL(currentBalance);
 
                 const femalePool = [
-                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Que bom te ver por aqui. Eu sou a Millynha e tô pronta pra ajudar com suas finanças. O que você quer fazer agora?`,
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Que bom te ver por aqui. Eu sou a Millynha e tô pronta pra ajudar com suas finanças. Como posso te ajudar hoje?`,
                     `Oi${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Aqui é a Millynha. Seu saldo atual está em ${saldoTxt}. Quer anotar algum gasto ou tirar alguma dúvida?`,
                     `${timeGreeting}${firstName ? ', ' + firstName : ''}! Aqui é a Millynha! Tô te ouvindo, pode me falar se gastou algo, recebeu ou perguntar o que quiser.`,
-                    `Olá${firstName ? ', ' + firstName : ''}! Seja bem-vinda de volta. Sou a Millynha, sua assistente financeira. Como posso te ajudar hoje?`,
-                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Tudo certinho? Eu sou a Millynha. Pode conversar comigo à vontade sobre seu saldo, cartões ou metas.`
+                    `Olá${firstName ? ', ' + firstName : ''}! Seja ${welcomeAdj} de volta. Sou a Millynha, sua assistente financeira. Como posso te ajudar agora?`,
+                    `${timeGreeting}${firstName ? ', ' + firstName : ''}! Tudo certinho? Eu sou a Millynha. Pode conversar comigo sobre seu saldo, cartões ou metas.`
                 ];
 
                 const malePool = [
                     `${timeGreeting}${firstName ? ', ' + firstName : ''}! Eu sou o Jarvis. Seu saldo disponível hoje é ${saldoTxt}. Como posso te ajudar agora?`,
-                    `Olá${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Aqui é o Jarvis. Pode me falar seus gastos, entradas ou tirar qualquer dúvida financeira.`,
+                    `Olá${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Seja ${welcomeAdj} de volta. Aqui é o Jarvis, pode me falar seus gastos ou dúvidas financeiras.`,
                     `${timeGreeting}${firstName ? ', ' + firstName : ''}! Que bom ter você de volta. Sou o Jarvis e já estou te ouvindo — o que vamos organizar hoje?`,
                     `Oi${firstName ? ', ' + firstName : ''}! ${timeGreeting}! Jarvis por aqui. Pode conversar comigo naturalmente sobre suas contas e objetivos.`,
                     `Tudo pronto por aqui${firstName ? ', ' + firstName : ''}! ${timeGreeting}. Eu sou o Jarvis, me diga o que você precisa anotar ou consultar.`
@@ -1860,6 +1911,19 @@
                 if (idx === lastLoginGreetingIndex) idx = (idx + 1) % pool.length;
                 lastLoginGreetingIndex = idx;
                 return pool[idx];
+            }
+
+            // Conclui uma resposta e pergunta se pode ajudar em mais algo, encerrando se o usuário não precisar
+            function finishTurnAndAskMoreHelp(coreReplyText, customFollowUp = 'Posso te ajudar em mais alguma coisa?') {
+                const fullMessage = `${coreReplyText} ${customFollowUp}`;
+                conversationMemory.push({ role: 'model', text: fullMessage });
+                if (conversationMemory.length > 12) {
+                    conversationMemory = conversationMemory.slice(-12);
+                }
+                resetDialogState();
+                dialogState.step = 'ask_more_help';
+                continuousConversationActive = true;
+                openVoicePanelForStep('Aguardando sua resposta...', fullMessage, 'ask_more_help', true);
             }
 
             function updateAssistantIdentityUI() {
@@ -2424,10 +2488,17 @@
             }
 
             // =================================================================
-            // RECONHECIMENTO DE VOZ (WEB SPEECH API) E DIÁLOGO CONTÍNUO
+            // RECONHECIMENTO DE VOZ (WEB SPEECH API) E CONTROLE DE SILÊNCIO
             // =================================================================
             let latestInterimTranscript = '';
             let speechAlreadyProcessed = false;
+
+            function clearNoSpeechTimer() {
+                if (noSpeechAutoCloseTimer) {
+                    clearTimeout(noSpeechAutoCloseTimer);
+                    noSpeechAutoCloseTimer = null;
+                }
+            }
 
             function initWebSpeech() {
                 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2445,9 +2516,18 @@
                     voicePanelStatusTitle.textContent = 'Estou te ouvindo... pode falar';
                     panelStatusBadge.classList.remove('hidden');
                     updateCentralVoiceOrbState();
+
+                    clearNoSpeechTimer();
+                    // Se o usuário ficar em silêncio após a pergunta "Posso te ajudar em mais alguma coisa?", encerra sozinho e aguarda toque no botão
+                    noSpeechAutoCloseTimer = setTimeout(() => {
+                        if (isListening && !latestInterimTranscript.trim()) {
+                            closeVoiceConversationPanel(false);
+                        }
+                    }, 9500);
                 };
 
                 recognition.onresult = (event) => {
+                    clearNoSpeechTimer();
                     let fullTranscript = '';
                     let hasFinal = false;
                     for (let i = 0; i < event.results.length; i++) {
@@ -2473,16 +2553,24 @@
                 };
 
                 recognition.onerror = (ev) => {
+                    clearNoSpeechTimer();
                     isListening = false;
                     updateCentralVoiceOrbState();
-                    if (ev && ev.error === 'no-speech' && continuousConversationActive) {
-                        voicePanelStatusTitle.textContent = 'Não ouvi nada. Toque no botão acima ou digite abaixo';
+                    if (ev && ev.error === 'no-speech') {
+                        // Se não houve resposta após perguntar "Posso te ajudar em mais alguma coisa?", encerra e aguarda botão
+                        if (dialogState.step === 'ask_more_help') {
+                            closeVoiceConversationPanel(false);
+                        } else {
+                            voicePanelStatusTitle.textContent = 'Não ouvi nada. Aperte o botão acima quando quiser falar';
+                            continuousConversationActive = false;
+                        }
                     } else {
                         voicePanelStatusTitle.textContent = 'Pode falar ou digitar abaixo';
                     }
                 };
 
                 recognition.onend = () => {
+                    clearNoSpeechTimer();
                     isListening = false;
                     updateCentralVoiceOrbState();
                     if (silenceAutoSendTimer) clearTimeout(silenceAutoSendTimer);
@@ -2491,6 +2579,8 @@
                         const toSend = latestInterimTranscript.trim();
                         latestInterimTranscript = '';
                         processUserVoiceInput(toSend);
+                    } else if (!speechAlreadyProcessed && dialogState.step === 'ask_more_help') {
+                        closeVoiceConversationPanel(false);
                     }
                 };
             }
@@ -2511,6 +2601,7 @@
             }
 
             function stopSpeechRecognitionSafe() {
+                clearNoSpeechTimer();
                 if (silenceAutoSendTimer) clearTimeout(silenceAutoSendTimer);
                 speechAlreadyProcessed = true;
                 latestInterimTranscript = '';
@@ -2537,28 +2628,25 @@
                 hideAllQuickStepButtons();
             }
 
-            // Respostas imediatas e naturais para perguntas óbvias do dia a dia
             function handleObviousSmallTalkAndIdentity(norm, userName) {
                 const info = getAssistantInfo();
                 const isFemale = info.gender === 'female';
+                const userIsFemale = getUserGender() === 'female';
 
-                // Perguntas sobre o nome ou identidade da IA
                 if (/(qual.*seu nome|como.*se chama|quem e voce|quem fala|seu nome|teu nome|quem e a ia|nome da ia)/.test(norm)) {
                     return isFemale
-                        ? `Meu nome é Millynha! Sou sua assistente virtual financeira e tô aqui pra cuidar das suas contas junto com você, ${userName}. Como posso te ajudar agora?`
-                        : `Meu nome é Jarvis! Sou seu assistente virtual financeiro e estou aqui para te ajudar a organizar seu dinheiro, ${userName}. O que você gostaria de ver ou anotar?`;
+                        ? `Meu nome é Millynha! Sou sua assistente virtual financeira e tô aqui pra cuidar das suas contas junto com você, ${userName}.`
+                        : `Meu nome é Jarvis! Sou seu assistente virtual financeiro e estou aqui para te ajudar a organizar seu dinheiro, ${userName}.`;
                 }
 
-                // Cumprimentos simples e leves
                 if (/^(oi|ola|opa|ei|e ai|bom dia|boa tarde|boa noite|tudo bem|como voce esta|como vai|tudo certo)[!?.]*$/.test(norm)) {
                     return isFemale
                         ? `Oi, ${userName}! Tudo ótimo por aqui, e com você? Me conta se quer anotar algum gasto, entrada ou tirar uma dúvida.`
                         : `Olá, ${userName}! Tudo certo por aqui, e com você? Pode me falar o que precisa anotar ou consultar.`;
                 }
 
-                // Perguntas sobre o que a IA faz / capacidades
                 if (/(o que voce faz|como funciona|no que pode me ajudar|me ajuda|ajuda|quais funcoes)/.test(norm)) {
-                    return `Eu te ajudo a anotar seus gastos e entradas por voz, cuidar dos seus cartões, acompanhar seus objetivos e ver quanto você gastou em qualquer dia. É só me falar com suas palavras!`;
+                    return `Eu te ajudo a anotar seus gastos e entradas por voz, cuidar dos seus cartões, acompanhar seus objetivos e ver quanto você gastou em qualquer dia.`;
                 }
 
                 return null;
@@ -2568,13 +2656,16 @@
                 const info = getAssistantInfo();
                 const profile = getActiveProfileObj();
                 const userName = (profile?.name || 'Usuário').split(' ')[0];
+                const userGender = getUserGender(profile);
+                const genderInstruction = userGender === 'female'
+                    ? `O usuário ${userName} é MULHER: trate-a SEMPRE no gênero feminino (use "bem-vinda", "obrigada", "querida", "prontinha", nunca no masculino).`
+                    : `O usuário ${userName} é HOMEM: trate-o SEMPRE no gênero masculino (use "bem-vindo", "obrigado", "amigo", "pronto", nunca no feminino).`;
                 const normQ = normalizeText(userMessage);
 
-                // 1. Checa perguntas óbvias e leves instantaneamente
+                // 1. Perguntas óbvias
                 const obviousReply = handleObviousSmallTalkAndIdentity(normQ, userName);
                 if (obviousReply) {
                     conversationMemory.push({ role: 'user', text: userMessage });
-                    conversationMemory.push({ role: 'model', text: obviousReply });
                     return obviousReply;
                 }
 
@@ -2606,10 +2697,9 @@
                     .join(' | ') || 'Nenhuma movimentação registrada ainda';
 
                 const notProgrammedReply = info.gender === 'female'
-                    ? `Olha, ${userName}, eu sou uma assistente virtual financeira e não fui programada para responder esse assunto. Mas posso te ajudar com seus gastos, saldo, cartões ou objetivos!`
-                    : `Desculpe, ${userName}, eu sou um assistente virtual financeiro e não fui programado para responder esse assunto. Mas estou pronto para te ajudar com seu saldo, gastos, cartões ou metas!`;
+                    ? `Olha, ${userName}, eu sou uma assistente virtual financeira e não fui programada para responder esse assunto, mas posso te ajudar com seus gastos, saldo ou cartões.`
+                    : `Desculpe, ${userName}, eu sou um assistente virtual financeiro e não fui programado para responder esse assunto, mas estou à disposição para ajudar com seu saldo, gastos ou cartões.`;
 
-                // Fallback local quando estiver sem chave neural
                 if (!apiKey) {
                     const parsedRange = parseDateRangeFromNaturalText(userMessage);
                     if (parsedRange) {
@@ -2618,11 +2708,11 @@
                         lastQueriedExpensesContext = { label: parsedRange.label, items: matched };
                         if (matched.length === 1) lastReferencedTxId = matched[0].id;
                         return sum > 0
-                            ? `${parsedRange.startISO === parsedRange.endISO ? 'No ' + parsedRange.label : parsedRange.label.charAt(0).toUpperCase() + parsedRange.label.slice(1)}, você gastou ${formatBRL(sum)}. Você quer o detalhamento?`
+                            ? `${parsedRange.startISO === parsedRange.endISO ? 'No ' + parsedRange.label : parsedRange.label.charAt(0).toUpperCase() + parsedRange.label.slice(1)}, você gastou ${formatBRL(sum)}.`
                             : `${parsedRange.startISO === parsedRange.endISO ? 'No ' + parsedRange.label : parsedRange.label.charAt(0).toUpperCase() + parsedRange.label.slice(1)}, você não teve nenhum gasto anotado.`;
                     }
                     if (/(saldo|cartao|cartoes|objetivo|meta|economia|economizar|extrato|gasto|entrada|dinheiro|conta)/.test(normQ)) {
-                        return `Seu saldo atual está em ${formatBRL(currentBalance)}, ${userName}. Hoje você gastou ${formatBRL(todaySpentTotal)}. Pode me perguntar sobre qualquer dia ou anotar um novo valor!`;
+                        return `Seu saldo atual está em ${formatBRL(currentBalance)}, ${userName}. Hoje você gastou ${formatBRL(todaySpentTotal)}.`;
                     }
                     return notProgrammedReply;
                 }
@@ -2636,8 +2726,8 @@
                 ).join('; ') || 'Nenhum objetivo cadastrado';
 
                 const systemInstruction = info.gender === 'female'
-                    ? `Você é a Millynha, assistente virtual financeira de ${userName}. Use um vocabulário bem leve, simples, acolhedor e fácil de entender, como uma amiga educada conversando no dia a dia. Responda em 2 frases curtas e diretas (sem asteriscos, emojis ou listas). REGRA IMPORTANTE: Se ${userName} perguntar algo fora de finanças pessoais, organização de dinheiro, cartões, metas ou saudações simples (por exemplo: receitas culinárias, política, esportes, programação, história, piadas complexas ou assuntos aleatórios que você não domina), diga de forma educada e natural exatamente esta ideia: "Eu sou uma assistente virtual financeira e não fui programada para responder esse assunto, mas posso te ajudar com seus gastos, saldo ou cartões!". Contexto financeiro atual de ${userName} (Hoje é ${todayISO}): Saldo atual disponível: ${formatBRL(currentBalance)}; Total gasto hoje: ${formatBRL(todaySpentTotal)}; Total gasto ontem: ${formatBRL(yesterdaySpentTotal)}; Extrato por dia: ${dailyHistorySummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`
-                    : `Você é o Jarvis, assistente virtual financeiro de ${userName}. Use um vocabulário leve, simples, educado e fácil de entender. Responda em 2 frases curtas e diretas (sem asteriscos, emojis ou listas). REGRA IMPORTANTE: Se ${userName} perguntar algo fora de finanças pessoais, organização de dinheiro, cartões, metas ou saudações simples (por exemplo: culinária, esportes, política, programação, história ou assuntos aleatórios), responda educadamente: "Eu sou um assistente virtual financeiro e não fui programado para responder esse assunto, mas estou à disposição para ajudar com seu saldo, gastos ou cartões!". Contexto financeiro atual de ${userName} (Hoje é ${todayISO}): Saldo atual disponível: ${formatBRL(currentBalance)}; Total gasto hoje: ${formatBRL(todaySpentTotal)}; Total gasto ontem: ${formatBRL(yesterdaySpentTotal)}; Extrato por dia: ${dailyHistorySummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`;
+                    ? `Você é a Millynha, assistente virtual financeira de ${userName}. ${genderInstruction} Use um vocabulário leve, simples, acolhedor e fácil de entender. Responda de forma objetiva em 1 ou 2 frases curtas (sem asteriscos, emojis, listas e sem encerrar com perguntas longas, pois o sistema já perguntará em seguida se pode ajudar em mais algo). REGRA IMPORTANTE: Se ${userName} perguntar algo fora de finanças pessoais, organização de dinheiro, cartões, metas ou saudações simples, diga educadamente: "Eu sou uma assistente virtual financeira e não fui programada para responder esse assunto, mas posso te ajudar com seus gastos, saldo ou cartões." Contexto financeiro atual de ${userName} (Hoje é ${todayISO}): Saldo atual disponível: ${formatBRL(currentBalance)}; Total gasto hoje: ${formatBRL(todaySpentTotal)}; Total gasto ontem: ${formatBRL(yesterdaySpentTotal)}; Extrato por dia: ${dailyHistorySummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`
+                    : `Você é o Jarvis, assistente virtual financeiro de ${userName}. ${genderInstruction} Use um vocabulário leve, simples, educado e fácil de entender. Responda de forma objetiva em 1 ou 2 frases curtas (sem asteriscos, emojis, listas e sem encerrar com perguntas longas, pois o sistema já perguntará em seguida se pode ajudar em mais algo). REGRA IMPORTANTE: Se ${userName} perguntar algo fora de finanças pessoais, organização de dinheiro, cartões, metas ou saudações simples, diga educadamente: "Eu sou um assistente virtual financeiro e não fui programado para responder esse assunto, mas estou à disposição para ajudar com seu saldo, gastos ou cartões." Contexto financeiro atual de ${userName} (Hoje é ${todayISO}): Saldo atual disponível: ${formatBRL(currentBalance)}; Total gasto hoje: ${formatBRL(todaySpentTotal)}; Total gasto ontem: ${formatBRL(yesterdaySpentTotal)}; Extrato por dia: ${dailyHistorySummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`;
 
                 conversationMemory.push({ role: 'user', text: userMessage });
                 if (conversationMemory.length > 12) {
@@ -2659,8 +2749,8 @@
                                 systemInstruction: { parts: [{ text: systemInstruction }] },
                                 contents: contentsPayload,
                                 generationConfig: {
-                                    temperature: 0.7,
-                                    maxOutputTokens: 220
+                                    temperature: 0.65,
+                                    maxOutputTokens: 200
                                 }
                             })
                         });
@@ -2672,9 +2762,7 @@
                         const data = await res.json();
                         const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
                         if (replyText && replyText.trim()) {
-                            const cleanedReply = replyText.replace(/[*#_`]/g, '').trim();
-                            conversationMemory.push({ role: 'model', text: cleanedReply });
-                            return cleanedReply;
+                            return replyText.replace(/[*#_`]/g, '').trim();
                         }
                     } catch (e) {
                         if (attempt === 1) break;
@@ -2684,6 +2772,7 @@
             }
 
             function hideAllQuickStepButtons() {
+                quickMoreHelpButtons?.classList.add('hidden');
                 quickTypeStepButtons.classList.add('hidden');
                 quickAccumulateStepButtons.classList.add('hidden');
                 quickDateStepButtons.classList.add('hidden');
@@ -2703,6 +2792,7 @@
                     dialogStepBanner.classList.add('hidden');
                 }
 
+                if (stepName === 'ask_more_help') quickMoreHelpButtons?.classList.remove('hidden');
                 if (stepName === 'ask_type') quickTypeStepButtons.classList.remove('hidden');
                 if (stepName === 'ask_accumulate') quickAccumulateStepButtons.classList.remove('hidden');
                 if (stepName === 'ask_date') quickDateStepButtons.classList.remove('hidden');
@@ -2723,7 +2813,11 @@
                 voiceCapturePanel.classList.add('hidden');
                 dialogStepBanner.classList.add('hidden');
                 if (sayGoodbye) {
-                    falarTexto('Combinado! Qualquer coisa é só apertar o botão e falar comigo.', { listenAfter: false });
+                    const userIsFemale = getUserGender() === 'female';
+                    const byeText = userIsFemale
+                        ? 'Combinado! Quando precisar de mim novamente, é só apertar o botão. Até mais!'
+                        : 'Combinado! Quando precisar de mim novamente, é só apertar o botão. Até mais!';
+                    falarTexto(byeText, { listenAfter: false });
                 } else {
                     pararVozAgora();
                 }
@@ -2799,10 +2893,7 @@
                 saveState();
                 renderAll();
                 const reply = `Prontinho! Anotei ${formatBRL(val)} de ${desc}. Seu saldo agora é ${formatBRL(currentBalance)}.`;
-                conversationMemory.push({ role: 'model', text: reply });
-                resetDialogState();
-                continuousConversationActive = true;
-                openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                finishTurnAndAskMoreHelp(reply);
             }
 
             function finalizeInteractiveExpense() {
@@ -2850,10 +2941,7 @@
                     extraHint = ' Se quiser, você pode criar uma categoria própria pra esse tipo de gasto.';
                 }
                 const reply = `Anotado! ${formatBRL(val)} em ${desc}, na categoria ${catName}. Saldo disponível: ${formatBRL(currentBalance)}.${extraHint}`;
-                conversationMemory.push({ role: 'model', text: reply });
-                resetDialogState();
-                continuousConversationActive = true;
-                openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                finishTurnAndAskMoreHelp(reply);
             }
 
             function processUserVoiceInput(rawText) {
@@ -2864,34 +2952,42 @@
                 const norm = normalizeText(text);
 
                 // 1. Comandos de encerramento natural de assunto
-                if (/^(tchau|valeu|obrigado|obrigada|beleza|fechou|era isso|so isso|encerrar|parar|ta otimo|esta otimo)$/.test(norm)) {
+                if (/^(tchau|valeu|obrigado|obrigada|beleza|fechou|era isso|so isso|encerrar|parar|ta otimo|esta otimo|nao|nao obrigado|nao obrigada|nao precisa|nada|por hoje e so|so)[!?.]*$/.test(norm)) {
                     closeVoiceConversationPanel(true);
                     return;
                 }
 
-                // 2. Fluxo de perguntas pendentes no diálogo
+                // 2. Resposta à pergunta "Posso te ajudar em mais alguma coisa?"
+                if (dialogState.step === 'ask_more_help') {
+                    if (/^(sim|quero|pode|claro|com certeza|preciso|mais uma coisa|aha|uhum)[!?.]*$/.test(norm)) {
+                        dialogState.step = null;
+                        continuousConversationActive = true;
+                        openVoicePanelForStep('Ouvindo você...', 'Pode falar, o que mais você gostaria de ver ou anotar?', null, true);
+                        return;
+                    }
+                    // Se o usuário já emendou o próximo pedido direto (ex: "sim, anota 30 reais de padaria"), segue o fluxo normal!
+                    dialogState.step = null;
+                }
+
+                // 3. Fluxo de perguntas pendentes no diálogo
                 if (dialogState.step === 'ask_detail_confirmation') {
                     if (/^(sim|quero|pode|fala|detalha|detalhar|mostra|claro|por favor|manda|isso|aha|uhum)/.test(norm) || norm.includes('detalh')) {
                         const items = lastQueriedExpensesContext.items || [];
                         dialogState.step = null;
                         if (!items.length) {
-                            const emptyReply = 'Não há itens para detalhar nesse período.';
-                            openVoicePanelForStep('Ouvindo você...', emptyReply, null, true);
+                            finishTurnAndAskMoreHelp('Não há itens para detalhar nesse período.');
                             return;
                         }
                         if (items.length === 1) lastReferencedTxId = items[0].id;
                         const detailList = items.map(t => `${formatBRL(t.amount)} em ${t.description} (${formatSpokenDate(t.date)})`).join('; ');
-                        const detailReply = `Aqui está o detalhamento ${lastQueriedExpensesContext.label}: ${detailList}. Se quiser remover algum deles, é só me dizer.`;
+                        const detailReply = `Aqui está o detalhamento ${lastQueriedExpensesContext.label}: ${detailList}.`;
                         conversationMemory.push({ role: 'user', text });
-                        conversationMemory.push({ role: 'model', text: detailReply });
-                        continuousConversationActive = true;
-                        openVoicePanelForStep('Ouvindo você...', detailReply, null, true);
+                        finishTurnAndAskMoreHelp(detailReply);
                         return;
                     }
                     if (/^(nao|nao precisa|so isso|obrigado|obrigada|deixa)/.test(norm)) {
                         dialogState.step = null;
-                        const okReply = 'Tudo bem! Se precisar ver outra data ou anotar algo, estou por aqui.';
-                        openVoicePanelForStep('Ouvindo você...', okReply, null, true);
+                        finishTurnAndAskMoreHelp('Tudo bem!');
                         return;
                     }
                     dialogState.step = null;
@@ -2944,46 +3040,40 @@
                     return;
                 }
 
-                // 3. Criar nova categoria por voz
+                // 4. Criar nova categoria por voz
                 const createCatMatch = norm.match(/(?:cria|criar|nova|adicionar)\s+(?:uma\s+)?categoria\s+(?:chamada\s+|de\s+)?(.+)/);
                 if (createCatMatch && createCatMatch[1]) {
                     const catTitle = createCatMatch[1].replace(/[.!?]+$/, '').trim();
                     const created = createCustomCategory(catTitle);
                     if (created) {
-                        continuousConversationActive = false;
-                        voiceCapturePanel.classList.add('hidden');
-                        falarTexto(`Pronto! Criei a categoria ${created.name} para você. Já pode anotar gastos nela.`, { listenAfter: false });
+                        finishTurnAndAskMoreHelp(`Pronto! Criei a categoria ${created.name} para você.`);
                         return;
                     }
                 }
 
-                // 4. Exportações por voz (Excel / PDF)
+                // 5. Exportações por voz (Excel / PDF)
                 if (norm.includes('export') || norm.includes('baixar') || norm.includes('gerar relatorio') || norm.includes('planilha') || norm.includes('pdf') || norm.includes('excel')) {
                     if (norm.includes('cartao') || norm.includes('cartoes')) {
                         if (norm.includes('pdf')) {
                             exportCreditCardsPDF();
-                            closeVoiceConversationPanel(false);
-                            falarTexto('Gerando e baixando o PDF dos seus cartões agora.', { listenAfter: false });
+                            finishTurnAndAskMoreHelp('Gerei e baixei o PDF dos seus cartões agora.');
                         } else {
                             exportCreditCardsExcel();
-                            closeVoiceConversationPanel(false);
-                            falarTexto('Baixando a planilha Excel dos seus cartões agora.', { listenAfter: false });
+                            finishTurnAndAskMoreHelp('Baixei a planilha Excel dos seus cartões agora.');
                         }
                         return;
                     }
                     if (norm.includes('pdf')) {
                         exportReportPDF();
-                        closeVoiceConversationPanel(false);
-                        falarTexto('Prontinho, baixei o relatório em PDF do período.', { listenAfter: false });
+                        finishTurnAndAskMoreHelp('Prontinho, baixei o relatório em PDF do período.');
                     } else {
                         exportReportExcel();
-                        closeVoiceConversationPanel(false);
-                        falarTexto('Prontinho, baixei a planilha Excel do período.', { listenAfter: false });
+                        finishTurnAndAskMoreHelp('Prontinho, baixei a planilha Excel do período.');
                     }
                     return;
                 }
 
-                // 5. Remoção de lançamentos / custos / ajustes negativos por voz (ex: "remova isso daí", "remove esse gasto de 25", "está menos 25, quero remover")
+                // 6. Remoção de lançamentos / custos / ajustes negativos por voz
                 const isRemoveCommand = /(remov|apag|exclu|tir|cancel|desfaz|estorn)/.test(norm);
                 if (isRemoveCommand) {
                     const parsedDateRange = parseDateRangeFromNaturalText(text);
@@ -2994,7 +3084,6 @@
 
                     let candidateTx = null;
 
-                    // Procura por valor + data se ambos foram informados
                     if (targetVal > 0 && parsedDateRange) {
                         candidateTx = transactions.find(t =>
                             Math.abs(Number(t.amount || 0) - targetVal) < 0.01 &&
@@ -3002,16 +3091,13 @@
                             t.date <= parsedDateRange.endISO
                         );
                     }
-                    // Procura por valor exato
                     if (!candidateTx && targetVal > 0) {
                         candidateTx = transactions.find(t => Math.abs(Number(t.amount || 0) - targetVal) < 0.01);
                     }
-                    // Procura por data específica mencionada
                     if (!candidateTx && parsedDateRange) {
                         const inDate = transactions.filter(t => t.date >= parsedDateRange.startISO && t.date <= parsedDateRange.endISO);
                         if (inDate.length) candidateTx = inDate[0];
                     }
-                    // Referência direta ao que acabou de ser falado ("remova isso daí", "apaga esse", "quero remover")
                     if (!candidateTx && lastReferencedTxId) {
                         candidateTx = transactions.find(t => t.id === lastReferencedTxId);
                     }
@@ -3030,21 +3116,16 @@
                                 ? `Pronto! Removi o gasto de ${formatBRL(removed.amount)} (${removed.description}) do ${formatSpokenDate(removed.date)} e devolvi ao seu saldo. Seu saldo atualizado é ${formatBRL(currentBalance)}.`
                                 : `Pronto! Removi a entrada de ${formatBRL(removed.amount)} (${removed.description}) e atualizei seu saldo para ${formatBRL(currentBalance)}.`;
                             conversationMemory.push({ role: 'user', text });
-                            conversationMemory.push({ role: 'model', text: reply });
-                            continuousConversationActive = true;
-                            openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                            finishTurnAndAskMoreHelp(reply);
                             return;
                         }
                     } else if (targetVal > 0 && currentBalance < 0) {
-                        // Caso o saldo esteja negativo (ex: -25) sem transação correspondente e o usuário peça para remover esse saldo negativo
                         currentBalance = Number((currentBalance + targetVal).toFixed(2));
                         saveState();
                         renderAll();
                         const reply = `Ajustado! Removi os ${formatBRL(targetVal)} negativos e seu saldo agora é ${formatBRL(currentBalance)}.`;
                         conversationMemory.push({ role: 'user', text });
-                        conversationMemory.push({ role: 'model', text: reply });
-                        continuousConversationActive = true;
-                        openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                        finishTurnAndAskMoreHelp(reply);
                         return;
                     } else {
                         const notFoundReply = 'Não encontrei exatamente qual lançamento você quer remover. Me diga o valor ou a data do gasto que eu apago para você.';
@@ -3054,7 +3135,7 @@
                     }
                 }
 
-                // 6. Correção direta ou inclusão no saldo ("não, eu tenho 1.150", "meu saldo é 1.150", "coloca meu saldo em 1.150")
+                // 7. Correção direta ou inclusão no saldo
                 const isBalanceCorrection = /(?:nao[,.]?\s*)?(?:eu\s+tenho|meu\s+saldo\s+(?:e|esta|ficou|vai\s+para)|ajusta\s+(?:o\s+)?saldo\s+para|corrige\s+(?:o\s+)?saldo\s+para|atualiza\s+(?:o\s+)?saldo\s+para|define\s+(?:o\s+)?saldo\s+(?:em|para))\s*(?:r\$\s*)?[\d.,]+/.test(norm);
                 if (isBalanceCorrection) {
                     const newVal = extractCurrencyValue(text);
@@ -3080,14 +3161,12 @@
                         renderAll();
                         const reply = `Certo! Atualizei seu saldo para ${formatBRL(currentBalance)}.`;
                         conversationMemory.push({ role: 'user', text });
-                        conversationMemory.push({ role: 'model', text: reply });
-                        continuousConversationActive = true;
-                        openVoicePanelForStep('Ouvindo você...', reply, null, true);
+                        finishTurnAndAskMoreHelp(reply);
                         return;
                     }
                 }
 
-                // 7. Consulta de gastos por data específica ou intervalo de datas (ex: "quanto eu gastei no dia 1º de novembro de 2026?", "de 1º de novembro até 28 de novembro de 2026")
+                // 8. Consulta de gastos por data específica ou intervalo de datas
                 const parsedDateQuery = parseDateRangeFromNaturalText(text);
                 const asksAboutSpendingOrBalanceOnDate = parsedDateQuery && (
                     text.includes('?') ||
@@ -3117,28 +3196,26 @@
                             ? parsedDateQuery.label.charAt(0).toUpperCase() + parsedDateQuery.label.slice(1)
                             : `No ${parsedDateQuery.label}`);
 
-                    let reply = '';
                     if (matchedExpenses.length === 0) {
-                        reply = `${prefixWhen}, você não teve nenhum gasto registrado. Seu saldo atual disponível é ${formatBRL(currentBalance)}.`;
-                        dialogState.step = null;
+                        const emptyMsg = `${prefixWhen}, você não teve nenhum gasto registrado. Seu saldo atual disponível é ${formatBRL(currentBalance)}.`;
+                        conversationMemory.push({ role: 'user', text });
+                        finishTurnAndAskMoreHelp(emptyMsg);
                     } else {
-                        reply = `${prefixWhen}, você gastou ${formatBRL(totalSpent)}. Você quer o detalhamento?`;
+                        const askDetailMsg = `${prefixWhen}, você gastou ${formatBRL(totalSpent)}. Você quer o detalhamento?`;
                         dialogState.step = 'ask_detail_confirmation';
+                        conversationMemory.push({ role: 'user', text });
+                        conversationMemory.push({ role: 'model', text: askDetailMsg });
+                        continuousConversationActive = true;
+                        openVoicePanelForStep('Ouvindo você...', askDetailMsg, null, true);
                     }
-
-                    conversationMemory.push({ role: 'user', text });
-                    conversationMemory.push({ role: 'model', text: reply });
-                    continuousConversationActive = true;
-                    openVoicePanelForStep('Ouvindo você...', reply, null, true);
                     return;
                 }
 
-                // 8. Consultas e perguntas naturais gerais
+                // 9. Consultas e perguntas naturais gerais
                 const isQuestionPhrase = text.includes('?')
                     || /^(quanto|qual|quais|como|onde|quando|quem|me diz|me fala|fala ai|mostra|tem algum|tive algum|o que)/.test(norm)
                     || /(quanto eu gastei|quanto gastei|quanto foi|quanto sobrou|quanto tenho|seu nome|se chama)/.test(norm);
 
-                // Navegação direta entre menus apenas quando for comando de abrir/ir
                 if (!isQuestionPhrase && /(abre|abrir|vai para|ir para|mostra|mostrar|ver|entrar em|acessar)\s+(?:os\s+|as\s+|o\s+|a\s+|meu\s+|meus\s+)?(detalhe|painel|menu|cartao|cartoes|objetivo|meta|historico|periodo)/.test(norm)) {
                     showScreen('details');
                     let targetDesc = 'detalhes';
@@ -3173,12 +3250,11 @@
 
                 if (!isQuestionPhrase && (norm.includes('economiz') || norm.includes('dica') || norm.includes('gastando mais'))) {
                     const analysis = getSavingsAnalysis();
-                    closeVoiceConversationPanel(false);
-                    falarTexto(analysis.spokenSummary, { listenAfter: false });
+                    finishTurnAndAskMoreHelp(analysis.spokenSummary);
                     return;
                 }
 
-                // 9. Detecção de lançamento financeiro (Entrada ou Gasto) — ignora números que são datas (ex: "dia 25" ou "1º de novembro de 2026")
+                // 10. Detecção de lançamento financeiro (Entrada ou Gasto)
                 const textWithoutDates = text
                     .replace(/\bdia\s+\d{1,2}(?:[º°o])?(?:\s*(?:de\s+)?[a-zç]+(?:\s*(?:de\s+)?\d{4})?)?/gi, ' ')
                     .replace(/\b\d{1,2}(?:[º°o])?\s*(?:de\s+)?(?:janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s*(?:de\s+)?\d{4})?/gi, ' ')
@@ -3241,15 +3317,14 @@
                     }
                 }
 
-                // 10. Conversa livre, leve e humana com o cérebro da IA
+                // 11. Conversa livre e humana com o cérebro da IA + pergunta final "Posso te ajudar em mais alguma coisa?"
                 voiceCapturePanel.classList.remove('hidden');
                 voicePanelStatusTitle.textContent = `${getAssistantInfo().name} pensando...`;
                 dialogStepBanner.classList.remove('hidden');
                 dialogStepQuestion.textContent = `"${text}"`;
 
                 askGeminiConversationBrain(text).then((humanReply) => {
-                    continuousConversationActive = true;
-                    openVoicePanelForStep('Ouvindo você...', humanReply, null, true);
+                    finishTurnAndAskMoreHelp(humanReply);
                 });
             }
 
@@ -3553,6 +3628,7 @@
                             adminEditingTargetUserId = targetId;
                             document.getElementById('adminEditUserNameInput').value = targetObj.name || '';
                             document.getElementById('adminEditUserPasswordInput').value = targetObj.password || '';
+                            document.getElementById('adminEditUserGenderSelect').value = targetObj.gender || 'auto';
                             document.getElementById('adminEditUserVoiceInput').value = (targetObj.voicePhrases || []).join(', ');
                             const roleContainer = document.getElementById('adminEditUserRoleContainer');
                             const roleSelect = document.getElementById('adminEditUserRoleSelect');
@@ -4065,7 +4141,6 @@
                 showScreen('login');
             });
 
-            // Interrupção instantânea ao clicar na barra de ondas
             speakingWaveIndicator?.addEventListener('click', () => {
                 pararVozAgora();
                 continuousConversationActive = true;
@@ -4074,7 +4149,6 @@
                 startSpeechRecognitionSafe();
             });
 
-            // Botão Central Inteligente: interrompe se a IA estiver falando, pausa se estiver ouvindo, ou inicia conversa
             btnMainSpeakAI?.addEventListener('click', () => {
                 unlockBrowserAudioContext();
                 playBeep(620, 0.07);
@@ -4127,6 +4201,8 @@
             });
 
             // Botões rápidos de diálogo
+            document.getElementById('btnQuickMoreYes')?.addEventListener('click', () => processUserVoiceInput('Sim'));
+            document.getElementById('btnQuickMoreNo')?.addEventListener('click', () => processUserVoiceInput('Não, obrigado'));
             document.getElementById('btnQuickTypeExpense')?.addEventListener('click', () => processUserVoiceInput('Foi um gasto'));
             document.getElementById('btnQuickTypeIncome')?.addEventListener('click', () => processUserVoiceInput('Foi recebimento'));
             document.getElementById('btnQuickSumBalance')?.addEventListener('click', () => processUserVoiceInput('Somar ao saldo'));
@@ -4209,6 +4285,7 @@
             document.getElementById('btnOpenNewUserModal')?.addEventListener('click', () => {
                 document.getElementById('newUserNameInput').value = '';
                 document.getElementById('newUserPasswordInput').value = '';
+                document.getElementById('newUserGenderSelect').value = 'auto';
                 document.getElementById('newUserVoicePhraseInput').value = '';
                 document.getElementById('newUserTypeSelect').value = 'user';
                 openModal('newUserModal');
@@ -4216,6 +4293,7 @@
             document.getElementById('btnConfirmNewUser')?.addEventListener('click', () => {
                 const name = (document.getElementById('newUserNameInput').value || '').trim();
                 const password = (document.getElementById('newUserPasswordInput').value || '').trim();
+                const gender = document.getElementById('newUserGenderSelect').value || 'auto';
                 const rawVoice = (document.getElementById('newUserVoicePhraseInput').value || '').trim();
                 const role = document.getElementById('newUserTypeSelect').value || 'user';
                 if (!name || !password) {
@@ -4231,6 +4309,7 @@
                     id: slug,
                     name,
                     role,
+                    gender,
                     password,
                     voicePhrases: phrases,
                     preferredVoice: 'female'
@@ -4250,6 +4329,7 @@
                     id: demoId,
                     name: `Visitante ${code}`,
                     role: 'demo',
+                    gender: 'auto',
                     password: demoPwd,
                     voicePhrases: [`visitante ${code}`, `teste ${code}`],
                     preferredVoice: 'female'
@@ -4265,6 +4345,7 @@
                 if (!target) return;
                 const newName = (document.getElementById('adminEditUserNameInput').value || '').trim();
                 const newPwd = (document.getElementById('adminEditUserPasswordInput').value || '').trim();
+                const newGender = document.getElementById('adminEditUserGenderSelect').value || 'auto';
                 const newVoice = (document.getElementById('adminEditUserVoiceInput').value || '').trim();
                 if (!newName || !newPwd) {
                     showToast('Nome e senha são obrigatórios.');
@@ -4272,6 +4353,7 @@
                 }
                 target.name = newName;
                 target.password = newPwd;
+                target.gender = newGender;
                 target.voicePhrases = newVoice.split(',').map(s => normalizeText(s)).filter(Boolean);
                 if (target.role !== 'admin') {
                     target.role = document.getElementById('adminEditUserRoleSelect').value || 'user';
