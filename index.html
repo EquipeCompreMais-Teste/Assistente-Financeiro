@@ -1596,7 +1596,7 @@
 
                 return isMale
                     ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
-                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Kore', greeting: pool[idx] };
+                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', greeting: pool[idx] };
             }
 
             function updateAssistantIdentityUI() {
@@ -1734,15 +1734,16 @@
                     let chosen = null;
                     if (isMale) {
                         chosen = ptVoices.find(v => /antonio.*natural|fabio.*natural|daniel|antonio|fabio|male|masculin/i.test(v.name)) || ptVoices[0];
-                        utter.pitch = 0.96;
-                        utter.rate = 1.02;
+                        utter.pitch = 0.98;
+                        utter.rate = 1.04;
                     } else {
-                        chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues do brasil|google portugues/i.test(v.name))
-                            || ptVoices.find(v => !/maria|daniel|antonio|fabio|ricardo|felipe|male|masculin/i.test(v.name) && /femin|woman|female|luciana|vitoria/i.test(v.name))
+                        // No Chrome, "Google português do Brasil" é a voz mais leve e natural disponível nativamente
+                        chosen = ptVoices.find(v => /google portugu[eê]s do brasil/i.test(v.name))
+                            || ptVoices.find(v => /thalita.*natural|francisca.*natural|maria.*natural/i.test(v.name))
                             || ptVoices.find(v => !/daniel|antonio|fabio|ricardo|felipe|male|masculin/i.test(v.name))
                             || ptVoices[0];
-                        utter.pitch = 1.08;
-                        utter.rate = 1.02;
+                        utter.pitch = 1.03;
+                        utter.rate = 1.06;
                     }
                     if (chosen) utter.voice = chosen;
 
@@ -1876,12 +1877,12 @@
                 }
 
                 const info = getAssistantInfo();
-                // Voz única e fixa por assistente (Millynha = Kore, Jarvis = Orus) sem trocar de voz
-                const fixedVoice = info.gender === 'female' ? 'Kore' : 'Orus';
+                // Voz única e fixa por assistente (Millynha = Aoede, Jarvis = Orus) com entonação leve e natural
+                const fixedVoice = info.gender === 'female' ? 'Aoede' : 'Orus';
                 const cacheKey = `${fixedVoice}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
-                    ? `Fale em português do Brasil com voz feminina doce, gentil, educada e profissional: ${cleanSpeechText}`
-                    : `Fale em português do Brasil com voz masculina clara, calma e educada: ${cleanSpeechText}`;
+                    ? `Leia em voz alta em português do Brasil com tom jovem, leve, sorridente e natural, como uma conversa amigável no dia a dia: "${cleanSpeechText}"`
+                    : `Leia em voz alta em português do Brasil com tom leve, natural, calmo e amigável: "${cleanSpeechText}"`;
 
                 try {
                     let audioPayload = neuralAudioCache.get(cacheKey);
@@ -1921,6 +1922,7 @@
                     };
                     await audio.play();
                 } catch (e) {
+                    console.warn('Voz Neural indisponível neste momento, usando voz do Chrome:', e);
                     if (token === activeSpeechToken) {
                         speakWithBrowserFallback(cleanSpeechText, token, finishTurn);
                     }
