@@ -2645,7 +2645,481 @@
 
             // =================================================================
             // MOTOR DE COMPREENSÃO FINANCEIRA E CONVERSA CONTÍNUA
-// ... existing code ... -->
+            // =================================================================
+            function isClosingConversationPhrase(normText) {
+                return /\b(tchau|encerrar|pode encerrar|era so isso|so isso|obrigado|obrigada|ate logo|ate mais|finalizar|pode parar|nada mais)\b/.test(normText);
+            }
+
+            function parseAmountFromText(text) {
+                const cleaned = String(text || '').replace(/\./g, '').replace(',', '.');
+                const match = cleaned.match(/(\d+(?:\.\d{1,2})?)/);
+                return match ? parseFloat(match[1]) : NaN;
+            }
+
+            function parseDateFromText(text) {
+                const norm = normalizeText(text);
+                if (!norm || norm.includes('hoje') || norm.includes('agora')) return getTodayISO();
+                if (norm.includes('ontem')) return getYesterdayISO();
+
+                const dmy = norm.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+                if (dmy) {
+                    const day = String(Math.min(31, Math.max(1, parseInt(dmy[1], 10)))).padStart(2, '0');
+                    const month = String(Math.min(12, Math.max(1, parseInt(dmy[2], 10)))).padStart(2, '0');
+                    const yearRaw = dmy[3] ? (dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3]) : String(new Date().getFullYear());
+                    return `${yearRaw}-${month}-${day}`;
+                }
+
+                const dayOnly = norm.match(/dia\s+(\d{1,2})/);
+                if (dayOnly) {
+                    const now = new Date();
+                    const day = String(Math.min(31, Math.max(1, parseInt(dayOnly[1], 10)))).padStart(2, '0');
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    return `${now.getFullYear()}-${month}-${day}`;
+                }
+                return '';
+            }
+
+            function detectCategoryFromText(text) {
+                const norm = normalizeText(text);
+                for (const catId of CATEGORY_ORDER) {
+                    const cat = CATEGORIES[catId];
+                    if ((cat.keywords || []).some(kw => norm.includes(kw))) {
+                        return catId;
+                    }
+                }
+                return 'outros';
+            }
+
+            function findCardMentioned(text) {
+                const norm = normalizeText(text);
+                return creditCards.find(c => norm.includes(normalizeText(c.name))) || null;
+            }
+
+            function getFilteredTransactionsByPeriod() {
+                return transactions.filter(tx => {
+                    const d = tx.date || '';
+                    if (selectedFilterYear !== 'all' && !d.startsWith(selectedFilterYear)) return false;
+                    if (selectedFilterMonth !== 'all' && d.slice(5, 7) !== selectedFilterMonth) return false;
+                    return true;
+                });
+            }
+
+            function computeCategoryTotals(txList) {
+                const totals = {};
+                CATEGORY_ORDER.forEach(id => {
+                    totals[id] = { count: 0, total: 0 };
+                });
+                let totalAllExpenses = 0;
+
+                (txList || []).forEach(tx => {
+                    if (tx.type === 'expense') {
+                        const catId = totals[tx.category] ? tx.category : 'outros';
+                        const val = Number(tx.amount || 0);
+                        totals[catId].count += 1;
+                        totals[catId].total += val;
+                        totalAllExpenses += val;
+                    }
+                });
+                return { totals, totalAllExpenses };
+            }
+
+            function getSavingsAnalysis() {
+                const periodTx = getFilteredTransactionsByPeriod();
+                const { totals, totalAllExpenses } = computeCategoryTotals(periodTx);
+                if (totalAllExpenses <= 0) {
+                    return {
+                        hasExpenses: false,
+                        highestCat: CATEGORIES.outros,
+                        highestAmount: 0,
+                        percentage: 0,
+                        tips: ['Anote seus gastos diários para identificar onde economizar mais.'],
+                        speechSummary: 'Você ainda não registrou gastos neste período. Quando anotar suas despesas, eu analiso onde você pode economizar.'
+                    };
+                }
+
+                let highestId = 'outros';
+                let highestAmount = 0;
+                CATEGORY_ORDER.forEach(id => {
+                    if (totals[id].total > highestAmount) {
+                        highestAmount = totals[id].total;
+                        highestId = id;
+                    }
+                });
+
+                const highestCat = CATEGORIES[highestId];
+                const percentage = Math.round((highestAmount / totalAllExpenses) * 100);
+                const tipsByCategory = {
+                    farmacia: [
+                        'Pesquise medicamentos genéricos e programas de desconto de laboratório antes de comprar.',
+                        'Compare preços entre duas farmácias para remédios de uso contínuo.'
+                    ],
+                    mercado: [
+                        'Faça uma lista antes de sair de casa para evitar compras por impulso no mercado.',
+                        'Aproveite os dias de oferta de hortifrúti na feira ou supermercado.'
+                    ],
+                    contas: [
+                        'Verifique aparelhos em stand-by e horários de pico para reduzir a conta de energia.',
+                        'Revise assinaturas ou pacotes de telefone e internet pouco utilizados.'
+                    ],
+                    lazer: [
+                        'Defina um limite semanal para lanches fora e passeios sem abrir mão do seu bem-estar.',
+                        'Priorize passeios gratuitos ou em família nos fins de semana.'
+                    ],
+                    outros: [
+                        'Separe seus gastos por categoria para enxergar com clareza para onde vai cada real.',
+                        'Antes de compras não planejadas, aguarde 24 horas para decidir se realmente precisa.'
+                    ]
+                };
+
+                const tips = tipsByCategory[highestId] || tipsByCategory.outros;
+                return {
+                    hasExpenses: true,
+                    highestCat,
+                    highestAmount,
+                    percentage,
+                    tips,
+                    speechSummary: `Seu maior grupo de gasto no período é ${highestCat.name}, somando ${formatBRL(highestAmount)}, o que representa ${percentage} por cento das despesas. Minha principal dica é: ${tips[0]}`
+                };
+            }
+
+            function suggestInvestmentForGoal(targetAmount, monthlyContribution) {
+                const target = Number(targetAmount || 0);
+                const monthly = Number(monthlyContribution || 0);
+                const months = monthly > 0 ? Math.ceil(target / monthly) : 0;
+
+                let product = 'Tesouro Selic ou CDB 100% CDI (Liquidez Diária)';
+                let reason = 'Segurança máxima com rendimento diário acima da poupança e resgate a qualquer momento sem perder rentabilidade.';
+
+                if (target <= 1500) {
+                    product = 'Caixinha / CDB Liquidez Diária (100% CDI)';
+                    reason = 'Ideal para metas de curto prazo e valores menores, permitindo resgate imediato quando precisar.';
+                } else if (target >= 10000) {
+                    product = 'Tesouro Selic + LCI/LCA de Banco Sólido';
+                    reason = 'Combina liquidez diária para emergências com isenção de Imposto de Renda nas letras de crédito para acelerar metas maiores.';
+                }
+
+                const timeLabel = months > 0
+                    ? `Guardando ${formatBRL(monthly)}/mês, você alcança em aproximadamente ${months} ${months === 1 ? 'mês' : 'meses'}.`
+                    : `Sugestão: guardando ${formatBRL(Math.max(50, Math.ceil(target / 12)))}/mês, você chega lá em 12 meses.`;
+
+                return { product, reason, timeLabel };
+            }
+
+            function updateVoiceScreenCardPill() {
+                const pill = document.getElementById('cardAlertVoicePill');
+                const txt = document.getElementById('cardAlertVoiceText');
+                if (!pill || !txt) return;
+                const todayDay = new Date().getDate();
+                const upcoming = creditCards.find(c => (c.dueDay - todayDay) >= 0 && (c.dueDay - todayDay) <= 5 && Number(c.usedAmount || 0) > 0);
+                if (upcoming) {
+                    txt.textContent = `${upcoming.name} vence dia ${upcoming.dueDay} (${formatBRL(upcoming.usedAmount)})`;
+                    pill.classList.remove('hidden');
+                } else {
+                    pill.classList.add('hidden');
+                }
+            }
+
+            function payCreditCardInvoice(cardId, amountPaid, deductFromCash) {
+                const card = creditCards.find(c => c.id === cardId);
+                if (!card) return null;
+                const val = Math.min(Number(card.usedAmount || 0), Number(amountPaid || 0));
+                card.usedAmount = Math.max(0, Number((Number(card.usedAmount || 0) - val).toFixed(2)));
+                if (deductFromCash && val > 0) {
+                    currentBalance = Number((currentBalance - val).toFixed(2));
+                    transactions.push({
+                        id: 'tx-' + Date.now(),
+                        type: 'expense',
+                        amount: val,
+                        description: `Pagamento Fatura ${card.name}`,
+                        category: 'contas',
+                        paymentMethod: 'cash',
+                        date: getTodayISO(),
+                        createdAt: Date.now()
+                    });
+                }
+                saveState();
+                renderAll();
+                return { available: Math.max(0, Number(card.limit || 0) - card.usedAmount) };
+            }
+
+            function finalizeInteractiveIncome(amount, description, dateISO, accumulate) {
+                if (isDemoProfileRestricted()) {
+                    showToast(`Modo Teste: limite de ${DEMO_MAX_TRANSACTIONS} lançamentos atingido.`);
+                    return;
+                }
+                const val = Number(amount || 0);
+                if (accumulate) {
+                    currentBalance = Number((currentBalance + val).toFixed(2));
+                } else {
+                    currentBalance = Number(val.toFixed(2));
+                }
+                transactions.push({
+                    id: 'tx-' + Date.now(),
+                    type: 'income',
+                    amount: val,
+                    description: description || 'Recebimento',
+                    category: 'outros',
+                    paymentMethod: 'cash',
+                    date: dateISO || getTodayISO(),
+                    accumulated: !!accumulate,
+                    createdAt: Date.now()
+                });
+                saveState();
+                renderAll();
+            }
+
+            function finalizeInteractiveExpense(amount, description, categoryId, dateISO, paymentMethod = 'cash', cardId = null) {
+                if (isDemoProfileRestricted()) {
+                    showToast(`Modo Teste: limite de ${DEMO_MAX_TRANSACTIONS} lançamentos atingido.`);
+                    return;
+                }
+                const val = Number(amount || 0);
+                let cardName = '';
+                if (paymentMethod === 'credit_card' && cardId) {
+                    const card = creditCards.find(c => c.id === cardId);
+                    if (card) {
+                        card.usedAmount = Number((Number(card.usedAmount || 0) + val).toFixed(2));
+                        cardName = card.name;
+                    }
+                } else {
+                    currentBalance = Number((currentBalance - val).toFixed(2));
+                }
+
+                transactions.push({
+                    id: 'tx-' + Date.now(),
+                    type: 'expense',
+                    amount: val,
+                    description: description || 'Gasto',
+                    category: CATEGORIES[categoryId] ? categoryId : 'outros',
+                    paymentMethod,
+                    cardId,
+                    cardName,
+                    date: dateISO || getTodayISO(),
+                    createdAt: Date.now()
+                });
+                saveState();
+                renderAll();
+            }
+
+            function continueOrCloseDialog(replyText) {
+                resetDialogState();
+                if (continuousConversationActive) {
+                    openVoicePanelForStep('Pode continuar falando...', replyText, null, true);
+                } else {
+                    falarTexto(replyText);
+                }
+            }
+
+            async function processUserVoiceInput(rawText) {
+                stopSpeechRecognitionSafe();
+                const text = String(rawText || '').trim();
+                if (!text) return;
+                voiceTextInput.value = '';
+                const norm = normalizeText(text);
+
+                if (isClosingConversationPhrase(norm)) {
+                    continuousConversationActive = false;
+                    resetDialogState();
+                    const bye = 'Tudo bem! Qualquer coisa é só me chamar novamente. Tenha um excelente dia!';
+                    dialogStepBanner.classList.remove('hidden');
+                    dialogStepQuestion.textContent = bye;
+                    falarTexto(bye, {
+                        autoListenAfter: false,
+                        onAfterSpeech: () => {
+                            voiceCapturePanel.classList.add('hidden');
+                        }
+                    });
+                    return;
+                }
+
+                // Etapas guiadas em andamento
+                if (dialogState.step === 'awaiting_edit_payment_date') {
+                    const parsedDate = parseDateFromText(text);
+                    if (!parsedDate) {
+                        openVoicePanelForStep('Informe a data:', 'Não entendi a data. Pode dizer Hoje, Ontem ou o dia do mês?', 'date', true);
+                        return;
+                    }
+                    const tx = transactions.find(t => t.id === dialogState.targetTxId);
+                    if (tx) {
+                        tx.date = parsedDate;
+                        saveState();
+                        renderAll();
+                    }
+                    continueOrCloseDialog(`Pronto! Alterei a data do pagamento para ${formatFriendlyDate(parsedDate)}. Deseja mais alguma coisa?`);
+                    return;
+                }
+
+                if (dialogState.step === 'awaiting_type') {
+                    if (/\b(gasto|gastei|paguei|comprei|despesa)\b/.test(norm)) {
+                        dialogState.pendingType = 'expense';
+                        dialogState.step = 'awaiting_place';
+                        openVoicePanelForStep('Onde foi esse gasto?', `Certo, ${formatBRL(dialogState.amount)}. Onde ou com o que você gastou?`, 'place', true);
+                    } else if (/\b(recebi|recebimento|entrada|ganhei|salario|aposentadoria|pensao)\b/.test(norm)) {
+                        dialogState.pendingType = 'income';
+                        dialogState.step = 'awaiting_subject';
+                        openVoicePanelForStep('Origem do recebimento:', `Perfeito, ${formatBRL(dialogState.amount)}. Esse recebimento foi de quê?`, 'subject', true);
+                    } else {
+                        openVoicePanelForStep('Gasto ou Recebimento?', 'Esse valor foi um gasto ou um recebimento?', 'type', true);
+                    }
+                    return;
+                }
+
+                if (dialogState.step === 'awaiting_place') {
+                    dialogState.description = text;
+                    dialogState.category = detectCategoryFromText(text);
+                    dialogState.step = 'awaiting_date';
+                    openVoicePanelForStep('Quando foi?', `Anotado: ${text}. Foi hoje, ontem ou em outra data?`, 'date', true);
+                    return;
+                }
+
+                if (dialogState.step === 'awaiting_subject') {
+                    dialogState.description = text;
+                    dialogState.step = 'awaiting_accumulate';
+                    openVoicePanelForStep('Somar ou substituir?', `Certo, ${text}. Você quer somar ao saldo atual de ${formatBRL(currentBalance)} ou substituir o saldo?`, 'accumulate', true);
+                    return;
+                }
+
+                if (dialogState.step === 'awaiting_accumulate') {
+                    const shouldSum = /\b(somar|soma|juntar|acrescentar|adicionar)\b/.test(norm);
+                    dialogState.accumulate = shouldSum;
+                    dialogState.step = 'awaiting_date';
+                    openVoicePanelForStep('Qual a data?', 'Foi hoje, ontem ou em qual data?', 'date', true);
+                    return;
+                }
+
+                if (dialogState.step === 'awaiting_date') {
+                    const parsedDate = parseDateFromText(text) || getTodayISO();
+                    if (dialogState.pendingType === 'income') {
+                        finalizeInteractiveIncome(dialogState.amount, dialogState.description, parsedDate, dialogState.accumulate);
+                        continueOrCloseDialog(`Entrada de ${formatBRL(dialogState.amount)} referente a ${dialogState.description} anotada! Seu saldo agora é ${formatBRL(currentBalance)}. Posso ajudar em algo mais?`);
+                    } else {
+                        finalizeInteractiveExpense(dialogState.amount, dialogState.description, dialogState.category, parsedDate, dialogState.paymentMethod, dialogState.cardId);
+                        continueOrCloseDialog(`Gasto de ${formatBRL(dialogState.amount)} em ${dialogState.description} registrado! Seu saldo disponível ficou em ${formatBRL(currentBalance)}. Mais alguma anotação?`);
+                    }
+                    return;
+                }
+
+                // Intenções diretas de consulta
+                if (/\b(saldo|quanto tenho|quanto eu tenho|dinheiro disponivel)\b/.test(norm)) {
+                    continueOrCloseDialog(`Seu saldo atual disponível é de ${formatBRL(currentBalance)}. Deseja anotar algum gasto ou consultar outra coisa?`);
+                    return;
+                }
+
+                if (/\b(cartao|cartoes|fatura|limite)\b/.test(norm)) {
+                    if (!creditCards.length) {
+                        continueOrCloseDialog('Você ainda não tem cartões de crédito cadastrados. Você pode cadastrar um na tela de Detalhes.');
+                        return;
+                    }
+                    const summary = creditCards.map(c => `${c.name} com fatura de ${formatBRL(c.usedAmount)} e limite disponível de ${formatBRL(Math.max(0, c.limit - c.usedAmount))}`).join('; ');
+                    continueOrCloseDialog(`Aqui está o resumo dos seus cartões: ${summary}. Precisa de mais alguma informação?`);
+                    return;
+                }
+
+                if (/\b(economizar|economia|dica|dicas|onde gasto mais|maior gasto)\b/.test(norm)) {
+                    const analysis = getSavingsAnalysis();
+                    continueOrCloseDialog(`${analysis.speechSummary} Posso ajudar em algo mais?`);
+                    return;
+                }
+
+                if (/\b(objetivo|objetivos|meta|metas|investimento|investir)\b/.test(norm)) {
+                    if (!financialGoals.length) {
+                        const sug = suggestInvestmentForGoal(3000, 250);
+                        continueOrCloseDialog(`Você ainda não criou objetivos. Para guardar dinheiro com segurança, recomendo ${sug.product}. Você pode criar metas personalizadas na tela de Detalhes.`);
+                        return;
+                    }
+                    const g = financialGoals[0];
+                    const sug = suggestInvestmentForGoal(g.targetAmount, g.monthlyContribution);
+                    continueOrCloseDialog(`No seu objetivo ${g.title}, você já guardou ${formatBRL(g.savedAmount)} de ${formatBRL(g.targetAmount)}. O investimento sugerido é ${sug.product}. Deseja mais alguma coisa?`);
+                    return;
+                }
+
+                // Detecção automática de valor financeiro falado
+                const amount = parseAmountFromText(text);
+                const isExpense = /\b(gastei|paguei|comprei|gasto|despesa|passou)\b/.test(norm);
+                const isIncome = /\b(recebi|ganhei|entrou|depositaram|salario|aposentadoria|pensao)\b/.test(norm);
+
+                if (!isNaN(amount) && amount > 0) {
+                    const mentionedCard = findCardMentioned(text);
+                    const dateFound = parseDateFromText(text);
+
+                    if (isExpense) {
+                        const cleanedDesc = text
+                            .replace(/r\$\s*\d+(?:[.,]\d+)?/gi, '')
+                            .replace(/\b(gastei|paguei|comprei|reais|real|hoje|ontem|no cartao|cartao|com|de|na|no|em)\b/gi, ' ')
+                            .replace(/\d+(?:[.,]\d+)?/g, '')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+
+                        if (cleanedDesc.length >= 2) {
+                            const catId = detectCategoryFromText(cleanedDesc);
+                            const finalDate = dateFound || getTodayISO();
+                            finalizeInteractiveExpense(
+                                amount,
+                                cleanedDesc.charAt(0).toUpperCase() + cleanedDesc.slice(1),
+                                catId,
+                                finalDate,
+                                mentionedCard ? 'credit_card' : 'cash',
+                                mentionedCard ? mentionedCard.id : null
+                            );
+                            const whereTxt = mentionedCard ? `no cartão ${mentionedCard.name}` : 'do seu saldo';
+                            continueOrCloseDialog(`Anotei ${formatBRL(amount)} com ${cleanedDesc} ${whereTxt}. Seu saldo atual é ${formatBRL(currentBalance)}. Deseja anotar mais algo?`);
+                        } else {
+                            dialogState.pendingType = 'expense';
+                            dialogState.amount = amount;
+                            dialogState.paymentMethod = mentionedCard ? 'credit_card' : 'cash';
+                            dialogState.cardId = mentionedCard ? mentionedCard.id : null;
+                            dialogState.step = 'awaiting_place';
+                            openVoicePanelForStep('Onde foi o gasto?', `Certo, ${formatBRL(amount)}. Onde ou com o que foi esse gasto?`, 'place', true);
+                        }
+                        return;
+                    }
+
+                    if (isIncome) {
+                        dialogState.pendingType = 'income';
+                        dialogState.amount = amount;
+                        dialogState.step = 'awaiting_subject';
+                        openVoicePanelForStep('Origem do recebimento:', `Que ótima notícia! Recebimento de ${formatBRL(amount)}. Do que se trata?`, 'subject', true);
+                        return;
+                    }
+
+                    dialogState.amount = amount;
+                    dialogState.step = 'awaiting_type';
+                    openVoicePanelForStep('Gasto ou Recebimento?', `Entendi o valor de ${formatBRL(amount)}. Isso foi um gasto ou um recebimento?`, 'type', true);
+                    return;
+                }
+
+                // Resposta conversacional amigável via Gemini API (quando houver chave) ou resposta local
+                const apiKey = getActiveGeminiApiKey();
+                if (apiKey || window.self !== window.top) {
+                    try {
+                        const info = getAssistantInfo();
+                        const profile = getActiveProfileObj();
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text }] }],
+                                systemInstruction: {
+                                    parts: [{
+                                        text: `Você é ${info.name}, assistente financeiro educado, acolhedor e objetivo falando em português do Brasil com ${profile?.name || 'o usuário'}. Saldo atual: ${formatBRL(currentBalance)}. Cartões cadastrados: ${creditCards.length}. Metas cadastradas: ${financialGoals.length}. Responda de forma natural em no máximo 2 frases curtas e pergunte se deseja algo mais.`
+                                    }]
+                                }
+                            })
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                            if (reply) {
+                                continueOrCloseDialog(reply.trim());
+                                return;
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                continueOrCloseDialog('Entendi! Você pode me dizer por exemplo: "Gastei 35 reais na farmácia", "Recebi 1.400 de aposentadoria" ou "Qual meu saldo?". Como posso ajudar?');
+            }
+
             function renderAll() {
                 const balFormatted = formatBRL(currentBalance);
                 const balColorClass = currentBalance >= 0 ? 'text-emerald-700' : 'text-rose-700';
