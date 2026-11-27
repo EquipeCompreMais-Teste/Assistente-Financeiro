@@ -2351,14 +2351,54 @@
                 const info = getAssistantInfo();
                 const profile = getActiveProfileObj();
                 const userName = (profile?.name || 'Usuário').split(' ')[0];
+                const todayISO = getTodayISO();
+                const yesterdayISO = getYesterdayISO();
 
+                // Calcula totais exatos por data (Hoje, Ontem e datas específicas mencionadas)
+                const todayExpenses = transactions.filter(t => t.type === 'expense' && t.date === todayISO);
+                const todaySpentTotal = todayExpenses.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+                const yesterdayExpenses = transactions.filter(t => t.type === 'expense' && t.date === yesterdayISO);
+                const yesterdaySpentTotal = yesterdayExpenses.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+                // Agrupa gastos por cada dia do histórico para a IA responder qualquer dia do mês (ex: dia 25)
+                const dailyBreakdownMap = {};
+                transactions.forEach(t => {
+                    const label = `${formatFriendlyDate(t.date)} (${t.date})`;
+                    if (!dailyBreakdownMap[label]) dailyBreakdownMap[label] = [];
+                    dailyBreakdownMap[label].push(
+                        `${t.type === 'income' ? 'Entrada' : 'Gasto'} de ${formatBRL(t.amount)} (${t.description} - ${CATEGORIES[t.category]?.name || 'Outros'})`
+                    );
+                });
+                const dailyHistorySummary = Object.entries(dailyBreakdownMap)
+                    .slice(0, 15)
+                    .map(([dayLabel, items]) => `${dayLabel}: ${items.join(', ')}`)
+                    .join(' | ') || 'Nenhuma movimentação registrada ainda';
+
+                // Fallback inteligente local caso esteja sem internet ou sem chave configurada
                 if (!apiKey) {
-                    return `Estou te ouvindo, ${userName}! Você pode me falar qualquer gasto como "Gastei 30 reais no mercado", perguntar seu saldo ou pedir um resumo dos cartões.`;
+                    const normQ = normalizeText(userMessage);
+                    const dayMatch = normQ.match(/dia\s+(\d{1,2})/);
+                    if (normQ.includes('hoje') && (normQ.includes('gast') || normQ.includes('comprei'))) {
+                        return todaySpentTotal > 0
+                            ? `Hoje você gastou ${formatBRL(todaySpentTotal)}, ${userName} (${todayExpenses.map(e => `${e.description} de ${formatBRL(e.amount)}`).join(', ')}).`
+                            : `Hoje você ainda não teve nenhum gasto anotado, ${userName}! Seu saldo segue em ${formatBRL(currentBalance)}.`;
+                    }
+                    if (normQ.includes('ontem') && (normQ.includes('gast') || normQ.includes('comprei'))) {
+                        return yesterdaySpentTotal > 0
+                            ? `Ontem seus gastos somaram ${formatBRL(yesterdaySpentTotal)}, ${userName}.`
+                            : `Ontem não teve nenhum gasto registrado por aqui, ${userName}.`;
+                    }
+                    if (dayMatch) {
+                        const targetDay = dayMatch[1].padStart(2, '0');
+                        const dayItems = transactions.filter(t => t.type === 'expense' && t.date && t.date.endsWith(`-${targetDay}`));
+                        const daySum = dayItems.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+                        return daySum > 0
+                            ? `No dia ${Number(targetDay)}, você gastou ${formatBRL(daySum)} (${dayItems.map(i => `${i.description} de ${formatBRL(i.amount)}`).join(', ')}).`
+                            : `No dia ${Number(targetDay)} não encontrei nenhum gasto anotado, ${userName}.`;
+                    }
+                    return `Tô te ouvindo, ${userName}! Seu saldo atual é ${formatBRL(currentBalance)}. Pode me perguntar sobre qualquer dia ou me dizer o que quer anotar.`;
                 }
-
-                const recentSummary = transactions.slice(0, 6).map(t =>
-                    `${t.type === 'income' ? 'Entrada' : 'Gasto'}: ${t.description} (${formatBRL(t.amount)} em ${formatFriendlyDate(t.date)})`
-                ).join('; ') || 'Nenhuma movimentação recente';
 
                 const cardsSummary = creditCards.map(c =>
                     `${c.name} (fatura ${formatBRL(c.usedAmount || 0)} de ${formatBRL(c.limit || 0)}, vence dia ${c.dueDay || '-'})`
@@ -2369,12 +2409,12 @@
                 ).join('; ') || 'Nenhum objetivo cadastrado';
 
                 const systemInstruction = info.gender === 'female'
-                    ? `Você é a Millynha, assistente financeira pessoal de ${userName}. Fale como uma humana brasileira jovem, doce, acolhedora, educada e natural. Responda de forma clara, direta e fluida em no máximo 2 ou 3 frases curtas (ideal para leitura em voz alta), sem usar asteriscos, listas com símbolos ou emojis. Dados financeiros atuais de ${userName}: Saldo disponível ${formatBRL(currentBalance)}; Últimos lançamentos: ${recentSummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}. Se ${userName} quiser anotar um gasto ou entrada sem dizer o valor, pergunte o valor de forma simpática.`
-                    : `Você é o Jarvis, assistente financeiro pessoal de ${userName}. Fale como um consultor brasileiro calmo, educado, humano e natural. Responda de forma clara e fluida em no máximo 2 ou 3 frases curtas (ideal para leitura em voz alta), sem usar asteriscos, listas com símbolos ou emojis. Dados financeiros atuais de ${userName}: Saldo disponível ${formatBRL(currentBalance)}; Últimos lançamentos: ${recentSummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`;
+                    ? `Você é a Millynha, uma amiga e assistente financeira pessoal de ${userName}. Converse de forma bem humana, calorosa, espontânea e natural, como uma pessoa real falando no dia a dia — nunca use frases robóticas ou repetitivas. Responda em 2 ou 3 frases curtas e fluidas (sem asteriscos, emojis ou listas com símbolos), sempre puxando gancho natural quando fizer sentido. Contexto financeiro real de ${userName} (Data de hoje: ${todayISO}): Saldo atual disponível: ${formatBRL(currentBalance)}; Total gasto hoje: ${formatBRL(todaySpentTotal)}; Total gasto ontem: ${formatBRL(yesterdaySpentTotal)}; Extrato detalhado por dia: ${dailyHistorySummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`
+                    : `Você é o Jarvis, consultor e assistente financeiro pessoal de ${userName}. Converse como uma pessoa real, educada, próxima e natural, sem respostas mecânicas. Responda em 2 ou 3 frases curtas e fluidas (sem asteriscos, emojis ou listas com símbolos). Contexto financeiro real de ${userName} (Data de hoje: ${todayISO}): Saldo atual disponível: ${formatBRL(currentBalance)}; Total gasto hoje: ${formatBRL(todaySpentTotal)}; Total gasto ontem: ${formatBRL(yesterdaySpentTotal)}; Extrato detalhado por dia: ${dailyHistorySummary}; Cartões: ${cardsSummary}; Objetivos: ${goalsSummary}.`;
 
                 conversationMemory.push({ role: 'user', text: userMessage });
-                if (conversationMemory.length > 10) {
-                    conversationMemory = conversationMemory.slice(-10);
+                if (conversationMemory.length > 12) {
+                    conversationMemory = conversationMemory.slice(-12);
                 }
 
                 const contentsPayload = conversationMemory.map(turn => ({
@@ -2392,8 +2432,8 @@
                                 systemInstruction: { parts: [{ text: systemInstruction }] },
                                 contents: contentsPayload,
                                 generationConfig: {
-                                    temperature: 0.75,
-                                    maxOutputTokens: 220
+                                    temperature: 0.85,
+                                    maxOutputTokens: 260
                                 }
                             })
                         });
@@ -2413,7 +2453,7 @@
                         if (attempt === 1) break;
                     }
                 }
-                return `Tô aqui te ouvindo, ${userName}! Pode me contar o que você precisa anotar ou saber sobre suas contas.`;
+                return `Tô aqui com você, ${userName}! Hoje seus gastos somam ${formatBRL(todaySpentTotal)} e seu saldo está em ${formatBRL(currentBalance)}. Quer ver mais algum detalhe?`;
             }
 
             function hideAllQuickStepButtons() {
@@ -2729,36 +2769,26 @@
                 }
 
                 // 6. Consultas financeiras (Saldo, Cartões, Economia)
-                if (norm.includes('saldo') || norm.includes('quanto tenho') || norm.includes('sobrou')) {
-                    closeVoiceConversationPanel(false);
-                    falarTexto(`Seu saldo atual disponível é ${formatBRL(currentBalance)}.`, { listenAfter: false });
-                    return;
-                }
+                const isQuestionPhrase = text.includes('?')
+                    || /^(quanto|qual|quais|como|onde|quando|me diz|me fala|fala ai|mostra|tem algum|tive algum|o que eu)/.test(norm)
+                    || /(quanto eu gastei|quanto gastei|quanto foi|quanto sobrou|quanto tenho|gastei hoje|gastei ontem|gastei dia)/.test(norm);
 
-                if (norm.includes('economiz') || norm.includes('dica') || norm.includes('gastando mais')) {
+                if (!isQuestionPhrase && (norm.includes('economiz') || norm.includes('dica') || norm.includes('gastando mais'))) {
                     const analysis = getSavingsAnalysis();
                     closeVoiceConversationPanel(false);
                     falarTexto(analysis.spokenSummary, { listenAfter: false });
                     return;
                 }
 
-                if (norm.includes('resumo') && (norm.includes('cartao') || norm.includes('cartoes'))) {
-                    closeVoiceConversationPanel(false);
-                    if (!creditCards.length) {
-                        falarTexto('Você ainda não tem cartões cadastrados. Quer que eu abra a aba de cartões para cadastrar?', { listenAfter: false });
-                    } else {
-                        const summary = creditCards.map(c => `${c.name}: fatura atual de ${formatBRL(c.usedAmount || 0)} de ${formatBRL(c.limit || 0)}`).join('. ');
-                        falarTexto(`Resumo dos seus cartões: ${summary}.`, { listenAfter: false });
-                    }
-                    return;
-                }
-
-                // 7. Detecção de lançamento financeiro (Entrada ou Gasto)
-                const amount = extractCurrencyValue(text);
+                // 7. Detecção de lançamento financeiro (Entrada ou Gasto) — ignora números que são datas (ex: "dia 25")
+                const textWithoutDates = text
+                    .replace(/\bdia\s+\d{1,2}(?:[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)?/gi, ' ')
+                    .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
+                const amount = isQuestionPhrase ? 0 : extractCurrencyValue(textWithoutDates);
                 const isIncome = /(recebi|ganhei|entrou|depositaram|salario|aposentadoria|pensao|pagamento)/.test(norm);
-                const isExpense = /(gastei|paguei|comprei|passei|despesa|saida|custou|foi)/.test(norm);
+                const isExpense = /(gastei|paguei|comprei|passei|despesa|saida|custou)/.test(norm);
 
-                if (amount > 0) {
+                if (!isQuestionPhrase && amount > 0 && (isIncome || isExpense || /reais|real|r\$/.test(norm))) {
                     dialogState.amount = amount;
                     dialogState.date = extractDateFromText(text);
 
