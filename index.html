@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -255,7 +256,7 @@
     <!-- ===================================================================== -->
     <!-- TELA 1: INTERAÇÃO POR VOZ (FOCO PRINCIPAL E ACESSÍVEL)                -->
     <!-- ===================================================================== -->
-    <main id="screenVoiceOnly" class="hidden relative w-full max-w-lg flex-1 flex flex-col justify-between px-4 py-5 space-y-4 overflow-hidden">
+    <main id="screenVoiceOnly" class="hidden relative w-full max-w-lg flex-1 flex flex-col px-4 py-4 pb-10 space-y-4">
         <!-- Arte de Fundo Decorativa -->
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden -z-10">
             <div class="ambient-orb absolute top-24 -left-16 w-64 h-64 rounded-full bg-blue-300/20 blur-3xl"></div>
@@ -263,18 +264,18 @@
         </div>
 
         <!-- Cartão de Saldo Atual Premium -->
-        <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white rounded-3xl p-6 shadow-xl border border-slate-800 text-center space-y-2.5">
+        <section class="relative flex-shrink-0 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800 text-center space-y-2.5">
             <svg aria-hidden="true" class="pointer-events-none absolute -right-8 -top-8 w-44 h-44 text-blue-400/10" viewBox="0 0 200 200" fill="none">
                 <circle cx="100" cy="100" r="85" stroke="currentColor" stroke-width="18"/>
                 <circle cx="100" cy="100" r="52" stroke="currentColor" stroke-width="10"/>
             </svg>
 
-            <div class="relative flex items-center justify-center gap-2">
+            <div class="relative flex flex-wrap items-center justify-center gap-2">
                 <span class="text-[11px] font-extrabold uppercase tracking-widest text-blue-200/80">Saldo Atual Disponível</span>
                 <span id="voiceScreenUserGreetingBadge" class="text-[11px] font-bold bg-white/10 text-blue-100 border border-white/15 px-2.5 py-0.5 rounded-full">Usuário: Anúbia</span>
             </div>
-            <p id="balanceDisplayVoice" class="relative text-[44px] leading-none font-black text-emerald-400 tracking-tight break-words">R$ 0,00</p>
-            <p class="relative text-xs font-medium text-slate-300 pt-1">
+            <p id="balanceDisplayVoice" class="relative text-4xl sm:text-[44px] leading-tight font-black text-emerald-400 tracking-tight break-words">R$ 0,00</p>
+            <p class="relative text-xs font-medium text-slate-300 pt-0.5">
                 Última entrada: <span id="lastPaymentDateText" class="text-white font-bold">Nenhum recebimento anotado</span>
             </p>
 
@@ -1996,8 +1997,8 @@
                 lastGreetingIndex = idx;
 
                 return isMaleAssistant
-                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
-                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', greeting: pool[idx] };
+                    ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Charon', neuralFallbackVoice: 'Fenrir', greeting: pool[idx] }
+                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', neuralFallbackVoice: 'Leda', greeting: pool[idx] };
             }
 
             function updateMainMicVisualState() {
@@ -2186,19 +2187,24 @@
 
                     let chosen = null;
                     if (isMale) {
-                        chosen = ptVoices.find(v => /daniel|antonio|fabio|ricardo|felipe|carlos|paulo|duarte|cristiano|male|masculin/i.test(v.name) && !/google portugues|francisca|thalita|maria|luciana|joana|raquel|ines|femin|woman|female/i.test(v.name))
-                            || voices.find(v => /^(en|es|pt)/i.test(v.lang || '') && /david|mark|daniel|antonio|jorge|diego|male/i.test(v.name) && !/female|woman|zira|aria/i.test(v.name))
-                            || ptVoices[0]
+                        const isClearlyFemaleVoice = (v) => /google portugues|francisca|thalita|maria|luciana|joana|raquel|ines|fernanda|camila|vitoria|femin|woman|female|zira|aria|jenny|monica|paulina|helena/i.test(v.name || '');
+                        const isClearlyMaleVoice = (v) => /daniel|antonio|fabio|ricardo|felipe|carlos|paulo|duarte|cristiano|tiago|pedro|jorge|diego|david|mark|guy|christopher|eric|andrew|male|masculin|homem/i.test(v.name || '');
+
+                        chosen = ptVoices.find(v => isClearlyMaleVoice(v) && !isClearlyFemaleVoice(v))
+                            || voices.find(v => /^(pt|es|en)/i.test(v.lang || '') && isClearlyMaleVoice(v) && !isClearlyFemaleVoice(v))
+                            || ptVoices.find(v => !isClearlyFemaleVoice(v))
                             || null;
 
                         if (chosen) {
                             utter.voice = chosen;
                             utter.lang = chosen.lang || 'pt-BR';
+                            utter.pitch = 0.85;
+                            utter.rate = 0.98;
                         } else {
-                            utter.lang = 'pt-BR';
+                            utter.lang = 'pt-PT';
+                            utter.pitch = 0.65;
+                            utter.rate = 0.96;
                         }
-                        utter.pitch = 0.78;
-                        utter.rate = 0.98;
                     } else {
                         utter.lang = 'pt-BR';
                         chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues do brasil|google portugues/i.test(v.name))
@@ -2256,48 +2262,51 @@
             }
 
             async function fetchGeminiNeuralAudio(ttsUrl, stylePrompt, token) {
-                const chosenVoice = getAssistantInfo().neuralVoiceName;
-                for (let attempt = 0; attempt < 2; attempt++) {
-                    if (token !== activeSpeechToken) return null;
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 12000);
-                    try {
-                        const res = await fetch(ttsUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            signal: controller.signal,
-                            body: JSON.stringify({
-                                contents: [{ parts: [{ text: stylePrompt }] }],
-                                generationConfig: {
-                                    responseModalities: ['AUDIO'],
-                                    speechConfig: {
-                                        voiceConfig: {
-                                            prebuiltVoiceConfig: {
-                                                voiceName: chosenVoice
+                const info = getAssistantInfo();
+                const voicesToTry = [info.neuralVoiceName, info.neuralFallbackVoice].filter(Boolean);
+                for (const voiceCandidate of voicesToTry) {
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        if (token !== activeSpeechToken) return null;
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 12000);
+                        try {
+                            const res = await fetch(ttsUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                signal: controller.signal,
+                                body: JSON.stringify({
+                                    contents: [{ parts: [{ text: stylePrompt }] }],
+                                    generationConfig: {
+                                        responseModalities: ['AUDIO'],
+                                        speechConfig: {
+                                            voiceConfig: {
+                                                prebuiltVoiceConfig: {
+                                                    voiceName: voiceCandidate
+                                                }
                                             }
                                         }
                                     }
-                                }
-                            })
-                        });
-                        clearTimeout(timeoutId);
+                                })
+                            });
+                            clearTimeout(timeoutId);
 
-                        if (res.status === 429 && attempt === 0) {
-                            await new Promise(r => setTimeout(r, 1800));
-                            continue;
+                            if (res.status === 429 && attempt === 0) {
+                                await new Promise(r => setTimeout(r, 1500));
+                                continue;
+                            }
+                            if (!res.ok) break;
+                            const json = await res.json();
+                            const inlineData = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+                            if (inlineData && inlineData.data) {
+                                let sampleRate = 24000;
+                                const rateMatch = String(inlineData.mimeType || '').match(/rate=(\d+)/i);
+                                if (rateMatch) sampleRate = Number(rateMatch[1]) || 24000;
+                                return { base64: inlineData.data, sampleRate };
+                            }
+                        } catch (err) {
+                            clearTimeout(timeoutId);
+                            if (attempt === 1) break;
                         }
-                        if (!res.ok) return null;
-                        const json = await res.json();
-                        const inlineData = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-                        if (inlineData && inlineData.data) {
-                            let sampleRate = 24000;
-                            const rateMatch = String(inlineData.mimeType || '').match(/rate=(\d+)/i);
-                            if (rateMatch) sampleRate = Number(rateMatch[1]) || 24000;
-                            return { base64: inlineData.data, sampleRate };
-                        }
-                    } catch (err) {
-                        clearTimeout(timeoutId);
-                        if (attempt === 1) return null;
                     }
                 }
                 return null;
@@ -2337,7 +2346,7 @@
                 const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
                     ? `Speak naturally, warmly, and clearly in a light, friendly Brazilian Portuguese female voice: ${cleanSpeechText}`
-                    : `Speak naturally, calmly, and clearly in a well-defined, warm Brazilian Portuguese adult male voice: ${cleanSpeechText}`;
+                    : `Speak in a deep, calm, natural adult male baritone voice in Brazilian Portuguese: ${cleanSpeechText}`;
 
                 try {
                     let audioPayload = neuralAudioCache.get(cacheKey);
@@ -5324,4 +5333,3 @@ Regras importantes:
     </script>
 </body>
 </html>
-```
