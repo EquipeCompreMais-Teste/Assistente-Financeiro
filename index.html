@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -904,8 +905,8 @@
             <p id="facialModalStatus" class="text-xs font-bold text-blue-200">Centralize seu rosto na moldura oval</p>
 
             <!-- Moldura Oval -->
-            <div id="govbrOvalFrame" class="relative w-52 h-64 mx-auto rounded-[50%] overflow-hidden border-4 border-amber-400 shadow-xl bg-black transition-colors duration-300">
-                <video id="facialVideoEl" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+            <div id="govbrOvalFrame" class="relative w-52 h-64 mx-auto rounded-[50%] overflow-hidden border-4 border-amber-400 shadow-xl bg-slate-950 transition-colors duration-300">
+                <video id="facialVideoEl" autoplay playsinline webkit-playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;"></video>
                 <div class="govbr-scan-beam absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
                 <svg viewBox="0 0 200 250" class="absolute inset-0 w-full h-full pointer-events-none opacity-65">
                     <ellipse cx="100" cy="125" rx="84" ry="108" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 4"/>
@@ -1981,19 +1982,18 @@
                 ovalFrame.classList.add('border-amber-400');
             }
             if (titleEl) titleEl.textContent = isEnrollMode ? `Cadastro Facial (${targetUser?.name || ''})` : 'Validação Facial';
-            if (statusEl) statusEl.textContent = 'Iniciando câmera frontal...';
+            if (statusEl) statusEl.textContent = 'Abrindo câmera frontal...';
             if (hintEl) hintEl.textContent = 'Enquadre seu rosto dentro da moldura oval';
             if (barEl) barEl.style.width = '10%';
             if (modal) modal.classList.remove('hidden');
-
-            if (!isEnrollMode) {
-                await ensureFacialProfilesLoadedFromCloud();
-            }
 
             if (facialStream) {
                 facialStream.getTracks().forEach(t => t.stop());
                 facialStream = null;
             }
+            videoEl.srcObject = null;
+
+            const cloudSyncPromise = !isEnrollMode ? ensureFacialProfilesLoadedFromCloud() : Promise.resolve();
 
             try {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2001,35 +2001,57 @@
                 }
                 try {
                     facialStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+                        video: { facingMode: 'user' },
                         audio: false
                     });
-                } catch (firstErr) {
-                    facialStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                } catch (e1) {
+                    try {
+                        facialStream = await navigator.mediaDevices.getUserMedia({
+                            video: true,
+                            audio: false
+                        });
+                    } catch (e2) {
+                        const devices = await navigator.mediaDevices.enumerateDevices();
+                        const videoDevs = devices.filter(d => d.kind === 'videoinput');
+                        const frontDev = videoDevs.find(d => /front|user|frontal|selfie/i.test(d.label)) || videoDevs[0];
+                        if (!frontDev) throw e2;
+                        facialStream = await navigator.mediaDevices.getUserMedia({
+                            video: { deviceId: { exact: frontDev.deviceId } },
+                            audio: false
+                        });
+                    }
                 }
 
-                videoEl.setAttribute('autoplay', '');
-                videoEl.setAttribute('playsinline', '');
+                videoEl.setAttribute('autoplay', 'true');
+                videoEl.setAttribute('playsinline', 'true');
+                videoEl.setAttribute('webkit-playsinline', 'true');
                 videoEl.muted = true;
                 videoEl.srcObject = facialStream;
 
                 await new Promise((resolve) => {
-                    if (videoEl.readyState >= 2) {
+                    if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
                         resolve();
                         return;
                     }
                     const onReady = () => {
-                        videoEl.removeEventListener('loadeddata', onReady);
-                        resolve();
+                        if (videoEl.videoWidth > 0 || videoEl.readyState >= 2) {
+                            videoEl.removeEventListener('loadedmetadata', onReady);
+                            videoEl.removeEventListener('loadeddata', onReady);
+                            videoEl.removeEventListener('playing', onReady);
+                            resolve();
+                        }
                     };
+                    videoEl.addEventListener('loadedmetadata', onReady);
                     videoEl.addEventListener('loadeddata', onReady);
-                    setTimeout(resolve, 1500);
+                    videoEl.addEventListener('playing', onReady);
+                    setTimeout(resolve, 1800);
                 });
 
                 await videoEl.play().catch(() => {});
+                await cloudSyncPromise;
             } catch (err) {
                 stopFacialCamera();
-                showToast('Não foi possível abrir a câmera frontal. Verifique a permissão da câmera.');
+                showToast('Permita o acesso à câmera nas configurações do navegador para usar o Cadastro Facial.');
                 return;
             }
 
