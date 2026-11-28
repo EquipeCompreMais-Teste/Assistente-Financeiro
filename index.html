@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -81,7 +82,7 @@
                     <span class="text-3xl font-black text-white">$</span>
                 </div>
                 <h1 class="text-2xl font-extrabold tracking-tight text-white">Assistente Financeiro</h1>
-                <p id="loginSubtitle" class="text-xs text-slate-300">Controle inteligente de gastos, contas e cartões</p>
+                <p id="loginSubtitle" class="text-xs text-slate-300">Controle inteligente de gastos</p>
             </div>
 
             <!-- Bloco Biometria Digital e Facial -->
@@ -109,7 +110,7 @@
                             </svg>
                         </div>
                         <span class="text-sm font-extrabold leading-tight">Biometria Facial</span>
-                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Ler meu rosto</span>
+                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Toque para validar</span>
                     </button>
                 </div>
             </div>
@@ -274,13 +275,13 @@
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
                             "Cadastrar nova conta"
                         </button>
+                        <button type="button" data-voice-prompt="Criar categoria Educação"
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
+                            "Criar categoria"
+                        </button>
                         <button type="button" data-voice-prompt="Qual meu saldo?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
                             "Qual meu saldo?"
-                        </button>
-                        <button type="button" data-voice-prompt="Tenho lembretes?"
-                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Tenho lembretes?"
                         </button>
                     </div>
                 </div>
@@ -453,18 +454,7 @@
                         </div>
                     </div>
 
-                    <!-- Cartões de Categoria (Toque para filtrar) -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-slate-500">Toque em uma categoria para filtrar:</span>
-                            <button type="button" id="btnClearCategoryFilter" class="hidden text-[11px] font-extrabold text-blue-600 underline">
-                                Mostrar todas
-                            </button>
-                        </div>
-                        <div id="categoriesSummaryGrid" class="grid grid-cols-2 gap-2"></div>
-                    </div>
-
-                    <!-- Abas Limpas de Visualização (Lista Completa vs. Por Categoria) -->
+                    <!-- Abas Claras de Visualização (Lista Completa vs. Por Categoria) -->
                     <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
                         <button type="button" id="btnViewModeAll"
                             class="py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-colors text-center">
@@ -474,6 +464,17 @@
                             class="py-2 px-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-colors text-center">
                             Por Categoria
                         </button>
+                    </div>
+
+                    <!-- Cartões de Categoria (Visíveis no modo "Por Categoria" para filtrar ou excluir) -->
+                    <div id="categoriesFilterSection" class="hidden space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-500">Toque para filtrar ou no × para excluir:</span>
+                            <button type="button" id="btnClearCategoryFilter" class="hidden text-[11px] font-extrabold text-blue-600 underline">
+                                Mostrar todas
+                            </button>
+                        </div>
+                        <div id="categoriesSummaryGrid" class="grid grid-cols-2 gap-2"></div>
                     </div>
 
                     <!-- Lista de Lançamentos e Contas do Período -->
@@ -945,6 +946,7 @@
         let transactions = [];
         let creditCards = [];
         let customCategories = [];
+        let hiddenCategoryIds = [];
         let allCategories = [...BASE_CATEGORIES];
 
         let selectedAssistant = localStorage.getItem('af_selected_assistant') || 'Millynha';
@@ -956,7 +958,7 @@
 
         let selectedPeriod = getCurrentYearMonth();
         let selectedCategoryFilter = 'all';
-        let categoryViewMode = 'all'; // 'all' | 'byCategory'
+        let categoryViewMode = 'all'; // 'all' = Lista Completa | 'byCategory' = Por Categoria
         let editingTransactionId = null;
         let pendingTxReceiptDataUrl = '';
         let payingTransactionId = null;
@@ -1074,25 +1076,97 @@
                     return cat.id;
                 }
             }
-            return 'outros';
+            return allCategories.some(c => c.id === 'outros') ? 'outros' : (allCategories[0]?.id || 'outros');
         }
 
         function getCategoryMeta(catId) {
-            return allCategories.find(c => c.id === catId) || BASE_CATEGORIES[BASE_CATEGORIES.length - 1];
+            return allCategories.find(c => c.id === catId)
+                || BASE_CATEGORIES.find(c => c.id === catId)
+                || { id: 'outros', name: 'Outros Gastos', icon: '📌', keywords: [] };
         }
 
         function rebuildCategoriesRegistry() {
             const map = new Map();
-            BASE_CATEGORIES.forEach(c => map.set(c.id, c));
-            customCategories.forEach(c => {
-                if (c && c.id) map.set(c.id, c);
+            BASE_CATEGORIES.forEach(c => {
+                if (!hiddenCategoryIds.includes(c.id)) {
+                    map.set(c.id, c);
+                }
             });
+            customCategories.forEach(c => {
+                if (c && c.id && !hiddenCategoryIds.includes(c.id)) {
+                    map.set(c.id, c);
+                }
+            });
+            if (map.size === 0) {
+                map.set('outros', BASE_CATEGORIES[BASE_CATEGORIES.length - 1]);
+            }
             allCategories = Array.from(map.values());
 
             const txCatSel = document.getElementById('txCategorySelect');
             if (txCatSel) {
                 txCatSel.innerHTML = allCategories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
             }
+        }
+
+        function createCategoryByName(rawName, icon = '📁', keywords = []) {
+            const name = String(rawName || '').trim();
+            if (!name) return null;
+            const normName = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+            const existingVisible = allCategories.find(c =>
+                c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === normName
+            );
+            if (existingVisible) return existingVisible;
+
+            const hiddenBase = BASE_CATEGORIES.find(c =>
+                c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normName)
+            );
+            if (hiddenBase && hiddenCategoryIds.includes(hiddenBase.id)) {
+                hiddenCategoryIds = hiddenCategoryIds.filter(id => id !== hiddenBase.id);
+                rebuildCategoriesRegistry();
+                saveState();
+                renderAll();
+                return hiddenBase;
+            }
+
+            const id = `cat_${normName.replace(/[^a-z0-9]/g, '')}_${Date.now()}`;
+            const newCat = {
+                id,
+                name: name.charAt(0).toUpperCase() + name.slice(1),
+                icon,
+                keywords: keywords.length > 0 ? keywords : [name.toLowerCase()]
+            };
+            customCategories.push(newCat);
+            rebuildCategoriesRegistry();
+            saveState();
+            renderAll();
+            return newCat;
+        }
+
+        function deleteCategoryById(catId) {
+            const cat = getCategoryMeta(catId);
+            if (!cat) return false;
+            if (allCategories.length <= 1) {
+                showToast('Mantenha pelo menos uma categoria ativa.');
+                return false;
+            }
+            customCategories = customCategories.filter(c => c.id !== catId);
+            if (!hiddenCategoryIds.includes(catId)) {
+                hiddenCategoryIds.push(catId);
+            }
+            rebuildCategoriesRegistry();
+            const fallbackCatId = allCategories.some(c => c.id === 'outros') ? 'outros' : allCategories[0].id;
+            transactions.forEach(t => {
+                if (t.category === catId) {
+                    t.category = fallbackCatId;
+                }
+            });
+            if (selectedCategoryFilter === catId) {
+                selectedCategoryFilter = 'all';
+            }
+            saveState();
+            renderAll();
+            return true;
         }
 
         // ==================== RECORRÊNCIA MENSAL AUTOMÁTICA ====================
@@ -1240,12 +1314,10 @@
         }
 
         function updateBiometricLabels() {
-            const bioCount = Object.keys(biometricProfilesMap || {}).length;
-            const faceCount = Object.keys(facialProfilesMap || {}).length;
             const fpLabel = document.getElementById('fingerprintSubLabel');
             const fcLabel = document.getElementById('facialSubLabel');
-            if (fpLabel) fpLabel.textContent = bioCount > 0 ? 'Digital salva • Validar' : 'Toque para validar';
-            if (fcLabel) fcLabel.textContent = faceCount > 0 ? 'Facial salva • Ler rosto' : 'Ler meu rosto';
+            if (fpLabel) fpLabel.textContent = 'Toque para validar';
+            if (fcLabel) fcLabel.textContent = 'Toque para validar';
         }
 
         function refreshGeminiKeyUI() {
@@ -1479,14 +1551,17 @@
                 });
                 creditCards = Array.from(cardMap.values());
             }
+            if (Array.isArray(payload.hiddenCategoryIds)) {
+                hiddenCategoryIds = Array.from(new Set([...hiddenCategoryIds, ...payload.hiddenCategoryIds]));
+            }
             if (Array.isArray(payload.customCategories) && payload.customCategories.length > 0) {
                 const catMap = new Map(customCategories.map(c => [c.id, c]));
                 payload.customCategories.forEach(c => {
                     if (c && c.id) catMap.set(c.id, c);
                 });
                 customCategories = Array.from(catMap.values());
-                rebuildCategoriesRegistry();
             }
+            rebuildCategoriesRegistry();
         }
 
         function saveState(skipCloud = false) {
@@ -1496,6 +1571,7 @@
                 transactions,
                 creditCards,
                 customCategories,
+                hiddenCategoryIds,
                 facialProfile: facialProfilesMap[activeProfileUserId] || null,
                 updatedAt: new Date().toISOString()
             };
@@ -1507,7 +1583,7 @@
 
             if (!skipCloud && db) {
                 set(ref(db, `dados/perfis/${activeProfileUserId}`), stateObj).catch(() => {});
-                if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || stateObj.facialProfile) {
+                if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || stateObj.facialProfile) {
                     set(ref(db, `dados/backups_perfis/${activeProfileUserId}`), stateObj).catch(() => {});
                 }
             }
@@ -1519,6 +1595,7 @@
             transactions = [];
             creditCards = [];
             customCategories = [];
+            hiddenCategoryIds = [];
             rebuildCategoriesRegistry();
 
             try {
@@ -1956,7 +2033,7 @@
             };
             writeStr(0, 'RIFF');
             view.setUint32(4, 36 + pcmUint8.length, true);
-            writeStr(8, 'WAVE');
+            view.setUint8(8, 'WAVE');
             writeStr(12, 'fmt ');
             view.setUint32(16, 16, true);
             view.setUint16(20, 1, true);
@@ -2160,7 +2237,30 @@
             if (voiceFlowState) {
                 if (lower.includes('cancelar') || lower.includes('parar')) {
                     voiceFlowState = null;
-                    await speakAssistantText('Tudo bem, cancelei o cadastro.', false);
+                    await speakAssistantText('Tudo bem, cancelei.', false);
+                    return;
+                }
+                if (voiceFlowState.step === 'askCategoryName') {
+                    const created = createCategoryByName(text);
+                    voiceFlowState = null;
+                    if (created) {
+                        await speakAssistantText(`Pronto! A categoria "${created.name}" foi criada.`, false);
+                    } else {
+                        await speakAssistantText('Não consegui identificar o nome da categoria.', false);
+                    }
+                    return;
+                }
+                if (voiceFlowState.step === 'askDeleteCategoryName') {
+                    const normTarget = lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    const matchCat = allCategories.find(c =>
+                        c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normTarget)
+                    );
+                    voiceFlowState = null;
+                    if (matchCat && deleteCategoryById(matchCat.id)) {
+                        await speakAssistantText(`Categoria "${matchCat.name}" excluída com sucesso!`, false);
+                    } else {
+                        await speakAssistantText('Não encontrei essa categoria para excluir.', false);
+                    }
                     return;
                 }
                 if (voiceFlowState.step === 'askName') {
@@ -2210,6 +2310,39 @@
                 }
             }
 
+            // Criar Categoria por voz
+            const createCatMatch = text.match(/(?:cria|cadastr|adicion|nova|novo)\w*\s+(?:a\s+)?categoria\s+(.+)/i);
+            if (createCatMatch && createCatMatch[1]) {
+                const created = createCategoryByName(createCatMatch[1]);
+                if (created) {
+                    await speakAssistantText(`Pronto! Criei a categoria "${created.name}" para você.`, false);
+                    return;
+                }
+            }
+            if (/(cria|cadastr|adicion|nova)\w*\s+categoria/i.test(lower)) {
+                voiceFlowState = { step: 'askCategoryName', data: {} };
+                await speakAssistantText('Qual nome você quer dar para a nova categoria?', true);
+                return;
+            }
+
+            // Excluir Categoria por voz
+            const deleteCatMatch = text.match(/(?:exclu|apag|remov|delet)\w*\s+(?:a\s+)?categoria\s+(.+)/i);
+            if (deleteCatMatch && deleteCatMatch[1]) {
+                const normTarget = deleteCatMatch[1].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const matchCat = allCategories.find(c =>
+                    c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normTarget)
+                );
+                if (matchCat && deleteCategoryById(matchCat.id)) {
+                    await speakAssistantText(`Categoria "${matchCat.name}" excluída!`, false);
+                    return;
+                }
+            }
+            if (/(exclu|apag|remov|delet)\w*\s+categoria/i.test(lower)) {
+                voiceFlowState = { step: 'askDeleteCategoryName', data: {} };
+                await speakAssistantText('Qual categoria você deseja excluir?', true);
+                return;
+            }
+
             const isRegisterIntent = /(cadastr|inser|cria|lanç|adicion|registr).*(conta|dívida|divida|boleto|gasto|valor|despesa)/i.test(lower)
                 || /(nova conta|nova dívida|nova divida|novo valor|novo gasto)/i.test(lower);
 
@@ -2242,7 +2375,7 @@
             }
 
             await speakAssistantText(
-                'Posso cadastrar uma nova conta ou dívida, informar seu saldo, verificar lembretes de vencimento ou resumir seus gastos. O que deseja fazer?',
+                'Posso cadastrar uma nova conta, criar ou excluir categorias, informar seu saldo ou verificar lembretes de vencimento. O que deseja fazer?',
                 false
             );
         }
@@ -2422,7 +2555,7 @@
         function getFilteredTransactionsForPeriod() {
             return transactions.filter(t => {
                 const matchPeriod = !selectedPeriod || (t.date || '').startsWith(selectedPeriod);
-                const matchCat = selectedCategoryFilter === 'all' || t.category === selectedCategoryFilter;
+                const matchCat = categoryViewMode === 'all' || selectedCategoryFilter === 'all' || t.category === selectedCategoryFilter;
                 return matchPeriod && matchCat;
             });
         }
@@ -2435,13 +2568,17 @@
 
             const btnAll = document.getElementById('btnViewModeAll');
             const btnByCat = document.getElementById('btnViewModeByCategory');
+            const catFilterSection = document.getElementById('categoriesFilterSection');
+
             if (btnAll && btnByCat) {
                 if (categoryViewMode === 'all') {
                     btnAll.className = 'py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-colors text-center';
                     btnByCat.className = 'py-2 px-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-colors text-center';
+                    if (catFilterSection) catFilterSection.classList.add('hidden');
                 } else {
                     btnByCat.className = 'py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-colors text-center';
                     btnAll.className = 'py-2 px-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-colors text-center';
+                    if (catFilterSection) catFilterSection.classList.remove('hidden');
                 }
             }
 
@@ -2460,14 +2597,20 @@
                         .reduce((s, t) => s + Number(t.amount || 0), 0);
                     const isSelected = selectedCategoryFilter === cat.id;
                     return `
-                        <button type="button" data-filter-cat="${cat.id}"
-                            class="text-left ${isSelected ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'} border rounded-2xl p-2.5 flex flex-col justify-between gap-1 transition-all">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-sm flex-shrink-0">${cat.icon}</span>
-                                <span class="text-[11px] font-bold text-slate-700 leading-tight">${cat.name}</span>
-                            </div>
-                            <span class="text-xs font-black text-slate-900 pl-5">${formatCurrency(catTotal)}</span>
-                        </button>
+                        <div class="relative ${isSelected ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'} border rounded-2xl p-2.5 flex flex-col justify-between gap-1 transition-all">
+                            <button type="button" data-delete-cat="${cat.id}"
+                                class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-slate-200/80 hover:bg-rose-600 hover:text-white text-slate-600 text-xs font-black flex items-center justify-center"
+                                title="Excluir categoria">
+                                &times;
+                            </button>
+                            <button type="button" data-filter-cat="${cat.id}" class="text-left pr-4 space-y-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-sm flex-shrink-0">${cat.icon}</span>
+                                    <span class="text-[11px] font-bold text-slate-700 leading-tight">${cat.name}</span>
+                                </div>
+                                <span class="block text-xs font-black text-slate-900 pl-5">${formatCurrency(catTotal)}</span>
+                            </button>
+                        </div>
                     `;
                 }).join('');
             }
@@ -2479,7 +2622,9 @@
             const headerTitle = document.getElementById('transactionsListHeaderTitle');
             const summaryEl = document.getElementById('periodTotalSummary');
             if (headerTitle) {
-                const catName = selectedCategoryFilter === 'all' ? '' : ` • ${getCategoryMeta(selectedCategoryFilter).name}`;
+                const catName = (categoryViewMode === 'byCategory' && selectedCategoryFilter !== 'all')
+                    ? ` • ${getCategoryMeta(selectedCategoryFilter).name}`
+                    : '';
                 headerTitle.textContent = (categoryViewMode === 'byCategory' ? 'Agrupado por Categoria' : 'Lista Completa') + catName;
             }
             if (summaryEl) {
@@ -2903,6 +3048,7 @@
         });
         document.getElementById('btnViewModeAll')?.addEventListener('click', () => {
             categoryViewMode = 'all';
+            selectedCategoryFilter = 'all';
             renderPeriodAndCategories();
         });
         document.getElementById('btnViewModeByCategory')?.addEventListener('click', () => {
@@ -2914,6 +3060,15 @@
             renderPeriodAndCategories();
         });
         document.getElementById('categoriesSummaryGrid')?.addEventListener('click', (e) => {
+            const delCatBtn = e.target.closest('[data-delete-cat]');
+            if (delCatBtn) {
+                const catId = delCatBtn.getAttribute('data-delete-cat');
+                const catName = getCategoryMeta(catId).name;
+                if (deleteCategoryById(catId)) {
+                    showToast(`Categoria "${catName}" excluída!`);
+                }
+                return;
+            }
             const btn = e.target.closest('[data-filter-cat]');
             if (!btn) return;
             const catId = btn.getAttribute('data-filter-cat');
@@ -2961,18 +3116,9 @@
                 ? rawKw.split(',').map(k => k.trim().toLowerCase()).filter(Boolean)
                 : [name.toLowerCase()];
 
-            const id = `cat_${name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')}_${Date.now()}`;
-            customCategories.push({
-                id,
-                name,
-                icon: selectedNewCatIcon,
-                keywords
-            });
-            rebuildCategoriesRegistry();
-            saveState();
-            renderAll();
+            const created = createCategoryByName(name, selectedNewCatIcon, keywords);
             document.getElementById('newCategoryModal')?.classList.add('hidden');
-            showToast(`Categoria "${name}" criada!`);
+            if (created) showToast(`Categoria "${created.name}" criada!`);
         });
 
         // ==================== COPIAR MÊS OU ANO ====================
