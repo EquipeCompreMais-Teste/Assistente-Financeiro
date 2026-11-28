@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1997,7 +1998,7 @@
 
                 return isMaleAssistant
                     ? { name: 'Jarvis', gender: 'male', neuralVoiceName: 'Orus', greeting: pool[idx] }
-                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Leda', greeting: pool[idx] };
+                    : { name: 'Millynha', gender: 'female', neuralVoiceName: 'Aoede', greeting: pool[idx] };
             }
 
             function updateMainMicVisualState() {
@@ -2188,32 +2189,25 @@
                     if (isMale) {
                         chosen = ptVoices.find(v => /daniel|antonio|fabio|ricardo|felipe|carlos|paulo|duarte|cristiano|male|masculin/i.test(v.name) && !/google portugues|francisca|thalita|maria|luciana|joana|raquel|ines|femin|woman|female/i.test(v.name))
                             || voices.find(v => /^(en|es|pt)/i.test(v.lang || '') && /david|mark|daniel|antonio|jorge|diego|male/i.test(v.name) && !/female|woman|zira|aria/i.test(v.name))
+                            || ptVoices[0]
                             || null;
 
                         if (chosen) {
                             utter.voice = chosen;
                             utter.lang = chosen.lang || 'pt-BR';
-                            utter.pitch = 0.85;
-                            utter.rate = 0.98;
                         } else {
-                            const ptPtVoice = ptVoices.find(v => /pt[-_]pt/i.test(v.lang || ''));
-                            if (ptPtVoice) {
-                                utter.voice = ptPtVoice;
-                                utter.lang = 'pt-PT';
-                            } else {
-                                utter.lang = 'pt-BR';
-                            }
-                            utter.pitch = 0.58;
-                            utter.rate = 0.95;
+                            utter.lang = 'pt-BR';
                         }
+                        utter.pitch = 0.78;
+                        utter.rate = 0.98;
                     } else {
                         utter.lang = 'pt-BR';
                         chosen = ptVoices.find(v => /thalita.*natural|francisca.*natural|google portugues do brasil|google portugues/i.test(v.name))
                             || ptVoices.find(v => !/maria/i.test(v.name) && /femin|woman|female|luciana/i.test(v.name))
                             || ptVoices[0];
                         if (chosen) utter.voice = chosen;
-                        utter.pitch = 1.08;
-                        utter.rate = 1.03;
+                        utter.pitch = 1.04;
+                        utter.rate = 1.02;
                     }
 
                     utter.onstart = () => { if (token === activeSpeechToken) setSpeakingUI(true); };
@@ -2343,8 +2337,8 @@
                 const info = getAssistantInfo();
                 const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
                 const stylePrompt = info.gender === 'female'
-                    ? `Read aloud in a gentle, warm, feminine Brazilian Portuguese voice: ${cleanSpeechText}`
-                    : `Read aloud in a deep, calm, masculine Brazilian Portuguese male voice: ${cleanSpeechText}`;
+                    ? `Speak naturally, warmly, and clearly in a light, friendly Brazilian Portuguese female voice: ${cleanSpeechText}`
+                    : `Speak naturally, calmly, and clearly in a well-defined, warm Brazilian Portuguese adult male voice: ${cleanSpeechText}`;
 
                 try {
                     let audioPayload = neuralAudioCache.get(cacheKey);
@@ -5331,7 +5325,4 @@ Regras importantes:
     </script>
 </body>
 </html>
-```
-
-Corrigi o erro de sintaxe (`SyntaxError: Identifier 'loadProfileData' has already been declared`) causado pelas declarações duplicadas de `loadProfileData` e `saveState` no script, além de restaurar a função `showScreen`. Agora o login por senha (**Joabe** `Xy453200*` e **Anúbia** `123`), biometria digital e reconhecimento facial funcionam normalmente.
 ```
