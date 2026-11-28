@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -241,9 +242,9 @@
                 </button>
             </div>
 
-            <!-- Botão Instalar Aplicativo no Android / Celular -->
+            <!-- Botão Instalar Aplicativo (Exibido SOMENTE quando o navegador suporta instalação direta em 1 clique) -->
             <button type="button" id="btnInstallAndroidApp"
-                class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white border border-blue-400/40 rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2.5 text-xs sm:text-sm font-black shadow-lg shadow-blue-950/60 btn-press">
+                class="hidden w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white border border-blue-400/40 rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2.5 text-xs sm:text-sm font-black shadow-lg shadow-blue-950/60 btn-press">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                 </svg>
@@ -1361,7 +1362,7 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             // =================================================================
-            // INICIALIZAÇÃO DO PWA (ÍCONES PNG REAIS + MANIFEST DATA URL PARA ANDROID)
+            // INICIALIZAÇÃO DO PWA (ÍCONE CIFRÃO $ + INSTALAÇÃO DIRETA)
             // =================================================================
             let deferredInstallPrompt = null;
 
@@ -1448,6 +1449,8 @@
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 deferredInstallPrompt = e;
+                const installBtn = document.getElementById('btnInstallAndroidApp');
+                if (installBtn) installBtn.classList.remove('hidden');
             });
 
             window.addEventListener('appinstalled', () => {
@@ -1457,20 +1460,13 @@
                 showToast('Aplicativo instalado na tela inicial com sucesso!');
             });
 
-            const isStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-            if (isStandaloneMode) {
-                document.getElementById('btnInstallAndroidApp')?.classList.add('hidden');
-            }
-
             document.getElementById('btnInstallAndroidApp')?.addEventListener('click', async () => {
-                if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-                    if (choice && choice.outcome === 'accepted') {
-                        deferredInstallPrompt = null;
-                    }
-                } else {
-                    showToast('No Chrome do Android: toque nos 3 pontinhos (⋮) no canto superior direito e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".', 6500);
+                if (!deferredInstallPrompt) return;
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+                if (choice && choice.outcome === 'accepted') {
+                    deferredInstallPrompt = null;
+                    document.getElementById('btnInstallAndroidApp')?.classList.add('hidden');
                 }
             });
 
@@ -3978,7 +3974,7 @@ Regras importantes:
                 }
 
                 balanceDisplayVoice.textContent = formatBRL(currentBalance);
-                balanceDisplayVoice.className = `relative text-[44px] leading-none font-black tracking-tight break-words ${currentBalance < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+                balanceDisplayVoice.className = `relative text-4xl sm:text-[44px] leading-tight font-black tracking-tight break-words ${currentBalance < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
                 balanceDisplayDetails.textContent = formatBRL(currentBalance);
                 balanceDisplayDetails.className = `text-3xl font-black mt-0.5 ${currentBalance < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
 
