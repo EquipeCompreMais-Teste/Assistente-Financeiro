@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -471,7 +472,7 @@
                 <!-- Configuração Chave Voz Neural -->
                 <div class="pt-3 border-t border-slate-800 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-slate-200">Chave Voz Neural (Voz Masculina/Feminina HD)</span>
+                        <span class="text-xs font-extrabold text-slate-200">Chave Voz Neural (Português do Brasil HD)</span>
                         <span id="geminiKeyStatusBadge" class="text-[11px] font-bold text-amber-400">Verificando...</span>
                     </div>
                     <div class="flex items-center gap-2">
@@ -998,7 +999,7 @@
             if (inp && key && !inp.value) inp.value = key;
             if (badge) {
                 if (key) {
-                    badge.textContent = 'Ativa (Voz Neural HD)';
+                    badge.textContent = 'Ativa (Português do Brasil HD)';
                     badge.className = 'text-[11px] font-bold text-emerald-400';
                 } else {
                     badge.textContent = 'Sem chave salva';
@@ -1208,7 +1209,7 @@
         }
 
         // =========================================================================
-        // 6. MOTOR DE VOZ (MILLYNHA FEMININA & JARVIS MASCULINO REAL NO ANDROID)
+        // 6. MOTOR DE VOZ (PORTUGUÊS DO BRASIL GARANTIDO: MILLYNHA & JARVIS)
         // =========================================================================
         let lastGreetingIndex = -1;
 
@@ -1325,7 +1326,10 @@
             if (!apiKey) return false;
 
             const info = getAssistantInfo();
-            const cacheKey = `${info.neuralVoiceName}::${cleanSpeechText}`;
+            const cacheKey = `ptBR::${info.neuralVoiceName}::${cleanSpeechText}`;
+            const promptInBrazilianPortuguese = info.gender === 'male'
+                ? `Fale em português do Brasil (sotaque brasileiro natural), com voz masculina calma e clara: ${cleanSpeechText}`
+                : `Fale em português do Brasil (sotaque brasileiro natural), com voz feminina doce e clara: ${cleanSpeechText}`;
 
             try {
                 let wavUrl = neuralAudioCache.get(cacheKey);
@@ -1334,7 +1338,7 @@
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            contents: [{ parts: [{ text: cleanSpeechText }] }],
+                            contents: [{ parts: [{ text: promptInBrazilianPortuguese }] }],
                             generationConfig: {
                                 responseModalities: ['AUDIO'],
                                 speechConfig: {
@@ -1388,30 +1392,25 @@
             const info = getAssistantInfo();
             const voices = window.speechSynthesis.getVoices();
 
+            // Usa EXCLUSIVAMENTE Português do Brasil (pt-BR) - nunca pt-PT
+            utter.lang = 'pt-BR';
+            const ptBrVoices = voices.filter(v => /^pt[-_]?BR$/i.test(v.lang));
+
             if (info.gender === 'female') {
-                utter.lang = 'pt-BR';
-                const femVoice = voices.find(v => /pt[-_]?BR/i.test(v.lang) && /francisca|thalita|maria|luciana|vitoria|google/i.test(v.name))
-                    || voices.find(v => /pt[-_]?BR/i.test(v.lang));
+                const femVoice = ptBrVoices.find(v => /francisca|thalita|maria|luciana|vitoria|camila|leticia|google/i.test(v.name))
+                    || ptBrVoices[0];
                 if (femVoice) utter.voice = femVoice;
                 utter.pitch = 1.08;
                 utter.rate = 1.02;
             } else {
-                // No Android, a voz padrão pt-BR é feminina. Buscamos qualquer voz masculina real instalada no aparelho!
-                const maleVoice =
-                    voices.find(v => /pt/i.test(v.lang) && /daniel|antonio|antônio|duarte|ricardo|felipe|fabio|fábio|male|homem|pt-pt/i.test(v.name) && !/female|mulher|francisca|maria|luciana/i.test(v.name))
-                    || voices.find(v => /pt[-_]?PT/i.test(v.lang) && !/female|maria|joana/i.test(v.name))
-                    || voices.find(v => /es[-_]?ES|es[-_]?MX|en[-_]?US|en[-_]?GB/i.test(v.lang) && /jorge|diego|carlos|miguel|david|mark|guy|daniel|james|george|arthur|male/i.test(v.name));
-
-                if (maleVoice) {
-                    utter.voice = maleVoice;
-                    utter.lang = maleVoice.lang;
-                    utter.pitch = 0.88;
+                const malePtBrVoice = ptBrVoices.find(v => /daniel|antonio|antônio|ricardo|felipe|fabio|fábio|humberto|donato|valerio|male|homem/i.test(v.name) && !/female|mulher|francisca|maria|luciana|thalita|vitoria/i.test(v.name));
+                if (malePtBrVoice) {
+                    utter.voice = malePtBrVoice;
+                    utter.pitch = 0.92;
                     utter.rate = 0.98;
                 } else {
-                    const anyPt = voices.find(v => /pt[-_]?BR/i.test(v.lang));
-                    if (anyPt) utter.voice = anyPt;
-                    utter.lang = 'pt-BR';
-                    utter.pitch = 0.58;
+                    if (ptBrVoices[0]) utter.voice = ptBrVoices[0];
+                    utter.pitch = 0.62;
                     utter.rate = 0.96;
                 }
             }
@@ -3169,4 +3168,4 @@
         }
     </script>
 </body>
-</html
+</html>
