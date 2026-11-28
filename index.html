@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1928,7 +1929,56 @@
                 return;
             }
 
-            if (/\b(cadastrar\s*novo\s*gasto|cadastrar\s*gasto|novo\s*gasto|tive\s*um\s*gasto|gastei)\b/i.test(lower)) {
+            if (conversationFlow.step === 'bill_title') {
+                conversationFlow.draft.title = text.charAt(0).toUpperCase() + text.slice(1);
+                conversationFlow.step = 'bill_amount';
+                falarTexto('Qual é o valor dessa conta?', { listenAfter: true });
+                return;
+            }
+
+            if (conversationFlow.step === 'bill_amount') {
+                const val = parseCurrencyAmount(text);
+                if (!val) {
+                    falarTexto('Não entendi o valor. Qual é o valor da conta?', { listenAfter: true });
+                    return;
+                }
+                conversationFlow.draft.amount = val;
+                conversationFlow.step = 'bill_due_date';
+                falarTexto('Qual é a data de vencimento?', {
+                    listenAfter: true,
+                    quickReplies: ['Hoje', 'Dia 10', 'Dia 15', 'Dia 20']
+                });
+                return;
+            }
+
+            if (conversationFlow.step === 'bill_due_date') {
+                const dueDate = parseNaturalDate(text) || todayIso();
+                const newBill = {
+                    id: 'bill_' + Date.now(),
+                    title: conversationFlow.draft.title || 'Conta a Pagar',
+                    amount: conversationFlow.draft.amount || 0,
+                    dueDate,
+                    paid: false
+                };
+                billsList.unshift(newBill);
+                saveState(true);
+                renderAll();
+                finishTurnWithFollowUp(`Pronto! Cadastrei a conta ${newBill.title} no valor de ${formatCurrency(newBill.amount)} com vencimento em ${formatDateBr(dueDate)} nos seus lembretes.`);
+                return;
+            }
+
+            if (/\b(?:cadastrar|criar|inserir|adicionar|anotar|registrar|nova|novo)\b.*\b(?:conta|contas|divida|dívida|dividas|dívidas|boleto|boletos|fatura|lembrete)\b|\b(?:nova\s*conta|nova\s*divida|nova\s*dívida|conta\s*a\s*pagar)\b/i.test(lower)) {
+                const quickVal = parseCurrencyAmount(text);
+                const quickDate = parseNaturalDate(text);
+                conversationFlow.draft = {};
+                if (quickVal) conversationFlow.draft.amount = quickVal;
+                if (quickDate) conversationFlow.draft.dueDate = quickDate;
+                conversationFlow.step = 'bill_title';
+                falarTexto('Qual é o nome da conta ou dívida?', { listenAfter: true });
+                return;
+            }
+
+            if (/\b(?:cadastrar|inserir|adicionar|anotar|registrar|novo|lancar|lançar)\b.*\b(?:gasto|gastos|despesa|despesas|compra|compras|valor)\b|\b(?:tive\s*um\s*gasto|gastei|novo\s*gasto)\b/i.test(lower)) {
                 const quickVal = parseCurrencyAmount(text);
                 if (quickVal) {
                     conversationFlow.draft = { amount: quickVal };
@@ -1942,7 +1992,7 @@
                 return;
             }
 
-            if (/\b(cadastrar\s*recebimento|recebimento|nova\s*entrada|recebi|entrada)\b/i.test(lower) && !/altera|muda|data/.test(lower)) {
+            if (/\b(?:cadastrar|inserir|adicionar|anotar|registrar|novo|nova)\b.*\b(?:recebimento|entrada|ganho|salario|salário|pix)\b|\b(?:recebimento|nova\s*entrada|recebi|entrada)\b/i.test(lower) && !/altera|muda|data/.test(lower)) {
                 const quickVal = parseCurrencyAmount(text);
                 if (quickVal) {
                     conversationFlow.draft = { amount: quickVal };
