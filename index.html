@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1003,7 +1004,18 @@
 
         // ==================== NORMALIZAÇÃO SEGURA DE VETORES FACIAIS ====================
         function extractVectorArray(record) {
-            if (!record || typeof record !== 'object') return null;
+            if (!record) return null;
+            if (Array.isArray(record) && record.length >= 16 && typeof record[0] === 'number') {
+                return record.map(Number);
+            }
+            if (typeof record === 'string') {
+                try {
+                    const parsed = JSON.parse(record);
+                    if (Array.isArray(parsed) && parsed.length >= 16) return parsed.map(Number);
+                } catch (e) {}
+                return null;
+            }
+            if (typeof record !== 'object') return null;
             if (typeof record.vectorJson === 'string') {
                 try {
                     const parsed = JSON.parse(record.vectorJson);
@@ -1029,13 +1041,13 @@
                 const rec = rawMap[uid];
                 const vec = extractVectorArray(rec);
                 if (vec) {
-                    const resolvedId = rec.userId || uid;
+                    const resolvedId = (rec && typeof rec === 'object' && rec.userId) ? rec.userId : uid;
                     clean[resolvedId] = {
                         userId: resolvedId,
-                        userName: rec.userName || resolvedId,
+                        userName: (rec && typeof rec === 'object' && rec.userName) ? rec.userName : resolvedId,
                         vector: vec,
                         vectorJson: JSON.stringify(vec),
-                        updatedAt: rec.updatedAt || new Date().toISOString()
+                        updatedAt: (rec && typeof rec === 'object' && rec.updatedAt) ? rec.updatedAt : new Date().toISOString()
                     };
                 }
             });
@@ -1405,10 +1417,11 @@
         async function ensureFacialProfilesLoadedFromCloud() {
             if (!db) return;
             try {
-                const [fSnap, pSnap, bSnap] = await Promise.all([
+                const [fSnap, pSnap, bSnap, rootSnap] = await Promise.all([
                     get(ref(db, 'dados/facial_profiles')).catch(() => null),
                     get(ref(db, 'dados/perfis')).catch(() => null),
-                    get(ref(db, 'dados/backups_perfis')).catch(() => null)
+                    get(ref(db, 'dados/backups_perfis')).catch(() => null),
+                    get(ref(db, '/')).catch(() => null)
                 ]);
 
                 if (fSnap && fSnap.exists()) {
@@ -1425,6 +1438,40 @@
                         });
                     }
                 });
+
+                if (rootSnap && rootSnap.exists() && typeof rootSnap.val() === 'object') {
+                    const scanNode = (node, keyHint = '', depth = 0) => {
+                        if (!node || typeof node !== 'object' || depth > 5) return;
+                        const vec = extractVectorArray(node);
+                        if (vec) {
+                            const uid = node.userId || (registeredUsers.some(u => u.id === keyHint) ? keyHint : null);
+                            if (uid && !facialProfilesMap[uid]) {
+                                facialProfilesMap[uid] = {
+                                    userId: uid,
+                                    userName: node.userName || uid,
+                                    vector: vec,
+                                    vectorJson: JSON.stringify(vec),
+                                    updatedAt: node.updatedAt || new Date().toISOString()
+                                };
+                            }
+                        }
+                        if (node.facialProfile) {
+                            const subVec = extractVectorArray(node.facialProfile);
+                            const subUid = node.facialProfile.userId || (registeredUsers.some(u => u.id === keyHint) ? keyHint : null);
+                            if (subVec && subUid && !facialProfilesMap[subUid]) {
+                                facialProfilesMap[subUid] = {
+                                    userId: subUid,
+                                    userName: node.facialProfile.userName || subUid,
+                                    vector: subVec,
+                                    vectorJson: JSON.stringify(subVec),
+                                    updatedAt: node.facialProfile.updatedAt || new Date().toISOString()
+                                };
+                            }
+                        }
+                        Object.keys(node).forEach(k => scanNode(node[k], k, depth + 1));
+                    };
+                    scanNode(rootSnap.val(), 'root', 0);
+                }
 
                 if (Object.keys(facialProfilesMap).length > 0) {
                     localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
@@ -1935,15 +1982,23 @@
         function computeCanvasFaceSignature(videoEl, canvasEl) {
             const ctx = canvasEl.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(videoEl, 0, 0, 128, 128);
-            const imgData = ctx.getImageData(32, 24, 64, 80).data;
+            const imgData = ctx.getImageData(28, 20, 72, 88).data;
             const grid = [];
             let sum = 0;
-            for (let y = 0; y < 80; y += 8) {
-                for (let x = 0; x < 64; x += 8) {
-                    const idx = (y * 64 + x) * 4;
-                    const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-                    grid.push(lum);
-                    sum += lum;
+            for (let y = 0; y < 88; y += 11) {
+                for (let x = 0; x < 72; x += 9) {
+                    let blockLum = 0;
+                    let count = 0;
+                    for (let dy = 0; dy < 11 && (y + dy) < 88; dy += 2) {
+                        for (let dx = 0; dx < 9 && (x + dx) < 72; dx += 2) {
+                            const idx = ((y + dy) * 72 + (x + dx)) * 4;
+                            blockLum += 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                            count++;
+                        }
+                    }
+                    const avgLum = blockLum / (count || 1);
+                    grid.push(avgLum);
+                    sum += avgLum;
                 }
             }
             const mean = sum / (grid.length || 1);
@@ -1952,9 +2007,10 @@
         }
 
         function cosineSimilarity(vecA, vecB) {
-            if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
+            if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecB.length === 0) return 0;
+            const len = Math.min(vecA.length, vecB.length);
             let dot = 0, magA = 0, magB = 0;
-            for (let i = 0; i < vecA.length; i++) {
+            for (let i = 0; i < len; i++) {
                 dot += vecA[i] * vecB[i];
                 magA += vecA[i] * vecA[i];
                 magB += vecB[i] * vecB[i];
@@ -2116,7 +2172,7 @@
                                 }
                             });
 
-                            if (bestUser && bestScore >= 0.45) {
+                            if (bestUser && bestScore >= 0.28) {
                                 completeUserLogin(bestUser, true);
                             } else {
                                 showToast('Rosto não conferiu. Tente novamente com boa luz ou atualize o Cadastro Facial no painel.');
