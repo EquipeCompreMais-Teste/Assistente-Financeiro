@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -509,7 +510,7 @@
                 </div>
             </section>
 
-            <!-- CARTÕES DE CRÉDITO (EXPANSÍVEL) -->
+            <!-- CARTÕES DE CRÉDITO (EXPANSÍVEL + EDIÇÃO COMPLETA) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0">
@@ -523,7 +524,7 @@
                     </button>
                     <button type="button" id="btnOpenAddCardModal"
                         class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl">
-                        + Cartão
+                        + Cartão / Compra
                     </button>
                 </div>
 
@@ -802,44 +803,68 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: CARTÃO DE CRÉDITO ==================== -->
+    <!-- ==================== MODAL: CADASTRAR / EDITAR CARTÃO E COMPRA ==================== -->
     <div id="creditCardModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">Cadastrar Cartão de Crédito</h3>
+                <h3 id="cardModalTitle" class="text-base font-black text-slate-900">Cadastrar Cartão / Compra</h3>
                 <button type="button" id="btnCloseCardModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
             </div>
             <div class="space-y-2.5">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Cartão</label>
-                    <input type="text" id="cardNameInput" placeholder="Ex: Nubank, Itaú, Inter..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="cardNameInput" placeholder="Ex: Nubank, Itaú, Inter, Santander..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Loja / Estabelecimento</label>
+                        <input type="text" id="cardStoreInput" placeholder="Ex: Amazon, Mercado Livre, Loja..."
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Data da Compra</label>
+                        <input type="date" id="cardPurchaseDateInput"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição da Compra</label>
+                    <input type="text" id="cardDescriptionInput" placeholder="Ex: Celular, Geladeira, Supermercado, Roupas..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Quantidade de Parcelas</label>
+                        <input type="text" id="cardInstallmentsInput" placeholder="Ex: 1x, 3x, 10x ou 2/12"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fatura / Valor Total (R$)</label>
+                        <input type="number" step="0.01" id="cardUsedInput" placeholder="0,00"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Limite Total (R$)</label>
                         <input type="number" step="0.01" id="cardLimitInput" placeholder="0,00"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Fatura Atual (R$)</label>
-                        <input type="number" step="0.01" id="cardUsedInput" placeholder="0,00"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Dia de Vencimento</label>
+                        <input type="number" min="1" max="31" id="cardDueDayInput" placeholder="Ex: 10"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                     </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Dia de Vencimento da Fatura</label>
-                    <input type="number" min="1" max="31" id="cardDueDayInput" placeholder="Ex: 10"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
                 </div>
             </div>
             <div class="flex gap-2 pt-2">
                 <button type="button" id="btnCancelCardModal"
-                    class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
                     Cancelar
                 </button>
                 <button type="button" id="btnSaveCardModal"
-                    class="flex-1 bg-slate-900 text-white font-extrabold text-xs py-3 rounded-xl">
+                    class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-3 rounded-xl">
                     Salvar
                 </button>
             </div>
@@ -980,6 +1005,7 @@
         let selectedCategoryFilter = 'all';
         let categoryViewMode = 'all'; // 'all' = Lista Completa | 'byCategory' = Por Categoria
         let editingTransactionId = null;
+        let editingCardId = null;
         let pendingTxReceiptDataUrl = '';
         let payingTransactionId = null;
         let selectedPayMethod = 'PIX';
@@ -1702,7 +1728,7 @@
                     const mainData = mainSnap && mainSnap.exists() ? mainSnap.val() : null;
                     const backupData = backupSnap && backupSnap.exists() ? backupSnap.val() : null;
 
-                    const bestCloud = (mainData && (Array.isArray(mainData.transactions) && mainData.transactions.length > 0 || Number(mainData.balance || 0) !== 0 || Array.isArray(mainData.customCategories)))
+                    const bestCloud = (mainData && (Array.isArray(mainData.transactions) && mainData.transactions.length > 0 || Number(mainData.balance || 0) !== 0 || Array.isArray(mainData.customCategories) || Array.isArray(mainData.creditCards)))
                         ? mainData
                         : (backupData || mainData);
 
@@ -1925,7 +1951,7 @@
             }
         }
 
-        // ==================== RECONHECIMENTO FACIAL (CÂMERA FRONTAL + VETOR ESTÁVEL) ====================
+        // ==================== RECONHECIMENTO FACIAL ====================
         function computeFaceVectorFromCanvas(canvas) {
             const ctx = canvas.getContext('2d');
             const w = canvas.width;
@@ -2801,25 +2827,113 @@
                 const limit = Number(c.limit || 0);
                 const used = Number(c.used || 0);
                 const avail = Math.max(0, limit - used);
+                const storeInfo = c.store ? `<span class="font-bold text-slate-800">${c.store}</span>` : '';
+                const descInfo = c.description ? `<span class="text-slate-600">${c.store ? ' • ' : ''}${c.description}</span>` : '';
+                const installmentsBadge = c.installments
+                    ? `<span class="text-[10px] font-extrabold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">${c.installments}</span>`
+                    : '';
+                const purchaseDateInfo = c.purchaseDate
+                    ? `<span>Compra: ${formatDateBr(c.purchaseDate)}</span>`
+                    : '';
+
                 return `
-                    <div class="border border-slate-200 bg-slate-50 rounded-2xl p-3 space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-slate-900">💳 ${c.name}</span>
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-bold text-slate-500">Vence dia ${c.dueDay || '-'}</span>
-                                <button type="button" data-delete-card="${c.id}" class="text-rose-600 text-xs font-extrabold px-1">&times;</button>
+                    <div class="border border-slate-200 bg-slate-50 rounded-2xl p-3 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs font-extrabold text-slate-900">💳 ${c.name}</span>
+                                    ${installmentsBadge}
+                                </div>
+                                ${(storeInfo || descInfo) ? `<p class="text-[11px] mt-0.5 break-words">${storeInfo}${descInfo}</p>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1 flex-shrink-0">
+                                <button type="button" data-edit-card="${c.id}" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
+                                    Editar
+                                </button>
+                                <button type="button" data-delete-card="${c.id}" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold px-2 py-1 rounded-xl">
+                                    &times;
+                                </button>
                             </div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-rose-700 font-bold">Fatura: ${formatCurrency(used)}</span>
-                            <span class="text-emerald-700 font-bold">Disponível: ${formatCurrency(avail)}</span>
+                        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
+                            ${purchaseDateInfo}
+                            <span>Vencimento dia ${c.dueDay || '-'}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
+                            <span class="text-rose-700 font-extrabold">Fatura: ${formatCurrency(used)}</span>
+                            <span class="text-emerald-700 font-extrabold">Disponível: ${formatCurrency(avail)}</span>
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        // ==================== MODAIS DE LANÇAMENTO, CATEGORIA, PAGAMENTO E EXPORTAÇÃO ====================
+        // ==================== MODAIS DE LANÇAMENTO, CATEGORIA, CARTÃO, PAGAMENTO E EXPORTAÇÃO ====================
+        function openCreditCardModal(cardToEdit = null) {
+            editingCardId = cardToEdit ? cardToEdit.id : null;
+            document.getElementById('cardModalTitle').textContent = cardToEdit ? 'Editar Cartão / Compra' : 'Cadastrar Cartão / Compra';
+            document.getElementById('cardNameInput').value = cardToEdit?.name || '';
+            document.getElementById('cardStoreInput').value = cardToEdit?.store || '';
+            document.getElementById('cardPurchaseDateInput').value = cardToEdit?.purchaseDate || getTodayIso();
+            document.getElementById('cardDescriptionInput').value = cardToEdit?.description || '';
+            document.getElementById('cardInstallmentsInput').value = cardToEdit?.installments || '';
+            document.getElementById('cardUsedInput').value = cardToEdit?.used || '';
+            document.getElementById('cardLimitInput').value = cardToEdit?.limit || '';
+            document.getElementById('cardDueDayInput').value = cardToEdit?.dueDay || '';
+            document.getElementById('creditCardModal').classList.remove('hidden');
+        }
+
+        function saveCreditCardFromModal() {
+            const name = (document.getElementById('cardNameInput').value || '').trim();
+            const store = (document.getElementById('cardStoreInput').value || '').trim();
+            const purchaseDate = document.getElementById('cardPurchaseDateInput').value || '';
+            const description = (document.getElementById('cardDescriptionInput').value || '').trim();
+            const installments = (document.getElementById('cardInstallmentsInput').value || '').trim();
+            const used = Number(document.getElementById('cardUsedInput').value || 0);
+            const limit = Number(document.getElementById('cardLimitInput').value || 0);
+            const dueDay = Number(document.getElementById('cardDueDayInput').value || 10);
+
+            if (!name) {
+                showToast('Informe o nome do cartão.');
+                return;
+            }
+
+            if (editingCardId) {
+                const idx = creditCards.findIndex(c => c.id === editingCardId);
+                if (idx >= 0) {
+                    creditCards[idx] = {
+                        ...creditCards[idx],
+                        name,
+                        store,
+                        purchaseDate,
+                        description,
+                        installments,
+                        used,
+                        limit,
+                        dueDay
+                    };
+                }
+                showToast('Cartão atualizado!');
+            } else {
+                creditCards.push({
+                    id: `card_${Date.now()}`,
+                    name,
+                    store,
+                    purchaseDate,
+                    description,
+                    installments,
+                    limit,
+                    used,
+                    dueDay
+                });
+                showToast('Cartão cadastrado!');
+            }
+
+            saveState();
+            renderAll();
+            document.getElementById('creditCardModal').classList.add('hidden');
+        }
+
         function openTransactionModal(txToEdit = null) {
             editingTransactionId = txToEdit ? txToEdit.id : null;
             pendingTxReceiptDataUrl = txToEdit?.receiptDataUrl || '';
@@ -3638,32 +3752,18 @@
                 showToast(`${importedRowsBuffer.length} lançamentos importados!`);
             });
 
-            // Modal Cartão de Crédito
-            document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => {
-                document.getElementById('cardNameInput').value = '';
-                document.getElementById('cardLimitInput').value = '';
-                document.getElementById('cardUsedInput').value = '';
-                document.getElementById('cardDueDayInput').value = '';
-                document.getElementById('creditCardModal').classList.remove('hidden');
-            });
+            // Modal Cartão de Crédito (Adicionar e Editar)
+            document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => openCreditCardModal(null));
             document.getElementById('btnCloseCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
             document.getElementById('btnCancelCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
-            document.getElementById('btnSaveCardModal')?.addEventListener('click', () => {
-                const name = (document.getElementById('cardNameInput').value || '').trim();
-                const limit = Number(document.getElementById('cardLimitInput').value || 0);
-                const used = Number(document.getElementById('cardUsedInput').value || 0);
-                const dueDay = Number(document.getElementById('cardDueDayInput').value || 10);
-                if (!name) {
-                    showToast('Informe o nome do cartão.');
+            document.getElementById('btnSaveCardModal')?.addEventListener('click', saveCreditCardFromModal);
+            document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
+                const editCardId = e.target.closest('[data-edit-card]')?.getAttribute('data-edit-card');
+                if (editCardId) {
+                    const card = creditCards.find(c => c.id === editCardId);
+                    if (card) openCreditCardModal(card);
                     return;
                 }
-                creditCards.push({ id: `card_${Date.now()}`, name, limit, used, dueDay });
-                saveState();
-                renderAll();
-                document.getElementById('creditCardModal').classList.add('hidden');
-                showToast('Cartão cadastrado!');
-            });
-            document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
                 const delCardId = e.target.closest('[data-delete-card]')?.getAttribute('data-delete-card');
                 if (delCardId) {
                     creditCards = creditCards.filter(c => c.id !== delCardId);
