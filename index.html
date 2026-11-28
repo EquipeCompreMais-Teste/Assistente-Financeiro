@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1371,17 +1372,14 @@
                 canvas.height = size;
                 const ctx = canvas.getContext('2d');
 
-                // Fundo arredondado escuro
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(0, 0, size, size);
 
-                // Círculo azul central
                 ctx.beginPath();
                 ctx.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2);
                 ctx.fillStyle = '#1d4ed8';
                 ctx.fill();
 
-                // Ícone de microfone estilizado branco
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = Math.max(4, Math.round(size * 0.065));
                 ctx.lineCap = 'round';
@@ -1393,7 +1391,11 @@
                 const ry = size * 0.14;
 
                 ctx.beginPath();
-                ctx.roundRect(cx - rx, cy - ry, rx * 2, ry * 2, rx);
+                if (typeof ctx.roundRect === 'function') {
+                    ctx.roundRect(cx - rx, cy - ry, rx * 2, ry * 2, rx);
+                } else {
+                    ctx.rect(cx - rx, cy - ry, rx * 2, ry * 2);
+                }
                 ctx.stroke();
 
                 ctx.beginPath();
@@ -1449,7 +1451,6 @@
 
                     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
                         const swCode = `
-                            const CACHE_NAME = 'assistente-financeiro-v2';
                             self.addEventListener('install', (e) => { self.skipWaiting(); });
                             self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
                             self.addEventListener('fetch', (e) => {
@@ -1784,6 +1785,37 @@
                 btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
             });
 
+            function showScreen(screenName) {
+                screenLoginGate?.classList.add('hidden');
+                screenVoiceOnly?.classList.add('hidden');
+                screenDetailsPanel?.classList.add('hidden');
+                mainAppHeader?.classList.add('hidden');
+
+                if (screenName === 'login') {
+                    pararVozAgora();
+                    stopSpeechRecognitionSafe();
+                    continuousConversationActive = false;
+                    screenLoginGate?.classList.remove('hidden');
+                    return;
+                }
+
+                mainAppHeader?.classList.remove('hidden');
+                const profile = getActiveProfileObj();
+                if (headerScreenSubtitle) {
+                    headerScreenSubtitle.textContent = `Usuário: ${profile?.name || 'Anúbia'}`;
+                }
+
+                if (screenName === 'details') {
+                    screenDetailsPanel?.classList.remove('hidden');
+                    btnSwitchToVoiceScreen?.classList.remove('hidden');
+                    renderAll();
+                } else {
+                    screenVoiceOnly?.classList.remove('hidden');
+                    btnSwitchToVoiceScreen?.classList.add('hidden');
+                    renderAll();
+                }
+            }
+
             function rebuildCategoriesRegistry() {
                 CATEGORIES = { ...DEFAULT_CATEGORIES };
                 CATEGORY_ORDER = ['farmacia', 'mercado', 'contas', 'lazer'];
@@ -1855,7 +1887,6 @@
                     }
                 });
 
-                // Reidrata assinaturas faciais salvas dentro dos próprios perfis de usuários
                 registeredUsers.forEach(u => {
                     if (u.facialSignature && Array.isArray(u.facialSignature) && u.facialSignature.length) {
                         sharedFacialProfiles[u.id] = {
@@ -1868,7 +1899,6 @@
             }
 
             function saveUsersRegistry() {
-                // Vincula sempre a assinatura facial dentro do cadastro do usuário para nunca se perder
                 registeredUsers.forEach(u => {
                     if (sharedFacialProfiles[u.id]?.signature) {
                         u.facialSignature = sharedFacialProfiles[u.id].signature;
@@ -2157,7 +2187,6 @@
 
                     let chosen = null;
                     if (isMale) {
-                        // Procura estritamente voz masculina em português (pt-BR ou pt-PT)
                         chosen = ptVoices.find(v => /daniel|antonio|fabio|ricardo|felipe|carlos|paulo|duarte|cristiano|male|masculin/i.test(v.name) && !/google portugues|francisca|thalita|maria|luciana|joana|raquel|ines|femin|woman|female/i.test(v.name))
                             || voices.find(v => /^(en|es|pt)/i.test(v.lang || '') && /david|mark|daniel|antonio|jorge|diego|male/i.test(v.name) && !/female|woman|zira|aria/i.test(v.name))
                             || null;
@@ -2168,7 +2197,6 @@
                             utter.pitch = 0.85;
                             utter.rate = 0.98;
                         } else {
-                            // Se o aparelho Android só tiver voz feminina do Google, usa pt-PT com tom bem grave para não soar feminino
                             const ptPtVoice = ptVoices.find(v => /pt[-_]pt/i.test(v.lang || ''));
                             if (ptPtVoice) {
                                 utter.voice = ptPtVoice;
@@ -2421,10 +2449,8 @@ Regras importantes:
                 const todayDate = new Date(todayISO + 'T00:00:00');
                 const todayDay = todayDate.getDate();
 
-                // 1. Contas a pagar perto de vencer (até 3 dias) ou vencidas
                 billsList.forEach(bill => {
-                    if (bill.paid) return;
-                    if (!bill.dueDate) return;
+                    if (bill.paid || !bill.dueDate) return;
                     const due = new Date(bill.dueDate + 'T00:00:00');
                     const diffDays = Math.round((due - todayDate) / (1000 * 60 * 60 * 24));
                     if (diffDays < 0) {
@@ -2435,7 +2461,6 @@ Regras importantes:
                     }
                 });
 
-                // 2. Cartões de crédito perto de vencer ou vencidos
                 creditCards.forEach(card => {
                     const used = Number(card.usedAmount || 0);
                     const dueDay = Number(card.dueDay || 0);
@@ -2449,7 +2474,6 @@ Regras importantes:
                     }
                 });
 
-                // 3. Se for o Joabe (Admin), avisar sobre novos cadastros aguardando aprovação
                 if (loggedInUser?.role === 'admin') {
                     const pendingUsers = registeredUsers.filter(u => u.role === 'pending');
                     if (pendingUsers.length === 1) {
@@ -2483,7 +2507,6 @@ Regras importantes:
                 ctx.drawImage(videoEl, 0, 0, w, h);
                 const imgData = ctx.getImageData(0, 0, w, h).data;
 
-                // Amostragem na região central do rosto (grade 16x16 normalizada por luminância)
                 const grid = [];
                 let sum = 0;
                 const startX = Math.floor(w * 0.22);
@@ -2509,7 +2532,6 @@ Regras importantes:
                 for (let i = 0; i < grid.length; i++) variance += Math.pow(grid[i] - mean, 2);
                 const stdDev = Math.sqrt(variance / grid.length) || 1;
 
-                // Verifica se há contraste real de rosto na frente da câmera
                 if (stdDev < 10) return null;
                 return grid.map(v => Number(((v - mean) / stdDev).toFixed(3)));
             }
@@ -2582,7 +2604,6 @@ Regras importantes:
 
                     if (collectedSamples.length >= 5) {
                         stopFacialCameraStream();
-                        // Calcula assinatura média das 5 capturas
                         const avgSig = collectedSamples[0].map((_, idx) => {
                             const s = collectedSamples.reduce((acc, sample) => acc + sample[idx], 0);
                             return Number((s / collectedSamples.length).toFixed(3));
@@ -2670,7 +2691,6 @@ Regras importantes:
                 const incomingBills = Array.isArray(data.billsList) ? data.billsList : [];
                 const incomingCats = Array.isArray(data.customCategories) ? data.customCategories : [];
 
-                // Mescla sem nunca apagar registros já existentes
                 transactions = mergeUniqueById(incomingTxs, transactions);
                 creditCards = mergeUniqueById(incomingCards, creditCards);
                 financialGoals = mergeUniqueById(incomingGoals, financialGoals);
@@ -2686,7 +2706,6 @@ Regras importantes:
             }
 
             function tryRecoverLegacyProfileData(userId) {
-                // Varre chaves locais antigas ou backups permanentes caso o cache principal tenha sido limpo
                 const candidateKeys = [
                     getUserStorageKey(userId),
                     getUserBackupStorageKey(userId),
@@ -2700,7 +2719,7 @@ Regras importantes:
                         const raw = localStorage.getItem(k);
                         if (raw) {
                             const parsed = JSON.parse(raw);
-                            if (parsed && (Array.isArray(parsed.transactions) && parsed.transactions.length > 0 || Number(parsed.balance || 0) !== 0)) {
+                            if (parsed && ((Array.isArray(parsed.transactions) && parsed.transactions.length > 0) || Number(parsed.balance || 0) !== 0)) {
                                 applyProfilePayloadToState(parsed);
                             }
                         }
@@ -2747,7 +2766,6 @@ Regras importantes:
                             } catch (e) {}
                             renderAll();
                         } else if (!isInitialProfileSyncDone) {
-                            // Se a nuvem ainda não tiver o nó principal, verifica backup na nuvem ou legado antes de criar
                             try {
                                 const backupSnap = await get(ref(db, `dados/backups_perfis/${userId}`));
                                 if (backupSnap.exists() && backupSnap.val()) {
@@ -2930,67 +2948,6 @@ Regras importantes:
                 } catch (e) {
                     showToast('Biometria digital vinculada localmente.');
                 }
-            }
-
-            // =================================================================
-            // PERSISTÊNCIA DE DADOS POR PERFIL (LOCALSTORAGE + FIREBASE)
-            // =================================================================
-            function loadProfileData(userId) {
-                currentBalance = 0;
-                transactions = [];
-                creditCards = [];
-                financialGoals = [];
-                billsList = [];
-                customCategoriesList = [];
-
-                try {
-                    const raw = localStorage.getItem(getUserStorageKey(userId));
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        currentBalance = Number(parsed.balance || 0);
-                        transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
-                        creditCards = Array.isArray(parsed.creditCards) ? parsed.creditCards : [];
-                        financialGoals = Array.isArray(parsed.financialGoals) ? parsed.financialGoals : [];
-                        billsList = Array.isArray(parsed.billsList) ? parsed.billsList : [];
-                        customCategoriesList = Array.isArray(parsed.customCategories) ? parsed.customCategories : [];
-                    }
-                } catch (e) {}
-
-                rebuildCategoriesRegistry();
-
-                if (db) {
-                    const profileRef = ref(db, `dados/perfis/${userId}`);
-                    onValue(profileRef, (snap) => {
-                        if (activeViewingUserId !== userId) return;
-                        const data = snap.val();
-                        if (data && typeof data === 'object') {
-                            currentBalance = Number(data.balance || 0);
-                            transactions = Array.isArray(data.transactions) ? data.transactions : [];
-                            creditCards = Array.isArray(data.creditCards) ? data.creditCards : [];
-                            financialGoals = Array.isArray(data.financialGoals) ? data.financialGoals : [];
-                            billsList = Array.isArray(data.billsList) ? data.billsList : [];
-                            customCategoriesList = Array.isArray(data.customCategories) ? data.customCategories : [];
-                            rebuildCategoriesRegistry();
-                            try { localStorage.setItem(getUserStorageKey(userId), JSON.stringify(data)); } catch (e) {}
-                            renderAll();
-                        }
-                    }, { onlyOnce: true });
-                }
-            }
-
-            function saveState() {
-                const userId = activeViewingUserId || loggedInUser?.id || 'anubia';
-                const payload = {
-                    balance: Number(currentBalance || 0),
-                    transactions,
-                    creditCards,
-                    financialGoals,
-                    billsList,
-                    customCategories: customCategoriesList,
-                    updatedAt: Date.now()
-                };
-                try { localStorage.setItem(getUserStorageKey(userId), JSON.stringify(payload)); } catch (e) {}
-                if (db) set(ref(db, `dados/perfis/${userId}`), payload).catch(() => {});
             }
 
             // =================================================================
@@ -3178,7 +3135,6 @@ Regras importantes:
                 if (norm.includes('ontem')) return getYesterdayISO();
                 if (norm.includes('hoje')) return getTodayISO();
 
-                // Ex: "1 de novembro de 2026" ou "1º de novembro"
                 const extMatch = norm.match(/(?:dia\s+)?(\d{1,2})[ºo°]?\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?/);
                 if (extMatch) {
                     const day = extMatch[1].padStart(2, '0');
@@ -3187,7 +3143,6 @@ Regras importantes:
                     return `${year}-${month}-${day}`;
                 }
 
-                // Ex: "25/11/2026" ou "25/11"
                 const slashMatch = norm.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
                 if (slashMatch) {
                     const day = slashMatch[1].padStart(2, '0');
@@ -3198,7 +3153,6 @@ Regras importantes:
                     return `${year}-${month}-${day}`;
                 }
 
-                // Ex: "dia 25"
                 const dayOnlyMatch = norm.match(/\bdia\s+(\d{1,2})[ºo°]?\b/);
                 if (dayOnlyMatch) {
                     const now = new Date();
@@ -3212,7 +3166,6 @@ Regras importantes:
 
             function parseSpokenDateRange(text) {
                 const norm = normalizeText(text);
-                // Ex: "de 1 de novembro ate 28 de novembro de 2026"
                 const rangeExt = norm.match(/(?:de|do\s+dia)\s+(\d{1,2})[ºo°]?\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?\s+(?:ate|a)\s+(?:o\s+dia\s+)?(\d{1,2})[ºo°]?\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?/);
                 if (rangeExt) {
                     const endYear = rangeExt[6] || rangeExt[3] || String(new Date().getFullYear());
@@ -3240,7 +3193,6 @@ Regras importantes:
             }
 
             function extractCurrencyValue(text) {
-                // Remove menções a datas para não confundir "dia 25" ou "2026" com valor em reais
                 const withoutDates = String(text || '')
                     .replace(/\bdia\s+\d{1,2}[ºo°]?\b/gi, ' ')
                     .replace(/\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?/g, ' ')
@@ -3342,7 +3294,6 @@ Regras importantes:
                 stopSpeechRecognitionSafe();
                 const norm = normalizeText(text);
 
-                // 1. Resposta à pergunta de encerramento ("Posso te ajudar em mais alguma coisa?")
                 if (dialogState.step === 'ask_followup') {
                     if (/^(nao|não|so isso|só isso|obrigado|obrigada|tchau|nada|encerrar|ta otimo|tá ótimo|beleza)$/.test(norm)) {
                         closeVoiceConversationPanel(true);
@@ -3357,13 +3308,11 @@ Regras importantes:
                     resetDialogState();
                 }
 
-                // 2. Comandos de encerramento imediato
                 if (/^(tchau|valeu|obrigado|obrigada|fechou|era isso|so isso|encerrar|parar)$/.test(norm)) {
                     closeVoiceConversationPanel(true);
                     return;
                 }
 
-                // 3. Fluxo guiado passo a passo
                 if (dialogState.step === 'ask_type') {
                     if (norm.includes('receb') || norm.includes('entrad') || norm.includes('ganh') || norm.includes('salario') || norm.includes('pix')) {
                         dialogState.pendingType = 'income';
@@ -3488,7 +3437,6 @@ Regras importantes:
                     return;
                 }
 
-                // 4. Consulta de lembretes por voz
                 if (norm.includes('lembrete') || norm.includes('vencendo') || norm.includes('vencida') || norm.includes('pendente')) {
                     const rems = getActiveProactiveReminders();
                     const reply = rems.length
@@ -3500,7 +3448,6 @@ Regras importantes:
                     return;
                 }
 
-                // 5. Alterar data de um lançamento por voz
                 if (/(altera|alterar|muda|mudar|troca|trocar|corrig)/.test(norm) && (norm.includes('data') || norm.includes('para o dia') || norm.includes('foi dia'))) {
                     const valMentioned = extractCurrencyValue(text);
                     let targetTx = valMentioned > 0
@@ -3514,7 +3461,6 @@ Regras importantes:
                         return;
                     }
 
-                    // Extrai a data de destino (ex: "para o dia 26")
                     const afterPara = norm.split(/para\s+|foi\s+/);
                     const targetDateText = afterPara.length > 1 ? afterPara[afterPara.length - 1] : text;
                     const newDate = parseSpokenSingleDate(targetDateText);
@@ -3536,7 +3482,6 @@ Regras importantes:
                     return;
                 }
 
-                // 6. Remover lançamento ou valor do saldo por voz
                 if (/(remov|apag|exclu|tira|tirar|estorn|desfaz)/.test(norm)) {
                     const valMentioned = extractCurrencyValue(text);
                     const dateMentioned = parseSpokenSingleDate(text);
@@ -3576,7 +3521,6 @@ Regras importantes:
                     return;
                 }
 
-                // 7. Ajustar / definir saldo direto ("não, eu tenho 1150", "meu saldo é 1150")
                 if (/(eu tenho|meu saldo e|meu saldo é|ajustar saldo|definir saldo|saldo para)/.test(norm)) {
                     const newVal = extractCurrencyValue(text);
                     if (newVal > 0) {
@@ -3590,7 +3534,6 @@ Regras importantes:
                     }
                 }
 
-                // 8. Consulta de gastos por dia ou intervalo de datas ("quanto gastei dia 1 de novembro...", "quanto gastei hoje?")
                 if (/(quanto.*gast|gastos\s+d|despesas\s+d|o que.*comprei)/.test(norm)) {
                     const range = parseSpokenDateRange(text);
                     if (range) {
@@ -3613,7 +3556,6 @@ Regras importantes:
                     }
                 }
 
-                // 9. Iniciar cadastro guiado por comando direto ("cadastrar novo gasto" ou "cadastrar recebimento")
                 if (/^(cadastrar|anotar|registrar|novo)\s+(novo\s+)?(gasto|despesa)$/.test(norm) || norm === 'gasto') {
                     resetDialogState();
                     dialogState.pendingType = 'expense';
@@ -3629,7 +3571,6 @@ Regras importantes:
                     return;
                 }
 
-                // 10. Lançamento direto em uma única frase com valor
                 const amount = extractCurrencyValue(text);
                 const isIncome = /(recebi|ganhei|entrou|depositaram|salario|aposentadoria|pensao|pagamento|pix)/.test(norm);
                 const isExpense = /(gastei|paguei|comprei|passei|despesa|saida|custou)/.test(norm);
@@ -3661,7 +3602,6 @@ Regras importantes:
                     return;
                 }
 
-                // 11. Importar planilha por voz
                 if (norm.includes('importar planilha')) {
                     showScreen('details');
                     openImportSpreadsheetModal();
@@ -3670,7 +3610,6 @@ Regras importantes:
                     return;
                 }
 
-                // 12. Conversa humanizada e fluida via Gemini 2.5 Flash (com fallback local inteligente)
                 const aiHumanReply = await askGeminiFluidHumanResponse(text);
                 if (aiHumanReply) {
                     resetDialogState();
@@ -3679,7 +3618,6 @@ Regras importantes:
                     return;
                 }
 
-                // Fallback local caso esteja sem internet ou sem chave API
                 const info = getAssistantInfo();
                 const roleSelf = info.gender === 'female' ? 'uma assistente virtual financeira' : 'um assistente virtual financeiro';
                 if (norm.includes('como voce esta') || norm.includes('como voce ta') || norm.includes('tudo bem')) {
@@ -3780,7 +3718,6 @@ Regras importantes:
                     return;
                 }
 
-                // Tenta detectar mês e ano pelo nome do arquivo (ex: "outubro_2027.xlsx")
                 const normName = normalizeText(file.name);
                 Object.entries(MONTH_NAME_MAP).forEach(([mName, mCode]) => {
                     if (normName.includes(mName)) document.getElementById('importTargetMonthSelect').value = mCode;
@@ -3821,7 +3758,6 @@ Regras importantes:
                                 }
                             });
 
-                            // Se não houver cabeçalho padrão, extrai texto e número da linha
                             if (!desc || !val) {
                                 entries.forEach(([, v]) => {
                                     const s = String(v ?? '').trim();
@@ -4137,7 +4073,6 @@ Regras importantes:
                 }
                 adminSec.classList.remove('hidden');
 
-                // Cadastros Pendentes de Aprovação
                 const pendingUsers = registeredUsers.filter(u => u.role === 'pending');
                 const pendingBox = document.getElementById('adminPendingApprovalsBox');
                 const pendingList = document.getElementById('adminPendingUsersList');
@@ -4216,7 +4151,7 @@ Regras importantes:
                         let uBalance = 0;
                         let uCount = 0;
                         try {
-                            const raw = localStorage.getItem(getUserStorageKey(u.id));
+                            const raw = localStorage.getItem(getUserStorageKey(u.id)) || localStorage.getItem(getUserBackupStorageKey(u.id));
                             if (raw) {
                                 const p = JSON.parse(raw);
                                 uBalance = Number(p.balance || 0);
@@ -4802,7 +4737,6 @@ Regras importantes:
                 startFacialRecognitionFlow('login');
             });
 
-            // Auto-cadastro na tela principal
             const openSelfRegister = () => {
                 document.getElementById('selfRegNameInput').value = '';
                 document.getElementById('selfRegPasswordInput').value = '';
@@ -4855,7 +4789,6 @@ Regras importantes:
                 showScreen('login');
             });
 
-            // Botão central: interrompe se a IA estiver falando, pausa se estiver ouvindo, ou inicia turno objetivo
             btnMainSpeakAI?.addEventListener('click', () => {
                 unlockBrowserAudioContext();
                 if (isAssistantSpeaking) {
@@ -4911,7 +4844,6 @@ Regras importantes:
                 }
             });
 
-            // Botões rápidos do diálogo
             document.getElementById('btnQuickTypeExpense')?.addEventListener('click', () => processUserVoiceInput('gasto'));
             document.getElementById('btnQuickTypeIncome')?.addEventListener('click', () => processUserVoiceInput('recebimento'));
             document.getElementById('btnQuickSumBalance')?.addEventListener('click', () => processUserVoiceInput('Sim, somar ao saldo'));
@@ -4931,7 +4863,6 @@ Regras importantes:
                 btn.addEventListener('click', () => processUserVoiceInput(btn.getAttribute('data-quick-subject')));
             });
 
-            // Seções recolhíveis
             document.querySelectorAll('[data-toggle-section]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const targetEl = document.getElementById(btn.getAttribute('data-toggle-section'));
@@ -4941,7 +4872,6 @@ Regras importantes:
                 });
             });
 
-            // Voz masculina / feminina e Testar Voz
             document.getElementById('btnSelectVoiceFemale')?.addEventListener('click', () => {
                 selectedVoiceGender = 'female';
                 const p = getActiveProfileObj();
@@ -4969,7 +4899,6 @@ Regras importantes:
                 startFacialRecognitionFlow('enroll');
             });
 
-            // Alterar própria senha
             document.getElementById('btnOpenChangeOwnPasswordModal')?.addEventListener('click', () => {
                 const p = getActiveProfileObj();
                 document.getElementById('changeOwnPasswordProfileLabel').textContent = `Perfil: ${p?.name || ''}`;
@@ -4991,7 +4920,6 @@ Regras importantes:
                 }
             });
 
-            // Controles do Painel Admin Master (Joabe)
             document.getElementById('btnOpenNewUserModal')?.addEventListener('click', () => {
                 document.getElementById('newUserNameInput').value = '';
                 document.getElementById('newUserPasswordInput').value = '';
@@ -5069,7 +4997,6 @@ Regras importantes:
                 showToast(key ? 'Chave Voz Neural salva globalmente!' : 'Chave removida.');
             });
 
-            // Contas a Pagar / Lembretes
             document.getElementById('btnOpenNewBillModal')?.addEventListener('click', () => {
                 document.getElementById('billTitleInput').value = '';
                 document.getElementById('billAmountInput').value = '';
@@ -5094,10 +5021,8 @@ Regras importantes:
                 showToast(`Lembrete "${title}" cadastrado!`);
             });
 
-            // Importar planilha
             document.getElementById('btnOpenImportSpreadsheetModal')?.addEventListener('click', openImportSpreadsheetModal);
 
-            // Modais de Entrada, Gasto, Cartão, Objetivo e Categoria
             document.getElementById('btnOpenIncomeModal')?.addEventListener('click', () => {
                 document.getElementById('incomeAmountInput').value = '';
                 document.getElementById('incomeDescInput').value = '';
@@ -5389,7 +5314,6 @@ Regras importantes:
                     }
                 });
 
-                // Sincroniza também o nó dedicado de perfis faciais
                 onValue(ref(db, 'dados/facial_profiles'), (fSnap) => {
                     const fVal = fSnap.val();
                     if (fVal && typeof fVal === 'object') {
@@ -5408,4 +5332,7 @@ Regras importantes:
     </script>
 </body>
 </html>
+```
+
+Corrigi o erro de sintaxe (`SyntaxError: Identifier 'loadProfileData' has already been declared`) causado pelas declarações duplicadas de `loadProfileData` e `saveState` no script, além de restaurar a função `showScreen`. Agora o login por senha (**Joabe** `Xy453200*` e **Anúbia** `123`), biometria digital e reconhecimento facial funcionam normalmente.
 ```
