@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -165,7 +166,7 @@
             </button>
         </div>
 
-        <p class="text-[11px] text-slate-500 text-center pt-4">Sincronização Segura no Firebase</p>
+        <p class="text-[11px] text-slate-500 text-center pt-4">Dados Sincronizados na Nuvem</p>
     </div>
 
     <!-- ==================== TELA 2: ASSISTENTE POR VOZ (PRINCIPAL) ==================== -->
@@ -206,7 +207,7 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                     <p id="mainBalanceDisplay" class="text-2xl font-black tracking-tight text-emerald-400">R$ 0,00</p>
-                    <span id="cloudSyncBadge" class="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/40 px-2 py-0.5 rounded-full">Firebase Ativo</span>
+                    <span id="cloudSyncBadge" class="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/40 px-2 py-0.5 rounded-full">Sincronizado</span>
                 </div>
             </div>
 
@@ -416,18 +417,22 @@
                             </div>
                         </div>
                     </button>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
                         <button type="button" id="btnOpenAddAccountInCat"
                             class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
-                            + Conta
+                            + Conta / Entrada
+                        </button>
+                        <button type="button" id="btnOpenNewCategoryModal"
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
+                            + Nova Categoria
                         </button>
                         <button type="button" id="btnOpenImportSpreadsheet"
                             class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
                             Planilha
                         </button>
-                        <button type="button" id="btnRepeatMonthExpenses"
+                        <button type="button" id="btnOpenCopyPeriodModal"
                             class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
-                            Repetir Mês
+                            Copiar Mês/Ano
                         </button>
                     </div>
                 </div>
@@ -512,14 +517,14 @@
     <div id="transactionModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between">
-                <h3 id="txModalTitle" class="text-base font-black text-slate-900">Cadastrar Conta / Gasto</h3>
+                <h3 id="txModalTitle" class="text-base font-black text-slate-900">Cadastrar Conta / Entrada</h3>
                 <button type="button" id="btnCloseTxModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
             </div>
 
             <div class="space-y-2.5">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição da Conta ou Gasto</label>
-                    <input type="text" id="txDescriptionInput" placeholder="Ex: Internet Fibra, Energia, Mercado..."
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição (Conta, Salário ou Entrada)</label>
+                    <input type="text" id="txDescriptionInput" placeholder="Ex: Salário, Internet Fibra, Energia, Mercado..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
                 </div>
 
@@ -537,7 +542,7 @@
                 </div>
 
                 <div id="txCategoryWrapper">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Categoria (classificada automaticamente pela IA)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Categoria</label>
                     <select id="txCategorySelect"
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500"></select>
                 </div>
@@ -548,7 +553,7 @@
                         <select id="txTypeSelect"
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
                             <option value="expense">Conta / Gasto</option>
-                            <option value="income">Entrada / Receita</option>
+                            <option value="income">Salário / Entrada</option>
                         </select>
                     </div>
                     <div>
@@ -556,10 +561,19 @@
                         <select id="txStatusSelect"
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
                             <option value="pending">Pendente (A Pagar)</option>
-                            <option value="paid">Pago</option>
+                            <option value="paid">Pago / Recebido</option>
                         </select>
                     </div>
                 </div>
+
+                <!-- Opção Recorrente (Repete Todo Mês) -->
+                <label class="flex items-center gap-2.5 bg-blue-50/70 border border-blue-200 rounded-2xl p-3 cursor-pointer">
+                    <input type="checkbox" id="txRecurringCheckbox" class="w-4 h-4 accent-blue-600 rounded">
+                    <div>
+                        <span class="block text-xs font-extrabold text-slate-900">Marcar como Recorrente</span>
+                        <span class="block text-[11px] text-slate-600">Repete automaticamente todo mês (salário, entradas ou contas)</span>
+                    </div>
+                </label>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Chave PIX ou Código do Boleto (opcional)</label>
@@ -582,9 +596,87 @@
                 </button>
                 <button type="button" id="btnSaveTxModal"
                     class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar no Firebase
+                    Salvar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CRIAR NOVA CATEGORIA ==================== -->
+    <div id="newCategoryModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900">Criar Nova Categoria</h3>
+                <button type="button" id="btnCloseNewCategoryModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome da Categoria</label>
+                    <input type="text" id="newCatNameInput" placeholder="Ex: Educação, Investimentos, Pet, Oficina..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Ícone</label>
+                    <div id="newCatIconPicker" class="grid grid-cols-6 gap-1.5">
+                        <button type="button" data-cat-icon="📁" class="cat-icon-opt py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-base">📁</button>
+                        <button type="button" data-cat-icon="🎓" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">🎓</button>
+                        <button type="button" data-cat-icon="📈" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">📈</button>
+                        <button type="button" data-cat-icon="🐾" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">🐾</button>
+                        <button type="button" data-cat-icon="🔧" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">🔧</button>
+                        <button type="button" data-cat-icon="✈️" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">✈️</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Palavras-chave para IA classificar (opcional)</label>
+                    <input type="text" id="newCatKeywordsInput" placeholder="Ex: faculdade, curso, escola, livro"
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" id="btnCancelNewCategory"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
+                    Cancelar
+                </button>
+                <button type="button" id="btnSaveNewCategory"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">
+                    Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: COPIAR MÊS OU ANO ==================== -->
+    <div id="copyPeriodModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900">Copiar Informações de Período</h3>
+                <button type="button" id="btnCloseCopyPeriodModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <p class="text-xs text-slate-600">Escolha se deseja replicar todas as contas, salários e entradas para o próximo mês ou para o próximo ano inteiro:</p>
+
+            <div class="space-y-2.5">
+                <button type="button" id="btnCopyToNextMonth"
+                    class="w-full btn-press bg-slate-900 hover:bg-slate-800 text-white rounded-2xl p-3.5 text-left space-y-0.5">
+                    <span class="block text-xs font-extrabold">Copiar Mês Atual para o Próximo Mês</span>
+                    <span id="copyNextMonthDesc" class="block text-[11px] text-slate-300">Replica todos os lançamentos do mês selecionado</span>
+                </button>
+
+                <button type="button" id="btnCopyToNextYear"
+                    class="w-full btn-press bg-blue-600 hover:bg-blue-500 text-white rounded-2xl p-3.5 text-left space-y-0.5">
+                    <span class="block text-xs font-extrabold">Copiar Ano Inteiro para o Próximo Ano</span>
+                    <span id="copyNextYearDesc" class="block text-[11px] text-blue-100">Replica todos os meses do ano selecionado para o ano seguinte</span>
+                </button>
+            </div>
+
+            <button type="button" id="btnCancelCopyPeriod"
+                class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
+                Cancelar
+            </button>
         </div>
     </div>
 
@@ -728,7 +820,7 @@
                 </button>
                 <button type="button" id="btnSaveCardModal"
                     class="flex-1 bg-slate-900 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar Cartão
+                    Salvar
                 </button>
             </div>
         </div>
@@ -771,7 +863,7 @@
                 </button>
                 <button type="button" id="btnSubmitUserRegister"
                     class="flex-1 bg-blue-600 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Confirmar Cadastro
+                    Salvar
                 </button>
             </div>
         </div>
@@ -816,7 +908,7 @@
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
         import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
-        // ==================== CONFIGURAÇÃO FIREBASE ====================
+        // ==================== CONFIGURAÇÃO BANCO DE DADOS ====================
         const firebaseConfig = {
             databaseURL: 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com'
         };
@@ -826,7 +918,7 @@
             const app = initializeApp(firebaseConfig);
             db = getDatabase(app);
         } catch (e) {
-            console.warn('Firebase offline fallback:', e);
+            console.warn('Cloud offline fallback:', e);
         }
 
         // ==================== CONSTANTES & ESTADO GLOBAL ====================
@@ -870,8 +962,9 @@
         let pendingTxReceiptDataUrl = '';
         let payingTransactionId = null;
         let selectedPayMethod = 'PIX';
+        let selectedNewCatIcon = '📁';
         let importedRowsBuffer = [];
-        let adminModalMode = 'self'; // 'self' | 'admin'
+        let adminModalMode = 'self';
         let editingUserId = null;
 
         let activeSpeechRecognition = null;
@@ -889,6 +982,21 @@
         function getTodayIso() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getNextYearMonth(ym) {
+            const [yStr, mStr] = (ym || getCurrentYearMonth()).split('-');
+            let y = Number(yStr), m = Number(mStr) + 1;
+            if (m > 12) { m = 1; y++; }
+            return `${y}-${String(m).padStart(2, '0')}`;
+        }
+
+        function shiftIsoDateToYearMonth(isoDate, targetYm) {
+            const dayPart = (isoDate && isoDate.includes('-')) ? (isoDate.split('-')[2] || '10') : '10';
+            const [ty, tm] = targetYm.split('-').map(Number);
+            const maxDay = new Date(ty, tm, 0).getDate();
+            const safeDay = String(Math.min(Number(dayPart) || 10, maxDay)).padStart(2, '0');
+            return `${targetYm}-${safeDay}`;
         }
 
         function formatCurrency(val) {
@@ -945,6 +1053,57 @@
             if (txCatSel) {
                 txCatSel.innerHTML = allCategories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
             }
+        }
+
+        // ==================== RECORRÊNCIA MENSAL AUTOMÁTICA ====================
+        function ensureRecurringInstancesUpTo(targetYm) {
+            const recurringTemplates = new Map();
+            transactions.forEach(t => {
+                if (t && t.isRecurring) {
+                    const key = t.recurringGroupId || `${t.type}_${t.description.toLowerCase().trim()}_${t.amount}`;
+                    if (!recurringTemplates.has(key) || (t.date || '') < (recurringTemplates.get(key).date || '')) {
+                        recurringTemplates.set(key, { ...t, recurringGroupId: key });
+                    }
+                }
+            });
+
+            if (recurringTemplates.size === 0) return false;
+            let createdAny = false;
+
+            recurringTemplates.forEach((tpl, groupId) => {
+                let cursorYm = (tpl.date || getCurrentYearMonth()).slice(0, 7);
+                let safety = 0;
+                while (cursorYm < targetYm && safety < 36) {
+                    cursorYm = getNextYearMonth(cursorYm);
+                    safety++;
+                    const alreadyExists = transactions.some(existing =>
+                        (existing.date || '').startsWith(cursorYm) &&
+                        (existing.recurringGroupId === groupId ||
+                            (existing.description.toLowerCase().trim() === tpl.description.toLowerCase().trim() &&
+                                Number(existing.amount) === Number(tpl.amount) &&
+                                existing.type === tpl.type))
+                    );
+                    if (!alreadyExists) {
+                        transactions.unshift({
+                            id: `tx_rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                            description: tpl.description,
+                            amount: Number(tpl.amount),
+                            date: shiftIsoDateToYearMonth(tpl.date, cursorYm),
+                            category: tpl.category,
+                            type: tpl.type,
+                            status: 'pending',
+                            isRecurring: true,
+                            recurringGroupId: groupId,
+                            paymentMethod: '',
+                            paymentCode: tpl.paymentCode || '',
+                            receiptDataUrl: ''
+                        });
+                        createdAny = true;
+                    }
+                }
+            });
+
+            return createdAny;
         }
 
         // ==================== PWA & ÍCONE COM CIFRÃO ($) ====================
@@ -1011,7 +1170,7 @@
             if (btn) btn.classList.remove('hidden');
         });
 
-        // ==================== REGISTRO DE USUÁRIOS & SINCRONIZAÇÃO FIREBASE ====================
+        // ==================== REGISTRO DE USUÁRIOS & SINCRONIZAÇÃO ====================
         function loadUsersRegistry() {
             try {
                 const raw = localStorage.getItem('af_users_registry');
@@ -1057,7 +1216,7 @@
             }
             if (status) {
                 status.textContent = geminiApiKey
-                    ? 'Chave Neural ativa (vozes masculinas e femininas reais)'
+                    ? 'Chave Neural ativa'
                     : 'Sem chave neural (usando voz do aparelho)';
             }
         }
@@ -1076,7 +1235,6 @@
         function initGlobalCloudSync() {
             if (!db) return;
 
-            // 1. Configuração global (usuários + chave Gemini)
             onValue(ref(db, 'dados/assistente_config_global'), (snap) => {
                 if (!snap.exists()) return;
                 const val = snap.val() || {};
@@ -1103,7 +1261,6 @@
                 }
             });
 
-            // 2. Backup da chave Gemini caso esteja em nó alternativo
             get(ref(db, 'dados/backups_config/geminiApiKey')).then(snap => {
                 if (snap.exists() && snap.val() && !geminiApiKey) {
                     geminiApiKey = String(snap.val());
@@ -1112,7 +1269,6 @@
                 }
             }).catch(() => {});
 
-            // 3. Biometria Digital persistente no Firebase
             onValue(ref(db, 'dados/biometric_profiles'), (snap) => {
                 if (snap.exists() && typeof snap.val() === 'object') {
                     biometricProfilesMap = { ...biometricProfilesMap, ...snap.val() };
@@ -1121,7 +1277,6 @@
                 }
             });
 
-            // 4. Biometria Facial persistente no Firebase + varredura de backups
             onValue(ref(db, 'dados/facial_profiles'), (snap) => {
                 if (snap.exists() && typeof snap.val() === 'object') {
                     facialProfilesMap = { ...facialProfilesMap, ...snap.val() };
@@ -1163,7 +1318,7 @@
             }).catch(() => {});
         }
 
-        // ==================== CARREGAMENTO & BLINDAGEM DOS DADOS NO FIREBASE ====================
+        // ==================== CARREGAMENTO & BLINDAGEM DOS DADOS ====================
         function normalizeTransactionsArray(rawTx) {
             if (!rawTx) return [];
             const arr = Array.isArray(rawTx) ? rawTx : Object.values(rawTx);
@@ -1175,6 +1330,8 @@
                 category: t.category || classifyCategoryByText(t.description || t.desc || ''),
                 type: t.type === 'income' ? 'income' : 'expense',
                 status: t.status === 'paid' ? 'paid' : 'pending',
+                isRecurring: Boolean(t.isRecurring),
+                recurringGroupId: t.recurringGroupId || '',
                 paymentMethod: t.paymentMethod || '',
                 paymentCode: t.paymentCode || '',
                 receiptDataUrl: t.receiptDataUrl || '',
@@ -1208,6 +1365,8 @@
                             category: classifyCategoryByText(b.description || b.name || ''),
                             type: 'expense',
                             status: b.status === 'paid' ? 'paid' : 'pending',
+                            isRecurring: Boolean(b.isRecurring),
+                            recurringGroupId: b.recurringGroupId || '',
                             paymentMethod: b.paymentMethod || '',
                             paymentCode: b.paymentCode || '',
                             receiptDataUrl: b.receiptDataUrl || ''
@@ -1224,7 +1383,11 @@
                 creditCards = Array.from(cardMap.values());
             }
             if (Array.isArray(payload.customCategories) && payload.customCategories.length > 0) {
-                customCategories = payload.customCategories;
+                const catMap = new Map(customCategories.map(c => [c.id, c]));
+                payload.customCategories.forEach(c => {
+                    if (c && c.id) catMap.set(c.id, c);
+                });
+                customCategories = Array.from(catMap.values());
                 rebuildCategoriesRegistry();
             }
         }
@@ -1247,7 +1410,7 @@
 
             if (!skipCloud && db) {
                 set(ref(db, `dados/perfis/${activeProfileUserId}`), stateObj).catch(() => {});
-                if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || stateObj.facialProfile) {
+                if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || stateObj.facialProfile) {
                     set(ref(db, `dados/backups_perfis/${activeProfileUserId}`), stateObj).catch(() => {});
                 }
             }
@@ -1261,20 +1424,20 @@
             customCategories = [];
             rebuildCategoriesRegistry();
 
-            // 1. Leitura local imediata
             try {
                 const localRaw = localStorage.getItem(`af_profile_${userId}`);
                 if (localRaw) applyProfilePayload(JSON.parse(localRaw));
             } catch (e) {}
 
+            ensureRecurringInstancesUpTo(selectedPeriod);
             renderAll();
 
             if (!db) return;
 
-            // 2. Sincronização em tempo real do perfil principal e backup
             onValue(ref(db, `dados/perfis/${userId}`), (snap) => {
                 if (snap.exists()) {
                     applyProfilePayload(snap.val());
+                    ensureRecurringInstancesUpTo(selectedPeriod);
                     saveState(true);
                     renderAll();
                 }
@@ -1283,12 +1446,12 @@
             get(ref(db, `dados/backups_perfis/${userId}`)).then(snap => {
                 if (snap.exists()) {
                     applyProfilePayload(snap.val());
+                    ensureRecurringInstancesUpTo(selectedPeriod);
                     saveState(true);
                     renderAll();
                 }
             }).catch(() => {});
 
-            // 3. Varredura profunda na raiz completa do Firebase para QUALQUER usuário (Joabe, Anúbia e demais)
             get(ref(db, '/')).then(rootSnap => {
                 if (!rootSnap.exists() || typeof rootSnap.val() !== 'object') return;
                 const rootObj = rootSnap.val();
@@ -1337,6 +1500,7 @@
                 searchTree(rootObj, 'root', 0);
 
                 if (foundAnyLegacy) {
+                    ensureRecurringInstancesUpTo(selectedPeriod);
                     saveState(false);
                     renderAll();
                 }
@@ -1521,7 +1685,7 @@
                             }
                         });
                         persistBiometricRecord(cred?.id || null);
-                        showToast(`Biometria digital de ${targetUser.name} salva no Firebase!`);
+                        showToast(`Biometria digital de ${targetUser.name} salva!`);
                         return;
                     }
                 } catch (err) {
@@ -1532,7 +1696,7 @@
                 }
             }
             persistBiometricRecord();
-            showToast(`Biometria digital de ${targetUser.name} salva no Firebase!`);
+            showToast(`Biometria digital de ${targetUser.name} salva!`);
         }
 
         // ==================== CADASTRO FACIAL (CÂMERA FRONTAL) ====================
@@ -1651,7 +1815,7 @@
                             };
                             persistFacialRecordEverywhere(targetUser.id, record);
                             saveState(false);
-                            showToast(`Cadastro Facial de ${targetUser.name} salvo no Firebase!`);
+                            showToast(`Cadastro Facial de ${targetUser.name} salvo!`);
                         } else {
                             const savedEntries = Object.values(facialProfilesMap || {}).filter(p => p && Array.isArray(p.vector));
                             if (savedEntries.length === 0) {
@@ -1689,7 +1853,7 @@
             }, 450);
         }
 
-        // ==================== MOTOR DE VOZ (MILLYNHA & JARVIS EM PT-BR) ====================
+        // ==================== MOTOR DE VOZ (MILLYNHA & JARVIS) ====================
         function pcm16ToWavBlob(pcmUint8, sampleRate = 24000) {
             const buffer = new ArrayBuffer(44 + pcmUint8.length);
             const view = new DataView(buffer);
@@ -1934,6 +2098,8 @@
                         category: catId,
                         type: 'expense',
                         status: 'pending',
+                        isRecurring: false,
+                        recurringGroupId: '',
                         paymentMethod: '',
                         paymentCode: '',
                         receiptDataUrl: ''
@@ -2191,12 +2357,11 @@
             }
 
             const periodAllTx = transactions.filter(t => !selectedPeriod || (t.date || '').startsWith(selectedPeriod));
-            const expensesAll = periodAllTx.filter(t => t.type === 'expense');
 
             const catGrid = document.getElementById('categoriesSummaryGrid');
             if (catGrid) {
                 catGrid.innerHTML = allCategories.map(cat => {
-                    const catTotal = expensesAll
+                    const catTotal = periodAllTx
                         .filter(t => t.category === cat.id)
                         .reduce((s, t) => s + Number(t.amount || 0), 0);
                     const isSelected = selectedCategoryFilter === cat.id;
@@ -2248,8 +2413,13 @@
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="text-xs font-extrabold text-slate-900 break-words">${t.description}</span>
                                         <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200 text-amber-900'}">
-                                            ${isPaid ? `Pago${t.paymentMethod ? ` (${t.paymentMethod})` : ''}` : 'Pendente'}
+                                            ${isPaid ? (isIncome ? 'Recebido' : `Pago${t.paymentMethod ? ` (${t.paymentMethod})` : ''}`) : 'Pendente'}
                                         </span>
+                                        ${t.isRecurring ? `
+                                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                                                Recorrente
+                                            </span>
+                                        ` : ''}
                                     </div>
                                     <p class="text-[11px] text-slate-500 mt-0.5">${cat.name} • ${formatDateBr(t.date)}</p>
                                 </div>
@@ -2276,6 +2446,12 @@
                                 <button type="button" data-pay-tx="${t.id}"
                                     class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl">
                                     Pagar Conta
+                                </button>
+                            ` : ''}
+                            ${!isPaid && isIncome ? `
+                                <button type="button" data-receive-tx="${t.id}"
+                                    class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl">
+                                    Confirmar Entrada
                                 </button>
                             ` : ''}
                             <button type="button" data-edit-tx="${t.id}"
@@ -2359,8 +2535,9 @@
                 Data: formatDateBr(t.date),
                 Descricao: t.description,
                 Categoria: getCategoryMeta(t.category).name,
-                Tipo: t.type === 'income' ? 'Entrada' : 'Conta/Gasto',
-                Situacao: t.status === 'paid' ? `Pago (${t.paymentMethod || 'OK'})` : 'Pendente',
+                Tipo: t.type === 'income' ? 'Entrada/Salário' : 'Conta/Gasto',
+                Recorrente: t.isRecurring ? 'Sim' : 'Não',
+                Situacao: t.status === 'paid' ? `Pago/Recebido (${t.paymentMethod || 'OK'})` : 'Pendente',
                 Valor: Number(t.amount || 0)
             }));
             const ws = XLSX.utils.json_to_sheet(formatted);
@@ -2385,7 +2562,7 @@
                 formatDateBr(t.date),
                 t.description,
                 getCategoryMeta(t.category).name,
-                t.status === 'paid' ? `Pago (${t.paymentMethod || ''})` : 'Pendente',
+                t.status === 'paid' ? 'Pago/Recebido' : 'Pendente',
                 formatCurrency(t.amount)
             ]);
 
@@ -2489,7 +2666,7 @@
                 balance = parsed;
                 saveState();
                 renderAll();
-                showToast('Saldo atualizado no Firebase!');
+                showToast('Saldo atualizado!');
             }
         });
         document.getElementById('btnEnrollFingerprint')?.addEventListener('click', () => handleFingerprintBiometricAction(true));
@@ -2521,10 +2698,10 @@
                 set(ref(db, 'dados/backups_config/geminiApiKey'), geminiApiKey).catch(() => {});
             }
             refreshGeminiKeyUI();
-            showToast('Chave de Voz Neural salva no Firebase!');
+            showToast('Chave de Voz Neural salva!');
         });
         document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
-            speakAssistantText(`Olá! Eu sou ${selectedAssistant}, falando em português do Brasil com você.`, false);
+            speakAssistantText(`Olá! Eu sou ${selectedAssistant}, como posso ajudar você hoje?`, false);
         });
 
         function openUserRegisterModal(mode = 'self', userToEdit = null) {
@@ -2625,6 +2802,9 @@
 
         document.getElementById('mgmtPeriodFilter')?.addEventListener('change', (e) => {
             selectedPeriod = e.target.value || getCurrentYearMonth();
+            if (ensureRecurringInstancesUpTo(selectedPeriod)) {
+                saveState();
+            }
             renderPeriodAndCategories();
         });
         document.getElementById('btnViewModeAll')?.addEventListener('click', () => {
@@ -2650,6 +2830,122 @@
         document.getElementById('btnExportExcel')?.addEventListener('click', exportCurrentFilterToExcel);
         document.getElementById('btnExportPdf')?.addEventListener('click', exportCurrentFilterToPdf);
 
+        // ==================== CRIAR NOVA CATEGORIA ====================
+        document.getElementById('btnOpenNewCategoryModal')?.addEventListener('click', () => {
+            document.getElementById('newCatNameInput').value = '';
+            document.getElementById('newCatKeywordsInput').value = '';
+            selectedNewCatIcon = '📁';
+            document.querySelectorAll('.cat-icon-opt').forEach((b, i) => {
+                b.className = i === 0
+                    ? 'cat-icon-opt py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-base'
+                    : 'cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base';
+            });
+            document.getElementById('newCategoryModal')?.classList.remove('hidden');
+        });
+        document.getElementById('btnCloseNewCategoryModal')?.addEventListener('click', () => document.getElementById('newCategoryModal')?.classList.add('hidden'));
+        document.getElementById('btnCancelNewCategory')?.addEventListener('click', () => document.getElementById('newCategoryModal')?.classList.add('hidden'));
+
+        document.querySelectorAll('.cat-icon-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedNewCatIcon = btn.getAttribute('data-cat-icon') || '📁';
+                document.querySelectorAll('.cat-icon-opt').forEach(b => {
+                    b.className = b === btn
+                        ? 'cat-icon-opt py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-base'
+                        : 'cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base';
+                });
+            });
+        });
+
+        document.getElementById('btnSaveNewCategory')?.addEventListener('click', () => {
+            const name = (document.getElementById('newCatNameInput')?.value || '').trim();
+            if (!name) {
+                showToast('Informe o nome da nova categoria.');
+                return;
+            }
+            const rawKw = (document.getElementById('newCatKeywordsInput')?.value || '').trim();
+            const keywords = rawKw
+                ? rawKw.split(',').map(k => k.trim().toLowerCase()).filter(Boolean)
+                : [name.toLowerCase()];
+
+            const id = `cat_${name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')}_${Date.now()}`;
+            customCategories.push({
+                id,
+                name,
+                icon: selectedNewCatIcon,
+                keywords
+            });
+            rebuildCategoriesRegistry();
+            saveState();
+            renderAll();
+            document.getElementById('newCategoryModal')?.classList.add('hidden');
+            showToast(`Categoria "${name}" criada!`);
+        });
+
+        // ==================== COPIAR MÊS OU ANO ====================
+        document.getElementById('btnOpenCopyPeriodModal')?.addEventListener('click', () => {
+            const nextYm = getNextYearMonth(selectedPeriod);
+            const [yStr] = selectedPeriod.split('-');
+            const nextYear = String(Number(yStr) + 1);
+            const monthDesc = document.getElementById('copyNextMonthDesc');
+            const yearDesc = document.getElementById('copyNextYearDesc');
+            if (monthDesc) monthDesc.textContent = `Copiar de ${selectedPeriod} para ${nextYm}`;
+            if (yearDesc) yearDesc.textContent = `Copiar todos os registros de ${yStr} para ${nextYear}`;
+            document.getElementById('copyPeriodModal')?.classList.remove('hidden');
+        });
+        document.getElementById('btnCloseCopyPeriodModal')?.addEventListener('click', () => document.getElementById('copyPeriodModal')?.classList.add('hidden'));
+        document.getElementById('btnCancelCopyPeriod')?.addEventListener('click', () => document.getElementById('copyPeriodModal')?.classList.add('hidden'));
+
+        document.getElementById('btnCopyToNextMonth')?.addEventListener('click', () => {
+            const currentItems = transactions.filter(t => (t.date || '').startsWith(selectedPeriod));
+            if (currentItems.length === 0) {
+                showToast('Não há lançamentos neste mês para copiar.');
+                return;
+            }
+            const nextYm = getNextYearMonth(selectedPeriod);
+            currentItems.forEach((t, i) => {
+                transactions.unshift({
+                    ...t,
+                    id: `tx_copy_${Date.now()}_${i}`,
+                    date: shiftIsoDateToYearMonth(t.date, nextYm),
+                    status: 'pending',
+                    paymentMethod: '',
+                    receiptDataUrl: ''
+                });
+            });
+            selectedPeriod = nextYm;
+            saveState();
+            renderAll();
+            document.getElementById('copyPeriodModal')?.classList.add('hidden');
+            showToast(`${currentItems.length} registro(s) copiado(s) para ${nextYm}!`);
+        });
+
+        document.getElementById('btnCopyToNextYear')?.addEventListener('click', () => {
+            const [yStr] = selectedPeriod.split('-');
+            const yearItems = transactions.filter(t => (t.date || '').startsWith(`${yStr}-`));
+            if (yearItems.length === 0) {
+                showToast(`Não há lançamentos em ${yStr} para copiar.`);
+                return;
+            }
+            const nextYear = String(Number(yStr) + 1);
+            yearItems.forEach((t, i) => {
+                const restOfDate = (t.date || `${yStr}-01-10`).slice(4); // -MM-DD
+                transactions.unshift({
+                    ...t,
+                    id: `tx_yr_${Date.now()}_${i}`,
+                    date: `${nextYear}${restOfDate}`,
+                    status: 'pending',
+                    paymentMethod: '',
+                    receiptDataUrl: ''
+                });
+            });
+            selectedPeriod = `${nextYear}-${selectedPeriod.split('-')[1]}`;
+            saveState();
+            renderAll();
+            document.getElementById('copyPeriodModal')?.classList.add('hidden');
+            showToast(`${yearItems.length} registro(s) copiado(s) para ${nextYear}!`);
+        });
+
+        // ==================== MODAL DE LANÇAMENTO / CONTA / ENTRADA ====================
         function openTransactionModal(txToEdit = null) {
             editingTransactionId = txToEdit?.id || null;
             pendingTxReceiptDataUrl = txToEdit?.receiptDataUrl || '';
@@ -2661,6 +2957,7 @@
             const catSel = document.getElementById('txCategorySelect');
             const typeSel = document.getElementById('txTypeSelect');
             const statusSel = document.getElementById('txStatusSelect');
+            const recChk = document.getElementById('txRecurringCheckbox');
             const codeInp = document.getElementById('txPaymentCodeInput');
             const receiptLbl = document.getElementById('txReceiptStatusLabel');
             const catWrap = document.getElementById('txCategoryWrapper');
@@ -2670,13 +2967,14 @@
             if (catWrap) catWrap.classList.toggle('hidden', isUserEditingExisting);
             if (statusWrap) statusWrap.classList.toggle('hidden', isUserEditingExisting);
 
-            if (title) title.textContent = txToEdit ? 'Editar Lançamento' : 'Cadastrar Conta / Gasto';
+            if (title) title.textContent = txToEdit ? 'Editar Lançamento' : 'Cadastrar Conta / Entrada';
             if (descInp) descInp.value = txToEdit?.description || '';
             if (amtInp) amtInp.value = txToEdit ? String(txToEdit.amount) : '';
             if (dateInp) dateInp.value = txToEdit?.date || `${selectedPeriod}-10`;
             if (catSel) catSel.value = txToEdit?.category || 'contas';
             if (typeSel) typeSel.value = txToEdit?.type || 'expense';
             if (statusSel) statusSel.value = txToEdit?.status || 'pending';
+            if (recChk) recChk.checked = Boolean(txToEdit?.isRecurring);
             if (codeInp) codeInp.value = txToEdit?.paymentCode || '';
             if (receiptLbl) receiptLbl.textContent = pendingTxReceiptDataUrl ? 'Comprovante anexado' : '';
             if (modal) modal.classList.remove('hidden');
@@ -2690,7 +2988,9 @@
             if (editingTransactionId) return;
             const autoCat = classifyCategoryByText(e.target.value);
             const catSel = document.getElementById('txCategorySelect');
+            const typeSel = document.getElementById('txTypeSelect');
             if (catSel) catSel.value = autoCat;
+            if (typeSel && autoCat === 'salario') typeSel.value = 'income';
         });
 
         document.getElementById('txReceiptFileInput')?.addEventListener('change', (e) => {
@@ -2712,6 +3012,7 @@
             const category = document.getElementById('txCategorySelect')?.value || classifyCategoryByText(description);
             const type = document.getElementById('txTypeSelect')?.value || 'expense';
             const status = document.getElementById('txStatusSelect')?.value || 'pending';
+            const isRecurring = Boolean(document.getElementById('txRecurringCheckbox')?.checked);
             const paymentCode = (document.getElementById('txPaymentCodeInput')?.value || '').trim();
 
             if (!description || Number.isNaN(amount) || amount <= 0) {
@@ -2723,6 +3024,7 @@
                 const idx = transactions.findIndex(t => t.id === editingTransactionId);
                 if (idx >= 0) {
                     const prev = transactions[idx];
+                    const groupId = isRecurring ? (prev.recurringGroupId || `rec_${Date.now()}`) : '';
                     transactions[idx] = {
                         ...prev,
                         description,
@@ -2731,12 +3033,15 @@
                         category: currentUser?.role === 'admin' ? category : prev.category,
                         type: currentUser?.role === 'admin' ? type : prev.type,
                         status: currentUser?.role === 'admin' ? status : prev.status,
+                        isRecurring,
+                        recurringGroupId: groupId,
                         paymentCode,
                         receiptDataUrl: pendingTxReceiptDataUrl || prev.receiptDataUrl
                     };
                 }
-                showToast('Lançamento atualizado no Firebase!');
+                showToast('Lançamento atualizado!');
             } else {
+                const groupId = isRecurring ? `rec_${Date.now()}` : '';
                 transactions.unshift({
                     id: `tx_${Date.now()}`,
                     description,
@@ -2745,14 +3050,20 @@
                     category,
                     type,
                     status,
-                    paymentMethod: status === 'paid' ? 'Pago' : '',
+                    isRecurring,
+                    recurringGroupId: groupId,
+                    paymentMethod: status === 'paid' ? (type === 'income' ? 'Recebido' : 'Pago') : '',
                     paymentCode,
                     receiptDataUrl: pendingTxReceiptDataUrl
                 });
-                if (type === 'income') {
+                if (type === 'income' && status === 'paid') {
                     balance += amount;
                 }
-                showToast('Conta / Lançamento salvo no Firebase!');
+                showToast('Salvo com sucesso!');
+            }
+
+            if (isRecurring) {
+                ensureRecurringInstancesUpTo(selectedPeriod);
             }
 
             saveState();
@@ -2761,6 +3072,24 @@
         });
 
         document.getElementById('transactionsListContainer')?.addEventListener('click', (e) => {
+            const receiveId = e.target.closest('[data-receive-tx]')?.getAttribute('data-receive-tx');
+            if (receiveId) {
+                const idx = transactions.findIndex(t => t.id === receiveId);
+                if (idx >= 0) {
+                    transactions[idx] = {
+                        ...transactions[idx],
+                        status: 'paid',
+                        paymentMethod: 'Recebido',
+                        paidDate: getTodayIso()
+                    };
+                    balance = Number(balance || 0) + Number(transactions[idx].amount || 0);
+                    saveState();
+                    renderAll();
+                    showToast('Entrada confirmada e somada ao saldo!');
+                }
+                return;
+            }
+
             const payId = e.target.closest('[data-pay-tx]')?.getAttribute('data-pay-tx');
             if (payId) {
                 const tx = transactions.find(t => t.id === payId);
@@ -2884,34 +3213,6 @@
             }
         });
 
-        document.getElementById('btnRepeatMonthExpenses')?.addEventListener('click', () => {
-            const currentExpenses = transactions.filter(t => (t.date || '').startsWith(selectedPeriod) && t.type === 'expense');
-            if (currentExpenses.length === 0) {
-                showToast('Não há contas/gastos neste mês para repetir.');
-                return;
-            }
-            const [yStr, mStr] = selectedPeriod.split('-');
-            let y = Number(yStr), m = Number(mStr) + 1;
-            if (m > 12) { m = 1; y++; }
-            const nextYm = `${y}-${String(m).padStart(2, '0')}`;
-
-            currentExpenses.forEach((t, i) => {
-                const dayPart = (t.date || `${selectedPeriod}-10`).split('-')[2] || '10';
-                transactions.unshift({
-                    ...t,
-                    id: `tx_${Date.now()}_${i}`,
-                    date: `${nextYm}-${dayPart}`,
-                    status: 'pending',
-                    paymentMethod: '',
-                    receiptDataUrl: ''
-                });
-            });
-            selectedPeriod = nextYm;
-            saveState();
-            renderAll();
-            showToast(`Contas replicadas para ${nextYm}!`);
-        });
-
         document.getElementById('btnOpenImportSpreadsheet')?.addEventListener('click', () => {
             document.getElementById('importTargetPeriodInput').value = selectedPeriod;
             document.getElementById('importPreviewContainer').classList.add('hidden');
@@ -2989,6 +3290,8 @@
                     category: r.category,
                     type: 'expense',
                     status: 'pending',
+                    isRecurring: false,
+                    recurringGroupId: '',
                     paymentMethod: '',
                     paymentCode: '',
                     receiptDataUrl: ''
@@ -2998,7 +3301,7 @@
             saveState();
             renderAll();
             document.getElementById('importSpreadsheetModal')?.classList.add('hidden');
-            showToast(`${importedRowsBuffer.length} lançamento(s) importado(s) para ${targetYm}!`);
+            showToast(`${importedRowsBuffer.length} lançamento(s) importado(s)!`);
         });
 
         document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => {
@@ -3026,7 +3329,7 @@
             saveState();
             renderAll();
             document.getElementById('creditCardModal')?.classList.add('hidden');
-            showToast('Cartão salvo no Firebase!');
+            showToast('Cartão salvo!');
         });
 
         document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
