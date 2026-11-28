@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1041,6 +1042,63 @@
             if (db) {
                 const globalPayload = {
                     users: registeredUsers,
+                    facialProfiles: sharedFacialProfiles,
+                    biometricProfiles: sharedBiometricProfiles,
+                    updatedAt: Date.now()
+                };
+                if (keyToPersist) {
+                    globalPayload.geminiApiKey = keyToPersist;
+                    set(ref(db, 'dados/backups_config/geminiApiKey'), keyToPersist).catch(() => {});
+                }
+                update(ref(db, 'dados/assistente_config_global'), globalPayload).catch(() => {});
+            }
+            updateFacialSubLabel();
+        }
+
+        function updateFacialSubLabel() {
+            const sub = document.getElementById('facialLoginSubLabel');
+            if (!sub) return;
+            const count = Object.keys(sharedFacialProfiles).filter(k => sharedFacialProfiles[k]?.signature).length;
+            sub.textContent = count > 0 ? `${count} rosto(s) salvo(s)` : 'Ler meu rosto';
+        }
+
+        function refreshGeminiKeyUI() {
+            const inp = document.getElementById('geminiApiKeyInput');
+            const badge = document.getElementById('geminiKeyStatusBadge');
+            const key = getActiveGeminiApiKey();
+            if (inp && key && !inp.value) inp.value = key;
+            if (badge) {
+                if (key) {
+                    badge.textContent = 'Ativa na Nuvem';
+                    badge.className = 'text-[11px] font-bold text-emerald-400';
+                } else {
+                    badge.textContent = 'Padrão Local';
+                    badge.className = 'text-[11px] font-bold text-amber-400';
+                }
+            }
+        }
+
+        function rebuildCategoriesRegistry() {
+            const map = new Map();
+            BASE_CATEGORIES.forEach(c => map.set(c.id, c));
+            customCategoriesList.forEach(c => {
+                if (c && c.id) map.set(c.id, c);
+            });
+            allCategories = Array.from(map.values());
+
+            const txCatSel = document.getElementById('manualTxCategory');
+            if (txCatSel) {
+                txCatSel.innerHTML = allCategories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+            }
+            const filterSel = document.getElementById('mgmtCategoryFilterSelect');
+            if (filterSel) {
+                const prev = filterSel.value || 'all';
+                filterSel.innerHTML = `<option value="all">Todas as Categorias</option>` +
+                    allCategories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+                filterSel.value = prev;
+            }
+        }
+
         let activeProfileUnsubscribe = null;
 
         function applyProfilePayload(payload) {
@@ -2944,6 +3002,109 @@
 
         document.getElementById('btnOpenMgmtFromAdmin')?.addEventListener('click', () => {
             showScreen('management');
+        });
+
+        document.getElementById('btnOpenManagementPanel')?.addEventListener('click', () => {
+            showScreen('management');
+        });
+
+        document.getElementById('btnMainMicTrigger')?.addEventListener('click', () => {
+            if (isSpeaking) {
+                stopAllSpeech();
+                return;
+            }
+            if (isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        });
+
+        document.querySelectorAll('[data-voice-prompt]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const promptText = btn.getAttribute('data-voice-prompt');
+                if (promptText) handleUserVoiceOrTextCommand(promptText);
+            });
+        });
+
+        document.getElementById('voiceQuickRepliesRow')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-quick-reply]');
+            if (btn) {
+                const qr = btn.getAttribute('data-quick-reply');
+                if (qr) handleUserVoiceOrTextCommand(qr);
+            }
+        });
+
+        document.getElementById('btnReminderAlertPill')?.addEventListener('click', () => {
+            handleUserVoiceOrTextCommand('Tenho lembretes?');
+        });
+
+        function openCreateOrEditUserModal(isAdminMode = false, userToEdit = null) {
+            document.getElementById('editUserIdInput').value = userToEdit ? userToEdit.id : '';
+            document.getElementById('newUserNameInput').value = userToEdit ? userToEdit.name : '';
+            document.getElementById('newUserPassInput').value = userToEdit ? userToEdit.password : '';
+            document.getElementById('newUserVoiceSelect').value = userToEdit ? (userToEdit.preferredVoice || 'female') : 'female';
+            document.getElementById('newUserRoleSelect').value = userToEdit ? (userToEdit.role === 'demo' ? 'demo' : 'user') : 'user';
+
+            document.getElementById('adminRoleSelectWrapper').classList.toggle('hidden', !isAdminMode);
+            document.getElementById('newUserModalTitle').textContent = userToEdit
+                ? `Editar ${userToEdit.name}`
+                : (isAdminMode ? 'Cadastrar Novo Usuário' : 'Criar Novo Cadastro');
+            document.getElementById('newUserModalSubtitle').textContent = isAdminMode
+                ? 'O acesso será liberado imediatamente.'
+                : 'Preencha seus dados. O acesso será liberado após aprovação do Joabe.';
+            openModal('newUserModal');
+        }
+
+        document.getElementById('btnOpenSelfRegister')?.addEventListener('click', () => openCreateOrEditUserModal(false, null));
+        document.getElementById('btnVoiceScreenNewUser')?.addEventListener('click', () => openCreateOrEditUserModal(loggedInUser?.role === 'admin', null));
+        document.getElementById('btnAdminNewUser')?.addEventListener('click', () => openCreateOrEditUserModal(true, null));
+        document.getElementById('btnCancelNewUser')?.addEventListener('click', () => closeModal('newUserModal'));
+
+        document.getElementById('newUserForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editUserIdInput').value;
+            const name = document.getElementById('newUserNameInput').value.trim();
+            const password = document.getElementById('newUserPassInput').value.trim();
+            const preferredVoice = document.getElementById('newUserVoiceSelect').value || 'female';
+            const selectedRole = document.getElementById('newUserRoleSelect').value || 'user';
+            if (!name || !password) return;
+
+            if (editId) {
+                const target = registeredUsers.find(u => u.id === editId);
+                if (target) {
+                    target.name = name;
+                    target.password = password;
+                    target.preferredVoice = preferredVoice;
+                    if (target.role !== 'admin') target.role = selectedRole;
+                    saveUsersRegistry();
+                    renderAll();
+                    closeModal('newUserModal');
+                    showToast(`Cadastro de ${name} atualizado!`);
+                }
+                return;
+            }
+
+            const newId = 'user_' + Date.now();
+            const isAdminCreating = loggedInUser?.role === 'admin';
+            const newUser = {
+                id: newId,
+                name,
+                password,
+                role: isAdminCreating ? selectedRole : 'pending',
+                gender: detectUserGender({ name }),
+                preferredVoice
+            };
+            registeredUsers.push(newUser);
+            if (isAdminCreating && selectedRole === 'demo') {
+                seedInvitingDemoData(newId);
+            }
+            saveUsersRegistry();
+            closeModal('newUserModal');
+            if (loggedInUser) renderAll();
+            showToast(isAdminCreating
+                ? `Usuário ${name} cadastrado e liberado!`
+                : `Cadastro enviado! Aguarde a aprovação do administrador Joabe.`);
         });
 
         function openManualTx(type, isBill = false, txToEdit = null) {
