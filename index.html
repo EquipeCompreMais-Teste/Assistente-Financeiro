@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1471,41 +1472,6 @@
             }
             return false;
         }
-                                }
-                            }
-                        })
-                    });
-                    if (!res.ok) return false;
-                    const json = await res.json();
-                    const part = json?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-                    if (!part?.inlineData?.data) return false;
-
-                    const rateMatch = (part.inlineData.mimeType || '').match(/rate=(\d+)/);
-                    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-                    const pcmBytes = base64ToUint8Array(part.inlineData.data);
-                    const wavBlob = pcm16ToWavBlob(pcmBytes, sampleRate);
-                    wavUrl = URL.createObjectURL(wavBlob);
-                    neuralAudioCache.set(cacheKey, wavUrl);
-                }
-
-                const audio = new Audio(wavUrl);
-                currentAudioEl = audio;
-                audio.onended = () => {
-                    currentAudioEl = null;
-                    isSpeaking = false;
-                    if (onFinished) onFinished();
-                };
-                audio.onerror = () => {
-                    currentAudioEl = null;
-                    isSpeaking = false;
-                    if (onFinished) onFinished();
-                };
-                await audio.play();
-                return true;
-            } catch (e) {
-                return false;
-            }
-        }
 
         function playBrowserFallbackTts(cleanSpeechText, onFinished) {
             if (!('speechSynthesis' in window)) {
@@ -2666,6 +2632,34 @@
                     </div>
                     <button type="button" data-delete-card="${c.id}" class="text-slate-400 hover:text-rose-600 px-2 text-xs font-bold">✕</button>
                 </div>
+            `).join('');
+        }
+
+        async function shareApplication() {
+            const shareData = {
+                title: 'Assistente Financeiro Inteligente',
+                text: 'Conheça o Assistente Financeiro Inteligente por Voz com Millynha e Jarvis!',
+                url: window.location.href
+            };
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (e) {}
+            }
+            try {
+                const tempInput = document.createElement('input');
+                tempInput.value = window.location.href;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('Link copiado! Agora é só colar e enviar onde quiser.');
+            } catch (e) {
+                showToast('Copie o link do navegador para compartilhar.');
+            }
+        }
+
         function isAppAlreadyInstalled() {
             if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
             if (window.navigator.standalone === true) return true;
