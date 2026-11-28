@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -637,6 +638,24 @@
                     class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500">
                     <option value="female">Assistente Millynha (Voz Feminina)</option>
                     <option value="male">Assistente Jarvis (Voz Masculina)</option>
+                </select>
+                <div id="adminRoleSelectWrapper" class="hidden">
+                    <select id="newUserRoleSelect"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500">
+                        <option value="user">Usuário Completo</option>
+                        <option value="demo">Usuário Demonstração</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" id="btnCancelNewUser"
+                        class="flex-1 bg-slate-100 text-slate-700 font-bold text-xs py-3 rounded-xl">Cancelar</button>
+                    <button type="submit"
+                        class="flex-1 bg-blue-600 text-white font-extrabold text-xs py-3 rounded-xl">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL: NOVO / EDITAR LANÇAMENTO OU CONTA -->
     <div id="manualTxModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
@@ -1023,81 +1042,81 @@
             if (db) {
                 const globalPayload = {
                     users: registeredUsers,
-                    facialProfiles: sharedFacialProfiles,
-                    biometricProfiles: sharedBiometricProfiles,
-                    updatedAt: Date.now()
-                };
-                if (keyToPersist) {
-                    globalPayload.geminiApiKey = keyToPersist;
-                    set(ref(db, 'dados/backups_config/geminiApiKey'), keyToPersist).catch(() => {});
-                }
-                update(ref(db, 'dados/assistente_config_global'), globalPayload).catch(() => {});
+        let activeProfileUnsubscribe = null;
 
-                Object.entries(sharedFacialProfiles).forEach(([uid, fData]) => {
-                    if (fData && Array.isArray(fData.signature) && fData.signature.length) {
-                        set(ref(db, `dados/facial_profiles/${uid}`), fData).catch(() => {});
-                        update(ref(db, `dados/perfis/${uid}`), { facialProfile: fData }).catch(() => {});
-                        update(ref(db, `dados/backups_perfis/${uid}`), { facialProfile: fData }).catch(() => {});
+        function applyProfilePayload(payload) {
+            if (!payload || typeof payload !== 'object') return;
+            if (typeof payload.balance === 'number' && !isNaN(payload.balance)) {
+                currentBalance = payload.balance;
+            }
+            if (Array.isArray(payload.transactions)) {
+                const map = new Map();
+                transactions.forEach(t => map.set(String(t.id), t));
+                payload.transactions.forEach(t => {
+                    if (t && t.id) map.set(String(t.id), t);
+                });
+                transactions = Array.from(map.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            }
+            if (Array.isArray(payload.creditCards)) {
+                const cMap = new Map();
+                creditCards.forEach(c => cMap.set(String(c.id), c));
+                payload.creditCards.forEach(c => {
+                    if (c && c.id) cMap.set(String(c.id), c);
+                });
+                creditCards = Array.from(cMap.values());
+            }
+            if (Array.isArray(payload.billsList)) {
+                payload.billsList.forEach(b => {
+                    if (b && b.title && !transactions.some(t => String(t.id) === String(b.id))) {
+                        transactions.push({
+                            id: b.id,
+                            type: 'expense',
+                            isBill: true,
+                            paid: Boolean(b.paid),
+                            description: b.title,
+                            amount: Number(b.amount || 0),
+                            category: autoClassifyCategory(b.title),
+                            date: b.dueDate || todayIso()
+                        });
                     }
                 });
-
-                Object.entries(sharedBiometricProfiles).forEach(([uid, bData]) => {
-                    if (bData && bData.enabled) {
-                        set(ref(db, `dados/biometric_profiles/${uid}`), bData).catch(() => {});
-                        update(ref(db, `dados/perfis/${uid}`), { biometricProfile: bData }).catch(() => {});
-                        update(ref(db, `dados/backups_perfis/${uid}`), { biometricProfile: bData }).catch(() => {});
-                    }
-                });
             }
-            updateFacialSubLabel();
-        }
-
-        function updateFacialSubLabel() {
-            const count = Object.keys(sharedFacialProfiles).length;
-            const lbl = document.getElementById('facialLoginSubLabel');
-            if (lbl) {
-                lbl.textContent = count > 0 ? `${count} rosto(s) ativo(s)` : 'Ler meu rosto';
+            if (Array.isArray(payload.customCategories)) {
+                customCategoriesList = payload.customCategories;
+                rebuildCategoriesRegistry();
             }
-        }
-
-        function refreshGeminiKeyUI() {
-            const key = getActiveGeminiApiKey();
-            const inp = document.getElementById('geminiApiKeyInput');
-            const badge = document.getElementById('geminiKeyStatusBadge');
-            if (inp && key && !inp.value) inp.value = key;
-            if (badge) {
-                if (key) {
-                    badge.textContent = 'Ativa (Português do Brasil HD)';
-                    badge.className = 'text-[11px] font-bold text-emerald-400';
-                } else {
-                    badge.textContent = 'Sem chave salva';
-                    badge.className = 'text-[11px] font-bold text-amber-400';
+            if (payload.facialProfile && Array.isArray(payload.facialProfile.signature) && payload.facialProfile.signature.length) {
+                const uid = activeViewingUserId || loggedInUser?.id;
+                if (uid && !sharedFacialProfiles[uid]) {
+                    sharedFacialProfiles[uid] = payload.facialProfile;
+                }
+            }
+            if (payload.biometricProfile && payload.biometricProfile.enabled) {
+                const uid = activeViewingUserId || loggedInUser?.id;
+                if (uid && !sharedBiometricProfiles[uid]) {
+                    sharedBiometricProfiles[uid] = payload.biometricProfile;
                 }
             }
         }
 
-        // =========================================================================
-        // 5. PERSISTÊNCIA FINANCEIRA BLINDADA & RECUPERAÇÃO DE DADOS DOS USUÁRIOS
-        // =========================================================================
-        function rebuildCategoriesRegistry() {
-            const map = new Map();
-            BASE_CATEGORIES.forEach(c => map.set(c.id, c));
-            customCategoriesList.forEach(c => {
-                if (c && c.id) map.set(c.id, c);
+        function recoverLegacyCloudDataForUser(userId) {
+            if (!db) return;
+            const candidatePaths = userId === 'anubia'
+                ? ['dados/backups_perfis/anubia', 'dados/perfis/nubia', 'dados/backups_perfis/nubia', 'dados/usuarios/anubia', 'dados/usuarios/nubia', 'dados/anubia', 'dados/nubia']
+                : [`dados/backups_perfis/${userId}`, `dados/usuarios/${userId}`];
+
+            candidatePaths.forEach(path => {
+                get(ref(db, path)).then(snap => {
+                    if (snap.exists() && typeof snap.val() === 'object') {
+                        const legacyVal = snap.val();
+                        if ((Array.isArray(legacyVal.transactions) && legacyVal.transactions.length > 0) || typeof legacyVal.balance === 'number') {
+                            applyProfilePayload(legacyVal);
+                            saveState(true);
+                            renderAll();
+                        }
+                    }
+                }).catch(() => {});
             });
-            allCategories = Array.from(map.values());
-
-            const sel = document.getElementById('manualTxCategory');
-            if (sel) {
-                sel.innerHTML = allCategories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
-            }
-            const filterSel = document.getElementById('mgmtCategoryFilterSelect');
-            if (filterSel) {
-                const prev = filterSel.value || selectedCategoryFilter || 'all';
-                filterSel.innerHTML = `<option value="all">Todas as Categorias</option>` +
-                    allCategories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
-                filterSel.value = prev;
-            }
         }
 
         function loadProfileData(userId) {
@@ -2455,6 +2474,86 @@
             }
             const txs = Array.isArray(cached?.transactions) ? cached.transactions : [];
             const expTotal = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+            return {
+                balance: Number(cached?.balance || 0),
+                expensesTotal: expTotal,
+                count: txs.length
+            };
+        }
+
+        function renderAdminJoabeSection() {
+            const section = document.getElementById('adminJoabeSection');
+            if (!section) return;
+            if (loggedInUser?.role !== 'admin') {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+
+            const pending = registeredUsers.filter(u => u.role === 'pending');
+            const pendingBlock = document.getElementById('pendingApprovalsBlock');
+            const pendingList = document.getElementById('pendingApprovalsList');
+            if (pendingBlock && pendingList) {
+                if (pending.length === 0) {
+                    pendingBlock.classList.add('hidden');
+                } else {
+                    pendingBlock.classList.remove('hidden');
+                    pendingList.innerHTML = pending.map(u => `
+                        <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-white">${u.name}</p>
+                                <p class="text-[10px] text-amber-300">Aguardando liberação</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-approve-user="${u.id}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg">Aprovar</button>
+                                <button type="button" data-reject-user="${u.id}" class="bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-extrabold px-2 py-1.5 rounded-lg">Recusar</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const usersList = document.getElementById('adminUsersList');
+            if (usersList) {
+                usersList.innerHTML = registeredUsers.filter(u => u.role !== 'pending').map(u => {
+                    const isViewing = u.id === activeViewingUserId;
+                    const hasFace = Boolean(sharedFacialProfiles[u.id]?.signature);
+                    const hasBio = Boolean(sharedBiometricProfiles[u.id]?.enabled);
+                    const summary = getUserCachedSummary(u.id);
+                    return `
+                        <div class="bg-slate-950 border ${isViewing ? 'border-emerald-500' : 'border-slate-800'} rounded-2xl p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-extrabold text-white truncate">
+                                        ${u.name}
+                                        <span class="text-[10px] text-slate-400">(${u.role === 'admin' ? 'Admin' : (u.role === 'demo' ? 'Teste' : 'Usuário')})</span>
+                                    </p>
+                                    <p class="text-[10px] text-slate-400">
+                                        Senha: •••••• • Voz: ${u.preferredVoice === 'male' ? 'Jarvis' : 'Millynha'}
+                                        ${hasBio ? ' • Digital OK' : ''}${hasFace ? ' • Facial OK' : ''}
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    <button type="button" data-edit-user="${u.id}"
+                                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">
+                                        Editar
+                                    </button>
+                                    <button type="button" data-switch-profile="${u.id}"
+                                        class="${isViewing ? 'bg-emerald-600 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">
+                                        ${isViewing ? 'Aberto' : 'Ver Valores'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] bg-slate-900/90 rounded-xl px-2.5 py-1.5 border border-slate-800/80">
+                                <span class="text-slate-400">Saldo: <strong class="${summary.balance < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatCurrency(summary.balance)}</strong></span>
+                                <span class="text-slate-400">Gastos: <strong class="text-rose-300">${formatCurrency(summary.expensesTotal)}</strong> (${summary.count})</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
         function getFilteredTransactionsForCurrentView() {
             const filterEl = document.getElementById('mgmtPeriodFilter');
             const selectedMonth = filterEl?.value || currentMonthIso();
@@ -2742,109 +2841,109 @@
             document.getElementById(id)?.addEventListener('click', shareApplication);
         });
 
-        function openCreateOrEditUserModal(isAdminMode = false, userToEdit = null) {
-            document.getElementById('editUserIdInput').value = userToEdit ? userToEdit.id : '';
-            document.getElementById('newUserNameInput').value = userToEdit ? userToEdit.name : '';
-            document.getElementById('newUserPassInput').value = userToEdit ? userToEdit.password : '';
-            document.getElementById('newUserVoiceSelect').value = userToEdit ? (userToEdit.preferredVoice || 'female') : 'female';
+        document.getElementById('btnBackToVoiceScreen')?.addEventListener('click', () => {
+            showScreen('voice');
+        });
 
-            document.getElementById('newUserModalTitle').textContent = userToEdit
-                ? `Editar Usuário: ${userToEdit.name}`
-                : (isAdminMode ? 'Cadastrar Usuário (Admin)' : 'Criar Novo Cadastro');
-            document.getElementById('newUserModalSubtitle').textContent = isAdminMode
-                ? 'Configure nome, senha e voz preferida do colaborador.'
-                : 'Preencha seus dados. Seu acesso será ativado após aprovação do Joabe.';
-            document.getElementById('adminRoleSelectWrapper').classList.toggle('hidden', !isAdminMode || (userToEdit && userToEdit.role === 'admin'));
-            openModal('newUserModal');
-        }
+        document.getElementById('btnLogout')?.addEventListener('click', () => {
+            stopAllSpeech();
+            stopListening();
+            if (activeProfileUnsubscribe) {
+                try { activeProfileUnsubscribe(); } catch (e) {}
+                activeProfileUnsubscribe = null;
+            }
+            loggedInUser = null;
+            activeViewingUserId = null;
+            conversationFlow = { step: null, draft: {}, lastReferencedTxId: null, lastQueryDetailList: [] };
+            showScreen('login');
+        });
 
-        document.getElementById('btnOpenSelfRegister')?.addEventListener('click', () => openCreateOrEditUserModal(false));
-        document.getElementById('btnVoiceScreenNewUser')?.addEventListener('click', () => openCreateOrEditUserModal(loggedInUser?.role === 'admin'));
-        document.getElementById('btnAdminNewUser')?.addEventListener('click', () => openCreateOrEditUserModal(true));
-        document.getElementById('btnCancelNewUser')?.addEventListener('click', () => closeModal('newUserModal'));
+        document.getElementById('btnSelectVoiceFemale')?.addEventListener('click', () => {
+            selectedVoiceGender = 'female';
+            const profile = getActiveProfileObj();
+            if (profile) profile.preferredVoice = 'female';
+            saveUsersRegistry();
+            updateAssistantIdentityUI();
+            falarTexto('Olá! Agora sou a Millynha falando com você.', { listenAfter: false });
+        });
 
-        document.getElementById('newUserForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const editId = document.getElementById('editUserIdInput').value;
-            const name = document.getElementById('newUserNameInput').value.trim();
-            const password = document.getElementById('newUserPassInput').value.trim();
-            const voice = document.getElementById('newUserVoiceSelect').value;
-            const isAdminCreating = loggedInUser?.role === 'admin';
+        document.getElementById('btnSelectVoiceMale')?.addEventListener('click', () => {
+            selectedVoiceGender = 'male';
+            const profile = getActiveProfileObj();
+            if (profile) profile.preferredVoice = 'male';
+            saveUsersRegistry();
+            updateAssistantIdentityUI();
+            falarTexto('Olá. Agora é o Jarvis falando com você.', { listenAfter: false });
+        });
 
-            if (editId) {
-                const existing = registeredUsers.find(u => u.id === editId);
-                if (existing) {
-                    existing.name = name;
-                    existing.password = password;
-                    existing.preferredVoice = voice;
-                    existing.gender = voice === 'female' ? 'female' : 'male';
-                    if (existing.role !== 'admin' && isAdminCreating) {
-                        existing.role = document.getElementById('newUserRoleSelect').value;
-                    }
+        document.getElementById('btnEnrollFingerprintMgmt')?.addEventListener('click', () => handleFingerprintBiometricAction(true));
+        document.getElementById('btnOpenFacialEnrollFromMgmt')?.addEventListener('click', () => startFacialRecognitionFlow('enroll'));
+
+        document.getElementById('btnToggleGeminiKeyVisibility')?.addEventListener('click', () => {
+            const inp = document.getElementById('geminiApiKeyInput');
+            const btn = document.getElementById('btnToggleGeminiKeyVisibility');
+            if (!inp || !btn) return;
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Ocultar' : 'Ver';
+        });
+
+        document.getElementById('btnSaveGeminiApiKey')?.addEventListener('click', () => {
+            const val = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
+            if (!val) {
+                showToast('Cole uma chave válida antes de salvar.');
+                return;
+            }
+            sharedCloudGeminiKey = val;
+            try { localStorage.setItem(GEMINI_API_KEY_STORAGE, val); } catch (e) {}
+            saveUsersRegistry();
+            refreshGeminiKeyUI();
+            showToast('Chave de Voz Neural salva permanentemente no banco de dados!');
+        });
+
+        document.getElementById('adminJoabeSection')?.addEventListener('click', (e) => {
+            const approveBtn = e.target.closest('[data-approve-user]');
+            if (approveBtn) {
+                const uid = approveBtn.getAttribute('data-approve-user');
+                const u = registeredUsers.find(x => x.id === uid);
+                if (u) {
+                    u.role = 'user';
                     saveUsersRegistry();
                     renderAll();
-                    closeModal('newUserModal');
-                    showToast(`Dados de ${name} atualizados!`);
+                    showToast(`Cadastro de ${u.name} aprovado!`);
                 }
                 return;
             }
-
-            const role = isAdminCreating ? document.getElementById('newUserRoleSelect').value : 'pending';
-            const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '') + '_' + Date.now().toString().slice(-4);
-            registeredUsers.push({
-                id: slug,
-                name,
-                password,
-                role,
-                gender: voice === 'female' ? 'female' : 'male',
-                preferredVoice: voice
-            });
-
-            if (role === 'demo') seedInvitingDemoData(slug);
-            saveUsersRegistry();
-            renderAll();
-            e.target.reset();
-            closeModal('newUserModal');
-            showToast(isAdminCreating
-                ? `Usuário "${name}" cadastrado com sucesso!`
-                : `Cadastro enviado! Aguarde a aprovação do Joabe.`);
-        });
-
-        document.getElementById('btnMainMicTrigger')?.addEventListener('click', () => {
-            if (isSpeaking) {
-                stopAllSpeech();
+            const rejectBtn = e.target.closest('[data-reject-user]');
+            if (rejectBtn) {
+                const uid = rejectBtn.getAttribute('data-reject-user');
+                registeredUsers = registeredUsers.filter(x => x.id !== uid);
+                saveUsersRegistry();
+                renderAll();
+                showToast('Cadastro recusado.');
                 return;
             }
-            if (isListening) {
-                stopListening();
+            const editUserBtn = e.target.closest('[data-edit-user]');
+            if (editUserBtn) {
+                const uid = editUserBtn.getAttribute('data-edit-user');
+                const u = registeredUsers.find(x => x.id === uid);
+                if (u) openCreateOrEditUserModal(true, u);
                 return;
             }
-            startListening();
-        });
-
-        document.querySelectorAll('.voice-chip').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const promptText = btn.getAttribute('data-voice-prompt');
-                if (promptText) handleUserVoiceOrTextCommand(promptText);
-            });
-        });
-
-        document.getElementById('voiceQuickRepliesRow')?.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-quick-reply]');
-            if (btn) handleUserVoiceOrTextCommand(btn.getAttribute('data-quick-reply'));
-        });
-
-        document.getElementById('btnReminderAlertPill')?.addEventListener('click', () => {
-            handleUserVoiceOrTextCommand('Tenho lembretes?');
-        });
-
-        document.getElementById('btnOpenManagementPanel')?.addEventListener('click', () => {
-            stopAllSpeech();
-            stopListening();
-            if (loggedInUser?.role === 'admin') {
-                refreshAllUsersFinancialSummaryFromCloud();
+            const switchBtn = e.target.closest('[data-switch-profile]');
+            if (switchBtn) {
+                const uid = switchBtn.getAttribute('data-switch-profile');
+                const u = registeredUsers.find(x => x.id === uid);
+                if (u) {
+                    activeViewingUserId = u.id;
+                    selectedVoiceGender = u.preferredVoice || (u.id === 'joabe' ? 'male' : 'female');
+                    loadProfileData(u.id);
+                    showToast(`Visualizando perfil de ${u.name}`);
+                }
             }
-            renderAll();
+        });
+
+        document.getElementById('btnOpenMgmtFromAdmin')?.addEventListener('click', () => {
             showScreen('management');
         });
 
