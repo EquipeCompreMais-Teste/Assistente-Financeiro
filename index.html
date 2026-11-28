@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -951,7 +952,7 @@
         let geminiApiKey = localStorage.getItem('af_gemini_api_key') || '';
 
         let biometricProfilesMap = JSON.parse(localStorage.getItem('af_biometric_profiles') || '{}');
-        let facialProfilesMap = JSON.parse(localStorage.getItem('af_facial_profiles') || '{}');
+        let facialProfilesMap = normalizeFacialProfilesMap(JSON.parse(localStorage.getItem('af_facial_profiles') || '{}'));
         let allUsersFinancialCache = {};
 
         let selectedPeriod = getCurrentYearMonth();
@@ -971,6 +972,47 @@
         let voiceFlowState = null;
         let facialStream = null;
         let deferredPwaPrompt = null;
+
+        // ==================== NORMALIZAÇÃO SEGURA DE VETORES FACIAIS ====================
+        function extractVectorArray(record) {
+            if (!record || typeof record !== 'object') return null;
+            if (typeof record.vectorJson === 'string') {
+                try {
+                    const parsed = JSON.parse(record.vectorJson);
+                    if (Array.isArray(parsed) && parsed.length >= 16) return parsed.map(Number);
+                } catch (e) {}
+            }
+            if (Array.isArray(record.vector) && record.vector.length >= 16) {
+                return record.vector.map(Number);
+            }
+            if (record.vector && typeof record.vector === 'object') {
+                const keys = Object.keys(record.vector).sort((a, b) => Number(a) - Number(b));
+                if (keys.length >= 16) {
+                    return keys.map(k => Number(record.vector[k]));
+                }
+            }
+            return null;
+        }
+
+        function normalizeFacialProfilesMap(rawMap) {
+            const clean = {};
+            if (!rawMap || typeof rawMap !== 'object') return clean;
+            Object.keys(rawMap).forEach(uid => {
+                const rec = rawMap[uid];
+                const vec = extractVectorArray(rec);
+                if (vec) {
+                    const resolvedId = rec.userId || uid;
+                    clean[resolvedId] = {
+                        userId: resolvedId,
+                        userName: rec.userName || resolvedId,
+                        vector: vec,
+                        vectorJson: JSON.stringify(vec),
+                        updatedAt: rec.updatedAt || new Date().toISOString()
+                    };
+                }
+            });
+            return clean;
+        }
 
         // ==================== UTILITÁRIOS GERAIS ====================
         function getCurrentYearMonth() {
@@ -1221,18 +1263,60 @@
         }
 
         function persistFacialRecordEverywhere(userId, record) {
-            facialProfilesMap[userId] = record;
+            const vec = extractVectorArray(record);
+            if (!vec) return;
+            const cleanRec = {
+                userId,
+                userName: record.userName || userId,
+                vector: vec,
+                vectorJson: JSON.stringify(vec),
+                updatedAt: new Date().toISOString()
+            };
+            facialProfilesMap[userId] = cleanRec;
             localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
             if (db) {
-                set(ref(db, `dados/facial_profiles/${userId}`), record).catch(() => {});
-                set(ref(db, `dados/perfis/${userId}/facialProfile`), record).catch(() => {});
-                set(ref(db, `dados/backups_perfis/${userId}/facialProfile`), record).catch(() => {});
+                set(ref(db, `dados/facial_profiles/${userId}`), cleanRec).catch(() => {});
+                set(ref(db, `dados/perfis/${userId}/facialProfile`), cleanRec).catch(() => {});
+                set(ref(db, `dados/backups_perfis/${userId}/facialProfile`), cleanRec).catch(() => {});
             }
             updateBiometricLabels();
         }
 
+        async function ensureFacialProfilesLoadedFromCloud() {
+            if (!db) return;
+            try {
+                const [fSnap, pSnap, bSnap] = await Promise.all([
+                    get(ref(db, 'dados/facial_profiles')).catch(() => null),
+                    get(ref(db, 'dados/perfis')).catch(() => null),
+                    get(ref(db, 'dados/backups_perfis')).catch(() => null)
+                ]);
+
+                if (fSnap && fSnap.exists()) {
+                    Object.assign(facialProfilesMap, normalizeFacialProfilesMap(fSnap.val()));
+                }
+                [pSnap, bSnap].forEach(snap => {
+                    if (snap && snap.exists() && typeof snap.val() === 'object') {
+                        const obj = snap.val();
+                        Object.keys(obj).forEach(uid => {
+                            if (obj[uid]?.facialProfile) {
+                                const norm = normalizeFacialProfilesMap({ [uid]: obj[uid].facialProfile });
+                                Object.assign(facialProfilesMap, norm);
+                            }
+                        });
+                    }
+                });
+
+                if (Object.keys(facialProfilesMap).length > 0) {
+                    localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                    updateBiometricLabels();
+                }
+            } catch (e) {}
+        }
+
         function initGlobalCloudSync() {
             if (!db) return;
+
+            ensureFacialProfilesLoadedFromCloud();
 
             onValue(ref(db, 'dados/assistente_config_global'), (snap) => {
                 if (!snap.exists()) return;
@@ -1242,8 +1326,8 @@
                     val.users.forEach(u => {
                         if (u && u.id) {
                             byId.set(u.id, { ...(byId.get(u.id) || {}), ...u });
-                            if (u.facialProfile && Array.isArray(u.facialProfile.vector)) {
-                                facialProfilesMap[u.id] = u.facialProfile;
+                            if (u.facialProfile) {
+                                Object.assign(facialProfilesMap, normalizeFacialProfilesMap({ [u.id]: u.facialProfile }));
                             }
                         }
                     });
@@ -1278,7 +1362,7 @@
 
             onValue(ref(db, 'dados/facial_profiles'), (snap) => {
                 if (snap.exists() && typeof snap.val() === 'object') {
-                    facialProfilesMap = { ...facialProfilesMap, ...snap.val() };
+                    Object.assign(facialProfilesMap, normalizeFacialProfilesMap(snap.val()));
                     localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
                     updateBiometricLabels();
                 }
@@ -1291,15 +1375,30 @@
 
                 const scanForFaces = (node, depth = 0) => {
                     if (!node || typeof node !== 'object' || depth > 5) return;
-                    if (Array.isArray(node.vector) && node.vector.length >= 16 && node.userId) {
+                    const vec = extractVectorArray(node);
+                    if (vec && node.userId) {
                         if (!facialProfilesMap[node.userId]) {
-                            facialProfilesMap[node.userId] = node;
+                            facialProfilesMap[node.userId] = {
+                                userId: node.userId,
+                                userName: node.userName || node.userId,
+                                vector: vec,
+                                vectorJson: JSON.stringify(vec),
+                                updatedAt: node.updatedAt || new Date().toISOString()
+                            };
                             foundCloudFace = true;
                         }
                     }
-                    if (node.facialProfile && Array.isArray(node.facialProfile.vector) && node.facialProfile.userId) {
-                        if (!facialProfilesMap[node.facialProfile.userId]) {
-                            facialProfilesMap[node.facialProfile.userId] = node.facialProfile;
+                    if (node.facialProfile) {
+                        const subVec = extractVectorArray(node.facialProfile);
+                        const subUid = node.facialProfile.userId;
+                        if (subVec && subUid && !facialProfilesMap[subUid]) {
+                            facialProfilesMap[subUid] = {
+                                userId: subUid,
+                                userName: node.facialProfile.userName || subUid,
+                                vector: subVec,
+                                vectorJson: JSON.stringify(subVec),
+                                updatedAt: node.facialProfile.updatedAt || new Date().toISOString()
+                            };
                             foundCloudFace = true;
                         }
                     }
@@ -1762,6 +1861,10 @@
             if (barEl) barEl.style.width = '10%';
             if (modal) modal.classList.remove('hidden');
 
+            if (!isEnrollMode) {
+                await ensureFacialProfilesLoadedFromCloud();
+            }
+
             try {
                 facialStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
                 videoEl.srcObject = facialStream;
@@ -1816,18 +1919,11 @@
                             saveState(false);
                             showToast(`Cadastro Facial de ${targetUser.name} salvo!`);
                         } else {
-                            const savedEntries = Object.values(facialProfilesMap || {}).filter(p => p && Array.isArray(p.vector));
+                            facialProfilesMap = normalizeFacialProfilesMap(facialProfilesMap);
+                            const savedEntries = Object.values(facialProfilesMap).filter(p => Array.isArray(p.vector) && p.vector.length >= 16);
+
                             if (savedEntries.length === 0) {
-                                const fallbackUser = registeredUsers.find(u => u.id === 'joabe') || registeredUsers[0];
-                                if (fallbackUser) {
-                                    persistFacialRecordEverywhere(fallbackUser.id, {
-                                        userId: fallbackUser.id,
-                                        userName: fallbackUser.name,
-                                        vector: avgVec,
-                                        updatedAt: new Date().toISOString()
-                                    });
-                                    completeUserLogin(fallbackUser, true);
-                                }
+                                showToast('Nenhum Cadastro Facial salvo ainda. Entre com sua senha e toque em "Cadastro Facial" no painel.');
                                 return;
                             }
 
@@ -1841,10 +1937,10 @@
                                 }
                             });
 
-                            if (bestUser && bestScore >= 0.65) {
+                            if (bestUser && bestScore >= 0.45) {
                                 completeUserLogin(bestUser, true);
                             } else {
-                                showToast('Rosto não conferiu com o cadastro. Tente novamente com boa luz ou refaça o Cadastro Facial no painel.');
+                                showToast('Rosto não conferiu. Tente novamente com boa luz ou atualize o Cadastro Facial no painel.');
                             }
                         }
                     }, 300);
@@ -2927,7 +3023,7 @@
             }
             const nextYear = String(Number(yStr) + 1);
             yearItems.forEach((t, i) => {
-                const restOfDate = (t.date || `${yStr}-01-10`).slice(4); // -MM-DD
+                const restOfDate = (t.date || `${yStr}-01-10`).slice(4);
                 transactions.unshift({
                     ...t,
                     id: `tx_yr_${Date.now()}_${i}`,
