@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -109,7 +110,7 @@
                             </svg>
                         </div>
                         <span class="text-sm font-extrabold leading-tight">Biometria Facial</span>
-                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Validação Gov.br</span>
+                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Ler meu rosto</span>
                     </button>
                 </div>
             </div>
@@ -165,7 +166,7 @@
             </button>
         </div>
 
-        <p class="text-[11px] text-slate-500 text-center pt-4">Sincronização Segura em Tempo Real</p>
+        <p class="text-[11px] text-slate-500 text-center pt-4">Sincronização Segura no Firebase</p>
     </div>
 
     <!-- ==================== TELA 2: ASSISTENTE POR VOZ (PRINCIPAL) ==================== -->
@@ -206,7 +207,7 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                     <p id="mainBalanceDisplay" class="text-2xl font-black tracking-tight text-emerald-400">R$ 0,00</p>
-                    <span id="cloudSyncBadge" class="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/40 px-2 py-0.5 rounded-full">Nuvem Ativa</span>
+                    <span id="cloudSyncBadge" class="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/40 px-2 py-0.5 rounded-full">Firebase Ativo</span>
                 </div>
             </div>
 
@@ -316,7 +317,7 @@
                     </button>
                 </div>
 
-                <!-- Biometria Digital, Biometria Facial Gov.br e Assistente -->
+                <!-- Biometria Digital, Cadastro Facial e Assistente -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <button type="button" id="btnEnrollFingerprint"
                         class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
@@ -324,7 +325,7 @@
                     </button>
                     <button type="button" id="btnEnrollFace"
                         class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                        <span>Facial Gov.br</span>
+                        <span>Cadastro Facial</span>
                     </button>
                 </div>
 
@@ -582,7 +583,7 @@
                 </button>
                 <button type="button" id="btnSaveTxModal"
                     class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar Lançamento
+                    Salvar no Firebase
                 </button>
             </div>
         </div>
@@ -777,16 +778,16 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: RECONHECIMENTO FACIAL PADRÃO GOV.BR ==================== -->
+    <!-- ==================== MODAL: CADASTRO FACIAL / VALIDAÇÃO ==================== -->
     <div id="facialCameraModal" class="hidden fixed inset-0 bg-slate-950/95 z-50 flex flex-col items-center justify-center p-4 text-white">
         <div class="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 text-center shadow-2xl">
             <div class="flex items-center justify-center gap-2">
-                <span class="bg-blue-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full tracking-wider uppercase">gov.br</span>
-                <h3 id="facialModalTitle" class="text-base font-black">Validação Facial</h3>
+                <span class="bg-blue-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full tracking-wider uppercase">Facial</span>
+                <h3 id="facialModalTitle" class="text-base font-black">Cadastro Facial</h3>
             </div>
             <p id="facialModalStatus" class="text-xs font-bold text-blue-200">Centralize seu rosto na moldura oval</p>
 
-            <!-- Moldura Oval Gov.br -->
+            <!-- Moldura Oval -->
             <div id="govbrOvalFrame" class="relative w-52 h-64 mx-auto rounded-[50%] overflow-hidden border-4 border-amber-400 shadow-xl bg-black transition-colors duration-300">
                 <video id="facialVideoEl" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
                 <div class="govbr-scan-beam absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
@@ -876,7 +877,7 @@
 
         let activeSpeechRecognition = null;
         let isListening = false;
-        let voiceFlowState = null; // null | { step: 'askName'|'askAmount'|'askDueDate', data: {} }
+        let voiceFlowState = null;
         let facialStream = null;
         let deferredPwaPrompt = null;
 
@@ -1011,7 +1012,7 @@
             if (btn) btn.classList.remove('hidden');
         });
 
-        // ==================== REGISTRO DE USUÁRIOS & SINCRONIZAÇÃO NUVEM ====================
+        // ==================== REGISTRO DE USUÁRIOS & SINCRONIZAÇÃO FIREBASE ====================
         function loadUsersRegistry() {
             try {
                 const raw = localStorage.getItem('af_users_registry');
@@ -1046,7 +1047,7 @@
             const fpLabel = document.getElementById('fingerprintSubLabel');
             const fcLabel = document.getElementById('facialSubLabel');
             if (fpLabel) fpLabel.textContent = bioCount > 0 ? 'Digital salva • Validar' : 'Toque para validar';
-            if (fcLabel) fcLabel.textContent = faceCount > 0 ? 'Gov.br salvo • Ler rosto' : 'Validação Gov.br';
+            if (fcLabel) fcLabel.textContent = faceCount > 0 ? 'Facial salva • Ler rosto' : 'Ler meu rosto';
         }
 
         function refreshGeminiKeyUI() {
@@ -1112,7 +1113,7 @@
                 }
             }).catch(() => {});
 
-            // 3. Biometria Digital persistente na nuvem
+            // 3. Biometria Digital persistente no Firebase
             onValue(ref(db, 'dados/biometric_profiles'), (snap) => {
                 if (snap.exists() && typeof snap.val() === 'object') {
                     biometricProfilesMap = { ...biometricProfilesMap, ...snap.val() };
@@ -1121,7 +1122,7 @@
                 }
             });
 
-            // 4. Biometria Facial persistente na nuvem (principal + varredura de backups antigos)
+            // 4. Biometria Facial persistente no Firebase + varredura de backups
             onValue(ref(db, 'dados/facial_profiles'), (snap) => {
                 if (snap.exists() && typeof snap.val() === 'object') {
                     facialProfilesMap = { ...facialProfilesMap, ...snap.val() };
@@ -1163,7 +1164,7 @@
             }).catch(() => {});
         }
 
-        // ==================== CARREGAMENTO & BLINDAGEM DOS DADOS DO PERFIL ====================
+        // ==================== CARREGAMENTO & BLINDAGEM DOS DADOS NO FIREBASE ====================
         function normalizeTransactionsArray(rawTx) {
             if (!rawTx) return [];
             const arr = Array.isArray(rawTx) ? rawTx : Object.values(rawTx);
@@ -1288,53 +1289,59 @@
                 }
             }).catch(() => {});
 
-            // 3. Varredura profunda na raiz completa do Firebase para localizar qualquer nó antigo da Anúbia / Núbia
-            if (userId === 'anubia') {
-                get(ref(db, '/')).then(rootSnap => {
-                    if (!rootSnap.exists() || typeof rootSnap.val() !== 'object') return;
-                    const rootObj = rootSnap.val();
+            // 3. Varredura profunda na raiz completa do Firebase para QUALQUER usuário (Joabe, Anúbia e demais)
+            get(ref(db, '/')).then(rootSnap => {
+                if (!rootSnap.exists() || typeof rootSnap.val() !== 'object') return;
+                const rootObj = rootSnap.val();
+                const targetUserObj = registeredUsers.find(u => u.id === userId);
+                const targetNameLower = String(targetUserObj?.name || userId).toLowerCase();
 
-                    const allKnownUsers = [
-                        ...registeredUsers,
-                        ...(Array.isArray(rootObj?.dados?.assistente_config_global?.users) ? rootObj.dados.assistente_config_global.users : []),
-                        ...(Array.isArray(rootObj?.assistente_config_global?.users) ? rootObj.assistente_config_global.users : [])
-                    ];
-                    const anubiaAltIds = new Set(['anubia', 'nubia']);
-                    allKnownUsers.forEach(u => {
-                        const n = String(u?.name || '').toLowerCase();
-                        if (u?.id && (n.includes('anubia') || n.includes('anúbia') || n.includes('nubia'))) {
-                            anubiaAltIds.add(String(u.id));
-                        }
-                    });
+                const allKnownUsers = [
+                    ...registeredUsers,
+                    ...(Array.isArray(rootObj?.dados?.assistente_config_global?.users) ? rootObj.dados.assistente_config_global.users : []),
+                    ...(Array.isArray(rootObj?.assistente_config_global?.users) ? rootObj.assistente_config_global.users : [])
+                ];
 
-                    let foundAnyLegacy = false;
-                    const searchTree = (node, keyName = '', depth = 0) => {
-                        if (!node || typeof node !== 'object' || depth > 5) return;
-                        const kl = String(keyName).toLowerCase();
-                        const matchesAlias = kl.includes('nubia') || kl.includes('anubia') || anubiaAltIds.has(String(keyName));
-                        if (matchesAlias) {
-                            const hasData = (Array.isArray(node.transactions) && node.transactions.length > 0)
-                                || (node.transactions && typeof node.transactions === 'object' && Object.keys(node.transactions).length > 0)
-                                || (typeof node.balance === 'number' && node.balance !== 0)
-                                || (Array.isArray(node.creditCards) && node.creditCards.length > 0)
-                                || (Array.isArray(node.billsList) && node.billsList.length > 0);
-                            if (hasData) {
-                                applyProfilePayload(node);
-                                foundAnyLegacy = true;
-                            }
-                        }
-                        Object.keys(node).forEach(childKey => {
-                            searchTree(node[childKey], childKey, depth + 1);
-                        });
-                    };
-                    searchTree(rootObj, 'root', 0);
-
-                    if (foundAnyLegacy) {
-                        saveState(false);
-                        renderAll();
+                const aliasIds = new Set([String(userId).toLowerCase(), targetNameLower]);
+                if (userId === 'anubia') {
+                    aliasIds.add('nubia');
+                    aliasIds.add('anubia');
+                    aliasIds.add('anúbia');
+                }
+                allKnownUsers.forEach(u => {
+                    const n = String(u?.name || '').toLowerCase();
+                    if (u?.id && (u.id === userId || n === targetNameLower || (userId === 'anubia' && (n.includes('nubia') || n.includes('anúbia'))))) {
+                        aliasIds.add(String(u.id).toLowerCase());
                     }
-                }).catch(() => {});
-            }
+                });
+
+                let foundAnyLegacy = false;
+                const searchTree = (node, keyName = '', depth = 0) => {
+                    if (!node || typeof node !== 'object' || depth > 5) return;
+                    const kl = String(keyName).toLowerCase();
+                    const matchesAlias = Array.from(aliasIds).some(alias => alias && (kl === alias || kl.includes(alias)));
+                    if (matchesAlias) {
+                        const hasData = (Array.isArray(node.transactions) && node.transactions.length > 0)
+                            || (node.transactions && typeof node.transactions === 'object' && Object.keys(node.transactions).length > 0)
+                            || (typeof node.balance === 'number' && node.balance !== 0)
+                            || (Array.isArray(node.creditCards) && node.creditCards.length > 0)
+                            || (Array.isArray(node.billsList) && node.billsList.length > 0);
+                        if (hasData) {
+                            applyProfilePayload(node);
+                            foundAnyLegacy = true;
+                        }
+                    }
+                    Object.keys(node).forEach(childKey => {
+                        searchTree(node[childKey], childKey, depth + 1);
+                    });
+                };
+                searchTree(rootObj, 'root', 0);
+
+                if (foundAnyLegacy) {
+                    saveState(false);
+                    renderAll();
+                }
+            }).catch(() => {});
         }
 
         function refreshAllUsersFinancialSummaryFromCloud() {
@@ -1381,7 +1388,7 @@
             }).catch(() => {});
         }
 
-        // ==================== AUTENTICAÇÃO (SENHA, DIGITAL E FACIAL GOV.BR) ====================
+        // ==================== AUTENTICAÇÃO (SENHA, DIGITAL E CADASTRO FACIAL) ====================
         function completeUserLogin(user, greetVoice = true) {
             if (!user) return;
             if (user.status === 'pending') {
@@ -1515,7 +1522,7 @@
                             }
                         });
                         persistBiometricRecord(cred?.id || null);
-                        showToast(`Biometria digital de ${targetUser.name} salva permanentemente!`);
+                        showToast(`Biometria digital de ${targetUser.name} salva no Firebase!`);
                         return;
                     }
                 } catch (err) {
@@ -1526,10 +1533,10 @@
                 }
             }
             persistBiometricRecord();
-            showToast(`Biometria digital de ${targetUser.name} salva permanentemente!`);
+            showToast(`Biometria digital de ${targetUser.name} salva no Firebase!`);
         }
 
-        // ==================== RECONHECIMENTO FACIAL PADRÃO GOV.BR (CÂMERA FRONTAL) ====================
+        // ==================== CADASTRO FACIAL (CÂMERA FRONTAL) ====================
         function stopFacialCamera() {
             if (facialStream) {
                 facialStream.getTracks().forEach(t => t.stop());
@@ -1605,7 +1612,7 @@
 
             const samples = [];
             let step = 0;
-            const govSteps = [
+            const stepsText = [
                 'Centralize o rosto na moldura oval...',
                 'Não se mexa, lendo pontos faciais...',
                 'Verificando prova de vida...',
@@ -1620,7 +1627,7 @@
                 }
                 step++;
                 if (barEl) barEl.style.width = `${Math.min(100, step * 20)}%`;
-                if (statusEl) statusEl.textContent = govSteps[step - 1] || 'Validando...';
+                if (statusEl) statusEl.textContent = stepsText[step - 1] || 'Validando...';
                 if (step >= 3 && ovalFrame) {
                     ovalFrame.classList.remove('border-amber-400');
                     ovalFrame.classList.add('border-emerald-400');
@@ -1641,23 +1648,20 @@
                                 userId: targetUser.id,
                                 userName: targetUser.name,
                                 vector: avgVec,
-                                standard: 'gov.br',
                                 updatedAt: new Date().toISOString()
                             };
                             persistFacialRecordEverywhere(targetUser.id, record);
                             saveState(false);
-                            showToast(`Facial Gov.br de ${targetUser.name} salva permanentemente na nuvem!`);
+                            showToast(`Cadastro Facial de ${targetUser.name} salvo no Firebase!`);
                         } else {
                             const savedEntries = Object.values(facialProfilesMap || {}).filter(p => p && Array.isArray(p.vector));
                             if (savedEntries.length === 0) {
-                                // Se não havia vetor salvo nesta origem, vincula ao perfil principal automaticamente após prova de vida
                                 const fallbackUser = registeredUsers.find(u => u.id === 'joabe') || registeredUsers[0];
                                 if (fallbackUser) {
                                     persistFacialRecordEverywhere(fallbackUser.id, {
                                         userId: fallbackUser.id,
                                         userName: fallbackUser.name,
                                         vector: avgVec,
-                                        standard: 'gov.br',
                                         updatedAt: new Date().toISOString()
                                     });
                                     completeUserLogin(fallbackUser, true);
@@ -1678,7 +1682,7 @@
                             if (bestUser && bestScore >= 0.65) {
                                 completeUserLogin(bestUser, true);
                             } else {
-                                showToast('Rosto não conferiu com o cadastro. Tente novamente com boa luz ou atualize sua facial no painel.');
+                                showToast('Rosto não conferiu com o cadastro. Tente novamente com boa luz ou refaça o Cadastro Facial no painel.');
                             }
                         }
                     }, 300);
@@ -2486,7 +2490,7 @@
                 balance = parsed;
                 saveState();
                 renderAll();
-                showToast('Saldo atualizado!');
+                showToast('Saldo atualizado no Firebase!');
             }
         });
         document.getElementById('btnEnrollFingerprint')?.addEventListener('click', () => handleFingerprintBiometricAction(true));
@@ -2518,7 +2522,7 @@
                 set(ref(db, 'dados/backups_config/geminiApiKey'), geminiApiKey).catch(() => {});
             }
             refreshGeminiKeyUI();
-            showToast('Chave de Voz Neural salva com sucesso!');
+            showToast('Chave de Voz Neural salva no Firebase!');
         });
         document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
             speakAssistantText(`Olá! Eu sou ${selectedAssistant}, falando em português do Brasil com você.`, false);
@@ -2732,7 +2736,7 @@
                         receiptDataUrl: pendingTxReceiptDataUrl || prev.receiptDataUrl
                     };
                 }
-                showToast('Lançamento atualizado!');
+                showToast('Lançamento atualizado no Firebase!');
             } else {
                 transactions.unshift({
                     id: `tx_${Date.now()}`,
@@ -2749,7 +2753,7 @@
                 if (type === 'income') {
                     balance += amount;
                 }
-                showToast('Conta / Lançamento cadastrado!');
+                showToast('Conta / Lançamento salvo no Firebase!');
             }
 
             saveState();
@@ -3023,7 +3027,7 @@
             saveState();
             renderAll();
             document.getElementById('creditCardModal')?.classList.add('hidden');
-            showToast('Cartão salvo!');
+            showToast('Cartão salvo no Firebase!');
         });
 
         document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
@@ -3043,4 +3047,4 @@
         initGlobalCloudSync();
     </script>
 </body>
-</html
+</html>
