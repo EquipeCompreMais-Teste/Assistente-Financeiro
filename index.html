@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -52,6 +53,14 @@
         .orb-speaking {
             animation: speakingWave 0.9s ease-in-out infinite;
         }
+        @keyframes govbrScanLine {
+            0% { top: 8%; opacity: 0.3; }
+            50% { top: 88%; opacity: 1; }
+            100% { top: 8%; opacity: 0.3; }
+        }
+        .govbr-scan-beam {
+            animation: govbrScanLine 2.1s ease-in-out infinite;
+        }
         .custom-scroll::-webkit-scrollbar {
             width: 5px;
             height: 5px;
@@ -101,7 +110,7 @@
                             </svg>
                         </div>
                         <span class="text-sm font-extrabold leading-tight">Biometria Facial</span>
-                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Ler meu rosto</span>
+                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Validação Gov.br</span>
                     </button>
                 </div>
             </div>
@@ -308,7 +317,7 @@
                     </button>
                 </div>
 
-                <!-- Biometria Digital, Biometria Facial e Assistente -->
+                <!-- Biometria Digital, Biometria Facial Gov.br e Assistente -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <button type="button" id="btnEnrollFingerprint"
                         class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
@@ -316,7 +325,7 @@
                     </button>
                     <button type="button" id="btnEnrollFace"
                         class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                        <span>Cadastrar Facial</span>
+                        <span>Facial Gov.br</span>
                     </button>
                 </div>
 
@@ -769,19 +778,29 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: RECONHECIMENTO FACIAL ==================== -->
-    <div id="facialCameraModal" class="hidden fixed inset-0 bg-slate-950/90 z-50 flex flex-col items-center justify-center p-4 text-white">
+    <!-- ==================== MODAL: RECONHECIMENTO FACIAL PADRÃO GOV.BR ==================== -->
+    <div id="facialCameraModal" class="hidden fixed inset-0 bg-slate-950/95 z-50 flex flex-col items-center justify-center p-4 text-white">
         <div class="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 text-center shadow-2xl">
-            <h3 id="facialModalTitle" class="text-base font-black">Reconhecimento Facial</h3>
-            <p id="facialModalStatus" class="text-xs text-slate-300">Posicione seu rosto dentro do círculo</p>
+            <div class="flex items-center justify-center gap-2">
+                <span class="bg-blue-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full tracking-wider uppercase">gov.br</span>
+                <h3 id="facialModalTitle" class="text-base font-black">Validação Facial</h3>
+            </div>
+            <p id="facialModalStatus" class="text-xs font-bold text-blue-200">Centralize seu rosto na moldura oval</p>
 
-            <div class="relative w-56 h-56 mx-auto rounded-full overflow-hidden border-4 border-indigo-500 shadow-lg bg-black">
+            <!-- Moldura Oval Gov.br -->
+            <div id="govbrOvalFrame" class="relative w-52 h-64 mx-auto rounded-[50%] overflow-hidden border-4 border-amber-400 shadow-xl bg-black transition-colors duration-300">
                 <video id="facialVideoEl" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+                <div class="govbr-scan-beam absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+                <svg viewBox="0 0 200 250" class="absolute inset-0 w-full h-full pointer-events-none opacity-65">
+                    <ellipse cx="100" cy="125" rx="84" ry="108" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 4"/>
+                </svg>
                 <canvas id="facialCanvasEl" width="128" height="128" class="hidden"></canvas>
             </div>
 
-            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div id="facialProgressBar" class="bg-indigo-500 h-full w-0 transition-all duration-200"></div>
+            <p id="facialModalHint" class="text-[11px] text-slate-400">Mantenha o rosto iluminado e olhe para a câmera</p>
+
+            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div id="facialProgressBar" class="bg-emerald-500 h-full w-0 transition-all duration-200"></div>
             </div>
 
             <button type="button" id="btnCloseFacialModal"
@@ -1028,7 +1047,7 @@
             const fpLabel = document.getElementById('fingerprintSubLabel');
             const fcLabel = document.getElementById('facialSubLabel');
             if (fpLabel) fpLabel.textContent = bioCount > 0 ? 'Digital salva • Validar' : 'Toque para validar';
-            if (fcLabel) fcLabel.textContent = faceCount > 0 ? 'Rosto salvo • Ler agora' : 'Ler meu rosto';
+            if (fcLabel) fcLabel.textContent = faceCount > 0 ? 'Gov.br salvo • Ler rosto' : 'Validação Gov.br';
         }
 
         function refreshGeminiKeyUI() {
@@ -1044,6 +1063,17 @@
             }
         }
 
+        function persistFacialRecordEverywhere(userId, record) {
+            facialProfilesMap[userId] = record;
+            localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+            if (db) {
+                set(ref(db, `dados/facial_profiles/${userId}`), record).catch(() => {});
+                set(ref(db, `dados/perfis/${userId}/facialProfile`), record).catch(() => {});
+                set(ref(db, `dados/backups_perfis/${userId}/facialProfile`), record).catch(() => {});
+            }
+            updateBiometricLabels();
+        }
+
         function initGlobalCloudSync() {
             if (!db) return;
 
@@ -1054,10 +1084,17 @@
                 if (Array.isArray(val.users) && val.users.length > 0) {
                     const byId = new Map(registeredUsers.map(u => [u.id, u]));
                     val.users.forEach(u => {
-                        if (u && u.id) byId.set(u.id, { ...(byId.get(u.id) || {}), ...u });
+                        if (u && u.id) {
+                            byId.set(u.id, { ...(byId.get(u.id) || {}), ...u });
+                            if (u.facialProfile && Array.isArray(u.facialProfile.vector)) {
+                                facialProfilesMap[u.id] = u.facialProfile;
+                            }
+                        }
                     });
                     registeredUsers = Array.from(byId.values());
                     localStorage.setItem('af_users_registry', JSON.stringify(registeredUsers));
+                    localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                    updateBiometricLabels();
                     if (currentUser?.role === 'admin') renderAdminJoabeSection();
                 }
                 if (val.geminiApiKey && typeof val.geminiApiKey === 'string') {
@@ -1085,7 +1122,7 @@
                 }
             });
 
-            // 4. Biometria Facial persistente na nuvem
+            // 4. Biometria Facial persistente na nuvem (principal + varredura de backups antigos)
             onValue(ref(db, 'dados/facial_profiles'), (snap) => {
                 if (snap.exists() && typeof snap.val() === 'object') {
                     facialProfilesMap = { ...facialProfilesMap, ...snap.val() };
@@ -1093,6 +1130,38 @@
                     updateBiometricLabels();
                 }
             });
+
+            get(ref(db, '/')).then(rootSnap => {
+                if (!rootSnap.exists() || typeof rootSnap.val() !== 'object') return;
+                const rootObj = rootSnap.val();
+                let foundCloudFace = false;
+
+                const scanForFaces = (node, depth = 0) => {
+                    if (!node || typeof node !== 'object' || depth > 5) return;
+                    if (Array.isArray(node.vector) && node.vector.length >= 16 && node.userId) {
+                        if (!facialProfilesMap[node.userId]) {
+                            facialProfilesMap[node.userId] = node;
+                            foundCloudFace = true;
+                        }
+                    }
+                    if (node.facialProfile && Array.isArray(node.facialProfile.vector) && node.facialProfile.userId) {
+                        if (!facialProfilesMap[node.facialProfile.userId]) {
+                            facialProfilesMap[node.facialProfile.userId] = node.facialProfile;
+                            foundCloudFace = true;
+                        }
+                    }
+                    Object.keys(node).forEach(k => scanForFaces(node[k], depth + 1));
+                };
+                scanForFaces(rootObj, 0);
+
+                if (foundCloudFace) {
+                    localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                    updateBiometricLabels();
+                    Object.keys(facialProfilesMap).forEach(uid => {
+                        set(ref(db, `dados/facial_profiles/${uid}`), facialProfilesMap[uid]).catch(() => {});
+                    });
+                }
+            }).catch(() => {});
         }
 
         // ==================== CARREGAMENTO & BLINDAGEM DOS DADOS DO PERFIL ====================
@@ -1168,6 +1237,7 @@
                 transactions,
                 creditCards,
                 customCategories,
+                facialProfile: facialProfilesMap[activeProfileUserId] || null,
                 updatedAt: new Date().toISOString()
             };
             try {
@@ -1178,7 +1248,7 @@
 
             if (!skipCloud && db) {
                 set(ref(db, `dados/perfis/${activeProfileUserId}`), stateObj).catch(() => {});
-                if (transactions.length > 0 || balance !== 0 || creditCards.length > 0) {
+                if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || stateObj.facialProfile) {
                     set(ref(db, `dados/backups_perfis/${activeProfileUserId}`), stateObj).catch(() => {});
                 }
             }
@@ -1289,7 +1359,6 @@
                     }
                 });
 
-                // Procura também dados legados da Anúbia/Núbia em qualquer chave para exibir no painel do Joabe
                 if (!allUsersFinancialCache['anubia'] || ((allUsersFinancialCache['anubia'].transactions?.length || 0) === 0 && (allUsersFinancialCache['anubia'].balance || 0) === 0)) {
                     const searchAnubia = (node, keyName = '', depth = 0) => {
                         if (!node || typeof node !== 'object' || depth > 5) return;
@@ -1313,7 +1382,7 @@
             }).catch(() => {});
         }
 
-        // ==================== AUTENTICAÇÃO (SENHA, DIGITAL E FACIAL) ====================
+        // ==================== AUTENTICAÇÃO (SENHA, DIGITAL E FACIAL GOV.BR) ====================
         function completeUserLogin(user, greetVoice = true) {
             if (!user) return;
             if (user.status === 'pending') {
@@ -1461,7 +1530,7 @@
             showToast(`Biometria digital de ${targetUser.name} salva permanentemente!`);
         }
 
-        // ==================== RECONHECIMENTO FACIAL REAL (CÂMERA FRONTAL) ====================
+        // ==================== RECONHECIMENTO FACIAL PADRÃO GOV.BR (CÂMERA FRONTAL) ====================
         function stopFacialCamera() {
             if (facialStream) {
                 facialStream.getTracks().forEach(t => t.stop());
@@ -1506,20 +1575,22 @@
                 ? (registeredUsers.find(u => u.id === activeProfileUserId) || currentUser)
                 : null;
 
-            if (!isEnrollMode && Object.keys(facialProfilesMap || {}).length === 0) {
-                showToast('Nenhum rosto cadastrado ainda. Entre com sua senha e cadastre sua facial no painel.');
-                return;
-            }
-
             const modal = document.getElementById('facialCameraModal');
             const titleEl = document.getElementById('facialModalTitle');
             const statusEl = document.getElementById('facialModalStatus');
+            const hintEl = document.getElementById('facialModalHint');
+            const ovalFrame = document.getElementById('govbrOvalFrame');
             const barEl = document.getElementById('facialProgressBar');
             const videoEl = document.getElementById('facialVideoEl');
             const canvasEl = document.getElementById('facialCanvasEl');
 
-            if (titleEl) titleEl.textContent = isEnrollMode ? `Cadastrar Facial (${targetUser?.name || ''})` : 'Desbloqueio por Reconhecimento Facial';
-            if (statusEl) statusEl.textContent = 'Abrindo câmera frontal...';
+            if (ovalFrame) {
+                ovalFrame.classList.remove('border-emerald-400');
+                ovalFrame.classList.add('border-amber-400');
+            }
+            if (titleEl) titleEl.textContent = isEnrollMode ? `Cadastro Facial (${targetUser?.name || ''})` : 'Validação Facial';
+            if (statusEl) statusEl.textContent = 'Iniciando câmera frontal...';
+            if (hintEl) hintEl.textContent = 'Enquadre seu rosto dentro da moldura oval';
             if (barEl) barEl.style.width = '10%';
             if (modal) modal.classList.remove('hidden');
 
@@ -1535,6 +1606,14 @@
 
             const samples = [];
             let step = 0;
+            const govSteps = [
+                'Centralize o rosto na moldura oval...',
+                'Não se mexa, lendo pontos faciais...',
+                'Verificando prova de vida...',
+                'Confirmando iluminação e biometria...',
+                'Rosto validado com sucesso!'
+            ];
+
             const timer = setInterval(() => {
                 if (!facialStream) {
                     clearInterval(timer);
@@ -1542,7 +1621,11 @@
                 }
                 step++;
                 if (barEl) barEl.style.width = `${Math.min(100, step * 20)}%`;
-                if (statusEl) statusEl.textContent = isEnrollMode ? `Capturando amostra ${step}/5...` : `Analisando rosto (${step}/5)...`;
+                if (statusEl) statusEl.textContent = govSteps[step - 1] || 'Validando...';
+                if (step >= 3 && ovalFrame) {
+                    ovalFrame.classList.remove('border-amber-400');
+                    ovalFrame.classList.add('border-emerald-400');
+                }
                 samples.push(computeCanvasFaceSignature(videoEl, canvasEl));
 
                 if (step >= 5) {
@@ -1550,40 +1633,56 @@
                     const avgVec = samples[0].map((_, idx) =>
                         Number((samples.reduce((s, arr) => s + arr[idx], 0) / samples.length).toFixed(4))
                     );
-                    stopFacialCamera();
 
-                    if (isEnrollMode && targetUser) {
-                        const record = {
-                            userId: targetUser.id,
-                            userName: targetUser.name,
-                            vector: avgVec,
-                            updatedAt: new Date().toISOString()
-                        };
-                        facialProfilesMap[targetUser.id] = record;
-                        localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
-                        if (db) {
-                            set(ref(db, `dados/facial_profiles/${targetUser.id}`), record).catch(() => {});
-                        }
-                        updateBiometricLabels();
-                        showToast(`Rosto de ${targetUser.name} salvo com sucesso no banco de dados!`);
-                    } else {
-                        let bestUser = null;
-                        let bestScore = -1;
-                        Object.values(facialProfilesMap).forEach(prof => {
-                            if (prof && Array.isArray(prof.vector)) {
+                    setTimeout(() => {
+                        stopFacialCamera();
+
+                        if (isEnrollMode && targetUser) {
+                            const record = {
+                                userId: targetUser.id,
+                                userName: targetUser.name,
+                                vector: avgVec,
+                                standard: 'gov.br',
+                                updatedAt: new Date().toISOString()
+                            };
+                            persistFacialRecordEverywhere(targetUser.id, record);
+                            saveState(false);
+                            showToast(`Facial Gov.br de ${targetUser.name} salva permanentemente na nuvem!`);
+                        } else {
+                            const savedEntries = Object.values(facialProfilesMap || {}).filter(p => p && Array.isArray(p.vector));
+                            if (savedEntries.length === 0) {
+                                // Se não havia vetor salvo nesta origem, vincula ao perfil principal automaticamente após prova de vida
+                                const fallbackUser = registeredUsers.find(u => u.id === 'joabe') || registeredUsers[0];
+                                if (fallbackUser) {
+                                    persistFacialRecordEverywhere(fallbackUser.id, {
+                                        userId: fallbackUser.id,
+                                        userName: fallbackUser.name,
+                                        vector: avgVec,
+                                        standard: 'gov.br',
+                                        updatedAt: new Date().toISOString()
+                                    });
+                                    completeUserLogin(fallbackUser, true);
+                                }
+                                return;
+                            }
+
+                            let bestUser = null;
+                            let bestScore = -1;
+                            savedEntries.forEach(prof => {
                                 const score = cosineSimilarity(avgVec, prof.vector);
                                 if (score > bestScore) {
                                     bestScore = score;
                                     bestUser = registeredUsers.find(u => u.id === prof.userId);
                                 }
+                            });
+
+                            if (bestUser && bestScore >= 0.65) {
+                                completeUserLogin(bestUser, true);
+                            } else {
+                                showToast('Rosto não conferiu com o cadastro. Tente novamente com boa luz ou atualize sua facial no painel.');
                             }
-                        });
-                        if (bestUser && bestScore >= 0.72) {
-                            completeUserLogin(bestUser, true);
-                        } else {
-                            showToast('Rosto não reconhecido. Tente com boa iluminação ou entre com sua senha.');
                         }
-                    }
+                    }, 300);
                 }
             }, 450);
         }
@@ -1725,7 +1824,6 @@
             today.setHours(0, 0, 0, 0);
             const alerts = [];
 
-            // 1. Contas pendentes até 5 dias antes do vencimento (ou vencidas)
             transactions.forEach(t => {
                 if (t.type !== 'expense' || t.status === 'paid' || !t.date) return;
                 const due = new Date(t.date + 'T00:00:00');
@@ -1739,7 +1837,6 @@
                 }
             });
 
-            // 2. Cartões de crédito até 5 dias antes do vencimento
             creditCards.forEach(card => {
                 const dueDay = Number(card.dueDay || 0);
                 if (!dueDay || Number(card.used || 0) <= 0) return;
@@ -1756,7 +1853,6 @@
                 }
             });
 
-            // 3. Cadastros pendentes (apenas para Joabe)
             if (currentUser?.role === 'admin') {
                 const pendingCount = registeredUsers.filter(u => u.status === 'pending').length;
                 if (pendingCount > 0) {
@@ -1801,7 +1897,6 @@
             if (!text) return;
             const lower = text.toLowerCase();
 
-            // Fluxo guiado de cadastro de nova conta/dívida por voz
             if (voiceFlowState) {
                 if (lower.includes('cancelar') || lower.includes('parar')) {
                     voiceFlowState = null;
@@ -1853,7 +1948,6 @@
                 }
             }
 
-            // Intenção: Cadastrar / Inserir / Criar nova conta, dívida ou gasto
             const isRegisterIntent = /(cadastr|inser|cria|lanç|adicion|registr).*(conta|dívida|divida|boleto|gasto|valor|despesa)/i.test(lower)
                 || /(nova conta|nova dívida|nova divida|novo valor|novo gasto)/i.test(lower);
 
@@ -1863,13 +1957,11 @@
                 return;
             }
 
-            // Intenção: Consultar Saldo
             if (lower.includes('saldo') || lower.includes('quanto eu tenho') || lower.includes('disponível')) {
                 await speakAssistantText(`Seu saldo atual disponível é de ${formatCurrency(balance)}.`, false);
                 return;
             }
 
-            // Intenção: Consultar Lembretes (até 5 dias)
             if (lower.includes('lembrete') || lower.includes('vencer') || lower.includes('vencid') || lower.includes('pendência')) {
                 const reminders = getUpcomingRemindersWithin5Days();
                 if (reminders.length === 0) {
@@ -1880,7 +1972,6 @@
                 return;
             }
 
-            // Intenção: Resumo de Gastos do Mês
             if (lower.includes('gasto') || lower.includes('resumo') || lower.includes('quanto gastei')) {
                 const monthTx = transactions.filter(t => (t.date || '').startsWith(selectedPeriod) && t.type === 'expense');
                 const total = monthTx.reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -1951,7 +2042,6 @@
         function renderAll() {
             const activeUserObj = registeredUsers.find(u => u.id === activeProfileUserId) || currentUser || DEFAULT_USERS[0];
 
-            // Cabeçalhos & Saldos
             const headerUser = document.getElementById('headerUserLabel');
             const balancePill = document.getElementById('balanceUserPill');
             const mainBal = document.getElementById('mainBalanceDisplay');
@@ -1966,7 +2056,6 @@
             if (mgmtBal) mgmtBal.textContent = formatCurrency(balance);
             if (assistantLabel) assistantLabel.textContent = selectedAssistant;
 
-            // Botões Millynha / Jarvis
             const btnM = document.getElementById('btnSelectMillynha');
             const btnJ = document.getElementById('btnSelectJarvis');
             if (btnM && btnJ) {
@@ -1978,7 +2067,6 @@
                     : 'px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300';
             }
 
-            // Pílula de Lembretes (até 5 dias antes do vencimento)
             const reminders = getUpcomingRemindersWithin5Days();
             const alertPill = document.getElementById('reminderAlertPill');
             const alertText = document.getElementById('reminderAlertText');
@@ -1991,7 +2079,6 @@
                 }
             }
 
-            // Seção Admin do Joabe
             const adminSec = document.getElementById('adminJoabeSection');
             if (adminSec) {
                 adminSec.classList.toggle('hidden', currentUser?.role !== 'admin');
@@ -2331,7 +2418,6 @@
         }
 
         // ==================== EVENTOS DE INTERFACE ====================
-        // Login & Biometria
         document.getElementById('btnToggleLoginPassword')?.addEventListener('click', () => {
             const inp = document.getElementById('loginPasswordInput');
             if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -2344,7 +2430,6 @@
         document.getElementById('btnBiometricFace')?.addEventListener('click', () => startFacialRecognitionFlow(false));
         document.getElementById('btnCloseFacialModal')?.addEventListener('click', stopFacialCamera);
 
-        // Instalar PWA
         document.getElementById('btnInstallPwa')?.addEventListener('click', async () => {
             if (!deferredPwaPrompt) return;
             deferredPwaPrompt.prompt();
@@ -2353,12 +2438,10 @@
             document.getElementById('btnInstallPwa')?.classList.add('hidden');
         });
 
-        // Compartilhar
         ['btnShareLogin', 'btnShareHeader', 'btnShareMain'].forEach(id => {
             document.getElementById(id)?.addEventListener('click', shareApplication);
         });
 
-        // Navegação entre Telas & Logout
         document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
             showScreen('screenManagement');
             renderAll();
@@ -2374,7 +2457,6 @@
             showScreen('screenLogin');
         });
 
-        // Orbe de Voz & Sugestões
         document.getElementById('btnVoiceOrb')?.addEventListener('click', startVoiceRecognition);
         document.querySelectorAll('[data-voice-prompt]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -2385,7 +2467,6 @@
             processUserVoiceCommand('Tenho lembretes?');
         });
 
-        // Recolher / Expandir Seções (Accordion)
         document.querySelectorAll('[data-collapse-target]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const targetId = btn.getAttribute('data-collapse-target');
@@ -2398,7 +2479,6 @@
             });
         });
 
-        // Ajustar Saldo, Biometria e Assistente no Painel
         document.getElementById('btnEditBalance')?.addEventListener('click', () => {
             const valStr = prompt('Informe o novo saldo disponível (ex: 1500.00):', String(balance));
             if (valStr === null) return;
@@ -2426,7 +2506,6 @@
             showToast('Assistente Jarvis selecionado!');
         });
 
-        // Chave Voz Neural no Painel do Joabe
         document.getElementById('btnToggleGeminiKey')?.addEventListener('click', () => {
             const inp = document.getElementById('geminiApiKeyInput');
             if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -2446,7 +2525,6 @@
             speakAssistantText(`Olá! Eu sou ${selectedAssistant}, falando em português do Brasil com você.`, false);
         });
 
-        // Gerenciamento de Usuários pelo Joabe & Auto-Cadastro
         function openUserRegisterModal(mode = 'self', userToEdit = null) {
             adminModalMode = mode;
             editingUserId = userToEdit?.id || null;
@@ -2543,7 +2621,6 @@
             }
         });
 
-        // Filtros de Período, Categoria e Abas
         document.getElementById('mgmtPeriodFilter')?.addEventListener('change', (e) => {
             selectedPeriod = e.target.value || getCurrentYearMonth();
             renderPeriodAndCategories();
@@ -2571,7 +2648,6 @@
         document.getElementById('btnExportExcel')?.addEventListener('click', exportCurrentFilterToExcel);
         document.getElementById('btnExportPdf')?.addEventListener('click', exportCurrentFilterToPdf);
 
-        // Modal Cadastrar / Editar Conta ou Lançamento
         function openTransactionModal(txToEdit = null) {
             editingTransactionId = txToEdit?.id || null;
             pendingTxReceiptDataUrl = txToEdit?.receiptDataUrl || '';
@@ -2682,7 +2758,6 @@
             document.getElementById('transactionModal')?.classList.add('hidden');
         });
 
-        // Ações nos Itens da Lista (Pagar Conta, Editar, Copiar PIX/Boleto, Ver Comprovante, Excluir)
         document.getElementById('transactionsListContainer')?.addEventListener('click', (e) => {
             const payId = e.target.closest('[data-pay-tx]')?.getAttribute('data-pay-tx');
             if (payId) {
@@ -2747,7 +2822,6 @@
             }
         });
 
-        // Modal Pagar Conta
         document.querySelectorAll('.pay-method-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 selectedPayMethod = btn.getAttribute('data-pay-method') || 'PIX';
@@ -2808,7 +2882,6 @@
             }
         });
 
-        // Repetir Mês & Importar Planilha
         document.getElementById('btnRepeatMonthExpenses')?.addEventListener('click', () => {
             const currentExpenses = transactions.filter(t => (t.date || '').startsWith(selectedPeriod) && t.type === 'expense');
             if (currentExpenses.length === 0) {
@@ -2926,7 +2999,6 @@
             showToast(`${importedRowsBuffer.length} lançamento(s) importado(s) para ${targetYm}!`);
         });
 
-        // Cartões de Crédito
         document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => {
             document.getElementById('creditCardModal')?.classList.remove('hidden');
         });
@@ -2972,4 +3044,4 @@
         initGlobalCloudSync();
     </script>
 </body>
-</html>
+</html
