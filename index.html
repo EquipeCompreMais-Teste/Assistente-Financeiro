@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -755,6 +756,7 @@
 
         const USERS_REGISTRY_KEY = 'assistente_fin_users_v4';
         const FACIAL_PROFILES_MAP_KEY = 'assistente_fin_facial_map_v4';
+        const BIOMETRIC_PROFILES_MAP_KEY = 'assistente_fin_biometric_map_v4';
         const GEMINI_API_KEY_STORAGE = 'assistente_fin_gemini_key_v4';
         const getUserStorageKey = (uid) => `assistente_fin_profile_${uid}_v4`;
         const getUserBackupStorageKey = (uid) => `assistente_fin_backup_${uid}_v4`;
@@ -794,6 +796,7 @@
         // =========================================================================
         let registeredUsers = [];
         let sharedFacialProfiles = {};
+        let sharedBiometricProfiles = {};
         let sharedCloudGeminiKey = '';
         let allUsersFinancialCache = {};
         let loggedInUser = null;
@@ -914,11 +917,18 @@
                     const parsedFacial = JSON.parse(rawFacial);
                     if (parsedFacial && typeof parsedFacial === 'object') {
                         sharedFacialProfiles = parsedFacial;
-                    }
                 }
-                const savedKey = localStorage.getItem(GEMINI_API_KEY_STORAGE);
-                if (savedKey) sharedCloudGeminiKey = savedKey.trim();
-            } catch (e) {}
+            }
+            const rawBio = localStorage.getItem(BIOMETRIC_PROFILES_MAP_KEY);
+            if (rawBio) {
+                const parsedBio = JSON.parse(rawBio);
+                if (parsedBio && typeof parsedBio === 'object') {
+                    sharedBiometricProfiles = parsedBio;
+                }
+            }
+            const savedKey = localStorage.getItem(GEMINI_API_KEY_STORAGE);
+            if (savedKey) sharedCloudGeminiKey = savedKey.trim();
+        } catch (e) {}
 
             DEFAULT_USERS.forEach(defU => {
                 if (!registeredUsers.some(u => u.id === defU.id)) {
@@ -932,6 +942,14 @@
                         signature: u.facialSignature,
                         name: u.name,
                         updatedAt: u.facialUpdatedAt || Date.now()
+                    };
+                }
+                if (u.biometricEnabled && !sharedBiometricProfiles[u.id]) {
+                    sharedBiometricProfiles[u.id] = {
+                        enabled: true,
+                        name: u.name,
+                        credentialId: u.biometricCredentialId || ('bio_' + u.id),
+                        updatedAt: u.biometricUpdatedAt || Date.now()
                     };
                 }
             });
@@ -950,6 +968,18 @@
                         updatedAt: u.facialUpdatedAt || Date.now()
                     };
                 }
+                if (sharedBiometricProfiles[u.id]?.enabled) {
+                    u.biometricEnabled = true;
+                    u.biometricCredentialId = sharedBiometricProfiles[u.id].credentialId || ('bio_' + u.id);
+                    u.biometricUpdatedAt = sharedBiometricProfiles[u.id].updatedAt || Date.now();
+                } else if (u.biometricEnabled) {
+                    sharedBiometricProfiles[u.id] = {
+                        enabled: true,
+                        name: u.name,
+                        credentialId: u.biometricCredentialId || ('bio_' + u.id),
+                        updatedAt: u.biometricUpdatedAt || Date.now()
+                    };
+                }
             });
 
             const keyToPersist = (sharedCloudGeminiKey || getActiveGeminiApiKey() || '').trim();
@@ -957,6 +987,7 @@
             try {
                 localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(registeredUsers));
                 localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles));
+                localStorage.setItem(BIOMETRIC_PROFILES_MAP_KEY, JSON.stringify(sharedBiometricProfiles));
                 if (keyToPersist) localStorage.setItem(GEMINI_API_KEY_STORAGE, keyToPersist);
             } catch (e) {}
 
@@ -964,6 +995,7 @@
                 const globalPayload = {
                     users: registeredUsers,
                     facialProfiles: sharedFacialProfiles,
+                    biometricProfiles: sharedBiometricProfiles,
                     updatedAt: Date.now()
                 };
                 if (keyToPersist) {
@@ -977,6 +1009,14 @@
                         set(ref(db, `dados/facial_profiles/${uid}`), fData).catch(() => {});
                         update(ref(db, `dados/perfis/${uid}`), { facialProfile: fData }).catch(() => {});
                         update(ref(db, `dados/backups_perfis/${uid}`), { facialProfile: fData }).catch(() => {});
+                    }
+                });
+
+                Object.entries(sharedBiometricProfiles).forEach(([uid, bData]) => {
+                    if (bData && bData.enabled) {
+                        set(ref(db, `dados/biometric_profiles/${uid}`), bData).catch(() => {});
+                        update(ref(db, `dados/perfis/${uid}`), { biometricProfile: bData }).catch(() => {});
+                        update(ref(db, `dados/backups_perfis/${uid}`), { biometricProfile: bData }).catch(() => {});
                     }
                 });
             }
@@ -1066,10 +1106,71 @@
                 }
             }
 
+            if (data.biometricProfile && data.biometricProfile.enabled) {
+                const targetUid = activeViewingUserId || loggedInUser?.id;
+                if (targetUid && !sharedBiometricProfiles[targetUid]) {
+                    sharedBiometricProfiles[targetUid] = data.biometricProfile;
+                    try { localStorage.setItem(BIOMETRIC_PROFILES_MAP_KEY, JSON.stringify(sharedBiometricProfiles)); } catch (e) {}
+                }
+            }
+
             rebuildCategoriesRegistry();
         }
 
         let activeProfileUnsubscribe = null;
+
+        async function recoverLegacyCloudDataForUser(userId) {
+            if (!db) return;
+            const aliases = userId === 'anubia' ? ['anubia', 'nubia', 'Anubia', 'Nubia', 'Anúbia', 'Núbia'] : [userId];
+            const candidatePaths = [];
+            aliases.forEach(a => {
+                candidatePaths.push(`dados/perfis/${a}`);
+                candidatePaths.push(`dados/backups_perfis/${a}`);
+                candidatePaths.push(`dados/usuarios/${a}`);
+                candidatePaths.push(`dados/${a}`);
+                candidatePaths.push(`perfis/${a}`);
+                candidatePaths.push(`usuarios/${a}`);
+            });
+
+            let foundAny = false;
+            for (const path of candidatePaths) {
+                try {
+                    const snap = await get(ref(db, path));
+                    if (snap.exists() && typeof snap.val() === 'object') {
+                        const val = snap.val();
+                        if ((Array.isArray(val.transactions) && val.transactions.length > 0) || (typeof val.balance === 'number' && val.balance !== 0)) {
+                            applyProfilePayload(val);
+                            foundAny = true;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // Varredura ampla em dados/perfis e dados/backups_perfis por qualquer chave contendo 'nubia'
+            if (userId === 'anubia') {
+                for (const rootFolder of ['dados/perfis', 'dados/backups_perfis', 'dados']) {
+                    try {
+                        const rootSnap = await get(ref(db, rootFolder));
+                        if (rootSnap.exists() && typeof rootSnap.val() === 'object') {
+                            const obj = rootSnap.val();
+                            Object.entries(obj).forEach(([k, v]) => {
+                                if (/nubia/i.test(k) && v && typeof v === 'object') {
+                                    if ((Array.isArray(v.transactions) && v.transactions.length > 0) || (typeof v.balance === 'number' && v.balance !== 0)) {
+                                        applyProfilePayload(v);
+                                        foundAny = true;
+                                    }
+                                }
+                            });
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            if (foundAny) {
+                renderAll();
+                saveState(true);
+            }
+        }
 
         function loadProfileData(userId) {
             currentBalance = 0;
@@ -1098,23 +1199,7 @@
             }
 
             if (db) {
-                candidateKeys.forEach(k => {
-                    get(ref(db, `dados/backups_perfis/${k}`)).then(snap => {
-                        if (snap.exists()) {
-                            applyProfilePayload(snap.val());
-                            renderAll();
-                        }
-                    }).catch(() => {});
-                });
-
-                if (userId === 'anubia') {
-                    get(ref(db, 'dados/perfis/nubia')).then(snap => {
-                        if (snap.exists()) {
-                            applyProfilePayload(snap.val());
-                            renderAll();
-                        }
-                    }).catch(() => {});
-                }
+                recoverLegacyCloudDataForUser(userId);
 
                 activeProfileUnsubscribe = onValue(ref(db, `dados/perfis/${userId}`), (snap) => {
                     if (snap.exists()) {
@@ -1130,6 +1215,7 @@
         function saveState(forceOverwrite = false) {
             const userId = activeViewingUserId || loggedInUser?.id || 'anubia';
             const currentFacial = sharedFacialProfiles[userId] || null;
+            const currentBio = sharedBiometricProfiles[userId] || null;
             const payload = {
                 balance: Number(currentBalance || 0),
                 transactions,
@@ -1137,6 +1223,7 @@
                 billsList,
                 customCategories: customCategoriesList,
                 facialProfile: currentFacial,
+                biometricProfile: currentBio,
                 updatedAt: Date.now()
             };
 
@@ -1144,14 +1231,14 @@
 
             try {
                 localStorage.setItem(getUserStorageKey(userId), JSON.stringify(payload));
-                if (payload.transactions.length > 0 || payload.balance !== 0 || currentFacial || forceOverwrite) {
+                if (payload.transactions.length > 0 || payload.balance !== 0 || currentFacial || currentBio || forceOverwrite) {
                     localStorage.setItem(getUserBackupStorageKey(userId), JSON.stringify(payload));
                 }
             } catch (e) {}
 
             if (db) {
                 set(ref(db, `dados/perfis/${userId}`), payload).catch(() => {});
-                if (payload.transactions.length > 0 || payload.balance !== 0 || currentFacial || forceOverwrite) {
+                if (payload.transactions.length > 0 || payload.balance !== 0 || currentFacial || currentBio || forceOverwrite) {
                     set(ref(db, `dados/backups_perfis/${userId}`), payload).catch(() => {});
                 }
             }
@@ -1240,7 +1327,7 @@
             return {
                 name: isFemale ? 'Millynha' : 'Jarvis',
                 gender: isFemale ? 'female' : 'male',
-                neuralVoiceName: isFemale ? 'Aoede' : 'Charon',
+                neuralVoiceName: isFemale ? 'Aoede' : 'Fenrir',
                 greeting: greetingsPool[idx]
             };
         }
@@ -1262,7 +1349,11 @@
             const bioStatus = document.getElementById('mgmtBiometricStatusText');
             if (bioStatus && profile) {
                 const hasFace = Boolean(sharedFacialProfiles[profile.id]?.signature);
-                bioStatus.textContent = hasFace ? 'Digital + Facial Ativas' : 'Digital Ativa • Facial Pendente';
+                const hasBio = Boolean(sharedBiometricProfiles[profile.id]?.enabled);
+                if (hasFace && hasBio) bioStatus.textContent = 'Digital + Facial Salvas na Nuvem';
+                else if (hasFace) bioStatus.textContent = 'Facial Salva • Digital Pendente';
+                else if (hasBio) bioStatus.textContent = 'Digital Salva • Facial Pendente';
+                else bioStatus.textContent = 'Toque abaixo para cadastrar';
             }
 
             const btnF = document.getElementById('btnSelectVoiceFemale');
@@ -1325,25 +1416,62 @@
             if (!apiKey) return false;
 
             const info = getAssistantInfo();
-            const cacheKey = `ptBR::${info.neuralVoiceName}::${cleanSpeechText}`;
+            const candidateVoices = info.gender === 'male' ? ['Fenrir', 'Orus'] : ['Aoede', 'Leda'];
             const promptInBrazilianPortuguese = info.gender === 'male'
-                ? `Fale em português do Brasil (sotaque brasileiro natural), com voz masculina calma e clara: ${cleanSpeechText}`
-                : `Fale em português do Brasil (sotaque brasileiro natural), com voz feminina doce e clara: ${cleanSpeechText}`;
+                ? `Fale em português do Brasil, com voz grave e calma de homem adulto: ${cleanSpeechText}`
+                : `Fale em português do Brasil, com voz feminina doce, suave e clara: ${cleanSpeechText}`;
 
-            try {
-                let wavUrl = neuralAudioCache.get(cacheKey);
-                if (!wavUrl) {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: promptInBrazilianPortuguese }] }],
-                            generationConfig: {
-                                responseModalities: ['AUDIO'],
-                                speechConfig: {
-                                    voiceConfig: {
-                                        prebuiltVoiceConfig: { voiceName: info.neuralVoiceName }
+            for (const voiceName of candidateVoices) {
+                const cacheKey = `ptBR::${voiceName}::${cleanSpeechText}`;
+                try {
+                    let wavUrl = neuralAudioCache.get(cacheKey);
+                    if (!wavUrl) {
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: promptInBrazilianPortuguese }] }],
+                                generationConfig: {
+                                    responseModalities: ['AUDIO'],
+                                    speechConfig: {
+                                        voiceConfig: {
+                                            prebuiltVoiceConfig: { voiceName }
+                                        }
                                     }
+                                }
+                            })
+                        });
+                        if (!res.ok) continue;
+                        const json = await res.json();
+                        const part = json?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                        if (!part?.inlineData?.data) continue;
+
+                        const rateMatch = (part.inlineData.mimeType || '').match(/rate=(\d+)/);
+                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                        const pcmBytes = base64ToUint8Array(part.inlineData.data);
+                        const wavBlob = pcm16ToWavBlob(pcmBytes, sampleRate);
+                        wavUrl = URL.createObjectURL(wavBlob);
+                        neuralAudioCache.set(cacheKey, wavUrl);
+                    }
+
+                    const audio = new Audio(wavUrl);
+                    currentAudioEl = audio;
+                    audio.onended = () => {
+                        currentAudioEl = null;
+                        isSpeaking = false;
+                        if (onFinished) onFinished();
+                    };
+                    audio.onerror = () => {
+                        currentAudioEl = null;
+                        isSpeaking = false;
+                        if (onFinished) onFinished();
+                    };
+                    await audio.play();
+                    return true;
+                } catch (e) {}
+            }
+            return false;
+        }
                                 }
                             }
                         })
@@ -2242,9 +2370,36 @@
         }
 
         async function handleFingerprintBiometricAction(isEnrollMode = false) {
+            const enrolledIds = Object.keys(sharedBiometricProfiles).filter(uid => sharedBiometricProfiles[uid]?.enabled);
+            if (!isEnrollMode && enrolledIds.length === 0) {
+                showToast('Nenhuma biometria digital cadastrada ainda. Entre com sua senha e clique em "Cadastrar Digital".');
+                return;
+            }
+
             const targetUser = isEnrollMode
                 ? getActiveProfileObj()
-                : (registeredUsers.find(u => u.id === 'joabe') || registeredUsers[0]);
+                : (registeredUsers.find(u => u.id === enrolledIds[0]) || registeredUsers.find(u => u.id === 'joabe') || registeredUsers[0]);
+
+            const persistBiometricRecord = (credId = null) => {
+                const bioRecord = {
+                    enabled: true,
+                    name: targetUser.name,
+                    credentialId: credId || ('bio_' + targetUser.id + '_' + Date.now()),
+                    updatedAt: Date.now()
+                };
+                sharedBiometricProfiles[targetUser.id] = bioRecord;
+                targetUser.biometricEnabled = true;
+                targetUser.biometricCredentialId = bioRecord.credentialId;
+                targetUser.biometricUpdatedAt = bioRecord.updatedAt;
+                saveUsersRegistry();
+                saveState(true);
+                if (db) {
+                    set(ref(db, `dados/biometric_profiles/${targetUser.id}`), bioRecord).catch(() => {});
+                    update(ref(db, `dados/perfis/${targetUser.id}`), { biometricProfile: bioRecord }).catch(() => {});
+                    update(ref(db, `dados/backups_perfis/${targetUser.id}`), { biometricProfile: bioRecord }).catch(() => {});
+                }
+                renderAll();
+            };
 
             if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
                 try {
@@ -2252,7 +2407,7 @@
                     if (available) {
                         const challenge = new Uint8Array(32);
                         crypto.getRandomValues(challenge);
-                        await navigator.credentials.create({
+                        const cred = await navigator.credentials.create({
                             publicKey: {
                                 challenge,
                                 rp: { name: 'Assistente Financeiro' },
@@ -2267,7 +2422,8 @@
                             }
                         });
                         if (isEnrollMode) {
-                            showToast(`Biometria digital validada para ${targetUser.name}!`);
+                            persistBiometricRecord(cred?.id || null);
+                            showToast(`Biometria digital de ${targetUser.name} salva no banco de dados!`);
                         } else {
                             completeUserLogin(targetUser, true);
                         }
@@ -2281,7 +2437,8 @@
                 }
             }
             if (isEnrollMode) {
-                showToast(`Biometria digital ativada para ${targetUser.name}!`);
+                persistBiometricRecord();
+                showToast(`Biometria digital de ${targetUser.name} salva no banco de dados!`);
             } else {
                 completeUserLogin(targetUser, true);
             }
@@ -2510,36 +2667,36 @@
                     </div>
                     <button type="button" data-delete-card="${c.id}" class="text-slate-400 hover:text-rose-600 px-2 text-xs font-bold">✕</button>
                 </div>
-            `).join('');
+        function isAppAlreadyInstalled() {
+            if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+            if (window.navigator.standalone === true) return true;
+            if (localStorage.getItem('assistente_fin_pwa_installed') === '1') return true;
+            return false;
         }
 
-        // =========================================================================
-        // 12. COMPARTILHAMENTO UNIVERSAL & PWA INSTALL
-        // =========================================================================
-        async function shareApplication() {
-            const shareData = {
-                title: 'Assistente Financeiro Inteligente',
-                text: 'Conheça o Assistente Financeiro Inteligente com voz da Millynha e Jarvis para organizar seus gastos e contas!',
-                url: window.location.href
-            };
-            if (navigator.share) {
-                try {
-                    await navigator.share(shareData);
-                    return;
-                } catch (e) {}
-            }
-            const waUrl = `https://wa.me/?text=${encodeURIComponent(`${shareData.text} ${shareData.url}`)}`;
-            window.open(waUrl, '_blank');
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
+        window.addEventListener('beforeinstallprompt', async (e) => {
             e.preventDefault();
+            if (isAppAlreadyInstalled()) {
+                document.getElementById('btnInstallPwaPrompt')?.classList.add('hidden');
+                return;
+            }
+            if ('getInstalledRelatedApps' in navigator) {
+                try {
+                    const related = await navigator.getInstalledRelatedApps();
+                    if (related && related.length > 0) {
+                        localStorage.setItem('assistente_fin_pwa_installed', '1');
+                        document.getElementById('btnInstallPwaPrompt')?.classList.add('hidden');
+                        return;
+                    }
+                } catch (err) {}
+            }
             deferredInstallPrompt = e;
             document.getElementById('btnInstallPwaPrompt')?.classList.remove('hidden');
         });
 
         window.addEventListener('appinstalled', () => {
             deferredInstallPrompt = null;
+            localStorage.setItem('assistente_fin_pwa_installed', '1');
             document.getElementById('btnInstallPwaPrompt')?.classList.add('hidden');
             showToast('Aplicativo instalado com sucesso!');
         });
@@ -3107,6 +3264,11 @@
                         try { localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles)); } catch (e) {}
                     }
 
+                    if (val.biometricProfiles && typeof val.biometricProfiles === 'object') {
+                        sharedBiometricProfiles = { ...sharedBiometricProfiles, ...val.biometricProfiles };
+                        try { localStorage.setItem(BIOMETRIC_PROFILES_MAP_KEY, JSON.stringify(sharedBiometricProfiles)); } catch (e) {}
+                    }
+
                     if (Array.isArray(val.users) && val.users.length) {
                         const mergedUsers = [...val.users];
                         registeredUsers.forEach(localU => {
@@ -3160,6 +3322,15 @@
                         sharedFacialProfiles = { ...sharedFacialProfiles, ...fVal };
                         try { localStorage.setItem(FACIAL_PROFILES_MAP_KEY, JSON.stringify(sharedFacialProfiles)); } catch (e) {}
                         updateFacialSubLabel();
+                        if (loggedInUser) renderAll();
+                    }
+                });
+
+                onValue(ref(db, 'dados/biometric_profiles'), (bSnap) => {
+                    const bVal = bSnap.val();
+                    if (bVal && typeof bVal === 'object') {
+                        sharedBiometricProfiles = { ...sharedBiometricProfiles, ...bVal };
+                        try { localStorage.setItem(BIOMETRIC_PROFILES_MAP_KEY, JSON.stringify(sharedBiometricProfiles)); } catch (e) {}
                         if (loggedInUser) renderAll();
                     }
                 });
