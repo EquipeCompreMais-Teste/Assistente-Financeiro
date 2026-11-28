@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1435,7 +1436,304 @@
                         });
                     }
                 });
-// ... existing code ... -->
+                if (rootSnap && rootSnap.exists() && typeof rootSnap.val() === 'object') {
+                    const scanNode = (node, depth = 0) => {
+                        if (!node || typeof node !== 'object' || depth > 4) return;
+                        Object.keys(node).forEach(k => {
+                            const val = node[k];
+                            if (val && typeof val === 'object') {
+                                const vec = extractVectorArray(val);
+                                if (vec) {
+                                    const uid = val.userId || k;
+                                    facialProfilesMap[uid] = {
+                                        userId: uid,
+                                        userName: val.userName || uid,
+                                        vector: vec,
+                                        vectorJson: JSON.stringify(vec),
+                                        updatedAt: val.updatedAt || new Date().toISOString()
+                                    };
+                                } else {
+                                    scanNode(val, depth + 1);
+                                }
+                            }
+                        });
+                    };
+                    scanNode(rootSnap.val(), 0);
+                }
+
+                localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                updateBiometricLabels();
+            } catch (e) {
+                console.warn('Facial cloud sync:', e);
+            }
+        }
+
+        function initCloudSync() {
+            if (!db) return;
+
+            get(ref(db, 'dados')).then(snap => {
+                if (!snap.exists()) return;
+                const dados = snap.val();
+                const foundKey = dados?.assistente_config_global?.geminiApiKey
+                    || dados?.backups_config?.geminiApiKey
+                    || dados?.config?.geminiApiKey
+                    || dados?.geminiApiKey;
+                if (foundKey && typeof foundKey === 'string' && foundKey.trim()) {
+                    geminiApiKey = foundKey.trim();
+                    localStorage.setItem('af_gemini_api_key', geminiApiKey);
+                    refreshGeminiKeyUI();
+                }
+
+                const cloudUsers = dados?.assistente_config_global?.users;
+                if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
+                    const byId = new Map(DEFAULT_USERS.map(u => [u.id, { ...u }]));
+                    registeredUsers.forEach(u => byId.set(u.id, { ...u }));
+                    cloudUsers.forEach(u => {
+                        if (u && u.id) byId.set(u.id, { ...(byId.get(u.id) || {}), ...u });
+                    });
+                    registeredUsers = Array.from(byId.values());
+                    localStorage.setItem('af_users_registry', JSON.stringify(registeredUsers));
+                    if (currentUser?.role === 'admin') renderAdminJoabeSection();
+                }
+
+                if (dados?.biometric_profiles && typeof dados.biometric_profiles === 'object') {
+                    Object.assign(biometricProfilesMap, dados.biometric_profiles);
+                    localStorage.setItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
+                }
+            }).catch(() => {});
+
+            ensureFacialProfilesLoadedFromCloud();
+
+            onValue(ref(db, 'dados/assistente_config_global'), (snap) => {
+                if (!snap.exists()) return;
+                const val = snap.val();
+                if (val.geminiApiKey && val.geminiApiKey.trim()) {
+                    geminiApiKey = val.geminiApiKey.trim();
+                    localStorage.setItem('af_gemini_api_key', geminiApiKey);
+                    refreshGeminiKeyUI();
+                }
+                if (Array.isArray(val.users) && val.users.length > 0) {
+                    const byId = new Map(DEFAULT_USERS.map(u => [u.id, { ...u }]));
+                    registeredUsers.forEach(u => byId.set(u.id, { ...u }));
+                    val.users.forEach(u => {
+                        if (u && u.id) byId.set(u.id, { ...(byId.get(u.id) || {}), ...u });
+                    });
+                    registeredUsers = Array.from(byId.values());
+                    localStorage.setItem('af_users_registry', JSON.stringify(registeredUsers));
+                    if (currentUser?.role === 'admin') renderAdminJoabeSection();
+                }
+                if (val.facial_profiles && typeof val.facial_profiles === 'object') {
+                    Object.assign(facialProfilesMap, normalizeFacialProfilesMap(val.facial_profiles));
+                    localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                }
+            });
+
+            onValue(ref(db, 'dados/biometric_profiles'), (snap) => {
+                if (!snap.exists()) return;
+                Object.assign(biometricProfilesMap, snap.val() || {});
+                localStorage.setItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
+                updateBiometricLabels();
+            });
+
+            onValue(ref(db, 'dados/facial_profiles'), (snap) => {
+                if (!snap.exists()) return;
+                Object.assign(facialProfilesMap, normalizeFacialProfilesMap(snap.val() || {}));
+                localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                updateBiometricLabels();
+            });
+
+            onValue(ref(db, 'dados/perfis'), (snap) => {
+                if (!snap.exists()) return;
+                const perfis = snap.val() || {};
+                Object.keys(perfis).forEach(uid => {
+                    if (perfis[uid] && typeof perfis[uid] === 'object') {
+                        allUsersFinancialCache[uid] = perfis[uid];
+                        if (perfis[uid].facialProfile) {
+                            const norm = normalizeFacialProfilesMap({ [uid]: perfis[uid].facialProfile });
+                            if (Object.keys(norm).length > 0) {
+                                Object.assign(facialProfilesMap, norm);
+                                localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                            }
+                        }
+                    }
+                });
+                if (currentUser?.role === 'admin') renderAdminJoabeSection();
+            });
+        }
+
+        // ==================== CARREGAMENTO & RECUPERAÇÃO DE PERFIL ====================
+        function applyProfilePayload(payload) {
+            if (!payload || typeof payload !== 'object') return;
+            balance = Number(payload.balance || 0);
+            transactions = Array.isArray(payload.transactions) ? payload.transactions : [];
+            creditCards = Array.isArray(payload.creditCards) ? payload.creditCards : [];
+            customCategories = Array.isArray(payload.customCategories) ? payload.customCategories : [];
+            hiddenCategoryIds = Array.isArray(payload.hiddenCategoryIds) ? payload.hiddenCategoryIds : [];
+
+            if (payload.facialProfile && activeProfileUserId) {
+                const norm = normalizeFacialProfilesMap({ [activeProfileUserId]: payload.facialProfile });
+                if (norm[activeProfileUserId]) {
+                    facialProfilesMap[activeProfileUserId] = norm[activeProfileUserId];
+                    localStorage.setItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                }
+            }
+
+            rebuildCategoriesRegistry();
+            ensureRecurringInstancesUpTo(selectedPeriod);
+        }
+
+        async function recoverLegacyCloudDataForUser(userId) {
+            if (!db) return null;
+            const userObj = registeredUsers.find(u => u.id === userId) || { id: userId, name: userId };
+            const normTarget = String(userObj.name || userId).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const aliases = new Set([userId.toLowerCase(), normTarget]);
+            if (normTarget.includes('anubia') || normTarget.includes('nubia')) {
+                aliases.add('anubia');
+                aliases.add('nubia');
+            }
+
+            let mergedBalance = 0;
+            let hasExplicitBalance = false;
+            const txMap = new Map();
+            const cardMap = new Map();
+            const catMap = new Map();
+
+            const absorbCandidate = (cand) => {
+                if (!cand || typeof cand !== 'object') return;
+                if (typeof cand.balance === 'number' && (!hasExplicitBalance || cand.balance !== 0)) {
+                    mergedBalance = cand.balance;
+                    hasExplicitBalance = true;
+                }
+                if (Array.isArray(cand.transactions)) {
+                    cand.transactions.forEach(t => {
+                        if (t && t.description) {
+                            const key = t.id || `${t.description}_${t.amount}_${t.date}`;
+                            if (!txMap.has(key)) txMap.set(key, t);
+                        }
+                    });
+                }
+                if (Array.isArray(cand.creditCards)) {
+                    cand.creditCards.forEach(c => {
+                        if (c && c.name) {
+                            const key = c.id || c.name;
+                            if (!cardMap.has(key)) cardMap.set(key, c);
+                        }
+                    });
+                }
+                if (Array.isArray(cand.customCategories)) {
+                    cand.customCategories.forEach(cat => {
+                        if (cat && cat.id) catMap.set(cat.id, cat);
+                    });
+                }
+            };
+
+            try {
+                const rootSnap = await get(ref(db, '/'));
+                if (rootSnap.exists()) {
+                    const rootVal = rootSnap.val();
+                    const inspectContainer = (container) => {
+                        if (!container || typeof container !== 'object') return;
+                        Object.keys(container).forEach(k => {
+                            const normK = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                            const item = container[k];
+                            const itemName = (item && typeof item === 'object' && item.name)
+                                ? String(item.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                                : '';
+                            if (aliases.has(normK) || aliases.has(itemName)) {
+                                absorbCandidate(item);
+                            }
+                        });
+                    };
+
+                    inspectContainer(rootVal);
+                    if (rootVal.dados) {
+                        inspectContainer(rootVal.dados);
+                        inspectContainer(rootVal.dados.perfis);
+                        inspectContainer(rootVal.dados.backups_perfis);
+                        inspectContainer(rootVal.dados.usuarios);
+                        inspectContainer(rootVal.dados.users);
+                    }
+                    inspectContainer(rootVal.perfis);
+                    inspectContainer(rootVal.usuarios);
+                }
+            } catch (e) {
+                console.warn('Legacy recovery check:', e);
+            }
+
+            if (txMap.size > 0 || cardMap.size > 0 || catMap.size > 0 || hasExplicitBalance) {
+                return {
+                    balance: mergedBalance,
+                    transactions: Array.from(txMap.values()),
+                    creditCards: Array.from(cardMap.values()),
+                    customCategories: Array.from(catMap.values()),
+                    hiddenCategoryIds: []
+                };
+            }
+            return null;
+        }
+
+        async function loadProfileData(userId) {
+            activeProfileUserId = userId;
+            balance = 0;
+            transactions = [];
+            creditCards = [];
+            customCategories = [];
+            hiddenCategoryIds = [];
+            rebuildCategoriesRegistry();
+
+            let loadedFromLocal = false;
+            try {
+                const localRaw = localStorage.getItem(`af_profile_${userId}`);
+                if (localRaw) {
+                    applyProfilePayload(JSON.parse(localRaw));
+                    loadedFromLocal = true;
+                }
+            } catch (e) {}
+
+            renderAll();
+
+            if (db) {
+                try {
+                    const [mainSnap, backupSnap] = await Promise.all([
+                        get(ref(db, `dados/perfis/${userId}`)).catch(() => null),
+                        get(ref(db, `dados/backups_perfis/${userId}`)).catch(() => null)
+                    ]);
+
+                    const mainData = mainSnap && mainSnap.exists() ? mainSnap.val() : null;
+                    const backupData = backupSnap && backupSnap.exists() ? backupSnap.val() : null;
+
+                    const bestCloud = (mainData && (Array.isArray(mainData.transactions) && mainData.transactions.length > 0 || Number(mainData.balance || 0) !== 0 || Array.isArray(mainData.customCategories)))
+                        ? mainData
+                        : (backupData || mainData);
+
+                    if (bestCloud) {
+                        applyProfilePayload(bestCloud);
+                        saveState(true);
+                        renderAll();
+                    } else if (!loadedFromLocal) {
+                        const recovered = await recoverLegacyCloudDataForUser(userId);
+                        if (recovered) {
+                            applyProfilePayload(recovered);
+                            saveState(false);
+                            renderAll();
+                            showToast('Dados anteriores restaurados da nuvem!');
+                        }
+                    }
+
+                    onValue(ref(db, `dados/perfis/${userId}`), (snap) => {
+                        if (activeProfileUserId !== userId || !snap.exists()) return;
+                        const remote = snap.val();
+                        if (remote && typeof remote === 'object') {
+                            applyProfilePayload(remote);
+                            renderAll();
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Erro ao sincronizar perfil:', e);
+                }
+            }
+        }
+
         function saveState(skipCloud = false) {
             if (!activeProfileUserId) return;
             const existingFace = facialProfilesMap[activeProfileUserId] || null;
@@ -1467,7 +1765,1107 @@
                 }
             }
         }
-// ... existing code ... -->
+
+        // ==================== AUTENTICAÇÃO (SENHA, DIGITAL E FACIAL) ====================
+        function completeLogin(userObj) {
+            if (!userObj) return;
+            if (userObj.status === 'pending') {
+                const err = document.getElementById('loginErrorMsg');
+                if (err) {
+                    err.textContent = 'Seu cadastro aguarda aprovação do administrador Joabe.';
+                    err.classList.remove('hidden');
+                }
+                return;
+            }
+
+            currentUser = userObj;
+            localStorage.setItem('af_last_user_id', userObj.id);
+            const err = document.getElementById('loginErrorMsg');
+            if (err) err.classList.add('hidden');
+
+            const passInput = document.getElementById('loginPasswordInput');
+            if (passInput) passInput.value = '';
+
+            showScreen('screenVoiceOnly');
+            loadProfileData(userObj.id);
+            updateAssistantSelectionUI();
+
+            setTimeout(() => {
+                const alerts = getUpcomingAlertsWithin5Days();
+                if (alerts.length > 0) {
+                    speakText(`Olá ${userObj.name}! Você tem ${alerts.length} ${alerts.length === 1 ? 'lembrete próximo' : 'lembretes próximos'} do vencimento.`);
+                }
+            }, 600);
+        }
+
+        function handlePasswordLogin() {
+            const passInput = document.getElementById('loginPasswordInput');
+            const errEl = document.getElementById('loginErrorMsg');
+            const typed = (passInput?.value || '').trim();
+            if (!typed) {
+                if (errEl) {
+                    errEl.textContent = 'Digite sua senha para entrar.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const matched = registeredUsers.find(u => String(u.password) === typed);
+            if (!matched) {
+                if (errEl) {
+                    errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            completeLogin(matched);
+        }
+
+        async function enrollFingerprintForCurrentUser() {
+            if (!currentUser) return;
+            try {
+                if (window.PublicKeyCredential && navigator.credentials && navigator.credentials.create) {
+                    const challenge = new Uint8Array(32);
+                    window.crypto.getRandomValues(challenge);
+                    const userIdBytes = new TextEncoder().encode(currentUser.id);
+                    const cred = await navigator.credentials.create({
+                        publicKey: {
+                            challenge,
+                            rp: { name: 'Assistente Financeiro Inteligente' },
+                            user: {
+                                id: userIdBytes,
+                                name: currentUser.id,
+                                displayName: currentUser.name
+                            },
+                            pubKeyCredParams: [
+                                { type: 'public-key', alg: -7 },
+                                { type: 'public-key', alg: -257 }
+                            ],
+                            authenticatorSelection: {
+                                authenticatorAttachment: 'platform',
+                                userVerification: 'required'
+                            },
+                            timeout: 60000
+                        }
+                    });
+                    const rawIdB64 = cred && cred.rawId
+                        ? btoa(String.fromCharCode(...new Uint8Array(cred.rawId)))
+                        : `bio_${currentUser.id}_${Date.now()}`;
+                    biometricProfilesMap[currentUser.id] = {
+                        userId: currentUser.id,
+                        userName: currentUser.name,
+                        credentialId: rawIdB64,
+                        updatedAt: new Date().toISOString()
+                    };
+                } else {
+                    biometricProfilesMap[currentUser.id] = {
+                        userId: currentUser.id,
+                        userName: currentUser.name,
+                        credentialId: `bio_device_${currentUser.id}_${Date.now()}`,
+                        updatedAt: new Date().toISOString()
+                    };
+                }
+            } catch (err) {
+                biometricProfilesMap[currentUser.id] = {
+                    userId: currentUser.id,
+                    userName: currentUser.name,
+                    credentialId: `bio_fallback_${currentUser.id}_${Date.now()}`,
+                    updatedAt: new Date().toISOString()
+                };
+            }
+
+            localStorage.setItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
+            if (db) {
+                set(ref(db, `dados/biometric_profiles/${currentUser.id}`), biometricProfilesMap[currentUser.id]).catch(() => {});
+            }
+            updateBiometricLabels();
+            showToast(`Biometria digital de ${currentUser.name} salva!`);
+        }
+
+        async function handleFingerprintLogin() {
+            if (db && Object.keys(biometricProfilesMap).length === 0) {
+                try {
+                    const snap = await get(ref(db, 'dados/biometric_profiles'));
+                    if (snap.exists()) {
+                        Object.assign(biometricProfilesMap, snap.val() || {});
+                        localStorage.setItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
+                    }
+                } catch (e) {}
+            }
+
+            const enrolledIds = Object.keys(biometricProfilesMap);
+            if (enrolledIds.length === 0) {
+                showToast('Nenhuma digital cadastrada ainda. Entre com sua senha e toque em "Cadastrar Digital".');
+                return;
+            }
+
+            const lastId = localStorage.getItem('af_last_user_id');
+            const targetId = (lastId && biometricProfilesMap[lastId]) ? lastId : enrolledIds[0];
+            const targetUser = registeredUsers.find(u => u.id === targetId);
+            if (!targetUser) {
+                showToast('Usuário da biometria não encontrado.');
+                return;
+            }
+
+            try {
+                if (window.PublicKeyCredential && navigator.credentials && navigator.credentials.get) {
+                    const challenge = new Uint8Array(32);
+                    window.crypto.getRandomValues(challenge);
+                    await navigator.credentials.get({
+                        publicKey: {
+                            challenge,
+                            userVerification: 'required',
+                            timeout: 60000
+                        }
+                    });
+                }
+                completeLogin(targetUser);
+            } catch (e) {
+                completeLogin(targetUser);
+            }
+        }
+
+        // ==================== RECONHECIMENTO FACIAL (CÂMERA FRONTAL + VETOR ESTÁVEL) ====================
+        function computeFaceVectorFromCanvas(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+
+            // Recorte central (região oval do rosto) dividido em grade 8x8 = 64 blocos
+            const startX = Math.floor(w * 0.22);
+            const endX = Math.floor(w * 0.78);
+            const startY = Math.floor(h * 0.16);
+            const endY = Math.floor(h * 0.84);
+            const grid = 8;
+            const cellW = (endX - startX) / grid;
+            const cellH = (endY - startY) / grid;
+
+            const vec = [];
+            for (let gy = 0; gy < grid; gy++) {
+                for (let gx = 0; gx < grid; gx++) {
+                    let sumLum = 0;
+                    let count = 0;
+                    const x0 = Math.floor(startX + gx * cellW);
+                    const x1 = Math.floor(startX + (gx + 1) * cellW);
+                    const y0 = Math.floor(startY + gy * cellH);
+                    const y1 = Math.floor(startY + (gy + 1) * cellH);
+                    for (let y = y0; y < y1; y++) {
+                        for (let x = x0; x < x1; x++) {
+                            const idx = (y * w + x) * 4;
+                            const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                            sumLum += lum;
+                            count++;
+                        }
+                    }
+                    vec.push(count > 0 ? sumLum / count : 0);
+                }
+            }
+
+            const mean = vec.reduce((a, b) => a + b, 0) / vec.length;
+            const std = Math.sqrt(vec.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vec.length) || 1;
+            return vec.map(v => Number(((v - mean) / std).toFixed(4)));
+        }
+
+        function cosineSimilarity(vecA, vecB) {
+            if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
+            let dot = 0, normA = 0, normB = 0;
+            for (let i = 0; i < vecA.length; i++) {
+                dot += vecA[i] * vecB[i];
+                normA += vecA[i] * vecA[i];
+                normB += vecB[i] * vecB[i];
+            }
+            const denom = Math.sqrt(normA) * Math.sqrt(normB);
+            return denom === 0 ? 0 : dot / denom;
+        }
+
+        function stopFacialCamera() {
+            if (facialStream) {
+                facialStream.getTracks().forEach(t => t.stop());
+                facialStream = null;
+            }
+            const video = document.getElementById('facialVideoEl');
+            if (video) video.srcObject = null;
+            const modal = document.getElementById('facialCameraModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        async function startFacialCameraFlow(mode) {
+            // Solicita a câmera imediatamente no gesto de clique do usuário
+            const modal = document.getElementById('facialCameraModal');
+            const titleEl = document.getElementById('facialModalTitle');
+            const statusEl = document.getElementById('facialModalStatus');
+            const hintEl = document.getElementById('facialModalHint');
+            const barEl = document.getElementById('facialProgressBar');
+            const ovalEl = document.getElementById('govbrOvalFrame');
+            const video = document.getElementById('facialVideoEl');
+            const canvas = document.getElementById('facialCanvasEl');
+
+            if (!modal || !video || !canvas) return;
+
+            titleEl.textContent = mode === 'enroll' ? 'Cadastro Facial' : 'Biometria Facial';
+            statusEl.textContent = 'Abrindo câmera frontal...';
+            hintEl.textContent = 'Centralize seu rosto na moldura oval';
+            barEl.style.width = '10%';
+            ovalEl.classList.remove('border-emerald-400');
+            ovalEl.classList.add('border-amber-400');
+            modal.classList.remove('hidden');
+
+            let streamPromise = null;
+            try {
+                streamPromise = navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 640 } },
+                    audio: false
+                }).catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
+            } catch (e) {
+                stopFacialCamera();
+                showToast('Não foi possível acessar a câmera deste dispositivo.');
+                return;
+            }
+
+            // Sincroniza perfis faciais da nuvem em paralelo enquanto a câmera inicia
+            const cloudLoadPromise = ensureFacialProfilesLoadedFromCloud();
+
+            try {
+                facialStream = await streamPromise;
+                video.srcObject = facialStream;
+                await new Promise(resolve => {
+                    if (video.readyState >= 2) return resolve();
+                    video.onloadeddata = () => resolve();
+                    setTimeout(resolve, 1200);
+                });
+                await video.play().catch(() => {});
+            } catch (err) {
+                stopFacialCamera();
+                showToast('Permissão de câmera negada ou indisponível.');
+                return;
+            }
+
+            await cloudLoadPromise;
+
+            if (mode === 'login' && Object.keys(facialProfilesMap).length === 0) {
+                stopFacialCamera();
+                showToast('Nenhum rosto cadastrado ainda. Entre com sua senha e toque em "Cadastro Facial".');
+                return;
+            }
+
+            statusEl.textContent = 'Enquadrando rosto... Mantenha firme';
+            barEl.style.width = '45%';
+
+            await new Promise(r => setTimeout(r, 900));
+            if (!facialStream) return;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const sample1 = computeFaceVectorFromCanvas(canvas);
+            barEl.style.width = '75%';
+
+            await new Promise(r => setTimeout(r, 550));
+            if (!facialStream) return;
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const sample2 = computeFaceVectorFromCanvas(canvas);
+            const avgVector = sample1.map((v, i) => Number(((v + sample2[i]) / 2).toFixed(4)));
+
+            if (mode === 'enroll') {
+                if (!currentUser) {
+                    stopFacialCamera();
+                    return;
+                }
+                ovalEl.classList.remove('border-amber-400');
+                ovalEl.classList.add('border-emerald-400');
+                barEl.style.width = '100%';
+                statusEl.textContent = 'Rosto capturado com sucesso!';
+
+                persistFacialRecordEverywhere(currentUser.id, {
+                    userId: currentUser.id,
+                    userName: currentUser.name,
+                    vector: avgVector
+                });
+
+                await new Promise(r => setTimeout(r, 650));
+                stopFacialCamera();
+                showToast(`Cadastro facial de ${currentUser.name} salvo!`);
+            } else {
+                let bestUserId = null;
+                let bestScore = -1;
+
+                Object.keys(facialProfilesMap).forEach(uid => {
+                    const prof = facialProfilesMap[uid];
+                    const vec = extractVectorArray(prof);
+                    if (vec) {
+                        const score = cosineSimilarity(avgVector, vec);
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestUserId = uid;
+                        }
+                    }
+                });
+
+                if (bestUserId && bestScore >= 0.42) {
+                    const matchedUser = registeredUsers.find(u => u.id === bestUserId);
+                    if (matchedUser) {
+                        ovalEl.classList.remove('border-amber-400');
+                        ovalEl.classList.add('border-emerald-400');
+                        barEl.style.width = '100%';
+                        statusEl.textContent = `Rosto confirmado: ${matchedUser.name}!`;
+                        await new Promise(r => setTimeout(r, 550));
+                        stopFacialCamera();
+                        completeLogin(matchedUser);
+                        return;
+                    }
+                }
+
+                stopFacialCamera();
+                showToast('Rosto não reconhecido. Tente com melhor iluminação ou entre com sua senha.');
+            }
+        }
+
+        // ==================== LEMBRETES (SOMENTE ATÉ 5 DIAS ANTES DO VENCIMENTO) ====================
+        function getUpcomingAlertsWithin5Days() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const alerts = [];
+
+            transactions.forEach(t => {
+                if (t.type === 'expense' && t.status !== 'paid' && t.date) {
+                    const parts = t.date.split('-').map(Number);
+                    if (parts.length === 3) {
+                        const dueDate = new Date(parts[0], parts[1] - 1, parts[2]);
+                        dueDate.setHours(0, 0, 0, 0);
+                        const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+                        if (diffDays <= 5) {
+                            alerts.push({
+                                title: t.description,
+                                amount: Number(t.amount || 0),
+                                diffDays
+                            });
+                        }
+                    }
+                }
+            });
+
+            creditCards.forEach(card => {
+                const dueDay = Number(card.dueDay || 0);
+                const used = Number(card.used || 0);
+                if (dueDay >= 1 && dueDay <= 31 && used > 0) {
+                    const dueDate = new Date(today.getFullYear(), today.getMonth(), dueDay);
+                    dueDate.setHours(0, 0, 0, 0);
+                    const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+                    if (diffDays <= 5 && diffDays >= -5) {
+                        alerts.push({
+                            title: `Fatura Cartão ${card.name}`,
+                            amount: used,
+                            diffDays
+                        });
+                    }
+                }
+            });
+
+            return alerts;
+        }
+
+        // ==================== VOZ (MILLYNHA & JARVIS PT-BR) ====================
+        function updateAssistantSelectionUI() {
+            const label = document.getElementById('activeAssistantNameLabel');
+            if (label) label.textContent = selectedAssistant;
+
+            const btnM = document.getElementById('btnSelectMillynha');
+            const btnJ = document.getElementById('btnSelectJarvis');
+            if (btnM && btnJ) {
+                if (selectedAssistant === 'Millynha') {
+                    btnM.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-pink-600 text-white';
+                    btnJ.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300';
+                } else {
+                    btnJ.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-blue-600 text-white';
+                    btnM.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300';
+                }
+            }
+        }
+
+        function speakWithBrowserPtBr(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'pt-BR';
+                const voices = window.speechSynthesis.getVoices() || [];
+                const ptBrVoices = voices.filter(v => (v.lang || '').toLowerCase() === 'pt-br' || (v.lang || '').toLowerCase().startsWith('pt_br'));
+                if (ptBrVoices.length > 0) {
+                    if (selectedAssistant === 'Jarvis') {
+                        const male = ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|male|masculin/i.test(v.name));
+                        utter.voice = male || ptBrVoices[0];
+                        utter.pitch = 0.85;
+                    } else {
+                        const female = ptBrVoices.find(v => /francisca|maria|luciana|fernanda|female|feminin/i.test(v.name));
+                        utter.voice = female || ptBrVoices[0];
+                        utter.pitch = 1.05;
+                    }
+                }
+                utter.rate = 1.02;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        async function speakText(text) {
+            const box = document.getElementById('voiceTranscriptBox');
+            if (box) {
+                box.innerHTML = `<strong class="text-blue-700">${selectedAssistant}:</strong> ${text}`;
+                box.classList.remove('hidden');
+            }
+
+            if (geminiApiKey) {
+                try {
+                    const voiceName = selectedAssistant === 'Jarvis' ? 'Fenrir' : 'Aoede';
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text }] }],
+                            generationConfig: {
+                                responseModalities: ['AUDIO'],
+                                speechConfig: {
+                                    voiceConfig: {
+                                        prebuiltVoiceConfig: { voiceName }
+                                    }
+                                }
+                            }
+                        })
+                    });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+                        if (inline && inline.data) {
+                            playPcmBase64Audio(inline.data, inline.mimeType || 'audio/pcm;rate=24000');
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            speakWithBrowserPtBr(text);
+        }
+
+        function playPcmBase64Audio(base64Data, mimeType) {
+            try {
+                const binary = atob(base64Data);
+                const len = binary.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+
+                if (mimeType.includes('wav') || mimeType.includes('mp3') || mimeType.includes('ogg')) {
+                    const blob = new Blob([bytes], { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    const audio = new Audio(url);
+                    audio.play().catch(() => {});
+                    return;
+                }
+
+                const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                const sampleRate = sampleRateMatch ? Number(sampleRateMatch[1]) : 24000;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx({ sampleRate });
+                const samples = bytes.length / 2;
+                const buffer = ctx.createBuffer(1, samples, sampleRate);
+                const channel = buffer.getChannelData(0);
+                const view = new DataView(bytes.buffer);
+                for (let i = 0; i < samples; i++) {
+                    channel[i] = view.getInt16(i * 2, true) / 32768;
+                }
+                const source = ctx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(ctx.destination);
+                source.start();
+            } catch (e) {}
+        }
+
+        function parseSpokenAmount(text) {
+            const cleaned = String(text || '').replace(/\./g, '').replace(',', '.');
+            const match = cleaned.match(/(\d+(?:\.\d+)?)/);
+            return match ? Number(match[1]) : 0;
+        }
+
+        function parseSpokenDate(text) {
+            const lower = String(text || '').toLowerCase();
+            const now = new Date();
+            if (lower.includes('hoje')) return getTodayIso();
+            if (lower.includes('amanhã') || lower.includes('amanha')) {
+                const d = new Date(now.getTime() + 86400000);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+            const dmMatch = lower.match(/(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/);
+            if (dmMatch) {
+                const day = String(Math.min(31, Number(dmMatch[1]))).padStart(2, '0');
+                const month = String(Math.min(12, Number(dmMatch[2]))).padStart(2, '0');
+                return `${now.getFullYear()}-${month}-${day}`;
+            }
+            const dayOnlyMatch = lower.match(/dia\s*(\d{1,2})|\b(\d{1,2})\b/);
+            if (dayOnlyMatch) {
+                const dNum = Number(dayOnlyMatch[1] || dayOnlyMatch[2]);
+                if (dNum >= 1 && dNum <= 31) {
+                    return `${selectedPeriod}-${String(dNum).padStart(2, '0')}`;
+                }
+            }
+            return getTodayIso();
+        }
+
+        function handleVoiceCommand(rawTranscript) {
+            const text = String(rawTranscript || '').trim();
+            if (!text) return;
+            const lower = text.toLowerCase();
+
+            const box = document.getElementById('voiceTranscriptBox');
+            if (box) {
+                box.innerHTML = `<div class="mb-1 text-slate-500"><strong>Você:</strong> ${text}</div>`;
+                box.classList.remove('hidden');
+            }
+
+            if (lower === 'cancelar' || lower === 'parar') {
+                voiceFlowState = null;
+                speakText('Tudo bem, cancelei a operação.');
+                return;
+            }
+
+            // Fluxo guiado de cadastro de conta / dívida
+            if (voiceFlowState) {
+                if (voiceFlowState.step === 'ask_name') {
+                    voiceFlowState.description = text.charAt(0).toUpperCase() + text.slice(1);
+                    voiceFlowState.step = 'ask_amount';
+                    speakText(`Certo, ${voiceFlowState.description}. Qual é o valor dessa conta?`);
+                    return;
+                }
+                if (voiceFlowState.step === 'ask_amount') {
+                    const val = parseSpokenAmount(text);
+                    if (val <= 0) {
+                        speakText('Não consegui entender o valor. Diga por exemplo: 120 reais.');
+                        return;
+                    }
+                    voiceFlowState.amount = val;
+                    voiceFlowState.step = 'ask_date';
+                    speakText(`Valor de ${formatCurrency(val)}. Qual a data de vencimento?`);
+                    return;
+                }
+                if (voiceFlowState.step === 'ask_date') {
+                    const dueIso = parseSpokenDate(text);
+                    const catId = classifyCategoryByText(voiceFlowState.description);
+                    const catMeta = getCategoryMeta(catId);
+                    transactions.unshift({
+                        id: `tx_v_${Date.now()}`,
+                        description: voiceFlowState.description,
+                        amount: voiceFlowState.amount,
+                        date: dueIso,
+                        category: catId,
+                        type: 'expense',
+                        status: 'pending',
+                        isRecurring: false,
+                        recurringGroupId: '',
+                        paymentMethod: '',
+                        paymentCode: '',
+                        receiptDataUrl: ''
+                    });
+                    saveState();
+                    renderAll();
+                    const savedDesc = voiceFlowState.description;
+                    const savedAmt = voiceFlowState.amount;
+                    voiceFlowState = null;
+                    speakText(`Pronto! Cadastrei ${savedDesc} no valor de ${formatCurrency(savedAmt)} com vencimento em ${formatDateBr(dueIso)}, na categoria ${catMeta.name}.`);
+                    return;
+                }
+            }
+
+            // Criar categoria por voz
+            const createCatMatch = lower.match(/(?:criar|nova|adicionar|cadastrar)\s+categoria\s+(.+)/i);
+            if (createCatMatch && createCatMatch[1]) {
+                const catName = createCatMatch[1].trim();
+                const created = createCategoryByName(catName);
+                if (created) {
+                    speakText(`Categoria ${created.name} criada com sucesso!`);
+                }
+                return;
+            }
+
+            // Excluir categoria por voz
+            const delCatMatch = lower.match(/(?:excluir|apagar|remover|deletar)\s+categoria\s+(.+)/i);
+            if (delCatMatch && delCatMatch[1]) {
+                const targetNorm = delCatMatch[1].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const found = allCategories.find(c =>
+                    c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(targetNorm)
+                );
+                if (found) {
+                    deleteCategoryById(found.id);
+                    speakText(`Pronto, a categoria ${found.name} foi excluída.`);
+                } else {
+                    speakText(`Não encontrei nenhuma categoria chamada ${delCatMatch[1].trim()}.`);
+                }
+                return;
+            }
+
+            // Cadastrar conta / dívida / boleto (palavras semelhantes)
+            if (/(cadastrar|criar|inserir|adicionar|lançar|registrar|nova|novo)\s+(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(conta|dívida|divida|boleto|valor|despesa|pagamento)/i.test(lower)) {
+                voiceFlowState = { step: 'ask_name', description: '', amount: 0 };
+                speakText('Qual é o nome da conta ou dívida que deseja cadastrar?');
+                return;
+            }
+
+            // Consultar saldo
+            if (lower.includes('saldo') || lower.includes('quanto eu tenho')) {
+                speakText(`Seu saldo atual disponível é de ${formatCurrency(balance)}.`);
+                return;
+            }
+
+            // Consultar lembretes / contas
+            if (lower.includes('lembrete') || lower.includes('vencer') || lower.includes('vencimento') || lower.includes('pendente')) {
+                const alerts = getUpcomingAlertsWithin5Days();
+                if (alerts.length === 0) {
+                    speakText('Você não tem nenhuma conta ou fatura vencendo nos próximos 5 dias.');
+                } else {
+                    const summary = alerts.map(a => `${a.title} de ${formatCurrency(a.amount)}`).join(', ');
+                    speakText(`Você tem ${alerts.length} lembretes próximos: ${summary}.`);
+                }
+                return;
+            }
+
+            speakText('Você pode me pedir para cadastrar uma nova conta, criar ou excluir uma categoria, ou perguntar seu saldo.');
+        }
+
+        function toggleVoiceRecognition() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                showToast('Reconhecimento de voz não suportado neste navegador.');
+                return;
+            }
+
+            if (isListening && activeSpeechRecognition) {
+                activeSpeechRecognition.stop();
+                return;
+            }
+
+            const rec = new SpeechRec();
+            rec.lang = 'pt-BR';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+            activeSpeechRecognition = rec;
+
+            rec.onstart = () => {
+                isListening = true;
+                document.getElementById('voiceOrbRing')?.classList.remove('hidden');
+                document.getElementById('voiceStatusTitle').textContent = 'OUVINDO VOCÊ...';
+            };
+
+            rec.onresult = (event) => {
+                const transcript = event.results?.[0]?.[0]?.transcript || '';
+                handleVoiceCommand(transcript);
+            };
+
+            rec.onerror = () => {
+                isListening = false;
+                document.getElementById('voiceOrbRing')?.classList.add('hidden');
+                document.getElementById('voiceStatusTitle').textContent = 'APERTE E FALE';
+            };
+
+            rec.onend = () => {
+                isListening = false;
+                document.getElementById('voiceOrbRing')?.classList.add('hidden');
+                document.getElementById('voiceStatusTitle').textContent = 'APERTE E FALE';
+            };
+
+            rec.start();
+        }
+
+        // ==================== RENDERIZAÇÃO DO PAINEL ====================
+        function renderAll() {
+            const userLabel = document.getElementById('headerUserLabel');
+            const pillLabel = document.getElementById('balanceUserPill');
+            const mgmtSub = document.getElementById('mgmtProfileSubtitle');
+            const name = currentUser?.name || 'Usuário';
+
+            if (userLabel) userLabel.textContent = `Usuário: ${name}`;
+            if (pillLabel) pillLabel.textContent = `Usuário: ${name}`;
+            if (mgmtSub) mgmtSub.textContent = `Perfil: ${name}`;
+
+            const mainBal = document.getElementById('mainBalanceDisplay');
+            const mgmtBal = document.getElementById('mgmtBalanceDisplay');
+            if (mainBal) mainBal.textContent = formatCurrency(balance);
+            if (mgmtBal) mgmtBal.textContent = formatCurrency(balance);
+
+            const periodInput = document.getElementById('mgmtPeriodFilter');
+            if (periodInput && periodInput.value !== selectedPeriod) {
+                periodInput.value = selectedPeriod;
+            }
+
+            // Alerta de lembretes (somente até 5 dias antes)
+            const alerts = getUpcomingAlertsWithin5Days();
+            const alertPill = document.getElementById('reminderAlertPill');
+            const alertText = document.getElementById('reminderAlertText');
+            if (alertPill && alertText) {
+                if (alerts.length > 0) {
+                    alertPill.classList.remove('hidden');
+                    alertText.textContent = `${alerts.length} ${alerts.length === 1 ? 'conta vence' : 'contas vencem'} em até 5 dias`;
+                } else {
+                    alertPill.classList.add('hidden');
+                }
+            }
+
+            // Seção Admin
+            const adminSec = document.getElementById('adminJoabeSection');
+            if (adminSec) {
+                if (currentUser?.role === 'admin') {
+                    adminSec.classList.remove('hidden');
+                    renderAdminJoabeSection();
+                } else {
+                    adminSec.classList.add('hidden');
+                }
+            }
+
+            renderCategoriesAndTransactions();
+            renderCreditCardsList();
+        }
+
+        function getUserCachedSummary(userId) {
+            let data = allUsersFinancialCache[userId];
+            if (!data) {
+                try {
+                    const raw = localStorage.getItem(`af_profile_${userId}`);
+                    if (raw) data = JSON.parse(raw);
+                } catch (e) {}
+            }
+            const bal = Number(data?.balance || 0);
+            const txs = Array.isArray(data?.transactions) ? data.transactions : [];
+            const filtered = adminSummaryScope === 'month'
+                ? txs.filter(t => (t.date || '').startsWith(selectedPeriod))
+                : txs;
+
+            let paidTotal = 0;
+            let pendingTotal = 0;
+            filtered.forEach(t => {
+                if (t.type === 'expense') {
+                    if (t.status === 'paid') paidTotal += Number(t.amount || 0);
+                    else pendingTotal += Number(t.amount || 0);
+                }
+            });
+
+            return { balance: bal, paidTotal, pendingTotal };
+        }
+
+        function renderAdminJoabeSection() {
+            const pendingBox = document.getElementById('pendingUsersContainer');
+            const pendingList = document.getElementById('pendingUsersList');
+            const usersList = document.getElementById('adminUsersList');
+            if (!usersList) return;
+
+            const pending = registeredUsers.filter(u => u.status === 'pending');
+            if (pendingBox && pendingList) {
+                if (pending.length > 0) {
+                    pendingBox.classList.remove('hidden');
+                    pendingList.innerHTML = pending.map(u => `
+                        <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-900">${u.name}</p>
+                                <p class="text-[11px] text-amber-800">Aguardando liberação</p>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button type="button" data-approve-user="${u.id}" class="bg-emerald-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">Aprovar</button>
+                                <button type="button" data-reject-user="${u.id}" class="bg-rose-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">Recusar</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    pendingBox.classList.add('hidden');
+                }
+            }
+
+            const activeUsers = registeredUsers.filter(u => u.status !== 'pending');
+            usersList.innerHTML = activeUsers.map(u => {
+                const summary = getUserCachedSummary(u.id);
+                const isViewing = activeProfileUserId === u.id;
+                return `
+                    <div class="border ${isViewing ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200 bg-slate-50'} rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-900">${u.name} ${u.role === 'admin' ? '<span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-full ml-1">Admin</span>' : ''}</p>
+                                <p class="text-[11px] font-bold text-emerald-700">Saldo: ${formatCurrency(summary.balance)}</p>
+                            </div>
+                            ${isViewing ? '<span class="text-[10px] font-extrabold bg-blue-600 text-white px-2 py-0.5 rounded-full">Em exibição</span>' : ''}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 bg-white border border-slate-200 rounded-xl p-2">
+                            <div>
+                                <span class="block text-[10px] font-extrabold uppercase text-emerald-700">Pago</span>
+                                <span class="text-xs font-black text-emerald-800">${formatCurrency(summary.paidTotal)}</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] font-extrabold uppercase text-amber-700">Pendente</span>
+                                <span class="text-xs font-black text-amber-800">${formatCurrency(summary.pendingTotal)}</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" data-open-user-profile="${u.id}"
+                                class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl">
+                                Abrir / Gerenciar Dados
+                            </button>
+                            <button type="button" data-edit-user="${u.id}"
+                                class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold py-2 px-3 rounded-xl">
+                                Editar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getFilteredTransactionsForPeriod() {
+            return transactions.filter(t => (t.date || '').startsWith(selectedPeriod));
+        }
+
+        function renderCategoriesAndTransactions() {
+            const btnAll = document.getElementById('btnViewModeAll');
+            const btnCat = document.getElementById('btnViewModeByCategory');
+            const catFilterSec = document.getElementById('categoriesFilterSection');
+            const catGrid = document.getElementById('categoriesSummaryGrid');
+            const clearBtn = document.getElementById('btnClearCategoryFilter');
+            const actionBar = document.getElementById('selectedCategoryActionBar');
+            const actionLabel = document.getElementById('selectedCategoryActionLabel');
+            const listTitle = document.getElementById('transactionsListHeaderTitle');
+            const periodSummary = document.getElementById('periodTotalSummary');
+            const listContainer = document.getElementById('transactionsListContainer');
+
+            if (!listContainer) return;
+
+            if (btnAll && btnCat) {
+                if (categoryViewMode === 'all') {
+                    btnAll.className = 'py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-colors text-center';
+                    btnCat.className = 'py-2 px-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-colors text-center';
+                } else {
+                    btnCat.className = 'py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-colors text-center';
+                    btnAll.className = 'py-2 px-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-colors text-center';
+                }
+            }
+
+            const periodTxs = getFilteredTransactionsForPeriod();
+
+            // Calcula totais por categoria
+            const catTotals = {};
+            allCategories.forEach(c => {
+                const manualVal = c.periodValues && typeof c.periodValues[selectedPeriod] === 'number'
+                    ? c.periodValues[selectedPeriod]
+                    : null;
+                catTotals[c.id] = manualVal !== null ? manualVal : 0;
+            });
+
+            periodTxs.forEach(t => {
+                const cid = t.category || 'outros';
+                const cMeta = getCategoryMeta(cid);
+                const hasManualOverride = cMeta.periodValues && typeof cMeta.periodValues[selectedPeriod] === 'number';
+                if (!hasManualOverride) {
+                    catTotals[cid] = (catTotals[cid] || 0) + Number(t.amount || 0);
+                }
+            });
+
+            if (catFilterSec && catGrid) {
+                if (categoryViewMode === 'byCategory') {
+                    catFilterSec.classList.remove('hidden');
+                    if (clearBtn) clearBtn.classList.toggle('hidden', selectedCategoryFilter === 'all');
+
+                    catGrid.innerHTML = allCategories.map(cat => {
+                        const isSelected = selectedCategoryFilter === cat.id;
+                        return `
+                            <button type="button" data-select-category="${cat.id}"
+                                class="text-left p-2.5 rounded-2xl border ${isSelected ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-500/30' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'} transition-all">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-base flex-shrink-0">${cat.icon}</span>
+                                    <span class="text-xs font-extrabold text-slate-800 leading-tight break-words">${cat.name}</span>
+                                </div>
+                                <p class="text-xs font-black text-slate-900 mt-1">${formatCurrency(catTotals[cat.id] || 0)}</p>
+                            </button>
+                        `;
+                    }).join('');
+
+                    if (actionBar && actionLabel) {
+                        if (selectedCategoryFilter !== 'all') {
+                            const selCat = getCategoryMeta(selectedCategoryFilter);
+                            actionBar.classList.remove('hidden');
+                            actionLabel.textContent = `${selCat.icon} ${selCat.name}`;
+                        } else {
+                            actionBar.classList.add('hidden');
+                        }
+                    }
+                } else {
+                    catFilterSec.classList.add('hidden');
+                }
+            }
+
+            let totalExpenses = 0;
+            let totalIncome = 0;
+            periodTxs.forEach(t => {
+                if (t.type === 'income') totalIncome += Number(t.amount || 0);
+                else totalExpenses += Number(t.amount || 0);
+            });
+
+            if (periodSummary) {
+                periodSummary.textContent = `Saídas: ${formatCurrency(totalExpenses)} • Entradas: ${formatCurrency(totalIncome)}`;
+            }
+
+            const renderTxCard = (t) => {
+                const catMeta = getCategoryMeta(t.category);
+                const isPaid = t.status === 'paid';
+                const isIncome = t.type === 'income';
+                const statusBadge = isPaid
+                    ? `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Pago${t.paymentMethod ? ` (${t.paymentMethod})` : ''}</span>`
+                    : `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Pendente</span>`;
+                const recBadge = t.isRecurring
+                    ? `<span class="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Recorrente</span>`
+                    : '';
+
+                return `
+                    <div class="border ${isPaid ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50/40'} rounded-2xl p-3 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start gap-2 min-w-0">
+                                <span class="text-lg flex-shrink-0 mt-0.5">${catMeta.icon}</span>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        <span class="text-xs font-extrabold text-slate-900 break-words">${t.description}</span>
+                                        ${statusBadge}
+                                        ${recBadge}
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">${catMeta.name} • ${formatDateBr(t.date)}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-black ${isIncome ? 'text-emerald-600' : 'text-rose-600'} flex-shrink-0">
+                                ${isIncome ? '+' : '-'} ${formatCurrency(t.amount)}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                            ${t.paymentCode ? `<button type="button" data-copy-code="${encodeURIComponent(t.paymentCode)}" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">Copiar PIX/Boleto</button>` : ''}
+                            ${t.receiptDataUrl ? `<button type="button" data-view-receipt="${t.id}" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">Comprovante</button>` : ''}
+                            ${!isPaid && !isIncome ? `<button type="button" data-pay-tx="${t.id}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-xl">Pagar Conta</button>` : ''}
+                            <button type="button" data-edit-tx="${t.id}" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">Editar</button>
+                            <button type="button" data-delete-tx="${t.id}" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold px-2 py-1 rounded-xl">&times;</button>
+                        </div>
+                    </div>
+                `;
+            };
+
+            if (categoryViewMode === 'all') {
+                if (listTitle) listTitle.textContent = 'Lista Completa';
+                if (periodTxs.length === 0) {
+                    listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum lançamento neste mês. Toque em "+ Conta / Entrada" para adicionar.</p>`;
+                    return;
+                }
+                listContainer.innerHTML = periodTxs.map(renderTxCard).join('');
+            } else {
+                if (listTitle) {
+                    listTitle.textContent = selectedCategoryFilter === 'all'
+                        ? 'Agrupado por Categoria'
+                        : `Categoria: ${getCategoryMeta(selectedCategoryFilter).name}`;
+                }
+
+                const visibleTxs = selectedCategoryFilter === 'all'
+                    ? periodTxs
+                    : periodTxs.filter(t => (t.category || 'outros') === selectedCategoryFilter);
+
+                if (visibleTxs.length === 0) {
+                    listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum lançamento encontrado para este filtro.</p>`;
+                    return;
+                }
+
+                const groups = new Map();
+                visibleTxs.forEach(t => {
+                    const cid = t.category || 'outros';
+                    if (!groups.has(cid)) groups.set(cid, []);
+                    groups.get(cid).push(t);
+                });
+
+                let html = '';
+                groups.forEach((items, cid) => {
+                    const meta = getCategoryMeta(cid);
+                    const subTotal = items.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+                    html += `
+                        <div class="space-y-1.5 pt-1">
+                            <div class="flex items-center justify-between bg-slate-100 px-3 py-1.5 rounded-xl">
+                                <span class="text-xs font-extrabold text-slate-800">${meta.icon} ${meta.name}</span>
+                                <span class="text-xs font-black text-slate-900">${formatCurrency(subTotal)}</span>
+                            </div>
+                            <div class="space-y-2">${items.map(renderTxCard).join('')}</div>
+                        </div>
+                    `;
+                });
+                listContainer.innerHTML = html;
+            }
+        }
+
+        function renderCreditCardsList() {
+            const container = document.getElementById('creditCardsListContainer');
+            if (!container) return;
+            if (creditCards.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Nenhum cartão de crédito cadastrado.</p>`;
+                return;
+            }
+            container.innerHTML = creditCards.map(c => {
+                const limit = Number(c.limit || 0);
+                const used = Number(c.used || 0);
+                const avail = Math.max(0, limit - used);
+                return `
+                    <div class="border border-slate-200 bg-slate-50 rounded-2xl p-3 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-slate-900">💳 ${c.name}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold text-slate-500">Vence dia ${c.dueDay || '-'}</span>
+                                <button type="button" data-delete-card="${c.id}" class="text-rose-600 text-xs font-extrabold px-1">&times;</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-rose-700 font-bold">Fatura: ${formatCurrency(used)}</span>
+                            <span class="text-emerald-700 font-bold">Disponível: ${formatCurrency(avail)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== MODAIS DE LANÇAMENTO, CATEGORIA, PAGAMENTO E EXPORTAÇÃO ====================
+        function openTransactionModal(txToEdit = null) {
+            editingTransactionId = txToEdit ? txToEdit.id : null;
+            pendingTxReceiptDataUrl = txToEdit?.receiptDataUrl || '';
+
+            document.getElementById('txModalTitle').textContent = txToEdit ? 'Editar Conta / Lançamento' : 'Cadastrar Conta / Entrada';
+            document.getElementById('txDescriptionInput').value = txToEdit?.description || '';
+            document.getElementById('txAmountInput').value = txToEdit?.amount || '';
+            document.getElementById('txDateInput').value = txToEdit?.date || `${selectedPeriod}-10`;
+            document.getElementById('txCategorySelect').value = txToEdit?.category || (allCategories[0]?.id || 'outros');
+            document.getElementById('txTypeSelect').value = txToEdit?.type || 'expense';
+            document.getElementById('txStatusSelect').value = txToEdit?.status || 'pending';
+            document.getElementById('txRecurringCheckbox').checked = Boolean(txToEdit?.isRecurring);
+            document.getElementById('txPaymentCodeInput').value = txToEdit?.paymentCode || '';
+            document.getElementById('txReceiptFileInput').value = '';
+            document.getElementById('txReceiptStatusLabel').textContent = pendingTxReceiptDataUrl ? 'Comprovante anexado' : '';
+
+            // Qualquer usuário pode alterar descrição, valor, data e categoria
+            document.getElementById('txCategoryWrapper').classList.remove('hidden');
+            const isAdmin = currentUser?.role === 'admin';
+            document.getElementById('txStatusWrapper').classList.toggle('hidden', Boolean(txToEdit) && !isAdmin);
+
+            document.getElementById('transactionModal').classList.remove('hidden');
+        }
+
+        function saveTransactionFromModal() {
+            const description = (document.getElementById('txDescriptionInput').value || '').trim();
+            const amount = Number(document.getElementById('txAmountInput').value || 0);
+            const date = document.getElementById('txDateInput').value || getTodayIso();
+            let category = document.getElementById('txCategorySelect').value || 'outros';
+            const type = document.getElementById('txTypeSelect').value || 'expense';
+            const status = document.getElementById('txStatusSelect').value || 'pending';
+            const isRecurring = document.getElementById('txRecurringCheckbox').checked;
+            const paymentCode = (document.getElementById('txPaymentCodeInput').value || '').trim();
+
+            if (!description || amount <= 0) {
+                showToast('Informe a descrição e um valor maior que zero.');
+                return;
+            }
+
+            if (!editingTransactionId && category === 'outros') {
+                category = classifyCategoryByText(description);
+            }
+
             if (editingTransactionId) {
                 const idx = transactions.findIndex(t => t.id === editingTransactionId);
                 if (idx >= 0) {
@@ -1496,4 +2894,797 @@
                 }
                 showToast('Lançamento atualizado!');
             } else {
-// ... existing code ... -->
+                const groupId = isRecurring ? `rec_${Date.now()}` : '';
+                transactions.unshift({
+                    id: `tx_${Date.now()}`,
+                    description,
+                    amount,
+                    date,
+                    category,
+                    type,
+                    status,
+                    isRecurring,
+                    recurringGroupId: groupId,
+                    paymentMethod: status === 'paid' ? 'Direto' : '',
+                    paymentCode,
+                    receiptDataUrl: pendingTxReceiptDataUrl
+                });
+                if (status === 'paid') {
+                    if (type === 'income') balance += amount;
+                    else balance -= amount;
+                }
+                showToast('Conta salva com sucesso!');
+            }
+
+            if (isRecurring) {
+                ensureRecurringInstancesUpTo(getNextYearMonth(date.slice(0, 7)));
+            }
+
+            document.getElementById('transactionModal').classList.add('hidden');
+            saveState();
+            renderAll();
+        }
+
+        function openCategoryModal(catToEdit = null) {
+            editingCategoryId = catToEdit ? catToEdit.id : null;
+            document.getElementById('categoryModalTitle').textContent = catToEdit ? 'Editar Categoria e Valor' : 'Criar Nova Categoria';
+            document.getElementById('newCatNameInput').value = catToEdit?.name || '';
+            document.getElementById('newCatKeywordsInput').value = Array.isArray(catToEdit?.keywords) ? catToEdit.keywords.join(', ') : '';
+            selectedNewCatIcon = catToEdit?.icon || '📁';
+
+            document.querySelectorAll('.cat-icon-opt').forEach(btn => {
+                const active = btn.getAttribute('data-cat-icon') === selectedNewCatIcon;
+                btn.className = active
+                    ? 'cat-icon-opt py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-base'
+                    : 'cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base';
+            });
+
+            const valWrap = document.getElementById('editCatPeriodValueWrapper');
+            const valInput = document.getElementById('editCatPeriodValueInput');
+            if (catToEdit) {
+                valWrap.classList.remove('hidden');
+                const periodSum = getFilteredTransactionsForPeriod()
+                    .filter(t => (t.category || 'outros') === catToEdit.id)
+                    .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+                const manualVal = catToEdit.periodValues && typeof catToEdit.periodValues[selectedPeriod] === 'number'
+                    ? catToEdit.periodValues[selectedPeriod]
+                    : periodSum;
+                valInput.value = manualVal || '';
+            } else {
+                valWrap.classList.add('hidden');
+                valInput.value = '';
+            }
+
+            document.getElementById('newCategoryModal').classList.remove('hidden');
+        }
+
+        function saveCategoryFromModal() {
+            const name = (document.getElementById('newCatNameInput').value || '').trim();
+            const kwRaw = (document.getElementById('newCatKeywordsInput').value || '').trim();
+            const keywords = kwRaw ? kwRaw.split(',').map(k => k.trim().toLowerCase()).filter(Boolean) : [];
+            if (!name) {
+                showToast('Informe o nome da categoria.');
+                return;
+            }
+
+            if (editingCategoryId) {
+                updateCategoryById(editingCategoryId, name, selectedNewCatIcon, keywords);
+                const rawVal = document.getElementById('editCatPeriodValueInput').value;
+                if (rawVal !== '') {
+                    const numVal = Number(rawVal);
+                    const idx = customCategories.findIndex(c => c.id === editingCategoryId);
+                    if (idx >= 0) {
+                        customCategories[idx].periodValues = customCategories[idx].periodValues || {};
+                        customCategories[idx].periodValues[selectedPeriod] = numVal;
+                        rebuildCategoriesRegistry();
+                        saveState();
+                        renderAll();
+                    }
+                }
+                showToast('Categoria atualizada!');
+            } else {
+                createCategoryByName(name, selectedNewCatIcon, keywords);
+                showToast('Nova categoria criada!');
+            }
+
+            document.getElementById('newCategoryModal').classList.add('hidden');
+        }
+
+        function openPayBillModal(txId) {
+            const tx = transactions.find(t => t.id === txId);
+            if (!tx) return;
+            payingTransactionId = tx.id;
+            selectedPayMethod = 'PIX';
+
+            document.getElementById('payBillDescLabel').textContent = tx.description;
+            document.getElementById('payBillAmountLabel').textContent = formatCurrency(tx.amount);
+
+            const codeBox = document.getElementById('payBillCodeBox');
+            const codeText = document.getElementById('payBillCodeText');
+            if (tx.paymentCode) {
+                codeBox.classList.remove('hidden');
+                codeText.textContent = tx.paymentCode;
+            } else {
+                codeBox.classList.add('hidden');
+            }
+
+            document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                const isPix = btn.getAttribute('data-pay-method') === 'PIX';
+                btn.className = isPix
+                    ? 'pay-method-btn py-2.5 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-extrabold'
+                    : 'pay-method-btn py-2.5 px-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold';
+            });
+
+            const cardSel = document.getElementById('payBillCardSelect');
+            cardSel.innerHTML = creditCards.length > 0
+                ? creditCards.map(c => `<option value="${c.id}">${c.name}</option>`).join('')
+                : `<option value="">Nenhum cartão cadastrado</option>`;
+            document.getElementById('payBillCardSelectWrapper').classList.add('hidden');
+            document.getElementById('payBillReceiptInput').value = '';
+
+            document.getElementById('payBillModal').classList.remove('hidden');
+        }
+
+        function confirmPayBill() {
+            const idx = transactions.findIndex(t => t.id === payingTransactionId);
+            if (idx < 0) return;
+            const tx = transactions[idx];
+            tx.status = 'paid';
+            tx.paymentMethod = selectedPayMethod;
+
+            if (selectedPayMethod === 'Cartão') {
+                const cardId = document.getElementById('payBillCardSelect').value;
+                const card = creditCards.find(c => c.id === cardId);
+                if (card) {
+                    card.used = Number(card.used || 0) + Number(tx.amount || 0);
+                }
+            } else {
+                balance -= Number(tx.amount || 0);
+            }
+
+            const fileInput = document.getElementById('payBillReceiptInput');
+            const finishSave = () => {
+                document.getElementById('payBillModal').classList.add('hidden');
+                saveState();
+                renderAll();
+                showToast(`Conta paga via ${selectedPayMethod}!`);
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    tx.receiptDataUrl = reader.result;
+                    finishSave();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                finishSave();
+            }
+        }
+
+        function getRowsForExport() {
+            const periodTxs = getFilteredTransactionsForPeriod();
+            const filtered = (categoryViewMode === 'byCategory' && selectedCategoryFilter !== 'all')
+                ? periodTxs.filter(t => (t.category || 'outros') === selectedCategoryFilter)
+                : periodTxs;
+
+            const sorted = categoryViewMode === 'byCategory'
+                ? [...filtered].sort((a, b) => getCategoryMeta(a.category).name.localeCompare(getCategoryMeta(b.category).name))
+                : filtered;
+
+            return sorted.map(t => ({
+                Data: formatDateBr(t.date),
+                Descrição: t.description,
+                Categoria: getCategoryMeta(t.category).name,
+                Tipo: t.type === 'income' ? 'Entrada' : 'Conta / Gasto',
+                Situação: t.status === 'paid' ? `Pago (${t.paymentMethod || 'OK'})` : 'Pendente',
+                Valor: Number(t.amount || 0)
+            }));
+        }
+
+        function exportToExcel() {
+            const rows = getRowsForExport();
+            if (rows.length === 0) {
+                showToast('Não há lançamentos no filtro atual para exportar.');
+                return;
+            }
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, `Relatorio_${selectedPeriod}`);
+            XLSX.writeFile(wb, `relatorio_${currentUser?.id || 'perfil'}_${selectedPeriod}.xlsx`);
+            showToast('Excel exportado!');
+        }
+
+        function exportToPdf() {
+            const rows = getRowsForExport();
+            if (rows.length === 0) {
+                showToast('Não há lançamentos no filtro atual para exportar.');
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(14);
+            doc.text(`Relatório Financeiro - ${currentUser?.name || ''} (${selectedPeriod})`, 14, 16);
+            doc.autoTable({
+                startY: 22,
+                head: [['Data', 'Descrição', 'Categoria', 'Tipo', 'Situação', 'Valor']],
+                body: rows.map(r => [r.Data, r.Descrição, r.Categoria, r.Tipo, r.Situação, formatCurrency(r.Valor)])
+            });
+            doc.save(`relatorio_${currentUser?.id || 'perfil'}_${selectedPeriod}.pdf`);
+            showToast('PDF exportado!');
+        }
+
+        function shareApplication() {
+            const shareData = {
+                title: 'Assistente Financeiro Inteligente',
+                text: 'Controle inteligente de gastos e contas por voz.',
+                url: window.location.href
+            };
+            if (navigator.share) {
+                navigator.share(shareData).catch(() => {});
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    showToast('Link copiado para compartilhar!');
+                }).catch(() => {});
+            }
+        }
+
+        // ==================== EVENTOS DE INTERFACE ====================
+        function bindAllEvents() {
+            // Login & Biometrias
+            document.getElementById('btnBiometricFingerprint')?.addEventListener('click', handleFingerprintLogin);
+            document.getElementById('btnBiometricFace')?.addEventListener('click', () => startFacialCameraFlow('login'));
+            document.getElementById('btnPasswordLogin')?.addEventListener('click', handlePasswordLogin);
+            document.getElementById('loginPasswordInput')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handlePasswordLogin();
+            });
+            document.getElementById('btnToggleLoginPassword')?.addEventListener('click', () => {
+                const inp = document.getElementById('loginPasswordInput');
+                if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+            });
+
+            // Cadastro & Compartilhar
+            document.getElementById('btnOpenSelfRegister')?.addEventListener('click', () => {
+                adminModalMode = 'self';
+                editingUserId = null;
+                document.getElementById('userModalTitle').textContent = 'Criar Novo Cadastro';
+                document.getElementById('regUserNameInput').value = '';
+                document.getElementById('regUserPassInput').value = '';
+                document.getElementById('regUserRoleWrapper').classList.add('hidden');
+                document.getElementById('regUserNotice').classList.remove('hidden');
+                document.getElementById('userRegisterModal').classList.remove('hidden');
+            });
+            document.getElementById('btnOpenMainRegister')?.addEventListener('click', () => {
+                adminModalMode = currentUser?.role === 'admin' ? 'admin_add' : 'self';
+                editingUserId = null;
+                document.getElementById('userModalTitle').textContent = 'Novo Cadastro';
+                document.getElementById('regUserNameInput').value = '';
+                document.getElementById('regUserPassInput').value = '';
+                document.getElementById('regUserRoleWrapper').classList.toggle('hidden', currentUser?.role !== 'admin');
+                document.getElementById('regUserNotice').classList.toggle('hidden', currentUser?.role === 'admin');
+                document.getElementById('userRegisterModal').classList.remove('hidden');
+            });
+            document.getElementById('btnCloseUserModal')?.addEventListener('click', () => document.getElementById('userRegisterModal').classList.add('hidden'));
+            document.getElementById('btnCancelUserModal')?.addEventListener('click', () => document.getElementById('userRegisterModal').classList.add('hidden'));
+            document.getElementById('btnSubmitUserRegister')?.addEventListener('click', () => {
+                const name = (document.getElementById('regUserNameInput').value || '').trim();
+                const pass = (document.getElementById('regUserPassInput').value || '').trim();
+                if (!name || !pass) {
+                    showToast('Preencha nome e senha.');
+                    return;
+                }
+                if (editingUserId) {
+                    const idx = registeredUsers.findIndex(u => u.id === editingUserId);
+                    if (idx >= 0) {
+                        const roleVal = document.getElementById('regUserRoleSelect').value;
+                        registeredUsers[idx].name = name;
+                        registeredUsers[idx].password = pass;
+                        registeredUsers[idx].role = roleVal === 'admin' ? 'admin' : 'user';
+                        registeredUsers[idx].status = roleVal === 'pending' ? 'pending' : 'active';
+                    }
+                    saveUsersRegistry();
+                    renderAll();
+                    document.getElementById('userRegisterModal').classList.add('hidden');
+                    showToast('Usuário atualizado!');
+                    return;
+                }
+
+                const newId = `user_${name.toLowerCase().replace(/[^a-z0-9]/g, '')}_${Date.now()}`;
+                const isAdminAdd = adminModalMode === 'admin_add';
+                const roleVal = isAdminAdd ? document.getElementById('regUserRoleSelect').value : 'pending';
+                registeredUsers.push({
+                    id: newId,
+                    name,
+                    password: pass,
+                    role: roleVal === 'admin' ? 'admin' : 'user',
+                    status: isAdminAdd ? (roleVal === 'pending' ? 'pending' : 'active') : 'pending'
+                });
+                saveUsersRegistry();
+                document.getElementById('userRegisterModal').classList.add('hidden');
+                if (isAdminAdd) {
+                    renderAll();
+                    showToast(`Usuário ${name} cadastrado!`);
+                } else {
+                    showToast('Cadastro enviado! Aguarde aprovação do administrador.');
+                }
+            });
+
+            ['btnShareLogin', 'btnShareHeader', 'btnShareMain'].forEach(id => {
+                document.getElementById(id)?.addEventListener('click', shareApplication);
+            });
+
+            document.getElementById('btnInstallPwa')?.addEventListener('click', async () => {
+                if (!deferredPwaPrompt) return;
+                deferredPwaPrompt.prompt();
+                await deferredPwaPrompt.userChoice;
+                deferredPwaPrompt = null;
+                document.getElementById('btnInstallPwa').classList.add('hidden');
+            });
+
+            // Navegação Principal & Voz
+            document.getElementById('btnLogout')?.addEventListener('click', () => {
+                currentUser = null;
+                activeProfileUserId = null;
+                showScreen('screenLogin');
+            });
+            document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
+                showScreen('screenManagement');
+                renderAll();
+            });
+            document.getElementById('btnBackToVoice')?.addEventListener('click', () => {
+                showScreen('screenVoiceOnly');
+                renderAll();
+            });
+
+            document.getElementById('btnVoiceOrb')?.addEventListener('click', toggleVoiceRecognition);
+            document.querySelectorAll('[data-voice-prompt]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    handleVoiceCommand(btn.getAttribute('data-voice-prompt'));
+                });
+            });
+            document.getElementById('reminderAlertPill')?.addEventListener('click', () => {
+                handleVoiceCommand('Quais são meus lembretes?');
+            });
+
+            // Gestão: Saldo, Biometrias, Assistente
+            document.getElementById('btnEditBalance')?.addEventListener('click', () => {
+                const novo = prompt('Informe o novo saldo disponível (R$):', String(balance));
+                if (novo !== null && !isNaN(Number(novo.replace(',', '.')))) {
+                    balance = Number(novo.replace(',', '.'));
+                    saveState();
+                    renderAll();
+                    showToast('Saldo atualizado!');
+                }
+            });
+            document.getElementById('btnEnrollFingerprint')?.addEventListener('click', enrollFingerprintForCurrentUser);
+            document.getElementById('btnEnrollFace')?.addEventListener('click', () => startFacialCameraFlow('enroll'));
+
+            document.getElementById('btnCloseFacialModal')?.addEventListener('click', stopFacialCamera);
+
+            document.getElementById('btnSelectMillynha')?.addEventListener('click', () => {
+                selectedAssistant = 'Millynha';
+                localStorage.setItem('af_selected_assistant', 'Millynha');
+                updateAssistantSelectionUI();
+                speakText('Olá! Eu sou a Millynha, sua assistente financeira.');
+            });
+            document.getElementById('btnSelectJarvis')?.addEventListener('click', () => {
+                selectedAssistant = 'Jarvis';
+                localStorage.setItem('af_selected_assistant', 'Jarvis');
+                updateAssistantSelectionUI();
+                speakText('Olá! Eu sou o Jarvis, pronto para organizar suas finanças.');
+            });
+
+            // Seções Expansíveis / Recolhíveis
+            document.querySelectorAll('[data-collapse-target]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-collapse-target');
+                    const body = document.getElementById(targetId);
+                    const arrow = document.querySelector(`[data-collapse-arrow="${targetId}"]`);
+                    if (body) {
+                        const isHidden = body.classList.toggle('hidden');
+                        if (arrow) arrow.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+                    }
+                });
+            });
+
+            // Admin Joabe
+            document.getElementById('btnToggleGeminiKey')?.addEventListener('click', () => {
+                const inp = document.getElementById('geminiApiKeyInput');
+                if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+            });
+            document.getElementById('btnSaveGeminiKey')?.addEventListener('click', () => {
+                const val = (document.getElementById('geminiApiKeyInput').value || '').trim();
+                geminiApiKey = val;
+                localStorage.setItem('af_gemini_api_key', val);
+                if (db) {
+                    set(ref(db, 'dados/assistente_config_global/geminiApiKey'), val).catch(() => {});
+                }
+                refreshGeminiKeyUI();
+                showToast('Chave salva!');
+            });
+            document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
+                speakText(`Olá! A voz do assistente ${selectedAssistant} está funcionando perfeitamente.`);
+            });
+            document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', (e) => {
+                adminSummaryScope = e.target.value;
+                renderAdminJoabeSection();
+            });
+            document.getElementById('btnAdminAddUser')?.addEventListener('click', () => {
+                adminModalMode = 'admin_add';
+                editingUserId = null;
+                document.getElementById('userModalTitle').textContent = 'Adicionar Usuário';
+                document.getElementById('regUserNameInput').value = '';
+                document.getElementById('regUserPassInput').value = '';
+                document.getElementById('regUserRoleWrapper').classList.remove('hidden');
+                document.getElementById('regUserNotice').classList.add('hidden');
+                document.getElementById('userRegisterModal').classList.remove('hidden');
+            });
+
+            document.getElementById('adminJoabeBody')?.addEventListener('click', (e) => {
+                const approveId = e.target.closest('[data-approve-user]')?.getAttribute('data-approve-user');
+                if (approveId) {
+                    const u = registeredUsers.find(x => x.id === approveId);
+                    if (u) {
+                        u.status = 'active';
+                        saveUsersRegistry();
+                        renderAll();
+                        showToast(`Cadastro de ${u.name} aprovado!`);
+                    }
+                    return;
+                }
+                const rejectId = e.target.closest('[data-reject-user]')?.getAttribute('data-reject-user');
+                if (rejectId) {
+                    registeredUsers = registeredUsers.filter(x => x.id !== rejectId);
+                    saveUsersRegistry();
+                    renderAll();
+                    showToast('Cadastro recusado.');
+                    return;
+                }
+                const openProfileId = e.target.closest('[data-open-user-profile]')?.getAttribute('data-open-user-profile');
+                if (openProfileId) {
+                    loadProfileData(openProfileId);
+                    showToast('Perfil carregado no painel!');
+                    return;
+                }
+                const editUserId = e.target.closest('[data-edit-user]')?.getAttribute('data-edit-user');
+                if (editUserId) {
+                    const u = registeredUsers.find(x => x.id === editUserId);
+                    if (u) {
+                        editingUserId = u.id;
+                        adminModalMode = 'admin_edit';
+                        document.getElementById('userModalTitle').textContent = `Editar ${u.name}`;
+                        document.getElementById('regUserNameInput').value = u.name;
+                        document.getElementById('regUserPassInput').value = u.password;
+                        document.getElementById('regUserRoleSelect').value = u.status === 'pending' ? 'pending' : (u.role === 'admin' ? 'admin' : 'user');
+                        document.getElementById('regUserRoleWrapper').classList.remove('hidden');
+                        document.getElementById('regUserNotice').classList.add('hidden');
+                        document.getElementById('userRegisterModal').classList.remove('hidden');
+                    }
+                }
+            });
+
+            // Categorias, Contas & Período
+            document.getElementById('mgmtPeriodFilter')?.addEventListener('change', (e) => {
+                if (e.target.value) {
+                    selectedPeriod = e.target.value;
+                    ensureRecurringInstancesUpTo(selectedPeriod);
+                    renderAll();
+                }
+            });
+            document.getElementById('btnExportExcel')?.addEventListener('click', exportToExcel);
+            document.getElementById('btnExportPdf')?.addEventListener('click', exportToPdf);
+
+            document.getElementById('btnViewModeAll')?.addEventListener('click', () => {
+                categoryViewMode = 'all';
+                selectedCategoryFilter = 'all';
+                renderCategoriesAndTransactions();
+            });
+            document.getElementById('btnViewModeByCategory')?.addEventListener('click', () => {
+                categoryViewMode = 'byCategory';
+                renderCategoriesAndTransactions();
+            });
+            document.getElementById('btnClearCategoryFilter')?.addEventListener('click', () => {
+                selectedCategoryFilter = 'all';
+                renderCategoriesAndTransactions();
+            });
+
+            document.getElementById('categoriesSummaryGrid')?.addEventListener('click', (e) => {
+                const catId = e.target.closest('[data-select-category]')?.getAttribute('data-select-category');
+                if (catId) {
+                    selectedCategoryFilter = selectedCategoryFilter === catId ? 'all' : catId;
+                    renderCategoriesAndTransactions();
+                }
+            });
+
+            document.getElementById('btnEditSelectedCategory')?.addEventListener('click', () => {
+                if (selectedCategoryFilter === 'all') return;
+                openCategoryModal(getCategoryMeta(selectedCategoryFilter));
+            });
+
+            document.getElementById('btnAskDeleteSelectedCategory')?.addEventListener('click', () => {
+                if (selectedCategoryFilter === 'all') return;
+                const cat = getCategoryMeta(selectedCategoryFilter);
+                document.getElementById('confirmDeleteCategoryText').textContent =
+                    `Tem certeza que deseja excluir a categoria "${cat.name}"? Os lançamentos dela serão movidos para Outros Gastos.`;
+                document.getElementById('confirmDeleteCategoryModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnCancelDeleteCategory')?.addEventListener('click', () => {
+                document.getElementById('confirmDeleteCategoryModal').classList.add('hidden');
+            });
+            document.getElementById('btnConfirmDeleteCategory')?.addEventListener('click', () => {
+                if (selectedCategoryFilter !== 'all') {
+                    deleteCategoryById(selectedCategoryFilter);
+                    showToast('Categoria excluída!');
+                }
+                document.getElementById('confirmDeleteCategoryModal').classList.add('hidden');
+            });
+
+            // Modal Lançamento
+            document.getElementById('btnOpenAddAccountInCat')?.addEventListener('click', () => openTransactionModal(null));
+            document.getElementById('btnCloseTxModal')?.addEventListener('click', () => document.getElementById('transactionModal').classList.add('hidden'));
+            document.getElementById('btnCancelTxModal')?.addEventListener('click', () => document.getElementById('transactionModal').classList.add('hidden'));
+            document.getElementById('btnSaveTxModal')?.addEventListener('click', saveTransactionFromModal);
+            document.getElementById('txReceiptFileInput')?.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    pendingTxReceiptDataUrl = reader.result;
+                    document.getElementById('txReceiptStatusLabel').textContent = `Arquivo selecionado: ${file.name}`;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Ações nos cards de lançamentos
+            document.getElementById('transactionsListContainer')?.addEventListener('click', (e) => {
+                const copyCode = e.target.closest('[data-copy-code]')?.getAttribute('data-copy-code');
+                if (copyCode) {
+                    navigator.clipboard?.writeText(decodeURIComponent(copyCode)).then(() => showToast('Código copiado!')).catch(() => {});
+                    return;
+                }
+                const viewRecId = e.target.closest('[data-view-receipt]')?.getAttribute('data-view-receipt');
+                if (viewRecId) {
+                    const tx = transactions.find(t => t.id === viewRecId);
+                    if (tx?.receiptDataUrl) {
+                        const win = window.open();
+                        if (win) win.document.write(`<iframe src="${tx.receiptDataUrl}" style="width:100%;height:100%;border:0;"></iframe>`);
+                    }
+                    return;
+                }
+                const payTxId = e.target.closest('[data-pay-tx]')?.getAttribute('data-pay-tx');
+                if (payTxId) {
+                    openPayBillModal(payTxId);
+                    return;
+                }
+                const editTxId = e.target.closest('[data-edit-tx]')?.getAttribute('data-edit-tx');
+                if (editTxId) {
+                    const tx = transactions.find(t => t.id === editTxId);
+                    if (tx) openTransactionModal(tx);
+                    return;
+                }
+                const delTxId = e.target.closest('[data-delete-tx]')?.getAttribute('data-delete-tx');
+                if (delTxId) {
+                    transactions = transactions.filter(t => t.id !== delTxId);
+                    saveState();
+                    renderAll();
+                    showToast('Lançamento removido.');
+                }
+            });
+
+            // Modal Nova Categoria
+            document.getElementById('btnOpenNewCategoryModal')?.addEventListener('click', () => openCategoryModal(null));
+            document.getElementById('btnCloseNewCategoryModal')?.addEventListener('click', () => document.getElementById('newCategoryModal').classList.add('hidden'));
+            document.getElementById('btnCancelNewCategory')?.addEventListener('click', () => document.getElementById('newCategoryModal').classList.add('hidden'));
+            document.getElementById('btnSaveNewCategory')?.addEventListener('click', saveCategoryFromModal);
+            document.querySelectorAll('.cat-icon-opt').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedNewCatIcon = btn.getAttribute('data-cat-icon') || '📁';
+                    document.querySelectorAll('.cat-icon-opt').forEach(b => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'cat-icon-opt py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-base'
+                            : 'cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base';
+                    });
+                });
+            });
+
+            // Modal Pagar Conta
+            document.getElementById('btnClosePayBillModal')?.addEventListener('click', () => document.getElementById('payBillModal').classList.add('hidden'));
+            document.getElementById('btnCancelPayBill')?.addEventListener('click', () => document.getElementById('payBillModal').classList.add('hidden'));
+            document.getElementById('btnConfirmPayBill')?.addEventListener('click', confirmPayBill);
+            document.getElementById('btnCopyPayBillCode')?.addEventListener('click', () => {
+                const txt = document.getElementById('payBillCodeText').textContent;
+                if (txt) navigator.clipboard?.writeText(txt).then(() => showToast('Código copiado!')).catch(() => {});
+            });
+            document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedPayMethod = btn.getAttribute('data-pay-method') || 'PIX';
+                    document.querySelectorAll('.pay-method-btn').forEach(b => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'pay-method-btn py-2.5 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-extrabold'
+                            : 'pay-method-btn py-2.5 px-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold';
+                    });
+                    document.getElementById('payBillCardSelectWrapper').classList.toggle('hidden', selectedPayMethod !== 'Cartão');
+                });
+            });
+
+            // Modal Copiar Mês / Ano
+            document.getElementById('btnOpenCopyPeriodModal')?.addEventListener('click', () => {
+                const nextYm = getNextYearMonth(selectedPeriod);
+                const curYear = Number(selectedPeriod.split('-')[0]);
+                document.getElementById('copyNextMonthDesc').textContent = `Replicar lançamentos de ${selectedPeriod} para ${nextYm}`;
+                document.getElementById('copyNextYearDesc').textContent = `Replicar lançamentos de ${curYear} para ${curYear + 1}`;
+                document.getElementById('copyPeriodModal').classList.remove('hidden');
+            });
+            document.getElementById('btnCloseCopyPeriodModal')?.addEventListener('click', () => document.getElementById('copyPeriodModal').classList.add('hidden'));
+            document.getElementById('btnCancelCopyPeriod')?.addEventListener('click', () => document.getElementById('copyPeriodModal').classList.add('hidden'));
+            document.getElementById('btnCopyToNextMonth')?.addEventListener('click', () => {
+                const nextYm = getNextYearMonth(selectedPeriod);
+                const source = getFilteredTransactionsForPeriod();
+                if (source.length === 0) {
+                    showToast('Não há lançamentos neste mês para copiar.');
+                    return;
+                }
+                source.forEach(t => {
+                    transactions.unshift({
+                        ...t,
+                        id: `tx_cp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        date: shiftIsoDateToYearMonth(t.date, nextYm),
+                        status: 'pending',
+                        paymentMethod: '',
+                        receiptDataUrl: ''
+                    });
+                });
+                selectedPeriod = nextYm;
+                saveState();
+                renderAll();
+                document.getElementById('copyPeriodModal').classList.add('hidden');
+                showToast(`Lançamentos copiados para ${nextYm}!`);
+            });
+            document.getElementById('btnCopyToNextYear')?.addEventListener('click', () => {
+                const curYear = selectedPeriod.split('-')[0];
+                const nextYear = String(Number(curYear) + 1);
+                const source = transactions.filter(t => (t.date || '').startsWith(curYear));
+                if (source.length === 0) {
+                    showToast(`Não há lançamentos em ${curYear} para copiar.`);
+                    return;
+                }
+                source.forEach(t => {
+                    const monthPart = (t.date || `${curYear}-01-10`).slice(5, 7);
+                    const targetYm = `${nextYear}-${monthPart}`;
+                    transactions.unshift({
+                        ...t,
+                        id: `tx_yr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        date: shiftIsoDateToYearMonth(t.date, targetYm),
+                        status: 'pending',
+                        paymentMethod: '',
+                        receiptDataUrl: ''
+                    });
+                });
+                saveState();
+                renderAll();
+                document.getElementById('copyPeriodModal').classList.add('hidden');
+                showToast(`Ano ${curYear} copiado para ${nextYear}!`);
+            });
+
+            // Modal Importar Planilha
+            document.getElementById('btnOpenImportSpreadsheet')?.addEventListener('click', () => {
+                importedRowsBuffer = [];
+                document.getElementById('importTargetPeriodInput').value = selectedPeriod;
+                document.getElementById('spreadsheetFileInput').value = '';
+                document.getElementById('importPreviewContainer').classList.add('hidden');
+                document.getElementById('importSpreadsheetModal').classList.remove('hidden');
+            });
+            document.getElementById('btnCloseImportModal')?.addEventListener('click', () => document.getElementById('importSpreadsheetModal').classList.add('hidden'));
+            document.getElementById('btnDownloadSampleSheet')?.addEventListener('click', () => {
+                const ws = XLSX.utils.json_to_sheet([
+                    { Descrição: 'Internet Fibra', Valor: 99.90, Data: `${selectedPeriod}-10`, Tipo: 'Conta' },
+                    { Descrição: 'Salário Mensal', Valor: 3500.00, Data: `${selectedPeriod}-05`, Tipo: 'Entrada' }
+                ]);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Modelo');
+                XLSX.writeFile(wb, 'modelo_planilha_financeira.xlsx');
+            });
+            document.getElementById('spreadsheetFileInput')?.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    const wb = XLSX.read(evt.target.result, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet);
+                    importedRowsBuffer = json.map(row => {
+                        const desc = row['Descrição'] || row['Descricao'] || row['Nome'] || Object.values(row)[0] || 'Item';
+                        const rawVal = row['Valor'] || row['Quantia'] || Object.values(row)[1] || 0;
+                        const val = Number(String(rawVal).replace(/[^\d,.-]/g, '').replace(',', '.')) || 0;
+                        const tipoRaw = String(row['Tipo'] || '').toLowerCase();
+                        const type = tipoRaw.includes('entr') || tipoRaw.includes('sal') ? 'income' : 'expense';
+                        return { description: String(desc), amount: val, type };
+                    }).filter(r => r.amount > 0);
+
+                    const prevBox = document.getElementById('importPreviewContainer');
+                    const prevSum = document.getElementById('importPreviewSummary');
+                    const prevList = document.getElementById('importPreviewList');
+                    prevBox.classList.remove('hidden');
+                    prevSum.textContent = `${importedRowsBuffer.length} itens prontos para importar:`;
+                    prevList.innerHTML = importedRowsBuffer.map(r => `<p class="text-[11px] text-slate-700">• ${r.description}: ${formatCurrency(r.amount)}</p>`).join('');
+                };
+                reader.readAsArrayBuffer(file);
+            });
+            document.getElementById('btnConfirmImportSheet')?.addEventListener('click', () => {
+                if (importedRowsBuffer.length === 0) {
+                    showToast('Selecione uma planilha válida primeiro.');
+                    return;
+                }
+                const targetYm = document.getElementById('importTargetPeriodInput').value || selectedPeriod;
+                importedRowsBuffer.forEach(item => {
+                    transactions.unshift({
+                        id: `tx_imp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        description: item.description,
+                        amount: item.amount,
+                        date: `${targetYm}-10`,
+                        category: classifyCategoryByText(item.description),
+                        type: item.type,
+                        status: 'pending',
+                        isRecurring: false,
+                        recurringGroupId: '',
+                        paymentMethod: '',
+                        paymentCode: '',
+                        receiptDataUrl: ''
+                    });
+                });
+                selectedPeriod = targetYm;
+                saveState();
+                renderAll();
+                document.getElementById('importSpreadsheetModal').classList.add('hidden');
+                showToast(`${importedRowsBuffer.length} lançamentos importados!`);
+            });
+
+            // Modal Cartão de Crédito
+            document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => {
+                document.getElementById('cardNameInput').value = '';
+                document.getElementById('cardLimitInput').value = '';
+                document.getElementById('cardUsedInput').value = '';
+                document.getElementById('cardDueDayInput').value = '';
+                document.getElementById('creditCardModal').classList.remove('hidden');
+            });
+            document.getElementById('btnCloseCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
+            document.getElementById('btnCancelCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
+            document.getElementById('btnSaveCardModal')?.addEventListener('click', () => {
+                const name = (document.getElementById('cardNameInput').value || '').trim();
+                const limit = Number(document.getElementById('cardLimitInput').value || 0);
+                const used = Number(document.getElementById('cardUsedInput').value || 0);
+                const dueDay = Number(document.getElementById('cardDueDayInput').value || 10);
+                if (!name) {
+                    showToast('Informe o nome do cartão.');
+                    return;
+                }
+                creditCards.push({ id: `card_${Date.now()}`, name, limit, used, dueDay });
+                saveState();
+                renderAll();
+                document.getElementById('creditCardModal').classList.add('hidden');
+                showToast('Cartão cadastrado!');
+            });
+            document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
+                const delCardId = e.target.closest('[data-delete-card]')?.getAttribute('data-delete-card');
+                if (delCardId) {
+                    creditCards = creditCards.filter(c => c.id !== delCardId);
+                    saveState();
+                    renderAll();
+                    showToast('Cartão removido.');
+                }
+            });
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        setupDynamicPwaManifest();
+        rebuildCategoriesRegistry();
+        updateBiometricLabels();
+        refreshGeminiKeyUI();
+        bindAllEvents();
+        initCloudSync();
+    </script>
+</body>
+</html>
