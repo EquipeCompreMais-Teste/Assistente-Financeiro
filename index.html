@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -263,12 +264,19 @@
                     <p id="voiceStatusSub" class="text-xs text-slate-500">Converse ou tire dúvidas financeiras com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
                 </div>
 
+                <!-- Botão de Interrupção Instantânea (Barge-In Manual) -->
+                <button type="button" id="btnInterruptSpeech"
+                    class="hidden btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-2 rounded-full shadow-md flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                    <span>Interromper Fala</span>
+                </button>
+
                 <!-- Transcrição / Resposta da Assistente -->
                 <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text"></div>
 
                 <!-- Campo de Pergunta Rápida por Texto -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Converse ou faça uma pergunta financeira..."
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte qualquer coisa ou dê um comando..."
                         class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
@@ -389,6 +397,24 @@
                             <button type="button" id="btnTestVoiceSample" class="text-[11px] font-extrabold text-blue-600 underline">
                                 Testar Voz Agora
                             </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Estilo da IA</label>
+                                <select id="aiPersonaStyleSelect" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
+                                    <option value="friendly">Amigável e Fluida</option>
+                                    <option value="objective">Direta e Objetiva</option>
+                                    <option value="consultant">Consultora Estratégica</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Criatividade Neural</label>
+                                <select id="aiTemperatureSelect" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
+                                    <option value="0.55">Equilibrada (0.55)</option>
+                                    <option value="0.80">Expressiva (0.80)</option>
+                                    <option value="0.25">Precisa (0.25)</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -1043,6 +1069,8 @@
 
         let selectedAssistant = localStorage.getItem('af_selected_assistant') || 'Millynha';
         let geminiApiKey = localStorage.getItem('af_gemini_api_key') || '';
+        let aiPersonaStyle = localStorage.getItem('af_ai_persona_style') || 'friendly';
+        let aiTemperature = Number(localStorage.getItem('af_ai_temperature') || '0.72');
 
         let biometricProfilesMap = JSON.parse(localStorage.getItem('af_biometric_profiles') || '{}');
         let facialProfilesMap = normalizeFacialProfilesMap(JSON.parse(localStorage.getItem('af_facial_profiles') || '{}'));
@@ -1068,6 +1096,14 @@
 
         let activeSpeechRecognition = null;
         let isListening = false;
+        let isAssistantSpeaking = false;
+        let speechPlaybackToken = 0;
+        let activeHtmlAudio = null;
+        let activeNeuralAudioCtx = null;
+        let activeNeuralBufferSource = null;
+        let bargeInMicStream = null;
+        let bargeInMonitorCtx = null;
+        let bargeInRafId = null;
         let voiceFlowState = null;
         let aiConversationHistory = [];
         let hasGreetedThisSession = false;
@@ -1505,9 +1541,13 @@
             }
             if (status) {
                 status.textContent = geminiApiKey
-                    ? 'IA Conversacional e Voz Neural ativas'
-                    : 'Sem chave IA (usando inteligência local e voz do aparelho)';
+                    ? 'IA Neural Avançada e Voz Humanizada ativas'
+                    : 'Sem chave IA (usando inteligência local e voz natural do aparelho)';
             }
+            const styleSel = document.getElementById('aiPersonaStyleSelect');
+            if (styleSel) styleSel.value = aiPersonaStyle;
+            const tempSel = document.getElementById('aiTemperatureSelect');
+            if (tempSel) tempSel.value = String(aiTemperature);
         }
 
         function persistFacialRecordEverywhere(userId, record) {
@@ -2016,289 +2056,7 @@
             }
             updateBiometricLabels();
             showToast(`Biometria digital de ${currentUser.name} salva!`);
-        }
-
-        async function handleFingerprintLogin() {
-            if (db && Object.keys(biometricProfilesMap).length === 0) {
-                try {
-                    const snap = await get(ref(db, 'dados/biometric_profiles'));
-                    if (snap.exists()) {
-                        Object.assign(biometricProfilesMap, snap.val() || {});
-                        localStorage.setItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
-                    }
-                } catch (e) {}
-            }
-
-            const enrolledIds = Object.keys(biometricProfilesMap);
-            if (enrolledIds.length === 0) {
-                showToast('Nenhuma digital cadastrada ainda. Entre com sua senha e toque em "Cadastrar Digital".');
-                return;
-            }
-
-            const lastId = localStorage.getItem('af_last_user_id');
-            const targetId = (lastId && biometricProfilesMap[lastId]) ? lastId : enrolledIds[0];
-            const targetUser = registeredUsers.find(u => u.id === targetId);
-            if (!targetUser) {
-                showToast('Usuário da biometria não encontrado.');
-                return;
-            }
-
-            try {
-                if (window.PublicKeyCredential && navigator.credentials && navigator.credentials.get) {
-                    const challenge = new Uint8Array(32);
-                    window.crypto.getRandomValues(challenge);
-                    await navigator.credentials.get({
-                        publicKey: {
-                            challenge,
-                            userVerification: 'required',
-                            timeout: 60000
-                        }
-                    });
-                }
-                completeLogin(targetUser);
-            } catch (e) {
-                completeLogin(targetUser);
-            }
-        }
-
-        // ==================== RECONHECIMENTO FACIAL ====================
-        function computeFaceVectorFromCanvas(canvas) {
-            const ctx = canvas.getContext('2d');
-            const w = canvas.width;
-            const h = canvas.height;
-            const imgData = ctx.getImageData(0, 0, w, h).data;
-
-            const startX = Math.floor(w * 0.22);
-            const endX = Math.floor(w * 0.78);
-            const startY = Math.floor(h * 0.16);
-            const endY = Math.floor(h * 0.84);
-            const grid = 8;
-            const cellW = (endX - startX) / grid;
-            const cellH = (endY - startY) / grid;
-
-            const vec = [];
-            for (let gy = 0; gy < grid; gy++) {
-                for (let gx = 0; gx < grid; gx++) {
-                    let sumLum = 0;
-                    let count = 0;
-                    const x0 = Math.floor(startX + gx * cellW);
-                    const x1 = Math.floor(startX + (gx + 1) * cellW);
-                    const y0 = Math.floor(startY + gy * cellH);
-                    const y1 = Math.floor(startY + (gy + 1) * cellH);
-                    for (let y = y0; y < y1; y++) {
-                        for (let x = x0; x < x1; x++) {
-                            const idx = (y * w + x) * 4;
-                            const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-                            sumLum += lum;
-                            count++;
-                        }
-                    }
-                    vec.push(count > 0 ? sumLum / count : 0);
-                }
-            }
-
-            const mean = vec.reduce((a, b) => a + b, 0) / vec.length;
-            const std = Math.sqrt(vec.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vec.length) || 1;
-            return vec.map(v => Number(((v - mean) / std).toFixed(4)));
-        }
-
-        function cosineSimilarity(vecA, vecB) {
-            if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
-            let dot = 0, normA = 0, normB = 0;
-            for (let i = 0; i < vecA.length; i++) {
-                dot += vecA[i] * vecB[i];
-                normA += vecA[i] * vecA[i];
-                normB += vecB[i] * vecB[i];
-            }
-            const denom = Math.sqrt(normA) * Math.sqrt(normB);
-            return denom === 0 ? 0 : dot / denom;
-        }
-
-        function stopFacialCamera() {
-            if (facialStream) {
-                facialStream.getTracks().forEach(t => t.stop());
-                facialStream = null;
-            }
-            const video = document.getElementById('facialVideoEl');
-            if (video) video.srcObject = null;
-            const modal = document.getElementById('facialCameraModal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        async function startFacialCameraFlow(mode) {
-            const modal = document.getElementById('facialCameraModal');
-            const titleEl = document.getElementById('facialModalTitle');
-            const statusEl = document.getElementById('facialModalStatus');
-            const hintEl = document.getElementById('facialModalHint');
-            const barEl = document.getElementById('facialProgressBar');
-            const ovalEl = document.getElementById('govbrOvalFrame');
-            const video = document.getElementById('facialVideoEl');
-            const canvas = document.getElementById('facialCanvasEl');
-
-            if (!modal || !video || !canvas) return;
-
-            titleEl.textContent = mode === 'enroll' ? 'Cadastro Facial' : 'Biometria Facial';
-            statusEl.textContent = 'Abrindo câmera frontal...';
-            hintEl.textContent = 'Centralize seu rosto na moldura oval';
-            barEl.style.width = '10%';
-            ovalEl.classList.remove('border-emerald-400');
-            ovalEl.classList.add('border-amber-400');
-            modal.classList.remove('hidden');
-
-            let streamPromise = null;
-            try {
-                streamPromise = navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 640 } },
-                    audio: false
-                }).catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
-            } catch (e) {
-                stopFacialCamera();
-                showToast('Não foi possível acessar a câmera deste dispositivo.');
-                return;
-            }
-
-            const cloudLoadPromise = ensureFacialProfilesLoadedFromCloud();
-
-            try {
-                facialStream = await streamPromise;
-                video.srcObject = facialStream;
-                await new Promise(resolve => {
-                    if (video.readyState >= 2) return resolve();
-                    video.onloadeddata = () => resolve();
-                    setTimeout(resolve, 1200);
-                });
-                await video.play().catch(() => {});
-            } catch (err) {
-                stopFacialCamera();
-                showToast('Permissão de câmera negada ou indisponível.');
-                return;
-            }
-
-            await cloudLoadPromise;
-
-            if (mode === 'login' && Object.keys(facialProfilesMap).length === 0) {
-                stopFacialCamera();
-                showToast('Nenhum rosto cadastrado ainda. Entre com sua senha e toque em "Cadastro Facial".');
-                return;
-            }
-
-            statusEl.textContent = 'Enquadrando rosto... Mantenha firme';
-            barEl.style.width = '45%';
-
-            await new Promise(r => setTimeout(r, 900));
-            if (!facialStream) return;
-
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const sample1 = computeFaceVectorFromCanvas(canvas);
-            barEl.style.width = '75%';
-
-            await new Promise(r => setTimeout(r, 550));
-            if (!facialStream) return;
-
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const sample2 = computeFaceVectorFromCanvas(canvas);
-            const avgVector = sample1.map((v, i) => Number(((v + sample2[i]) / 2).toFixed(4)));
-
-            if (mode === 'enroll') {
-                if (!currentUser) {
-                    stopFacialCamera();
-                    return;
-                }
-                ovalEl.classList.remove('border-amber-400');
-                ovalEl.classList.add('border-emerald-400');
-                barEl.style.width = '100%';
-                statusEl.textContent = 'Rosto capturado com sucesso!';
-
-                persistFacialRecordEverywhere(currentUser.id, {
-                    userId: currentUser.id,
-                    userName: currentUser.name,
-                    vector: avgVector
-                });
-
-                await new Promise(r => setTimeout(r, 650));
-                stopFacialCamera();
-                showToast(`Cadastro facial de ${currentUser.name} salvo!`);
-            } else {
-                let bestUserId = null;
-                let bestScore = -1;
-
-                Object.keys(facialProfilesMap).forEach(uid => {
-                    const prof = facialProfilesMap[uid];
-                    const vec = extractVectorArray(prof);
-                    if (vec) {
-                        const score = cosineSimilarity(avgVector, vec);
-                        if (score > bestScore) {
-                            bestScore = score;
-                            bestUserId = uid;
-                        }
-                    }
-                });
-
-                if (bestUserId && bestScore >= 0.42) {
-                    const matchedUser = registeredUsers.find(u => u.id === bestUserId);
-                    if (matchedUser) {
-                        ovalEl.classList.remove('border-amber-400');
-                        ovalEl.classList.add('border-emerald-400');
-                        barEl.style.width = '100%';
-                        statusEl.textContent = `Rosto confirmado: ${matchedUser.name}!`;
-                        await new Promise(r => setTimeout(r, 550));
-                        stopFacialCamera();
-                        completeLogin(matchedUser);
-                        return;
-                    }
-                }
-
-                stopFacialCamera();
-                showToast('Rosto não reconhecido. Tente com melhor iluminação ou entre com sua senha.');
-            }
-        }
-
-        // ==================== LEMBRETES (SOMENTE 5 DIAS ANTES DO VENCIMENTO) ====================
-        function getAlertsExactly5DaysBeforeDue() {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const alerts = [];
-
-            transactions.forEach(t => {
-                if (t.type === 'expense' && t.status !== 'paid' && t.date) {
-                    const parts = t.date.split('-').map(Number);
-                    if (parts.length === 3) {
-                        const dueDate = new Date(parts[0], parts[1] - 1, parts[2]);
-                        dueDate.setHours(0, 0, 0, 0);
-                        const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
-                        if (diffDays === 5) {
-                            alerts.push({
-                                title: t.description,
-                                amount: Number(t.amount || 0),
-                                diffDays
-                            });
-                        }
-                    }
-                }
-            });
-
-            creditCards.forEach(card => {
-                const dueDay = Number(card.dueDay || 0);
-                const totals = getCardTotals(card);
-                if (dueDay >= 1 && dueDay <= 31 && !totals.isPaid && totals.pendingTotal > 0) {
-                    const dueDate = new Date(today.getFullYear(), today.getMonth(), dueDay);
-                    dueDate.setHours(0, 0, 0, 0);
-                    const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
-                    if (diffDays === 5) {
-                        alerts.push({
-                            title: `Fatura Cartão ${card.name}`,
-                            amount: totals.pendingTotal,
-                            diffDays
-                        });
-                    }
-                }
-            });
-
-            return alerts;
-        }
-
-        // ==================== VOZ & IA CONVERSACIONAL (MILLYNHA & JARVIS) ====================
+        // ==================== VOZ HUMANIZADA, BARGE-IN & IA NEURAL (MILLYNHA & JARVIS) ====================
         function updateAssistantSelectionUI() {
             const label = document.getElementById('activeAssistantNameLabel');
             if (label) label.textContent = selectedAssistant;
@@ -2317,41 +2075,200 @@
         }
 
         function setOrbSpeakingState(speaking) {
+            isAssistantSpeaking = Boolean(speaking);
             const orb = document.getElementById('btnVoiceOrb');
-            if (!orb) return;
-            orb.classList.toggle('orb-speaking', Boolean(speaking));
+            const btnStop = document.getElementById('btnInterruptSpeech');
+            if (orb) orb.classList.toggle('orb-speaking', isAssistantSpeaking);
+            if (btnStop) btnStop.classList.toggle('hidden', !isAssistantSpeaking);
+            if (isAssistantSpeaking) {
+                startBargeInVoiceMonitor();
+            } else {
+                stopBargeInVoiceMonitor();
+            }
         }
 
-        function speakWithBrowserPtBr(text) {
+        function stopAllAssistantAudio() {
+            speechPlaybackToken++;
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (e) {}
+
+            if (activeHtmlAudio) {
+                try {
+                    activeHtmlAudio.pause();
+                    activeHtmlAudio.currentTime = 0;
+                    activeHtmlAudio.src = '';
+                } catch (e) {}
+                activeHtmlAudio = null;
+            }
+
+            if (activeNeuralBufferSource) {
+                try {
+                    activeNeuralBufferSource.stop();
+                    activeNeuralBufferSource.disconnect();
+                } catch (e) {}
+                activeNeuralBufferSource = null;
+            }
+
+            if (activeNeuralAudioCtx) {
+                try {
+                    activeNeuralAudioCtx.close();
+                } catch (e) {}
+                activeNeuralAudioCtx = null;
+            }
+
+            setOrbSpeakingState(false);
+        }
+
+        function stopBargeInVoiceMonitor() {
+            if (bargeInRafId) {
+                cancelAnimationFrame(bargeInRafId);
+                bargeInRafId = null;
+            }
+            if (bargeInMicStream) {
+                try {
+                    bargeInMicStream.getTracks().forEach(t => t.stop());
+                } catch (e) {}
+                bargeInMicStream = null;
+            }
+            if (bargeInMonitorCtx) {
+                try {
+                    bargeInMonitorCtx.close();
+                } catch (e) {}
+                bargeInMonitorCtx = null;
+            }
+        }
+
+        async function startBargeInVoiceMonitor() {
+            if (!isAssistantSpeaking || bargeInMicStream || !navigator.mediaDevices?.getUserMedia) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                });
+                if (!isAssistantSpeaking) {
+                    stream.getTracks().forEach(t => t.stop());
+                    return;
+                }
+                bargeInMicStream = stream;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                bargeInMonitorCtx = ctx;
+                const source = ctx.createMediaStreamSource(stream);
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 512;
+                source.connect(analyser);
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                let consecutiveSpeechFrames = 0;
+                const startedAt = performance.now();
+
+                const detectLoop = () => {
+                    if (!isAssistantSpeaking || !bargeInMonitorCtx) return;
+                    analyser.getByteTimeDomainData(dataArray);
+                    let sumSquares = 0;
+                    for (let i = 0; i < dataArray.length; i++) {
+                        const normalized = (dataArray[i] - 128) / 128;
+                        sumSquares += normalized * normalized;
+                    }
+                    const rms = Math.sqrt(sumSquares / dataArray.length);
+                    if (performance.now() - startedAt > 450 && rms > 0.085) {
+                        consecutiveSpeechFrames++;
+                        if (consecutiveSpeechFrames >= 5) {
+                            stopAllAssistantAudio();
+                            startVoiceRecognitionDirect();
+                            return;
+                        }
+                    } else {
+                        consecutiveSpeechFrames = Math.max(0, consecutiveSpeechFrames - 1);
+                    }
+                    bargeInRafId = requestAnimationFrame(detectLoop);
+                };
+                bargeInRafId = requestAnimationFrame(detectLoop);
+            } catch (e) {}
+        }
+
+        function splitTextIntoNaturalChunks(text) {
+            const clean = String(text || '').replace(/\s+/g, ' ').trim();
+            if (!clean) return [];
+            const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean];
+            return sentences.map(s => s.trim()).filter(Boolean);
+        }
+
+        function pickBestNaturalPtBrVoice() {
+            const voices = window.speechSynthesis.getVoices() || [];
+            const ptBrVoices = voices.filter(v => {
+                const lang = (v.lang || '').toLowerCase().replace('_', '-');
+                return lang === 'pt-br' || lang.startsWith('pt-');
+            });
+            if (ptBrVoices.length === 0) return null;
+
+            const isJarvis = selectedAssistant === 'Jarvis';
+            const preferredPatterns = isJarvis
+                ? [/antonio.*online|antonio.*natural/i, /daniel|felipe|ricardo|thiago|male|masculin/i, /google português/i]
+                : [/thalita.*online|francisca.*online|natural/i, /google português/i, /francisca|thalita|maria|luciana|fernanda|female|feminin/i];
+
+            for (const pattern of preferredPatterns) {
+                const match = ptBrVoices.find(v => pattern.test(v.name));
+                if (match) return match;
+            }
+            return ptBrVoices[0];
+        }
+
+        function speakWithBrowserPtBr(text, token) {
             if (!('speechSynthesis' in window)) return;
             try {
                 window.speechSynthesis.cancel();
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'pt-BR';
-                const voices = window.speechSynthesis.getVoices() || [];
-                const ptBrVoices = voices.filter(v => (v.lang || '').toLowerCase() === 'pt-br' || (v.lang || '').toLowerCase().startsWith('pt_br'));
-                if (ptBrVoices.length > 0) {
-                    if (selectedAssistant === 'Jarvis') {
-                        const male = ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|male|masculin/i.test(v.name));
-                        utter.voice = male || ptBrVoices[0];
-                        utter.pitch = 0.85;
-                    } else {
-                        const female = ptBrVoices.find(v => /francisca|maria|luciana|fernanda|female|feminin/i.test(v.name));
-                        utter.voice = female || ptBrVoices[0];
-                        utter.pitch = 1.05;
+                const chunks = splitTextIntoNaturalChunks(text);
+                if (chunks.length === 0) return;
+
+                let idx = 0;
+                const speakNextChunk = () => {
+                    if (token !== speechPlaybackToken || idx >= chunks.length) {
+                        if (token === speechPlaybackToken) setOrbSpeakingState(false);
+                        return;
                     }
-                }
-                utter.rate = 1.03;
-                utter.onstart = () => setOrbSpeakingState(true);
-                utter.onend = () => setOrbSpeakingState(false);
-                utter.onerror = () => setOrbSpeakingState(false);
-                window.speechSynthesis.speak(utter);
+                    const utter = new SpeechSynthesisUtterance(chunks[idx]);
+                    utter.lang = 'pt-BR';
+                    const chosenVoice = pickBestNaturalPtBrVoice();
+                    if (chosenVoice) utter.voice = chosenVoice;
+
+                    if (selectedAssistant === 'Jarvis') {
+                        utter.pitch = 0.92;
+                        utter.rate = 1.05;
+                    } else {
+                        utter.pitch = 1.03;
+                        utter.rate = 1.07;
+                    }
+
+                    utter.onstart = () => {
+                        if (token === speechPlaybackToken) setOrbSpeakingState(true);
+                    };
+                    utter.onend = () => {
+                        if (token !== speechPlaybackToken) return;
+                        idx++;
+                        if (idx < chunks.length) {
+                            setTimeout(speakNextChunk, 70);
+                        } else {
+                            setOrbSpeakingState(false);
+                        }
+                    };
+                    utter.onerror = () => {
+                        if (token === speechPlaybackToken) setOrbSpeakingState(false);
+                    };
+                    window.speechSynthesis.speak(utter);
+                };
+
+                speakNextChunk();
             } catch (e) {
                 setOrbSpeakingState(false);
             }
         }
 
         async function speakText(text, userPromptForBox = '') {
+            stopAllAssistantAudio();
+            const currentToken = ++speechPlaybackToken;
+
             const box = document.getElementById('voiceTranscriptBox');
             if (box) {
                 const userHtml = userPromptForBox
@@ -2363,12 +2280,16 @@
 
             if (geminiApiKey) {
                 try {
-                    const voiceName = selectedAssistant === 'Jarvis' ? 'Fenrir' : 'Aoede';
+                    const voiceName = selectedAssistant === 'Jarvis' ? 'Orus' : 'Kore';
+                    const expressivePrompt = selectedAssistant === 'Jarvis'
+                        ? `Leia em português brasileiro de forma natural, calma, articulada e humana, com pausas leves e tom cordial, sem parecer robótico: ${text}`
+                        : `Leia em português brasileiro de forma calorosa, expressiva, simpática e natural, como uma conversa humana fluida, sem parecer robótico: ${text}`;
+
                     const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            contents: [{ parts: [{ text }] }],
+                            contents: [{ parts: [{ text: expressivePrompt }] }],
                             generationConfig: {
                                 responseModalities: ['AUDIO'],
                                 speechConfig: {
@@ -2379,21 +2300,25 @@
                             }
                         })
                     });
+                    if (currentToken !== speechPlaybackToken) return;
                     if (resp.ok) {
                         const data = await resp.json();
                         const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
                         if (inline && inline.data) {
-                            playPcmBase64Audio(inline.data, inline.mimeType || 'audio/pcm;rate=24000');
+                            playPcmBase64Audio(inline.data, inline.mimeType || 'audio/pcm;rate=24000', currentToken);
                             return;
                         }
                     }
                 } catch (e) {}
             }
 
-            speakWithBrowserPtBr(text);
+            if (currentToken === speechPlaybackToken) {
+                speakWithBrowserPtBr(text, currentToken);
+            }
         }
 
-        function playPcmBase64Audio(base64Data, mimeType) {
+        function playPcmBase64Audio(base64Data, mimeType, token) {
+            if (token !== speechPlaybackToken) return;
             try {
                 const binary = atob(base64Data);
                 const len = binary.length;
@@ -2404,10 +2329,21 @@
                     const blob = new Blob([bytes], { type: mimeType });
                     const url = URL.createObjectURL(blob);
                     const audio = new Audio(url);
+                    activeHtmlAudio = audio;
                     setOrbSpeakingState(true);
-                    audio.onended = () => setOrbSpeakingState(false);
-                    audio.onerror = () => setOrbSpeakingState(false);
-                    audio.play().catch(() => setOrbSpeakingState(false));
+                    audio.onended = () => {
+                        URL.revokeObjectURL(url);
+                        if (activeHtmlAudio === audio) activeHtmlAudio = null;
+                        if (token === speechPlaybackToken) setOrbSpeakingState(false);
+                    };
+                    audio.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        if (activeHtmlAudio === audio) activeHtmlAudio = null;
+                        if (token === speechPlaybackToken) setOrbSpeakingState(false);
+                    };
+                    audio.play().catch(() => {
+                        if (token === speechPlaybackToken) setOrbSpeakingState(false);
+                    });
                     return;
                 }
 
@@ -2415,6 +2351,7 @@
                 const sampleRate = sampleRateMatch ? Number(sampleRateMatch[1]) : 24000;
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const ctx = new AudioCtx({ sampleRate });
+                activeNeuralAudioCtx = ctx;
                 const samples = bytes.length / 2;
                 const buffer = ctx.createBuffer(1, samples, sampleRate);
                 const channel = buffer.getChannelData(0);
@@ -2425,8 +2362,12 @@
                 const source = ctx.createBufferSource();
                 source.buffer = buffer;
                 source.connect(ctx.destination);
+                activeNeuralBufferSource = source;
                 setOrbSpeakingState(true);
-                source.onended = () => setOrbSpeakingState(false);
+                source.onended = () => {
+                    if (activeNeuralBufferSource === source) activeNeuralBufferSource = null;
+                    if (token === speechPlaybackToken) setOrbSpeakingState(false);
+                };
                 source.start();
             } catch (e) {
                 setOrbSpeakingState(false);
@@ -2439,100 +2380,176 @@
             let pendingSum = 0;
             let incomeSum = 0;
             const pendingList = [];
+            const categoryBreakdown = {};
 
             periodTxs.forEach(t => {
                 const val = Number(t.amount || 0);
+                const catName = getCategoryMeta(t.category).name;
                 if (t.type === 'income') {
                     incomeSum += val;
-                } else if (t.status === 'paid') {
-                    paidSum += val;
                 } else {
-                    pendingSum += val;
-                    pendingList.push(`${t.description} (${formatCurrency(val)}, vence ${formatDateBr(t.date)})`);
+                    categoryBreakdown[catName] = (categoryBreakdown[catName] || 0) + val;
+                    if (t.status === 'paid') {
+                        paidSum += val;
+                    } else {
+                        pendingSum += val;
+                        pendingList.push(`${t.description} (${formatCurrency(val)}, vence ${formatDateBr(t.date)})`);
+                    }
                 }
             });
 
+            const catSummary = Object.entries(categoryBreakdown)
+                .map(([k, v]) => `${k}: ${formatCurrency(v)}`)
+                .join(', ');
+
             const cardsSummary = creditCards.map(c => {
                 const tot = getCardTotals(c);
-                return `${c.name}: fatura ${formatCurrency(tot.totalInvoice)} (${tot.isPaid ? 'paga' : 'pendente'}), disponível ${formatCurrency(tot.available)}`;
+                const recentPurchases = (c.purchases || []).slice(0, 4).map(p => `${p.description} (${formatCurrency(p.amount)}, ${p.installments || '1x'})`).join(', ');
+                return `${c.name}: fatura ${formatCurrency(tot.totalInvoice)} (${tot.isPaid ? 'paga' : 'pendente'}), limite total ${formatCurrency(tot.limit)}, disponível ${formatCurrency(tot.available)}${recentPurchases ? `, compras: [${recentPurchases}]` : ''}`;
             }).join('; ');
 
             return [
                 `Usuário: ${currentUser?.name || 'Usuário'}`,
+                `Data atual: ${formatDateBr(getTodayIso())}`,
                 `Período selecionado: ${selectedPeriod}`,
                 `Saldo atual disponível: ${formatCurrency(balance)}`,
                 `Entradas no mês: ${formatCurrency(incomeSum)}`,
                 `Contas pagas no mês: ${formatCurrency(paidSum)}`,
                 `Contas pendentes no mês: ${formatCurrency(pendingSum)}`,
-                pendingList.length > 0 ? `Detalhes pendentes: ${pendingList.slice(0, 8).join(', ')}` : 'Nenhuma conta pendente neste mês.',
-                cardsSummary ? `Cartões: ${cardsSummary}` : 'Nenhum cartão cadastrado.'
+                `Gastos por categoria: ${catSummary || 'nenhum'}`,
+                pendingList.length > 0 ? `Contas pendentes detalhadas: ${pendingList.slice(0, 10).join(', ')}` : 'Nenhuma conta pendente neste mês.',
+                cardsSummary ? `Cartões de crédito: ${cardsSummary}` : 'Nenhum cartão cadastrado.'
             ].join(' | ');
+        }
+
+        function tryExecuteNaturalFinancialAction(rawText) {
+            const lower = rawText.toLowerCase().trim();
+
+            // Ação 1: Marcar conta pendente como paga via linguagem natural
+            const payMatch = lower.match(/(?:paguei|quitar|marcar como paga|baixar)\s+(?:a\s+conta\s+de\s+|o\s+boleto\s+de\s+|a\s+|o\s+)?(.+)/i);
+            if (payMatch && payMatch[1]) {
+                const target = payMatch[1].replace(/[.!?]+$/, '').trim();
+                const foundTx = transactions.find(t =>
+                    t.type === 'expense' &&
+                    t.status !== 'paid' &&
+                    t.description.toLowerCase().includes(target)
+                );
+                if (foundTx) {
+                    foundTx.status = 'paid';
+                    foundTx.paymentMethod = 'PIX';
+                    balance -= Number(foundTx.amount || 0);
+                    saveState();
+                    renderAll();
+                    return `Perfeito! Marquei "${foundTx.description}" no valor de ${formatCurrency(foundTx.amount)} como paga e atualizei seu saldo disponível para ${formatCurrency(balance)}.`;
+                }
+            }
+
+            // Ação 2: Lançamento rápido em uma frase ("gastei 50 reais no mercado", "recebi 1200 de freela", "adiciona 90 de luz")
+            const quickAddMatch = lower.match(/^(?:gastei|paguei|lancei|lançar|adiciona|adicionar|registra|registrar|recebi|entrou)\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais)?\s*(?:de|no|na|com|em|para)?\s+(.+)/i);
+            if (quickAddMatch && quickAddMatch[1] && quickAddMatch[2]) {
+                const amount = Number(quickAddMatch[1].replace(',', '.'));
+                const descRaw = quickAddMatch[2].replace(/[.!?]+$/, '').trim();
+                if (amount > 0 && descRaw.length >= 2) {
+                    const isIncome = /^(recebi|entrou)/i.test(lower);
+                    const isAlreadyPaid = /^(gastei|paguei|recebi|entrou)/i.test(lower);
+                    const catId = isIncome ? 'salario' : classifyCategoryByText(descRaw);
+                    const descFormatted = descRaw.charAt(0).toUpperCase() + descRaw.slice(1);
+                    transactions.unshift({
+                        id: `tx_nlp_${Date.now()}`,
+                        description: descFormatted,
+                        amount,
+                        date: getTodayIso(),
+                        category: catId,
+                        type: isIncome ? 'income' : 'expense',
+                        status: isAlreadyPaid ? 'paid' : 'pending',
+                        isRecurring: false,
+                        recurringGroupId: '',
+                        paymentMethod: isAlreadyPaid ? 'Direto' : '',
+                        paymentCode: '',
+                        receiptDataUrl: ''
+                    });
+                    if (isAlreadyPaid) {
+                        if (isIncome) balance += amount;
+                        else balance -= amount;
+                    }
+                    saveState();
+                    renderAll();
+                    return isIncome
+                        ? `Excelente! Registrei a entrada "${descFormatted}" de ${formatCurrency(amount)}. Seu novo saldo disponível é ${formatCurrency(balance)}.`
+                        : `Anotado! Registrei "${descFormatted}" no valor de ${formatCurrency(amount)} na categoria ${getCategoryMeta(catId).name}${isAlreadyPaid ? `, já descontado do saldo (${formatCurrency(balance)})` : ' como pendente'}.`;
+                }
+            }
+
+            return null;
         }
 
         function getSmartLocalAssistantReply(userQuestion) {
             const userName = currentUser?.name || 'você';
             const lower = userQuestion.toLowerCase().trim();
 
-            // 1. Interações sociais, cumprimentos e cortesia
             if (/^(oi|olá|ola|ei|hey|bom dia|boa tarde|boa noite|e aí|e ai)[\s!?.]*$/i.test(lower)) {
                 return `${getGreetingByHour()}, ${userName}! Que bom falar com você. Como posso ajudar nas suas finanças hoje?`;
             }
             if (/(como você está|como voce esta|tudo bem|tudo certo|tudo joia|como vai)/i.test(lower)) {
-                return `Tudo ótimo por aqui, ${userName}, obrigado por perguntar! E com você, tudo bem? Estou à disposição para organizar suas contas ou tirar qualquer dúvida financeira.`;
+                return `Tudo excelente por aqui, ${userName}, muito obrigado por perguntar! E com você, tudo bem? Estou à disposição para cuidar das suas contas ou analisar seu orçamento.`;
             }
             if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar)/i.test(lower)) {
-                return `Claro que posso, ${userName}! Posso cadastrar contas, consultar seu saldo, fazer um resumo do mês, criar categorias ou dar dicas para você economizar. O que deseja fazer primeiro?`;
+                return `Com toda certeza, ${userName}! Posso registrar gastos na hora, marcar contas como pagas, analisar seus cartões, calcular parcelas ou dar dicas personalizadas de economia. Por onde começamos?`;
             }
             if (/(obrigad|valeu|agradeço|agradeco)/i.test(lower)) {
                 return `Por nada, ${userName}! Sempre que precisar organizar suas finanças, é só me chamar.`;
             }
             if (/(quem é você|quem e voce|seu nome|o que você faz|o que voce faz)/i.test(lower)) {
-                return `Eu sou ${selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha'}, seu assistente financeiro inteligente. Fui ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} para cuidar das suas contas, categorias, cartões e planejamento financeiro.`;
+                return `Eu sou ${selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha'}, seu assistente financeiro inteligente. Fui ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} para organizar suas contas, cartões, categorias e ajudar você a tomar melhores decisões financeiras.`;
             }
 
-            // 2. Consultas e perguntas financeiras locais
-            if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|investir|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
+            if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|investir|orçamento|orcamento|parcela|juros|dívida|divida|pagar|categoria)/i.test(lower)) {
                 if (/resumo|gastos|contas|pendente|quanto gastei/.test(lower)) {
                     const periodTxs = getFilteredTransactionsForPeriod();
                     const pendentes = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
                     const pagas = periodTxs.filter(t => t.type === 'expense' && t.status === 'paid');
                     const totalPend = pendentes.reduce((s, t) => s + Number(t.amount || 0), 0);
                     const totalPagas = pagas.reduce((s, t) => s + Number(t.amount || 0), 0);
-                    return `No período ${selectedPeriod}, seu saldo disponível é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} no valor de ${formatCurrency(totalPend)}.`;
+                    return `No período ${selectedPeriod}, seu saldo disponível está em ${formatCurrency(balance)}. Você já quitou ${formatCurrency(totalPagas)} e possui ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} totalizando ${formatCurrency(totalPend)}.`;
                 }
                 if (/cartão|cartao|fatura|limite/.test(lower)) {
                     if (creditCards.length === 0) {
-                        return `Você ainda não tem cartões de crédito cadastrados no painel, ${userName}. Pode adicionar um clicando em "Painel de Gestão financeira".`;
+                        return `Você ainda não possui cartões de crédito cadastrados no painel, ${userName}. Você pode adicionar um rapidamente no Painel de Gestão financeira.`;
                     }
                     const resumoCartoes = creditCards.map(c => {
                         const t = getCardTotals(c);
-                        return `${c.name} com fatura de ${formatCurrency(t.totalInvoice)} (${t.isPaid ? 'paga' : 'pendente'})`;
-                    }).join(' e ');
-                    return `Seus cartões cadastrados são: ${resumoCartoes}.`;
+                        return `${c.name} com fatura de ${formatCurrency(t.totalInvoice)} (${t.isPaid ? 'paga' : 'pendente'}) e limite livre de ${formatCurrency(t.available)}`;
+                    }).join('; ');
+                    return `Aqui está a situação dos seus cartões: ${resumoCartoes}.`;
                 }
-                if (/economizar|poupar|guardar|dica|investir/.test(lower)) {
-                    return `Uma regra prática e eficiente é separar pelo menos 10% a 15% das suas entradas logo que receber e acompanhar as despesas por categoria no painel para cortar pequenos excessos.`;
+                if (/economizar|poupar|guardar|dica|investir|reserva/.test(lower)) {
+                    return `Uma estratégia eficaz é aplicar a regra 50-30-20: destinar até 50% da renda para gastos essenciais, 30% para estilo de vida e reservar 20% logo no início do mês para sua reserva de emergência.`;
                 }
-                return `Seu saldo atual disponível é de ${formatCurrency(balance)}. Se quiser analisar uma conta específica, cadastrar um lançamento ou fazer um cálculo financeiro, pode me dizer!`;
+                return `Seu saldo atual disponível é de ${formatCurrency(balance)}. Você pode me pedir para lançar um gasto, marcar uma conta como paga ou analisar suas categorias.`;
             }
 
-            // 3. Assunto fora do escopo financeiro
-            return `Eu sou ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro' : 'uma assistente financeira'} e fui ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} especialmente para cuidar das suas finanças, contas e planejamento financeiro — por isso não tenho conhecimento sobre esse assunto. Mas se precisar organizar gastos, calcular valores ou tirar dúvidas financeiras, estou à disposição!`;
+            return `Eu sou ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro' : 'uma assistente financeira'} e fui ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} exclusivamente para cuidar das suas finanças, contas e planejamento financeiro — por isso não sei sobre esse assunto. Mas se quiser organizar gastos, calcular valores ou tirar dúvidas financeiras, estou pronto para ajudar!`;
         }
 
         async function askIntelligentAssistant(userQuestion) {
             const userName = currentUser?.name || 'você';
+            const styleMap = {
+                friendly: 'Seu tom é caloroso, empático, natural, fluido e acolhedor, com vocabulário variado e humano.',
+                objective: 'Seu tom é direto, executivo, claro e extremamente objetivo, sem rodeios.',
+                consultant: 'Seu tom é de um consultor financeiro estratégico e perspicaz, oferecendo insights práticos e inteligentes sobre os números do usuário.'
+            };
             const personaDesc = selectedAssistant === 'Jarvis'
-                ? 'Você é o Jarvis, assistente financeiro pessoal masculino. Seu tom é educado, profissional, cordial, fluido e objetivo.'
-                : 'Você é a Millynha, assistente financeira pessoal feminina. Seu tom é educado, acolhedor, profissional, fluido e objetivo.';
+                ? `Você é o Jarvis, assistente financeiro pessoal masculino. ${styleMap[aiPersonaStyle] || styleMap.friendly}`
+                : `Você é a Millynha, assistente financeira pessoal feminina. ${styleMap[aiPersonaStyle] || styleMap.friendly}`;
 
             const systemInstruction = `${personaDesc}
 Regras obrigatórias de comportamento:
-1. Responda sempre em português do Brasil natural, fluido e educado, em no máximo 2 a 4 frases curtas (texto corrido sem asteriscos, sem markdown e sem listas longas, pois será lido em voz alta).
-2. Interações sociais e cotidianas (cumprimentos como "oi", "bom dia", "como você está?", "tudo bem?", "você pode me ajudar?", "obrigado", "quem é você?"): responda com simpatia, naturalidade e educação, colocando-se à disposição.
-3. Assuntos financeiros (contas, saldo, gastos, cartões, categorias, economia, investimentos, cálculos, organização financeira, planejamento): responda com inteligência, precisão e clareza usando os dados reais do usuário abaixo.
-4. Assuntos FORA da área financeira (ex: receitas culinárias, esportes, futebol, medicina, história, programação, entretenimento ou temas sem relação com finanças e cortesia): recuse com muita educação dizendo que você é ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro e não foi programado' : 'uma assistente financeira e não foi programada'} para aquele assunto, e ofereça ajuda com finanças.
-5. Nunca mencione nem revele senhas de nenhum usuário.
+1. Responda sempre em português do Brasil natural, fluido, rico e educado, em no máximo 2 a 4 frases curtas (texto corrido sem asteriscos, sem markdown e sem listas longas, pois será convertido em voz humana).
+2. Evite repetir sempre as mesmas palavras ou bordões; varie seu vocabulário de forma natural como uma pessoa inteligente faria.
+3. Interações sociais e cotidianas (cumprimentos como "oi", "bom dia", "como você está?", "tudo bem?", "você pode me ajudar?", "obrigado", "quem é você?"): responda com simpatia, naturalidade e educação, colocando-se à disposição.
+4. Assuntos financeiros (contas, saldo, gastos, cartões, categorias, economia, investimentos, juros, parcelas, planejamento): responda com inteligência, precisão e clareza usando os dados reais do usuário abaixo.
+5. Assuntos FORA da área financeira (ex: receitas culinárias, esportes, futebol, medicina, história, entretenimento ou temas sem relação com finanças e cortesia): recuse com muita educação dizendo que você é ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro' : 'uma assistente financeira'} e que, por esse motivo, não sabe sobre aquele assunto pois não foi ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} para ele, oferecendo ajuda com finanças.
+6. Nunca mencione nem revele senhas de nenhum usuário.
 Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             if (!geminiApiKey) {
@@ -2541,8 +2558,8 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             try {
                 aiConversationHistory.push({ role: 'user', parts: [{ text: userQuestion }] });
-                if (aiConversationHistory.length > 10) {
-                    aiConversationHistory = aiConversationHistory.slice(-10);
+                if (aiConversationHistory.length > 12) {
+                    aiConversationHistory = aiConversationHistory.slice(-12);
                 }
 
                 const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
@@ -2552,8 +2569,8 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                         systemInstruction: { parts: [{ text: systemInstruction }] },
                         contents: aiConversationHistory,
                         generationConfig: {
-                            temperature: 0.6,
-                            maxOutputTokens: 260
+                            temperature: Number.isFinite(aiTemperature) ? aiTemperature : 0.72,
+                            maxOutputTokens: 320
                         }
                     })
                 });
@@ -2605,6 +2622,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
         }
 
         async function handleVoiceCommand(rawTranscript) {
+            stopAllAssistantAudio();
             const text = String(rawTranscript || '').trim();
             if (!text) return;
             const lower = text.toLowerCase();
@@ -2692,6 +2710,12 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 return;
             }
 
+            const actionReply = tryExecuteNaturalFinancialAction(text);
+            if (actionReply) {
+                speakText(actionReply, text);
+                return;
+            }
+
             if (/(cadastrar|criar|inserir|adicionar|lançar|registrar|nova|novo)\s+(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(conta|dívida|divida|boleto|despesa|pagamento)/i.test(lower)) {
                 voiceFlowState = { step: 'ask_name', description: '', amount: 0 };
                 speakText('Com certeza! Qual é o nome da conta que você deseja cadastrar?', text);
@@ -2718,17 +2742,15 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             speakText(intelligentAnswer, text);
         }
 
-        function toggleVoiceRecognition() {
+        function startVoiceRecognitionDirect() {
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) {
                 showToast('Reconhecimento de voz não suportado neste navegador. Use o campo de texto abaixo.');
                 return;
             }
+            if (isListening) return;
 
-            if (isListening && activeSpeechRecognition) {
-                activeSpeechRecognition.stop();
-                return;
-            }
+            stopAllAssistantAudio();
 
             const rec = new SpeechRec();
             rec.lang = 'pt-BR';
@@ -2738,8 +2760,13 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             rec.onstart = () => {
                 isListening = true;
+                stopAllAssistantAudio();
                 document.getElementById('voiceOrbRing')?.classList.remove('hidden');
                 document.getElementById('voiceStatusTitle').textContent = 'OUVINDO VOCÊ...';
+            };
+
+            rec.onspeechstart = () => {
+                stopAllAssistantAudio();
             };
 
             rec.onresult = (event) => {
@@ -2759,7 +2786,20 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 document.getElementById('voiceStatusTitle').textContent = 'APERTE E FALE';
             };
 
-            rec.start();
+            try {
+                rec.start();
+            } catch (e) {}
+        }
+
+        function toggleVoiceRecognition() {
+            stopAllAssistantAudio();
+
+            if (isListening && activeSpeechRecognition) {
+                activeSpeechRecognition.stop();
+                return;
+            }
+
+            startVoiceRecognitionDirect();
         }
 
         // ==================== RENDERIZAÇÃO DO PAINEL ====================
@@ -3619,10 +3659,14 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             };
             if (navigator.share) {
                 navigator.share(shareData).catch(() => {});
-            } else if (navigator.clipboard) {
-                navigator.clipboard.writeText(window.location.href).then(() => {
-                    showToast('Link copiado para compartilhar!');
-                }).catch(() => {});
+            } else {
+                const temp = document.createElement('textarea');
+                temp.value = window.location.href;
+                document.body.appendChild(temp);
+                temp.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(temp);
+                showToast('Link copiado para compartilhar!');
             }
         }
 
@@ -3720,7 +3764,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             // Navegação Principal & Voz
             document.getElementById('btnLogout')?.addEventListener('click', () => {
-                window.speechSynthesis?.cancel();
+                stopAllAssistantAudio();
                 currentUser = null;
                 activeProfileUserId = null;
                 hasGreetedThisSession = false;
@@ -3728,6 +3772,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 showScreen('screenLogin');
             });
             document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
+                stopAllAssistantAudio();
                 showScreen('screenManagement');
                 renderAll();
             });
@@ -3737,8 +3782,13 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             });
 
             document.getElementById('btnVoiceOrb')?.addEventListener('click', toggleVoiceRecognition);
+            document.getElementById('btnInterruptSpeech')?.addEventListener('click', () => {
+                stopAllAssistantAudio();
+                showToast('Fala interrompida.');
+            });
 
             const sendTextQuestion = () => {
+                stopAllAssistantAudio();
                 const inp = document.getElementById('voiceTextQuestionInput');
                 const val = (inp?.value || '').trim();
                 if (!val) return;
@@ -3746,16 +3796,20 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 handleVoiceCommand(val);
             };
             document.getElementById('btnSendTextQuestion')?.addEventListener('click', sendTextQuestion);
+            document.getElementById('voiceTextQuestionInput')?.addEventListener('focus', stopAllAssistantAudio);
             document.getElementById('voiceTextQuestionInput')?.addEventListener('keydown', (e) => {
+                stopAllAssistantAudio();
                 if (e.key === 'Enter') sendTextQuestion();
             });
 
             document.querySelectorAll('[data-voice-prompt]').forEach(btn => {
                 btn.addEventListener('click', () => {
+                    stopAllAssistantAudio();
                     handleVoiceCommand(btn.getAttribute('data-voice-prompt'));
                 });
             });
             document.getElementById('reminderAlertPill')?.addEventListener('click', () => {
+                stopAllAssistantAudio();
                 handleVoiceCommand('Quais são meus lembretes?');
             });
 
@@ -3815,7 +3869,17 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 showToast('Chave salva!');
             });
             document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
-                speakText(`${getGreetingByHour()}! A voz e a inteligência da ${selectedAssistant} estão ativas e prontas para atender.`);
+                speakText(`${getGreetingByHour()}! Minha voz humanizada e minha inteligência financeira estão prontas. Pode me interromper a qualquer momento se quiser falar!`);
+            });
+            document.getElementById('aiPersonaStyleSelect')?.addEventListener('change', (e) => {
+                aiPersonaStyle = e.target.value;
+                localStorage.setItem('af_ai_persona_style', aiPersonaStyle);
+                showToast('Estilo de personalidade da IA atualizado!');
+            });
+            document.getElementById('aiTemperatureSelect')?.addEventListener('change', (e) => {
+                aiTemperature = Number(e.target.value) || 0.72;
+                localStorage.setItem('af_ai_temperature', String(aiTemperature));
+                showToast('Criatividade neural atualizada!');
             });
             document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', (e) => {
                 adminSummaryScope = e.target.value;
@@ -3952,7 +4016,13 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             document.getElementById('transactionsListContainer')?.addEventListener('click', (e) => {
                 const copyCode = e.target.closest('[data-copy-code]')?.getAttribute('data-copy-code');
                 if (copyCode) {
-                    navigator.clipboard?.writeText(decodeURIComponent(copyCode)).then(() => showToast('Código copiado!')).catch(() => {});
+                    const temp = document.createElement('textarea');
+                    temp.value = decodeURIComponent(copyCode);
+                    document.body.appendChild(temp);
+                    temp.select();
+                    try { document.execCommand('copy'); } catch (err) {}
+                    document.body.removeChild(temp);
+                    showToast('Código copiado!');
                     return;
                 }
                 const viewRecId = e.target.closest('[data-view-receipt]')?.getAttribute('data-view-receipt');
@@ -4007,7 +4077,15 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             document.getElementById('btnConfirmPayBill')?.addEventListener('click', confirmPayBill);
             document.getElementById('btnCopyPayBillCode')?.addEventListener('click', () => {
                 const txt = document.getElementById('payBillCodeText').textContent;
-                if (txt) navigator.clipboard?.writeText(txt).then(() => showToast('Código copiado!')).catch(() => {});
+                if (txt) {
+                    const temp = document.createElement('textarea');
+                    temp.value = txt;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    try { document.execCommand('copy'); } catch (err) {}
+                    document.body.removeChild(temp);
+                    showToast('Código copiado!');
+                }
             });
             document.querySelectorAll('.pay-method-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
