@@ -1,4 +1,217 @@
+```html
 <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estúdio Interativo — Assistente Financeiro Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        code, pre, textarea.code-area {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .device-shell-mobile {
+            width: 100%;
+            max-width: 412px;
+            height: 100%;
+            max-height: 840px;
+            border-radius: 36px;
+            border: 10px solid #1e293b;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+            background: #0f172a;
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .device-shell-desktop {
+            width: 100%;
+            max-width: 100%;
+            height: 100%;
+            max-height: 100%;
+            border-radius: 16px;
+            border: 1px solid #334155;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+            background: #0f172a;
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .studio-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .studio-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        .studio-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+        }
+        .studio-scroll::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+
+    <!-- ==================== BARRA SUPERIOR DO ESTÚDIO ==================== -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 z-30 shadow-lg">
+        <!-- Marca & Abas Principais -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-black text-white text-base shadow">
+                    $
+                </div>
+                <div class="hidden md:block">
+                    <h1 class="text-xs font-extrabold tracking-tight text-white leading-none">Estúdio Interativo</h1>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Assistente Financeiro IA</p>
+                </div>
+            </div>
+
+            <!-- Alternador de Abas -->
+            <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button type="button" id="tabLivePreview"
+                    class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow transition-all flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                    <span>Testar App ao Vivo</span>
+                </button>
+                <button type="button" id="tabSourceCode"
+                    class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition-all flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                    <span>Ver e Copiar Código HTML</span>
+                </button>
+            </div>
+
+            <!-- Dica Rápida de Senhas de Teste -->
+            <div class="hidden lg:flex items-center gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-1.5 text-[11px] text-slate-300">
+                <span class="text-amber-400 font-extrabold">Senhas teste:</span>
+                <button type="button" data-quick-copy="Xy453200*" title="Clique para copiar senha do Joabe"
+                    class="bg-slate-950 hover:bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-md font-mono text-emerald-400 font-bold transition-colors">
+                    Xy453200* (Joabe)
+                </button>
+                <span class="text-slate-500">ou</span>
+                <button type="button" data-quick-copy="123" title="Clique para copiar senha da Anúbia"
+                    class="bg-slate-950 hover:bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-md font-mono text-sky-400 font-bold transition-colors">
+                    123 (Anúbia)
+                </button>
+            </div>
+        </div>
+
+        <!-- Controles de Tela & Ações de Cópia/Download -->
+        <div class="flex items-center gap-2">
+            <!-- Alternador Celular / Tela Cheia (visível na aba de teste) -->
+            <div id="viewportToggleGroup" class="hidden sm:flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button type="button" id="btnModeMobile"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-white transition-colors">
+                    Celular
+                </button>
+                <button type="button" id="btnModeDesktop"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition-colors">
+                    Tela Cheia
+                </button>
+            </div>
+
+            <!-- Botão Baixar .html -->
+            <button type="button" id="btnDownloadHtml"
+                class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-extrabold px-3 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                </svg>
+                <span class="hidden sm:inline">Baixar .html</span>
+            </button>
+
+            <!-- Botão Copiar Código Completo -->
+            <button type="button" id="btnCopyFullCode"
+                class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center gap-1.5">
+                <svg id="copyIconDefault" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <svg id="copyIconSuccess" class="hidden w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span id="copyBtnLabel">Copiar Código Completo</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Faixa Mobile de Senhas Rápidas -->
+    <div class="lg:hidden bg-slate-900/70 border-b border-slate-800/80 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+        <span class="text-slate-400 font-semibold">Senhas teste (toque p/ copiar):</span>
+        <div class="flex items-center gap-1.5">
+            <button type="button" data-quick-copy="Xy453200*"
+                class="bg-slate-950 border border-slate-700 px-2 py-0.5 rounded font-mono text-emerald-400 font-bold">
+                Joabe: Xy453200*
+            </button>
+            <button type="button" data-quick-copy="123"
+                class="bg-slate-950 border border-slate-700 px-2 py-0.5 rounded font-mono text-sky-400 font-bold">
+                Anúbia: 123
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== ÁREA PRINCIPAL DO ESTÚDIO ==================== -->
+    <main class="flex-1 relative overflow-hidden">
+
+        <!-- ABA 1: TESTAR APP AO VIVO -->
+        <section id="paneLivePreview" class="w-full h-full flex items-center justify-center p-2 sm:p-5 bg-[radial-gradient(circle_at_top,#1e293b_0%,#020617_75%)]">
+            <div id="previewDeviceShell" class="device-shell-mobile relative">
+                <iframe id="liveAppIframe" title="Assistente Financeiro Inteligente ao Vivo"
+                    allow="microphone; camera; clipboard-write; web-share"
+                    class="w-full h-full border-0 bg-slate-950"></iframe>
+            </div>
+        </section>
+
+        <!-- ABA 2: VER E COPIAR CÓDIGO HTML PURO -->
+        <section id="paneSourceCode" class="hidden w-full h-full flex flex-col bg-slate-950 p-3 sm:p-5">
+            <div class="max-w-5xl w-full mx-auto flex-1 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+                <!-- Cabeçalho do Editor de Código -->
+                <div class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                        <span class="ml-2 text-xs font-mono font-bold text-slate-300">index.html</span>
+                        <span id="codeStatsBadge" class="text-[11px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-semibold">HTML Completo Autônomo</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btnSelectAllCode"
+                            class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-700">
+                            Selecionar Tudo
+                        </button>
+                        <button type="button" id="btnCopyCodeInline"
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-lg shadow">
+                            Copiar Código
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Área de Visualização e Cópia do Código HTML -->
+                <textarea id="rawHtmlCodeTextarea" readonly spellcheck="false"
+                    class="code-area flex-1 w-full bg-slate-950 text-emerald-300 text-xs leading-relaxed p-4 focus:outline-none resize-none studio-scroll selection:bg-blue-600 selection:text-white"></textarea>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast de Feedback do Estúdio -->
+    <div id="studioToast" class="hidden fixed bottom-5 right-5 z-50 bg-emerald-600 text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-2xl border border-emerald-400/40"></div>
+
+    <!-- ==================== CÓDIGO-FONTE PURO DO APLICATIVO (SEM O ESTÚDIO) ==================== -->
+    <template id="standaloneAppTemplate"><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -246,12 +459,12 @@
             </button>
 
             <!-- Orbe Central de Voz -->
-            <div class="flex-1 flex flex-col items-center justify-center py-3 text-center space-y-3">
+            <div class="flex-1 flex flex-col items-center justify-center py-2 text-center space-y-3">
                 <div class="relative flex items-center justify-center">
                     <div id="voiceOrbRing" class="hidden absolute w-36 h-36 rounded-full bg-blue-500/25 orb-listening-ring"></div>
                     <button type="button" id="btnVoiceOrb"
-                        class="btn-press relative w-32 h-32 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white">
-                        <svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        class="btn-press relative w-28 h-28 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white">
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
                         </svg>
@@ -260,27 +473,37 @@
 
                 <div class="space-y-1 max-w-xs">
                     <h3 id="voiceStatusTitle" class="text-base font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
-                    <p id="voiceStatusSub" class="text-xs text-slate-500">Toque no microfone para conversar com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
+                    <p id="voiceStatusSub" class="text-xs text-slate-500">Converse ou pergunte qualquer coisa para <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
                 </div>
 
                 <!-- Transcrição / Resposta da Assistente -->
-                <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left"></div>
+                <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text"></div>
+
+                <!-- Campo de Pergunta Rápida por Texto -->
+                <div class="w-full flex gap-1.5">
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte qualquer coisa ou dê um comando..."
+                        class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-sm">
+                    <button type="button" id="btnSendTextQuestion"
+                        class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
+                        Enviar
+                    </button>
+                </div>
 
                 <!-- Sugestões Rápidas -->
-                <div class="pt-1 space-y-1.5 w-full">
-                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Ou toque em uma sugestão</p>
+                <div class="pt-0.5 space-y-1.5 w-full">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Sugestões rápidas</p>
                     <div class="flex flex-wrap justify-center gap-1.5">
+                        <button type="button" data-voice-prompt="Resumo das minhas contas deste mês"
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
+                            "Resumo do mês"
+                        </button>
                         <button type="button" data-voice-prompt="Cadastrar uma nova conta"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Cadastrar nova conta"
+                            "Cadastrar conta"
                         </button>
-                        <button type="button" data-voice-prompt="Criar categoria Educação"
+                        <button type="button" data-voice-prompt="Como posso economizar dinheiro este mês?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Criar categoria"
-                        </button>
-                        <button type="button" data-voice-prompt="Qual meu saldo?"
-                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Qual meu saldo?"
+                            "Dica de economia"
                         </button>
                     </div>
                 </div>
@@ -353,15 +576,15 @@
                         </svg>
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900">Painel Gerenciável do Administrador</h3>
-                            <p class="text-[11px] text-slate-500">Toque para recolher ou expandir • Gerenciar usuários e voz</p>
+                            <p class="text-[11px] text-slate-500">Toque para recolher ou expandir • Gerenciar usuários e IA</p>
                         </div>
                     </div>
                 </button>
 
                 <div id="adminJoabeBody" class="space-y-3.5 pt-1">
-                    <!-- Configuração Chave Voz Neural -->
+                    <!-- Configuração Chave IA & Voz Neural -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
-                        <label class="block text-xs font-extrabold text-slate-800">Chave Voz Neural (Gemini API Key)</label>
+                        <label class="block text-xs font-extrabold text-slate-800">Chave IA &amp; Voz Neural (Gemini API Key)</label>
                         <div class="flex gap-1.5">
                             <input type="password" id="geminiApiKeyInput" placeholder="Cole sua chave AIzaSy..."
                                 class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500">
@@ -472,7 +695,7 @@
                         </button>
                     </div>
 
-                    <!-- Cartões de Categoria (Visíveis no modo "Por Categoria" para filtrar, editar ou excluir) -->
+                    <!-- Cartões de Categoria -->
                     <div id="categoriesFilterSection" class="hidden space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-slate-500">Toque em uma categoria para selecionar, editar ou excluir:</span>
@@ -482,7 +705,6 @@
                         </div>
                         <div id="categoriesSummaryGrid" class="grid grid-cols-2 gap-2"></div>
 
-                        <!-- Barra de Ações da Categoria Selecionada (Editar / Excluir com Confirmação) -->
                         <div id="selectedCategoryActionBar" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
                             <span id="selectedCategoryActionLabel" class="text-xs font-extrabold text-blue-950 truncate">Categoria</span>
                             <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -509,7 +731,7 @@
                 </div>
             </section>
 
-            <!-- CARTÕES DE CRÉDITO (SEPARADO: DADOS DO CARTÃO E FATURA GERAL VS. COMPRAS DO CARTÃO) -->
+            <!-- CARTÕES DE CRÉDITO -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0">
@@ -587,7 +809,6 @@
                     </div>
                 </div>
 
-                <!-- Opção Recorrente (Repete Todo Mês) -->
                 <label class="flex items-center gap-2.5 bg-blue-50/70 border border-blue-200 rounded-2xl p-3 cursor-pointer">
                     <input type="checkbox" id="txRecurringCheckbox" class="w-4 h-4 accent-blue-600 rounded">
                     <div>
@@ -802,7 +1023,7 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL 1: DADOS DO CARTÃO (NOME, LIMITE, VENCIMENTO E SITUAÇÃO GERAL DA FATURA) ==================== -->
+    <!-- ==================== MODAL 1: DADOS DO CARTÃO ==================== -->
     <div id="creditCardModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
@@ -813,7 +1034,6 @@
                 <button type="button" id="btnCloseCardModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
             </div>
 
-            <!-- Bloco Agrupado: Informações Principais do Cartão -->
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Cartão</label>
@@ -964,7 +1184,6 @@
             </div>
             <p id="facialModalStatus" class="text-xs font-bold text-blue-200">Centralize seu rosto na moldura oval</p>
 
-            <!-- Moldura Oval -->
             <div id="govbrOvalFrame" class="relative w-52 h-64 mx-auto rounded-[50%] overflow-hidden border-4 border-amber-400 shadow-xl bg-slate-950 transition-colors duration-300">
                 <video id="facialVideoEl" autoplay playsinline webkit-playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;"></video>
                 <div class="govbr-scan-beam absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
@@ -1044,7 +1263,7 @@
 
         let selectedPeriod = getCurrentYearMonth();
         let selectedCategoryFilter = 'all';
-        let categoryViewMode = 'all'; // 'all' = Lista Completa | 'byCategory' = Por Categoria
+        let categoryViewMode = 'all';
         let editingTransactionId = null;
         let editingCardId = null;
         let activePurchaseCardId = null;
@@ -1063,6 +1282,8 @@
         let activeSpeechRecognition = null;
         let isListening = false;
         let voiceFlowState = null;
+        let aiConversationHistory = [];
+        let hasGreetedThisSession = false;
         let facialStream = null;
         let deferredPwaPrompt = null;
 
@@ -1154,6 +1375,13 @@
             const parts = isoStr.split('T')[0].split('-');
             if (parts.length !== 3) return isoStr;
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getGreetingByHour() {
+            const hour = new Date().getHours();
+            if (hour >= 5 && hour < 12) return 'Bom dia';
+            if (hour >= 12 && hour < 18) return 'Boa tarde';
+            return 'Boa noite';
         }
 
         function showToast(msg) {
@@ -1490,8 +1718,8 @@
             }
             if (status) {
                 status.textContent = geminiApiKey
-                    ? 'Chave Neural ativa'
-                    : 'Sem chave neural (usando voz do aparelho)';
+                    ? 'IA Conversacional e Voz Neural ativas'
+                    : 'Sem chave IA (usando respostas locais e voz do aparelho)';
             }
         }
 
@@ -1873,8 +2101,26 @@
             }
         }
 
+        // ==================== SAUDAÇÃO INTELIGENTE AO LOGAR ====================
+        function greetUserOnLogin(userObj) {
+            if (!userObj || hasGreetedThisSession) return;
+            hasGreetedThisSession = true;
+
+            const greeting = getGreetingByHour();
+            const alerts = getAlertsExactly5DaysBeforeDue();
+            const intro = selectedAssistant === 'Jarvis'
+                ? `${greeting}, ${userObj.name}! Aqui é o Jarvis, seu assistente financeiro. Estou à disposição para organizar suas finanças ou responder a qualquer pergunta.`
+                : `${greeting}, ${userObj.name}! Eu sou a Millynha, sua assistente financeira. É um prazer te atender — estou pronta para ajudar com suas contas ou responder qualquer dúvida!`;
+
+            const extraReminder = alerts.length > 0
+                ? ` A propósito, você tem ${alerts.length} ${alerts.length === 1 ? 'conta que vence' : 'contas que vencem'} em 5 dias.`
+                : '';
+
+            speakText(`${intro}${extraReminder}`);
+        }
+
         // ==================== AUTENTICAÇÃO (SENHA, DIGITAL E FACIAL) ====================
-        function completeLogin(userObj) {
+        async function completeLogin(userObj) {
             if (!userObj) return;
             if (userObj.status === 'pending') {
                 const err = document.getElementById('loginErrorMsg');
@@ -1886,6 +2132,8 @@
             }
 
             currentUser = userObj;
+            hasGreetedThisSession = false;
+            aiConversationHistory = [];
             localStorage.setItem('af_last_user_id', userObj.id);
             const err = document.getElementById('loginErrorMsg');
             if (err) err.classList.add('hidden');
@@ -1894,15 +2142,9 @@
             if (passInput) passInput.value = '';
 
             showScreen('screenVoiceOnly');
-            loadProfileData(userObj.id);
             updateAssistantSelectionUI();
-
-            setTimeout(() => {
-                const alerts = getAlertsExactly5DaysBeforeDue();
-                if (alerts.length > 0) {
-                    speakText(`Olá ${userObj.name}! Lembrete: você tem ${alerts.length} ${alerts.length === 1 ? 'conta que vence' : 'contas que vencem'} em 5 dias.`);
-                }
-            }, 600);
+            await loadProfileData(userObj.id);
+            greetUserOnLogin(userObj);
         }
 
         function handlePasswordLogin() {
@@ -2269,7 +2511,7 @@
             return alerts;
         }
 
-        // ==================== VOZ (MILLYNHA & JARVIS PT-BR) ====================
+        // ==================== VOZ & IA CONVERSACIONAL (MILLYNHA & JARVIS) ====================
         function updateAssistantSelectionUI() {
             const label = document.getElementById('activeAssistantNameLabel');
             if (label) label.textContent = selectedAssistant;
@@ -2285,6 +2527,12 @@
                     btnM.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300';
                 }
             }
+        }
+
+        function setOrbSpeakingState(speaking) {
+            const orb = document.getElementById('btnVoiceOrb');
+            if (!orb) return;
+            orb.classList.toggle('orb-speaking', Boolean(speaking));
         }
 
         function speakWithBrowserPtBr(text) {
@@ -2306,15 +2554,23 @@
                         utter.pitch = 1.05;
                     }
                 }
-                utter.rate = 1.02;
+                utter.rate = 1.03;
+                utter.onstart = () => setOrbSpeakingState(true);
+                utter.onend = () => setOrbSpeakingState(false);
+                utter.onerror = () => setOrbSpeakingState(false);
                 window.speechSynthesis.speak(utter);
-            } catch (e) {}
+            } catch (e) {
+                setOrbSpeakingState(false);
+            }
         }
 
-        async function speakText(text) {
+        async function speakText(text, userPromptForBox = '') {
             const box = document.getElementById('voiceTranscriptBox');
             if (box) {
-                box.innerHTML = `<strong class="text-blue-700">${selectedAssistant}:</strong> ${text}`;
+                const userHtml = userPromptForBox
+                    ? `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${userPromptForBox}</div>`
+                    : '';
+                box.innerHTML = `${userHtml}<div class="text-slate-800"><strong class="text-blue-700">${selectedAssistant}:</strong> ${text}</div>`;
                 box.classList.remove('hidden');
             }
 
@@ -2361,7 +2617,10 @@
                     const blob = new Blob([bytes], { type: mimeType });
                     const url = URL.createObjectURL(blob);
                     const audio = new Audio(url);
-                    audio.play().catch(() => {});
+                    setOrbSpeakingState(true);
+                    audio.onended = () => setOrbSpeakingState(false);
+                    audio.onerror = () => setOrbSpeakingState(false);
+                    audio.play().catch(() => setOrbSpeakingState(false));
                     return;
                 }
 
@@ -2379,8 +2638,115 @@
                 const source = ctx.createBufferSource();
                 source.buffer = buffer;
                 source.connect(ctx.destination);
+                setOrbSpeakingState(true);
+                source.onended = () => setOrbSpeakingState(false);
                 source.start();
-            } catch (e) {}
+            } catch (e) {
+                setOrbSpeakingState(false);
+            }
+        }
+
+        function buildFinancialContextSummary() {
+            const periodTxs = getFilteredTransactionsForPeriod();
+            let paidSum = 0;
+            let pendingSum = 0;
+            let incomeSum = 0;
+            const pendingList = [];
+
+            periodTxs.forEach(t => {
+                const val = Number(t.amount || 0);
+                if (t.type === 'income') {
+                    incomeSum += val;
+                } else if (t.status === 'paid') {
+                    paidSum += val;
+                } else {
+                    pendingSum += val;
+                    pendingList.push(`${t.description} (${formatCurrency(val)}, vence ${formatDateBr(t.date)})`);
+                }
+            });
+
+            const cardsSummary = creditCards.map(c => {
+                const tot = getCardTotals(c);
+                return `${c.name}: fatura ${formatCurrency(tot.totalInvoice)} (${tot.isPaid ? 'paga' : 'pendente'}), disponível ${formatCurrency(tot.available)}`;
+            }).join('; ');
+
+            return [
+                `Usuário: ${currentUser?.name || 'Usuário'}`,
+                `Período selecionado: ${selectedPeriod}`,
+                `Saldo atual disponível: ${formatCurrency(balance)}`,
+                `Entradas no mês: ${formatCurrency(incomeSum)}`,
+                `Contas pagas no mês: ${formatCurrency(paidSum)}`,
+                `Contas pendentes no mês: ${formatCurrency(pendingSum)}`,
+                pendingList.length > 0 ? `Detalhes pendentes: ${pendingList.slice(0, 8).join(', ')}` : 'Nenhuma conta pendente neste mês.',
+                cardsSummary ? `Cartões: ${cardsSummary}` : 'Nenhum cartão cadastrado.'
+            ].join(' | ');
+        }
+
+        async function askIntelligentAssistant(userQuestion) {
+            const userName = currentUser?.name || 'você';
+            const personaDesc = selectedAssistant === 'Jarvis'
+                ? 'Você é o Jarvis, assistente pessoal e financeiro masculino. Seu tom é educado, profissional, direto, elegante e prestativo.'
+                : 'Você é a Millynha, assistente pessoal e financeira feminina. Seu tom é educado, acolhedor, profissional, leve e objetivo.';
+
+            const systemInstruction = `${personaDesc}
+Regras obrigatórias de resposta:
+- Responda sempre em português do Brasil natural, claro e educado.
+- Seja interativa, solícita e inteligente, mas NUNCA seja chata, prolixa ou repetitiva.
+- Vá direto ao ponto em no máximo 2 a 4 frases curtas (texto corrido sem asteriscos, sem markdown e sem listas longas, pois sua resposta também será lida em voz alta).
+- Você pode responder a QUALQUER pergunta do usuário (finanças pessoais, cálculos, planejamento, dúvidas gerais, curiosidades ou apoio no dia a dia).
+- Quando a pergunta envolver dinheiro, contas ou saldo, utilize os dados reais do usuário abaixo:
+Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
+
+            if (!geminiApiKey) {
+                const lower = userQuestion.toLowerCase();
+                if (/oi|olá|ola|bom dia|boa tarde|boa noite|tudo bem/.test(lower)) {
+                    return `${getGreetingByHour()}, ${userName}! Tudo ótimo por aqui. Como posso ajudar você hoje?`;
+                }
+                if (/resumo|gastos|contas|quanto gastei|pendente/.test(lower)) {
+                    const periodTxs = getFilteredTransactionsForPeriod();
+                    const pendentes = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
+                    const totalPend = pendentes.reduce((s, t) => s + Number(t.amount || 0), 0);
+                    return `No período ${selectedPeriod}, seu saldo disponível é de ${formatCurrency(balance)} e você tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} somando ${formatCurrency(totalPend)}.`;
+                }
+                if (/economizar|dica|poupar|guardar/.test(lower)) {
+                    return `Uma ótima prática é separar pelo menos 10% assim que o salário entrar e revisar suas contas recorrentes no painel. Se quiser, posso listar suas maiores despesas deste mês.`;
+                }
+                return `Com certeza, ${userName}! Posso te ajudar com seu saldo, resumo do mês, cadastro de contas ou categorias. Para perguntas gerais ilimitadas com inteligência artificial completa, peça ao administrador para ativar a chave da API Gemini no painel.`;
+            }
+
+            try {
+                aiConversationHistory.push({ role: 'user', parts: [{ text: userQuestion }] });
+                if (aiConversationHistory.length > 10) {
+                    aiConversationHistory = aiConversationHistory.slice(-10);
+                }
+
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                        contents: aiConversationHistory,
+                        generationConfig: {
+                            temperature: 0.65,
+                            maxOutputTokens: 260
+                        }
+                    })
+                });
+
+                if (resp.ok) {
+                    const data = await resp.json();
+                    const replyRaw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const cleanReply = replyRaw.replace(/[*#_`]/g, '').trim();
+                    if (cleanReply) {
+                        aiConversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+                        return cleanReply;
+                    }
+                }
+            } catch (e) {
+                console.warn('Gemini conversational fallback:', e);
+            }
+
+            return `Desculpe, ${userName}, tive uma pequena instabilidade na conexão agora. Pode repetir sua pergunta para mim?`;
         }
 
         function parseSpokenAmount(text) {
@@ -2413,20 +2779,20 @@
             return getTodayIso();
         }
 
-        function handleVoiceCommand(rawTranscript) {
+        async function handleVoiceCommand(rawTranscript) {
             const text = String(rawTranscript || '').trim();
             if (!text) return;
             const lower = text.toLowerCase();
 
             const box = document.getElementById('voiceTranscriptBox');
             if (box) {
-                box.innerHTML = `<div class="mb-1 text-slate-500"><strong>Você:</strong> ${text}</div>`;
+                box.innerHTML = `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-400 italic">${selectedAssistant} pensando...</div>`;
                 box.classList.remove('hidden');
             }
 
             if (lower === 'cancelar' || lower === 'parar') {
                 voiceFlowState = null;
-                speakText('Tudo bem, cancelei a operação.');
+                speakText('Tudo bem, cancelei a operação. Como mais posso ajudar?', text);
                 return;
             }
 
@@ -2434,18 +2800,18 @@
                 if (voiceFlowState.step === 'ask_name') {
                     voiceFlowState.description = text.charAt(0).toUpperCase() + text.slice(1);
                     voiceFlowState.step = 'ask_amount';
-                    speakText(`Certo, ${voiceFlowState.description}. Qual é o valor dessa conta?`);
+                    speakText(`Perfeito, ${voiceFlowState.description}. Qual é o valor dessa conta?`, text);
                     return;
                 }
                 if (voiceFlowState.step === 'ask_amount') {
                     const val = parseSpokenAmount(text);
                     if (val <= 0) {
-                        speakText('Não consegui entender o valor. Diga por exemplo: 120 reais.');
+                        speakText('Não consegui identificar o valor. Pode dizer apenas o número, como 120 reais?', text);
                         return;
                     }
                     voiceFlowState.amount = val;
                     voiceFlowState.step = 'ask_date';
-                    speakText(`Valor de ${formatCurrency(val)}. Qual a data de vencimento?`);
+                    speakText(`Anotado, ${formatCurrency(val)}. Qual é a data de vencimento?`, text);
                     return;
                 }
                 if (voiceFlowState.step === 'ask_date') {
@@ -2471,7 +2837,7 @@
                     const savedDesc = voiceFlowState.description;
                     const savedAmt = voiceFlowState.amount;
                     voiceFlowState = null;
-                    speakText(`Pronto! Cadastrei ${savedDesc} no valor de ${formatCurrency(savedAmt)} com vencimento em ${formatDateBr(dueIso)}, na categoria ${catMeta.name}.`);
+                    speakText(`Pronto! Cadastrei ${savedDesc} no valor de ${formatCurrency(savedAmt)} para ${formatDateBr(dueIso)}, na categoria ${catMeta.name}.`, text);
                     return;
                 }
             }
@@ -2481,7 +2847,7 @@
                 const catName = createCatMatch[1].trim();
                 const created = createCategoryByName(catName);
                 if (created) {
-                    speakText(`Categoria ${created.name} criada com sucesso!`);
+                    speakText(`Categoria ${created.name} criada com sucesso!`, text);
                 }
                 return;
             }
@@ -2494,42 +2860,43 @@
                 );
                 if (found) {
                     deleteCategoryById(found.id);
-                    speakText(`Pronto, a categoria ${found.name} foi excluída.`);
+                    speakText(`Pronto, a categoria ${found.name} foi excluída.`, text);
                 } else {
-                    speakText(`Não encontrei nenhuma categoria chamada ${delCatMatch[1].trim()}.`);
+                    speakText(`Não encontrei nenhuma categoria chamada ${delCatMatch[1].trim()}.`, text);
                 }
                 return;
             }
 
-            if (/(cadastrar|criar|inserir|adicionar|lançar|registrar|nova|novo)\s+(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(conta|dívida|divida|boleto|valor|despesa|pagamento)/i.test(lower)) {
+            if (/(cadastrar|criar|inserir|adicionar|lançar|registrar|nova|novo)\s+(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(conta|dívida|divida|boleto|despesa|pagamento)/i.test(lower)) {
                 voiceFlowState = { step: 'ask_name', description: '', amount: 0 };
-                speakText('Qual é o nome da conta ou dívida que deseja cadastrar?');
+                speakText('Com certeza! Qual é o nome da conta que você deseja cadastrar?', text);
                 return;
             }
 
-            if (lower.includes('saldo') || lower.includes('quanto eu tenho')) {
-                speakText(`Seu saldo atual disponível é de ${formatCurrency(balance)}.`);
+            if (/^(qual\s+(é\s+)?(o\s+)?meu\s+saldo|meu\s+saldo|saldo\s+disponível|quanto\s+eu\s+tenho)\??$/i.test(lower)) {
+                speakText(`Seu saldo atual disponível é de ${formatCurrency(balance)}.`, text);
                 return;
             }
 
-            if (lower.includes('lembrete') || lower.includes('vencer') || lower.includes('vencimento')) {
+            if (/^(quais\s+são\s+meus\s+lembretes|lembretes|contas\s+a\s+vencer)\??$/i.test(lower)) {
                 const alerts = getAlertsExactly5DaysBeforeDue();
                 if (alerts.length === 0) {
-                    speakText('Você não tem nenhuma conta vencendo daqui a 5 dias.');
+                    speakText('Você não tem nenhuma conta vencendo daqui a 5 dias.', text);
                 } else {
                     const summary = alerts.map(a => `${a.title} de ${formatCurrency(a.amount)}`).join(', ');
-                    speakText(`Lembrete para daqui a 5 dias: ${summary}.`);
+                    speakText(`Você tem vencimento em 5 dias para: ${summary}.`, text);
                 }
                 return;
             }
 
-            speakText('Você pode me pedir para cadastrar uma nova conta, criar ou excluir uma categoria, ou perguntar seu saldo.');
+            const intelligentAnswer = await askIntelligentAssistant(text);
+            speakText(intelligentAnswer, text);
         }
 
         function toggleVoiceRecognition() {
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) {
-                showToast('Reconhecimento de voz não suportado neste navegador.');
+                showToast('Reconhecimento de voz não suportado neste navegador. Use o campo de texto abaixo.');
                 return;
             }
 
@@ -2591,7 +2958,6 @@
                 periodInput.value = selectedPeriod;
             }
 
-            // Lembrete apenas 5 dias antes do vencimento
             const alerts = getAlertsExactly5DaysBeforeDue();
             const alertPill = document.getElementById('reminderAlertPill');
             const alertText = document.getElementById('reminderAlertText');
@@ -2943,7 +3309,6 @@
 
                 return `
                     <div class="border ${totals.isPaid ? 'border-slate-200 bg-slate-50' : 'border-amber-200 bg-amber-50/30'} rounded-2xl p-3.5 space-y-2.5">
-                        <!-- Cabeçalho Agrupado: Dados do Cartão (Nome, Limite, Vencimento e Situação Geral) -->
                         <div class="flex items-start justify-between gap-2">
                             <button type="button" data-toggle-card-collapse="${c.id}" class="flex items-start gap-2 text-left flex-1 min-w-0">
                                 <svg class="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0 transition-transform duration-200" style="transform:${isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -2969,7 +3334,6 @@
                             </div>
                         </div>
 
-                        <!-- Resumo Financeiro Geral do Cartão + Ação Pagar / Reabrir Fatura -->
                         <div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">
                             <div class="grid grid-cols-3 gap-1.5 text-center">
                                 <div>
@@ -2991,7 +3355,6 @@
                             </button>
                         </div>
 
-                        <!-- Área Recolhível das Compras daquele Cartão -->
                         <div class="${isCollapsed ? 'hidden' : 'space-y-2 pt-1'}">
                             <div class="flex items-center justify-between">
                                 <span class="text-[11px] font-extrabold text-slate-700">Compras no Cartão (${purchases.length})</span>
@@ -3007,7 +3370,7 @@
             }).join('');
         }
 
-        // ==================== MODAIS DE CARTÃO (DADOS DO CARTÃO VS. COMPRAS) ====================
+        // ==================== MODAIS DE CARTÃO ====================
         function openCreditCardModal(cardToEdit = null) {
             editingCardId = cardToEdit ? cardToEdit.id : null;
             document.getElementById('cardModalTitle').textContent = cardToEdit ? 'Editar Dados do Cartão' : 'Cadastrar Novo Cartão';
@@ -3532,8 +3895,11 @@
 
             // Navegação Principal & Voz
             document.getElementById('btnLogout')?.addEventListener('click', () => {
+                window.speechSynthesis?.cancel();
                 currentUser = null;
                 activeProfileUserId = null;
+                hasGreetedThisSession = false;
+                aiConversationHistory = [];
                 showScreen('screenLogin');
             });
             document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
@@ -3546,6 +3912,19 @@
             });
 
             document.getElementById('btnVoiceOrb')?.addEventListener('click', toggleVoiceRecognition);
+
+            const sendTextQuestion = () => {
+                const inp = document.getElementById('voiceTextQuestionInput');
+                const val = (inp?.value || '').trim();
+                if (!val) return;
+                inp.value = '';
+                handleVoiceCommand(val);
+            };
+            document.getElementById('btnSendTextQuestion')?.addEventListener('click', sendTextQuestion);
+            document.getElementById('voiceTextQuestionInput')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') sendTextQuestion();
+            });
+
             document.querySelectorAll('[data-voice-prompt]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     handleVoiceCommand(btn.getAttribute('data-voice-prompt'));
@@ -3567,20 +3946,19 @@
             });
             document.getElementById('btnEnrollFingerprint')?.addEventListener('click', enrollFingerprintForCurrentUser);
             document.getElementById('btnEnrollFace')?.addEventListener('click', () => startFacialCameraFlow('enroll'));
-
             document.getElementById('btnCloseFacialModal')?.addEventListener('click', stopFacialCamera);
 
             document.getElementById('btnSelectMillynha')?.addEventListener('click', () => {
                 selectedAssistant = 'Millynha';
                 localStorage.setItem('af_selected_assistant', 'Millynha');
                 updateAssistantSelectionUI();
-                speakText('Olá! Eu sou a Millynha, sua assistente financeira.');
+                speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Eu sou a Millynha, sua assistente financeira. Como posso ajudar?`);
             });
             document.getElementById('btnSelectJarvis')?.addEventListener('click', () => {
                 selectedAssistant = 'Jarvis';
                 localStorage.setItem('af_selected_assistant', 'Jarvis');
                 updateAssistantSelectionUI();
-                speakText('Olá! Eu sou o Jarvis, pronto para organizar suas finanças.');
+                speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Aqui é o Jarvis, pronto para organizar suas finanças e responder às suas dúvidas.`);
             });
 
             // Seções Expansíveis / Recolhíveis
@@ -3612,7 +3990,7 @@
                 showToast('Chave salva!');
             });
             document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
-                speakText(`Olá! A voz do assistente ${selectedAssistant} está funcionando perfeitamente.`);
+                speakText(`${getGreetingByHour()}! A voz e a inteligência da ${selectedAssistant} estão ativas e prontas para atender.`);
             });
             document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', (e) => {
                 adminSummaryScope = e.target.value;
@@ -3951,7 +4329,7 @@
                 showToast(`${importedRowsBuffer.length} lançamentos importados!`);
             });
 
-            // Modal 1: Dados do Cartão (Nome, Limite, Vencimento e Situação Geral)
+            // Modal 1: Dados do Cartão
             document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => openCreditCardModal(null));
             document.getElementById('btnCloseCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
             document.getElementById('btnCancelCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
@@ -4030,6 +4408,165 @@
         refreshGeminiKeyUI();
         bindAllEvents();
         initCloudSync();
+    </script>
+</body>
+</html></template>
+
+    <script>
+        (function initStudioWrapper() {
+            const templateEl = document.getElementById('standaloneAppTemplate');
+            const standaloneHtml = templateEl ? templateEl.innerHTML.trim() : '';
+
+            const iframe = document.getElementById('liveAppIframe');
+            const codeTextarea = document.getElementById('rawHtmlCodeTextarea');
+            const codeStatsBadge = document.getElementById('codeStatsBadge');
+
+            // Injeta o HTML completo dentro do iframe de teste ao vivo
+            if (iframe && standaloneHtml) {
+                iframe.srcdoc = standaloneHtml;
+            }
+
+            // Preenche o visualizador de código-fonte puro
+            if (codeTextarea && standaloneHtml) {
+                codeTextarea.value = standaloneHtml;
+                const lineCount = standaloneHtml.split('\n').length;
+                if (codeStatsBadge) {
+                    codeStatsBadge.textContent = `${lineCount} linhas • HTML Autônomo`;
+                }
+            }
+
+            function showStudioToast(message) {
+                const toast = document.getElementById('studioToast');
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.remove('hidden');
+                clearTimeout(window.__studioToastTimer);
+                window.__studioToastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+            }
+
+            function copyTextFallbackSafe(text) {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+                let ok = false;
+                try {
+                    ok = document.execCommand('copy');
+                } catch (e) {}
+                document.body.removeChild(temp);
+                return ok;
+            }
+
+            function handleCopyFullCode() {
+                const copied = copyTextFallbackSafe(standaloneHtml);
+                if (!copied && navigator.clipboard) {
+                    navigator.clipboard.writeText(standaloneHtml).catch(() => {});
+                }
+
+                const label = document.getElementById('copyBtnLabel');
+                const iconDef = document.getElementById('copyIconDefault');
+                const iconSuc = document.getElementById('copyIconSuccess');
+                const mainBtn = document.getElementById('btnCopyFullCode');
+
+                if (label) label.textContent = 'Código Copiado!';
+                if (iconDef) iconDef.classList.add('hidden');
+                if (iconSuc) iconSuc.classList.remove('hidden');
+                if (mainBtn) {
+                    mainBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                    mainBtn.classList.add('bg-blue-600', 'hover:bg-blue-500');
+                }
+
+                showStudioToast('Código HTML completo copiado para a área de transferência!');
+
+                clearTimeout(window.__copyResetTimer);
+                window.__copyResetTimer = setTimeout(() => {
+                    if (label) label.textContent = 'Copiar Código Completo';
+                    if (iconDef) iconDef.classList.remove('hidden');
+                    if (iconSuc) iconSuc.classList.add('hidden');
+                    if (mainBtn) {
+                        mainBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                        mainBtn.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+                    }
+                }, 2600);
+            }
+
+            // Abas: Testar App ao Vivo vs Ver Código
+            const tabLive = document.getElementById('tabLivePreview');
+            const tabCode = document.getElementById('tabSourceCode');
+            const paneLive = document.getElementById('paneLivePreview');
+            const paneCode = document.getElementById('paneSourceCode');
+            const viewportToggleGroup = document.getElementById('viewportToggleGroup');
+
+            tabLive?.addEventListener('click', () => {
+                paneLive.classList.remove('hidden');
+                paneCode.classList.add('hidden');
+                viewportToggleGroup?.classList.remove('sm:hidden');
+                tabLive.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow transition-all flex items-center gap-1.5';
+                tabCode.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition-all flex items-center gap-1.5';
+            });
+
+            tabCode?.addEventListener('click', () => {
+                paneCode.classList.remove('hidden');
+                paneLive.classList.add('hidden');
+                viewportToggleGroup?.classList.add('sm:hidden');
+                tabCode.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow transition-all flex items-center gap-1.5';
+                tabLive.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition-all flex items-center gap-1.5';
+            });
+
+            // Alternar visualização Celular / Tela Cheia
+            const deviceShell = document.getElementById('previewDeviceShell');
+            const btnMobile = document.getElementById('btnModeMobile');
+            const btnDesktop = document.getElementById('btnModeDesktop');
+
+            btnMobile?.addEventListener('click', () => {
+                deviceShell.className = 'device-shell-mobile relative';
+                btnMobile.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-white transition-colors';
+                btnDesktop.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition-colors';
+            });
+
+            btnDesktop?.addEventListener('click', () => {
+                deviceShell.className = 'device-shell-desktop relative';
+                btnDesktop.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-white transition-colors';
+                btnMobile.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition-colors';
+            });
+
+            // Copiar Senhas Rápidas
+            document.querySelectorAll('[data-quick-copy]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-quick-copy') || '';
+                    copyTextFallbackSafe(val);
+                    showStudioToast(`Senha "${val}" copiada! Cole no campo de login.`);
+                });
+            });
+
+            // Botões de Copiar Código e Baixar .html
+            document.getElementById('btnCopyFullCode')?.addEventListener('click', handleCopyFullCode);
+            document.getElementById('btnCopyCodeInline')?.addEventListener('click', handleCopyFullCode);
+
+            document.getElementById('btnSelectAllCode')?.addEventListener('click', () => {
+                if (codeTextarea) {
+                    codeTextarea.focus();
+                    codeTextarea.select();
+                    showStudioToast('Todo o código foi selecionado.');
+                }
+            });
+
+            document.getElementById('btnDownloadHtml')?.addEventListener('click', () => {
+                const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'index.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showStudioToast('Arquivo index.html baixado com sucesso!');
+            });
+        })();
     </script>
 </body>
 </html>
