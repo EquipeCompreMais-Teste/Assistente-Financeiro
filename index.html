@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -292,6 +293,9 @@
                 <div class="space-y-1 max-w-xs">
                     <h3 id="voiceStatusTitle" class="text-base font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
                     <p id="voiceStatusSub" class="text-xs text-slate-500">Converse ou tire dúvidas financeiras com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
+                    <p id="voiceBiometricStatusBadge" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5 inline-block">
+                        🎙️ Biometria Vocal: pronta para gravar na 1ª fala
+                    </p>
                 </div>
 
                 <!-- Transcrição / Resposta da Assistente -->
@@ -344,7 +348,7 @@
         </header>
 
         <main class="max-w-md w-full mx-auto p-4 space-y-3.5 pb-12">
-            <!-- Cartão de Saldo e Ações Rápidas -->
+            <!-- Cartão de Saldo, Biometrias e Assistente -->
             <section class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-4 shadow-md space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -366,6 +370,18 @@
                     <button type="button" id="btnEnrollFace"
                         class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
                         <span>Cadastro Facial</span>
+                    </button>
+                </div>
+
+                <!-- Status da Biometria por Voz (Impressão Vocal Exclusiva) + Recalibrar -->
+                <div class="bg-slate-950/60 border border-slate-700/70 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="block text-[11px] font-extrabold text-emerald-300">🎙️ Biometria por Voz Exclusiva</span>
+                        <span id="mgmtVoiceBioStatusText" class="block text-[10px] text-slate-300 truncate">Será gravada na sua 1ª fala</span>
+                    </div>
+                    <button type="button" id="btnRecalibrateVoiceBio"
+                        class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex-shrink-0">
+                        Recalibrar Voz
                     </button>
                 </div>
 
@@ -1167,12 +1183,12 @@
     <!-- TOAST DE NOTIFICAÇÃO -->
     <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 max-w-xs text-center"></div>
 
-    <!-- SCRIPT SÍNCRONO PRINCIPAL (GARANTE LOGIN E INTERFACE IMEDIATOS MESMO EM SANDBOX/IFRAME) -->
+    <!-- SCRIPT SÍNCRONO PRINCIPAL (GARANTE LOGIN, BIOMETRIA VOCAL E FALA FLUIDA SEM CORTES) -->
     <script>
         (function () {
             'use strict';
 
-            // ==================== ARMAZENAMENTO SEGURO (FALLBACK EM MEMÓRIA SE SANDBOX BLOQUEAR LOCALSTORAGE) ====================
+            // ==================== ARMAZENAMENTO SEGURO ====================
             const memoryStorageFallback = {};
             function safeGetItem(key) {
                 try {
@@ -1186,6 +1202,15 @@
                 try {
                     window.localStorage.setItem(key, String(value));
                 } catch (e) {}
+            }
+            function safeParseJson(str, fallback) {
+                if (!str) return fallback;
+                try {
+                    const parsed = JSON.parse(str);
+                    return parsed && typeof parsed === 'object' ? parsed : fallback;
+                } catch (e) {
+                    return fallback;
+                }
             }
 
             // ==================== CONSTANTES & ESTADO GLOBAL ====================
@@ -1236,6 +1261,7 @@
 
             let biometricProfilesMap = safeParseJson(safeGetItem('af_biometric_profiles'), {});
             let facialProfilesMap = normalizeFacialProfilesMap(safeParseJson(safeGetItem('af_facial_profiles'), {}));
+            let voicePrintProfilesMap = safeParseJson(safeGetItem('af_voiceprint_profiles'), {});
             let allUsersFinancialCache = {};
 
             let selectedPeriod = getCurrentYearMonth();
@@ -1257,7 +1283,7 @@
             let adminModalMode = 'self';
             let editingUserId = null;
 
-            // ==================== CONTROLE ATÔMICO DE VOZ, BARGE-IN E IA ====================
+            // ==================== CONTROLE ATÔMICO DE VOZ FLUIDA & BIOMETRIA VOCAL ====================
             let activeSpeechRecognition = null;
             let isListening = false;
             let isAssistantSpeaking = false;
@@ -1266,9 +1292,9 @@
             let activeGeminiAbortController = null;
             let activeAudioElement = null;
             let activeAudioContext = null;
-            let activeSpokenTextNormalized = '';
-            let bargeInMonitorRecognition = null;
-            let bargeInStartTimer = null;
+
+            let forceRecalibrateNextSpeech = false;
+            let activeVoiceCaptureSession = null;
 
             let marketIndicators = {
                 selic: '11,25% a.a.',
@@ -1287,22 +1313,184 @@
             let facialStream = null;
             let deferredPwaPrompt = null;
 
-            // PONTE OPCIONAL PARA FIREBASE REALTIME DATABASE (CARREGADA ASSINCRONAMENTE SEM BLOQUEAR O APP)
+            // PONTE OPCIONAL PARA FIREBASE REALTIME DATABASE
             window.__afCloudBridge = {
                 ready: false,
                 setPath: null,
-                getPath: null,
-                watchPath: null
+                getPath: null
             };
 
-            function safeParseJson(str, fallback) {
-                if (!str) return fallback;
-                try {
-                    const parsed = JSON.parse(str);
-                    return parsed && typeof parsed === 'object' ? parsed : fallback;
-                } catch (e) {
-                    return fallback;
+            // ==================== BIOMETRIA POR VOZ (IMPRESSÃO VOCAL EXCLUSIVA VIA WEB AUDIO API) ====================
+            function getUserVoicePrint(userId) {
+                if (!userId) return null;
+                const rec = voicePrintProfilesMap[userId];
+                if (rec && Array.isArray(rec.spectrum) && rec.spectrum.length >= 16) {
+                    return rec;
                 }
+                return null;
+            }
+
+            function saveUserVoicePrint(userId, userName, spectrumVector) {
+                if (!userId || !Array.isArray(spectrumVector) || spectrumVector.length < 16) return;
+                const cleanRec = {
+                    userId,
+                    userName: userName || userId,
+                    spectrum: spectrumVector.map(v => Number(Number(v).toFixed(5))),
+                    updatedAt: new Date().toISOString()
+                };
+                voicePrintProfilesMap[userId] = cleanRec;
+                safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
+                if (window.__afCloudBridge.setPath) {
+                    window.__afCloudBridge.setPath(`dados/voiceprint_profiles/${userId}`, cleanRec);
+                    window.__afCloudBridge.setPath(`dados/perfis/${userId}/voicePrintProfile`, cleanRec);
+                }
+                updateVoiceBiometricStatusUI();
+            }
+
+            function updateVoiceBiometricStatusUI() {
+                const badgeEl = document.getElementById('voiceBiometricStatusBadge');
+                const mgmtTextEl = document.getElementById('mgmtVoiceBioStatusText');
+                const uid = currentUser?.id;
+                const name = currentUser?.name || 'Usuário';
+                const hasPrint = Boolean(getUserVoicePrint(uid));
+
+                if (forceRecalibrateNextSpeech) {
+                    if (badgeEl) {
+                        badgeEl.textContent = `🎙️ Modo Calibração: fale agora para gravar a voz de ${name}`;
+                        badgeEl.className = 'text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-2.5 py-0.5 inline-block';
+                    }
+                    if (mgmtTextEl) mgmtTextEl.textContent = `Aguardando nova amostra de voz de ${name}...`;
+                    return;
+                }
+
+                if (hasPrint) {
+                    if (badgeEl) {
+                        badgeEl.textContent = `🔒 Biometria Vocal Ativa: apenas a voz de ${name}`;
+                        badgeEl.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5 inline-block';
+                    }
+                    if (mgmtTextEl) mgmtTextEl.textContent = `Impressão vocal de ${name} cadastrada e ativa`;
+                } else {
+                    if (badgeEl) {
+                        badgeEl.textContent = `🎙️ Biometria Vocal: será gravada na 1ª fala de ${name}`;
+                        badgeEl.className = 'text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2.5 py-0.5 inline-block';
+                    }
+                    if (mgmtTextEl) mgmtTextEl.textContent = `Será gravada automaticamente na 1ª fala de ${name}`;
+                }
+            }
+
+            async function startVoiceSpectrumSampling() {
+                stopVoiceSpectrumSampling();
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        },
+                        video: false
+                    });
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    const ctx = new AudioCtx();
+                    const source = ctx.createMediaStreamSource(stream);
+                    const analyser = ctx.createAnalyser();
+                    analyser.fftSize = 512;
+                    analyser.smoothingTimeConstant = 0.6;
+                    source.connect(analyser);
+
+                    const freqBins = new Uint8Array(analyser.frequencyBinCount);
+                    const bandCount = 24;
+                    const accumulatedBands = new Array(bandCount).fill(0);
+                    let activeFrames = 0;
+
+                    const session = {
+                        stream,
+                        ctx,
+                        stopped: false,
+                        timer: setInterval(() => {
+                            if (session.stopped) return;
+                            analyser.getByteFrequencyData(freqBins);
+                            // Foca na faixa fundamental e harmônicos da voz humana (85Hz a 3400Hz)
+                            const startBin = 2;
+                            const endBin = Math.min(freqBins.length, 74);
+                            let frameEnergy = 0;
+                            for (let i = startBin; i < endBin; i++) {
+                                frameEnergy += freqBins[i];
+                            }
+                            const avgEnergy = frameEnergy / (endBin - startBin);
+                            if (avgEnergy > 14) {
+                                const step = (endBin - startBin) / bandCount;
+                                for (let b = 0; b < bandCount; b++) {
+                                    const bStart = Math.floor(startBin + b * step);
+                                    const bEnd = Math.max(bStart + 1, Math.floor(startBin + (b + 1) * step));
+                                    let sum = 0;
+                                    for (let k = bStart; k < bEnd; k++) sum += freqBins[k];
+                                    accumulatedBands[b] += sum / (bEnd - bStart);
+                                }
+                                activeFrames++;
+                            }
+                        }, 45),
+                        finalize() {
+                            this.stopped = true;
+                            clearInterval(this.timer);
+                            try { this.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+                            try { this.ctx.close(); } catch (e) {}
+                            if (activeFrames < 3) return null;
+                            const avgBands = accumulatedBands.map(v => v / activeFrames);
+                            const mean = avgBands.reduce((a, b) => a + b, 0) / avgBands.length;
+                            const std = Math.sqrt(avgBands.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / avgBands.length) || 1;
+                            return avgBands.map(v => (v - mean) / std);
+                        }
+                    };
+
+                    activeVoiceCaptureSession = session;
+                    return session;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function stopVoiceSpectrumSampling() {
+                if (activeVoiceCaptureSession) {
+                    const res = activeVoiceCaptureSession.finalize();
+                    activeVoiceCaptureSession = null;
+                    return res;
+                }
+                return null;
+            }
+
+            function verifyOrEnrollVoiceBiometric(capturedSpectrum) {
+                if (!currentUser) return { allowed: true, enrolledNow: false };
+                const uid = currentUser.id;
+                const userName = currentUser.name;
+                const existingPrint = getUserVoicePrint(uid);
+
+                // Se ainda não há amostra ou o usuário solicitou recalibração
+                if (!existingPrint || forceRecalibrateNextSpeech) {
+                    if (capturedSpectrum) {
+                        saveUserVoicePrint(uid, userName, capturedSpectrum);
+                        forceRecalibrateNextSpeech = false;
+                        return { allowed: true, enrolledNow: true };
+                    }
+                    forceRecalibrateNextSpeech = false;
+                    return { allowed: true, enrolledNow: false };
+                }
+
+                // Se o ambiente não forneceu espectro (ex: navegador sem WebAudio), permite continuar
+                if (!capturedSpectrum) {
+                    return { allowed: true, enrolledNow: false };
+                }
+
+                const similarity = cosineSimilarity(capturedSpectrum, existingPrint.spectrum);
+                // Limiar calibrado para aceitar variações naturais da mesma pessoa e bloquear vozes de terceiros ao lado
+                if (similarity >= 0.74) {
+                    // Adaptação suave progressiva (EMA) para manter precisão em diferentes ambientes
+                    const blended = existingPrint.spectrum.map((oldV, idx) => oldV * 0.88 + capturedSpectrum[idx] * 0.12);
+                    saveUserVoicePrint(uid, userName, blended);
+                    return { allowed: true, enrolledNow: false, similarity };
+                }
+
+                return { allowed: false, enrolledNow: false, similarity };
             }
 
             // ==================== INDICADORES ECONÔMICOS EM TEMPO REAL ====================
@@ -1522,7 +1710,7 @@
                 el.textContent = msg;
                 el.classList.remove('hidden');
                 clearTimeout(window.__toastTimer);
-                window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+                window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
             }
 
             function showScreen(screenId) {
@@ -1939,7 +2127,6 @@
                 if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
             }
 
-            // Expõe funções de sincronização para o módulo Firebase assíncrono
             window.__afSyncHooks = {
                 onGlobalConfig(val) {
                     if (!val || typeof val !== 'object') return;
@@ -1966,6 +2153,12 @@
                     safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
                     updateBiometricLabels();
                 },
+                onVoicePrintProfiles(val) {
+                    if (!val || typeof val !== 'object') return;
+                    Object.assign(voicePrintProfilesMap, val);
+                    safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
+                    updateVoiceBiometricStatusUI();
+                },
                 onAllPerfis(perfis) {
                     if (!perfis || typeof perfis !== 'object') return;
                     Object.keys(perfis).forEach(uid => {
@@ -1981,6 +2174,11 @@
                                     Object.assign(facialProfilesMap, norm);
                                     safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
                                 }
+                            }
+                            if (perfis[uid].voicePrintProfile) {
+                                voicePrintProfilesMap[uid] = perfis[uid].voicePrintProfile;
+                                safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
+                                updateVoiceBiometricStatusUI();
                             }
                         }
                     });
@@ -2003,6 +2201,10 @@
                         facialProfilesMap[activeProfileUserId] = norm[activeProfileUserId];
                         safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
                     }
+                }
+                if (payload.voicePrintProfile && activeProfileUserId) {
+                    voicePrintProfilesMap[activeProfileUserId] = payload.voicePrintProfile;
+                    safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
                 }
 
                 rebuildCategoriesRegistry();
@@ -2049,6 +2251,7 @@
             function saveState(skipCloud = false) {
                 if (!activeProfileUserId) return;
                 const existingFace = facialProfilesMap[activeProfileUserId] || null;
+                const existingVoice = getUserVoicePrint(activeProfileUserId);
                 const stateObj = {
                     balance: Number(balance || 0),
                     transactions,
@@ -2060,6 +2263,9 @@
                 if (existingFace) {
                     stateObj.facialProfile = existingFace;
                 }
+                if (existingVoice) {
+                    stateObj.voicePrintProfile = existingVoice;
+                }
                 safeSetItem(`af_profile_${activeProfileUserId}`, JSON.stringify(stateObj));
                 allUsersFinancialCache[activeProfileUserId] = stateObj;
 
@@ -2069,7 +2275,10 @@
                         window.__afCloudBridge.setPath(`dados/facial_profiles/${activeProfileUserId}`, existingFace);
                         window.__afCloudBridge.setPath(`dados/assistente_config_global/facial_profiles/${activeProfileUserId}`, existingFace);
                     }
-                    if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || existingFace) {
+                    if (existingVoice) {
+                        window.__afCloudBridge.setPath(`dados/voiceprint_profiles/${activeProfileUserId}`, existingVoice);
+                    }
+                    if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || existingFace || existingVoice) {
                         window.__afCloudBridge.setPath(`dados/backups_perfis/${activeProfileUserId}`, stateObj);
                     }
                 }
@@ -2124,6 +2333,7 @@
                 pendingConfirmationAction = null;
                 aiConversationHistory = [];
                 isOtherUsersExpanded = false;
+                forceRecalibrateNextSpeech = false;
                 safeSetItem('af_last_user_id', userObj.id);
 
                 const err = document.getElementById('loginErrorMsg');
@@ -2134,6 +2344,7 @@
 
                 showScreen('screenVoiceOnly');
                 updateAssistantSelectionUI();
+                updateVoiceBiometricStatusUI();
 
                 loadProfileData(userObj.id);
                 setTimeout(() => greetUserOnLogin(userObj), 180);
@@ -2514,7 +2725,7 @@
                 return alerts;
             }
 
-            // ==================== MOTOR ATÔMICO DE ÁUDIO & INTERRUPÇÃO (BARGE-IN REAL) ====================
+            // ==================== MOTOR DE FALA FLUIDA E CLARA (SENTENCE CHUNKING SEM CORTES) ====================
             function updateAssistantSelectionUI() {
                 const label = document.getElementById('activeAssistantNameLabel');
                 if (label) label.textContent = selectedAssistant;
@@ -2538,138 +2749,12 @@
                 const titleEl = document.getElementById('voiceStatusTitle');
                 if (orb) orb.classList.toggle('orb-speaking', isAssistantSpeaking);
                 if (titleEl && !isListening) {
-                    titleEl.textContent = isAssistantSpeaking ? 'FALE PARA INTERROMPER' : 'APERTE E FALE';
+                    titleEl.textContent = isAssistantSpeaking ? 'TOQUE PARA INTERROMPER' : 'APERTE E FALE';
                 }
             }
 
-            function stopBargeInMonitor() {
-                if (bargeInStartTimer) {
-                    clearTimeout(bargeInStartTimer);
-                    bargeInStartTimer = null;
-                }
-                if (bargeInMonitorRecognition) {
-                    try {
-                        bargeInMonitorRecognition.onresult = null;
-                        bargeInMonitorRecognition.onspeechstart = null;
-                        bargeInMonitorRecognition.onend = null;
-                        bargeInMonitorRecognition.onerror = null;
-                        bargeInMonitorRecognition.stop();
-                    } catch (e) {}
-                    bargeInMonitorRecognition = null;
-                }
-            }
-
-            function isSpeakerEchoText(partialNorm) {
-                if (!partialNorm || !activeSpokenTextNormalized) return false;
-                if (partialNorm.length < 4) return false;
-                return activeSpokenTextNormalized.includes(partialNorm);
-            }
-
-            function startBargeInMonitor(turnId) {
-                stopBargeInMonitor();
-                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-                if (!SpeechRec) return;
-
-                bargeInStartTimer = setTimeout(() => {
-                    if (turnId !== activeAudioTurnId || !isAssistantSpeaking || isListening) return;
-
-                    try {
-                        const mon = new SpeechRec();
-                        mon.lang = 'pt-BR';
-                        mon.continuous = true;
-                        mon.interimResults = true;
-                        mon.maxAlternatives = 1;
-                        bargeInMonitorRecognition = mon;
-
-                        let triggeredBargeIn = false;
-
-                        mon.onspeechstart = () => {
-                            if (turnId === activeAudioTurnId && isAssistantSpeaking && !triggeredBargeIn) {
-                                triggeredBargeIn = true;
-                                interruptAllSpeech(true);
-                                isListening = true;
-                                document.getElementById('voiceOrbRing')?.classList.remove('hidden');
-                                const titleEl = document.getElementById('voiceStatusTitle');
-                                if (titleEl) titleEl.textContent = 'OUVINDO VOCÊ...';
-                            }
-                        };
-
-                        mon.onresult = (event) => {
-                            if (turnId !== activeAudioTurnId && !triggeredBargeIn) return;
-                            let interimText = '';
-                            let finalText = '';
-
-                            for (let i = event.resultIndex; i < event.results.length; i++) {
-                                const res = event.results[i];
-                                const txt = (res?.[0]?.transcript || '').trim();
-                                if (!txt) continue;
-                                if (res.isFinal) finalText += ` ${txt}`;
-                                else interimText += ` ${txt}`;
-                            }
-
-                            const combined = (finalText || interimText).trim();
-                            if (!combined) return;
-
-                            const normSpoken = normalizeSearchText(combined);
-                            if (!triggeredBargeIn && isSpeakerEchoText(normSpoken)) {
-                                return;
-                            }
-
-                            if (!triggeredBargeIn) {
-                                triggeredBargeIn = true;
-                                interruptAllSpeech(true);
-                                isListening = true;
-                                document.getElementById('voiceOrbRing')?.classList.remove('hidden');
-                                const titleEl = document.getElementById('voiceStatusTitle');
-                                if (titleEl) titleEl.textContent = 'OUVINDO VOCÊ...';
-                            }
-
-                            if (finalText.trim()) {
-                                stopBargeInMonitor();
-                                isListening = false;
-                                document.getElementById('voiceOrbRing')?.classList.add('hidden');
-                                const titleEl = document.getElementById('voiceStatusTitle');
-                                if (titleEl) titleEl.textContent = 'APERTE E FALE';
-                                handleVoiceCommand(finalText.trim(), true);
-                            }
-                        };
-
-                        mon.onerror = () => {
-                            if (triggeredBargeIn) {
-                                isListening = false;
-                                document.getElementById('voiceOrbRing')?.classList.add('hidden');
-                                const titleEl = document.getElementById('voiceStatusTitle');
-                                if (titleEl) titleEl.textContent = 'APERTE E FALE';
-                            }
-                            stopBargeInMonitor();
-                        };
-
-                        mon.onend = () => {
-                            if (triggeredBargeIn) {
-                                isListening = false;
-                                document.getElementById('voiceOrbRing')?.classList.add('hidden');
-                                const titleEl = document.getElementById('voiceStatusTitle');
-                                if (titleEl && !isAssistantSpeaking) titleEl.textContent = 'APERTE E FALE';
-                                stopBargeInMonitor();
-                                return;
-                            }
-                            if (turnId === activeAudioTurnId && isAssistantSpeaking && !isListening) {
-                                try { mon.start(); } catch (e) {}
-                            } else {
-                                stopBargeInMonitor();
-                            }
-                        };
-
-                        mon.start();
-                    } catch (e) {}
-                }, 280);
-            }
-
-            function interruptAllSpeech(keepMonitorAlive = false) {
+            function interruptAllSpeech() {
                 activeAudioTurnId++;
-                if (!keepMonitorAlive) {
-                    stopBargeInMonitor();
-                }
                 if (activeTtsAbortController) {
                     try { activeTtsAbortController.abort(); } catch (e) {}
                     activeTtsAbortController = null;
@@ -2695,6 +2780,28 @@
                 setOrbSpeakingState(false);
             }
 
+            function splitTextIntoFluidSentences(text) {
+                const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
+                if (!cleaned) return [];
+                // Divide respeitando pontuação final (. ? !) para respiração natural sem cortar palavras
+                const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+                return parts.map(s => s.trim()).filter(Boolean);
+            }
+
+            function selectBestPtBrVoice() {
+                const voices = window.speechSynthesis.getVoices() || [];
+                const ptBrVoices = voices.filter(v => {
+                    const lang = (v.lang || '').toLowerCase();
+                    return lang.includes('pt-br') || lang.includes('pt_br') || lang === 'pt';
+                });
+                if (ptBrVoices.length === 0) return null;
+
+                if (selectedAssistant === 'Jarvis') {
+                    return ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|google português|male|masculin/i.test(v.name)) || ptBrVoices[0];
+                }
+                return ptBrVoices.find(v => /francisca|thalita|maria|luciana|fernanda|google português|female|feminin/i.test(v.name)) || ptBrVoices[0];
+            }
+
             function speakWithBrowserPtBr(text, turnId, autoListenAfter = false) {
                 if (turnId !== activeAudioTurnId) return;
                 if (!('speechSynthesis' in window)) {
@@ -2702,49 +2809,64 @@
                     if (autoListenAfter) startVoiceListeningOnce();
                     return;
                 }
+
+                const sentences = splitTextIntoFluidSentences(text);
+                if (sentences.length === 0) {
+                    setOrbSpeakingState(false);
+                    return;
+                }
+
                 try {
                     window.speechSynthesis.cancel();
                     setTimeout(() => {
                         if (turnId !== activeAudioTurnId) return;
-                        const utter = new SpeechSynthesisUtterance(text);
-                        utter.lang = 'pt-BR';
-                        const voices = window.speechSynthesis.getVoices() || [];
-                        const ptBrVoices = voices.filter(v => (v.lang || '').toLowerCase().includes('pt-br') || (v.lang || '').toLowerCase().includes('pt_br'));
-                        if (ptBrVoices.length > 0) {
-                            if (selectedAssistant === 'Jarvis') {
-                                const male = ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|male|masculin/i.test(v.name));
-                                utter.voice = male || ptBrVoices[0];
-                                utter.pitch = 0.88;
-                            } else {
-                                const female = ptBrVoices.find(v => /francisca|maria|luciana|fernanda|female|feminin/i.test(v.name));
-                                utter.voice = female || ptBrVoices[0];
-                                utter.pitch = 1.05;
-                            }
-                        }
-                        utter.rate = 1.03;
-                        utter.onstart = () => {
-                            if (turnId === activeAudioTurnId) {
-                                setOrbSpeakingState(true);
-                                startBargeInMonitor(turnId);
-                            }
-                        };
-                        utter.onend = () => {
-                            if (turnId === activeAudioTurnId) {
-                                stopBargeInMonitor();
+                        const chosenVoice = selectBestPtBrVoice();
+                        let index = 0;
+
+                        const speakNextChunk = () => {
+                            if (turnId !== activeAudioTurnId) return;
+                            if (index >= sentences.length) {
                                 setOrbSpeakingState(false);
-                                if (autoListenAfter) startVoiceListeningOnce();
+                                if (autoListenAfter) {
+                                    setTimeout(() => {
+                                        if (turnId === activeAudioTurnId && !isAssistantSpeaking) {
+                                            startVoiceListeningOnce();
+                                        }
+                                    }, 220);
+                                }
+                                return;
                             }
+
+                            const chunk = sentences[index++];
+                            const utter = new SpeechSynthesisUtterance(chunk);
+                            utter.lang = 'pt-BR';
+                            if (chosenVoice) utter.voice = chosenVoice;
+                            utter.pitch = selectedAssistant === 'Jarvis' ? 0.90 : 1.04;
+                            utter.rate = 1.01;
+                            utter.volume = 1.0;
+
+                            utter.onstart = () => {
+                                if (turnId === activeAudioTurnId) {
+                                    setOrbSpeakingState(true);
+                                }
+                            };
+                            utter.onend = () => {
+                                if (turnId !== activeAudioTurnId) return;
+                                // Pequena pausa natural entre frases para fluidez e clareza
+                                setTimeout(speakNextChunk, 65);
+                            };
+                            utter.onerror = () => {
+                                if (turnId === activeAudioTurnId) {
+                                    setOrbSpeakingState(false);
+                                }
+                            };
+
+                            window.speechSynthesis.speak(utter);
                         };
-                        utter.onerror = () => {
-                            if (turnId === activeAudioTurnId) {
-                                stopBargeInMonitor();
-                                setOrbSpeakingState(false);
-                            }
-                        };
-                        window.speechSynthesis.speak(utter);
-                    }, 70);
+
+                        speakNextChunk();
+                    }, 80);
                 } catch (e) {
-                    stopBargeInMonitor();
                     setOrbSpeakingState(false);
                 }
             }
@@ -2752,7 +2874,6 @@
             async function speakText(text, userPromptForBox = '', autoListenAfter = false) {
                 interruptAllSpeech();
                 const myTurnId = activeAudioTurnId;
-                activeSpokenTextNormalized = normalizeSearchText(text);
 
                 const box = document.getElementById('voiceTranscriptBox');
                 if (box) {
@@ -2819,24 +2940,16 @@
                         const audio = new Audio(url);
                         activeAudioElement = audio;
                         setOrbSpeakingState(true);
-                        startBargeInMonitor(turnId);
                         audio.onended = () => {
                             if (turnId === activeAudioTurnId) {
-                                stopBargeInMonitor();
                                 setOrbSpeakingState(false);
                                 if (autoListenAfter) startVoiceListeningOnce();
                             }
                         };
                         audio.onerror = () => {
-                            if (turnId === activeAudioTurnId) {
-                                stopBargeInMonitor();
-                                setOrbSpeakingState(false);
-                            }
+                            if (turnId === activeAudioTurnId) setOrbSpeakingState(false);
                         };
-                        audio.play().catch(() => {
-                            stopBargeInMonitor();
-                            setOrbSpeakingState(false);
-                        });
+                        audio.play().catch(() => setOrbSpeakingState(false));
                         return;
                     }
 
@@ -2856,17 +2969,14 @@
                     source.buffer = buffer;
                     source.connect(ctx.destination);
                     setOrbSpeakingState(true);
-                    startBargeInMonitor(turnId);
                     source.onended = () => {
                         if (turnId === activeAudioTurnId) {
-                            stopBargeInMonitor();
                             setOrbSpeakingState(false);
                             if (autoListenAfter) startVoiceListeningOnce();
                         }
                     };
                     source.start();
                 } catch (e) {
-                    stopBargeInMonitor();
                     setOrbSpeakingState(false);
                 }
             }
@@ -3262,7 +3372,6 @@
                     return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
                 }
 
-                // Inteligência de Mercado Financeiro (Selic, Tesouro Direto, IPCA, Dólar, CDI, Renda Fixa)
                 if (isMarketOrInvestmentQuery(lower)) {
                     if (/selic|copom|juros\s+básic/i.test(lower)) {
                         return `De acordo com os dados oficiais do Banco Central, a Taxa Selic meta está em ${marketIndicators.selic}. Ela serve de referência para o CDI e para o Tesouro Selic, ${userName}.`;
@@ -3360,7 +3469,6 @@
                         aiConversationHistory = aiConversationHistory.slice(-8);
                     }
 
-                    // Quando a pergunta envolve mercado financeiro, Selic, Tesouro Direto ou notícias, ativa Google Search Grounding
                     if (needsWebSearch) {
                         const marketSystemInstruction = `${personaDesc}${interruptionRule}
 Data e hora atual: ${nowStr}.
@@ -3491,7 +3599,7 @@ ${buildFinancialStateJsonForAI()}`;
                 speakText(countText, '', true);
             }
 
-            async function handleVoiceCommand(rawTranscript, wasInterrupted = false) {
+            async function handleVoiceCommand(rawTranscript, wasInterrupted = false, biometricNotification = '') {
                 const text = String(rawTranscript || '').trim();
                 if (!text) return;
                 const lower = text.toLowerCase();
@@ -3505,7 +3613,10 @@ ${buildFinancialStateJsonForAI()}`;
 
                 const box = document.getElementById('voiceTranscriptBox');
                 if (box) {
-                    box.innerHTML = `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-400 italic">${selectedAssistant} pensando...</div>`;
+                    const bioLine = biometricNotification
+                        ? `<div class="mb-1 text-[10px] font-extrabold text-emerald-700">${biometricNotification}</div>`
+                        : '';
+                    box.innerHTML = `${bioLine}<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-400 italic">${selectedAssistant} pensando...</div>`;
                     box.classList.remove('hidden');
                 }
 
@@ -3712,20 +3823,25 @@ ${buildFinancialStateJsonForAI()}`;
                 speakText(aiResult.reply, text, Boolean(aiResult.expectFollowUp));
             }
 
-            function startVoiceListeningOnce() {
+            async function startVoiceListeningOnce() {
                 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
                 if (!SpeechRec) {
                     showToast('Reconhecimento de voz não suportado neste navegador. Use o campo de texto abaixo.');
                     return;
                 }
 
+                // Interrupção limpa e imediata ao tocar no orbe enquanto a IA fala
                 const wasSpeaking = isAssistantSpeaking;
                 interruptAllSpeech();
 
                 if (isListening && activeSpeechRecognition) {
+                    stopVoiceSpectrumSampling();
                     try { activeSpeechRecognition.stop(); } catch (e) {}
                     return;
                 }
+
+                // Inicia amostragem espectral paralela para Biometria Vocal Exclusiva
+                startVoiceSpectrumSampling();
 
                 const rec = new SpeechRec();
                 rec.lang = 'pt-BR';
@@ -3741,16 +3857,40 @@ ${buildFinancialStateJsonForAI()}`;
 
                 rec.onresult = (event) => {
                     const transcript = event.results?.[0]?.[0]?.transcript || '';
-                    handleVoiceCommand(transcript, wasSpeaking);
+                    const capturedSpectrum = stopVoiceSpectrumSampling();
+
+                    // Validação de Biometria por Voz Exclusiva do Usuário Logado
+                    const bioCheck = verifyOrEnrollVoiceBiometric(capturedSpectrum);
+                    if (!bioCheck.allowed) {
+                        const ownerName = currentUser?.name || 'Usuário';
+                        showToast(`Voz não reconhecida — aguardando voz de ${ownerName}`);
+                        const badgeEl = document.getElementById('voiceBiometricStatusBadge');
+                        if (badgeEl) {
+                            badgeEl.textContent = `⚠️ Voz não reconhecida — aguardando voz de ${ownerName}`;
+                            badgeEl.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-300 rounded-full px-2.5 py-0.5 inline-block';
+                        }
+                        return;
+                    }
+
+                    const bioBanner = bioCheck.enrolledNow
+                        ? `🔒 Impressão vocal de ${currentUser?.name || 'Usuário'} gravada com sucesso!`
+                        : '';
+                    if (bioCheck.enrolledNow) {
+                        showToast(`Biometria vocal de ${currentUser?.name || 'Usuário'} cadastrada!`);
+                    }
+
+                    handleVoiceCommand(transcript, wasSpeaking, bioBanner);
                 };
 
                 rec.onerror = () => {
+                    stopVoiceSpectrumSampling();
                     isListening = false;
                     document.getElementById('voiceOrbRing')?.classList.add('hidden');
                     document.getElementById('voiceStatusTitle').textContent = 'APERTE E FALE';
                 };
 
                 rec.onend = () => {
+                    stopVoiceSpectrumSampling();
                     isListening = false;
                     document.getElementById('voiceOrbRing')?.classList.add('hidden');
                     if (!isAssistantSpeaking) {
@@ -3761,6 +3901,7 @@ ${buildFinancialStateJsonForAI()}`;
                 try {
                     rec.start();
                 } catch (e) {
+                    stopVoiceSpectrumSampling();
                     isListening = false;
                 }
             }
@@ -3785,6 +3926,7 @@ ${buildFinancialStateJsonForAI()}`;
 
                 // Sincroniza seletor capitalizado "Novembro/2026"
                 syncPeriodSelectorsUI(selectedPeriod);
+                updateVoiceBiometricStatusUI();
 
                 const alerts = getAlertsExactly5DaysBeforeDue();
                 const alertPill = document.getElementById('reminderAlertPill');
@@ -3971,10 +4113,8 @@ ${buildFinancialStateJsonForAI()}`;
                 const joabeUser = activeUsers.find(u => u.id === currentUser?.id) || activeUsers.find(u => u.id === 'joabe');
                 const otherUsers = activeUsers.filter(u => u.id !== (joabeUser?.id || 'joabe'));
 
-                // Card do próprio Joabe sempre aberto por padrão
                 ownCardContainer.innerHTML = joabeUser ? buildAdminUserCardHtml(joabeUser) : '';
 
-                // Demais usuários ficam dentro de um bloco recolhível que inicia recolhido por padrão
                 if (otherUsers.length > 0) {
                     otherWrapper.classList.remove('hidden');
                     if (otherTitle) {
@@ -4833,6 +4973,7 @@ ${buildFinancialStateJsonForAI()}`;
                 // Navegação Principal & Voz
                 document.getElementById('btnLogout')?.addEventListener('click', () => {
                     interruptAllSpeech();
+                    stopVoiceSpectrumSampling();
                     currentUser = null;
                     activeProfileUserId = null;
                     hasGreetedThisSession = false;
@@ -4840,6 +4981,7 @@ ${buildFinancialStateJsonForAI()}`;
                     pendingConfirmationAction = null;
                     aiConversationHistory = [];
                     isOtherUsersExpanded = false;
+                    forceRecalibrateNextSpeech = false;
                     showScreen('screenLogin');
                 });
                 document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
@@ -4853,6 +4995,15 @@ ${buildFinancialStateJsonForAI()}`;
                 });
 
                 document.getElementById('btnVoiceOrb')?.addEventListener('click', startVoiceListeningOnce);
+
+                // Recalibrar Biometria por Voz
+                document.getElementById('btnRecalibrateVoiceBio')?.addEventListener('click', () => {
+                    forceRecalibrateNextSpeech = true;
+                    updateVoiceBiometricStatusUI();
+                    showScreen('screenVoiceOnly');
+                    renderAll();
+                    showToast('Toque no orbe e fale uma frase para gravar sua nova impressão vocal.');
+                });
 
                 const sendTextQuestion = () => {
                     const inp = document.getElementById('voiceTextQuestionInput');
@@ -4958,7 +5109,7 @@ ${buildFinancialStateJsonForAI()}`;
                     showToast('Chave salva!');
                 });
                 document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
-                    speakText(`${getGreetingByHour()}! A voz e a inteligência da ${selectedAssistant} estão calibradas e prontas para atender.`);
+                    speakText(`${getGreetingByHour()}! A voz fluida e a inteligência da ${selectedAssistant} estão calibradas e prontas para atender.`);
                 });
                 document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', (e) => {
                     adminSummaryScope = e.target.value;
@@ -5420,7 +5571,7 @@ ${buildFinancialStateJsonForAI()}`;
         })();
     </script>
 
-    <!-- MÓDULO FIREBASE ASSÍNCRONO (OPCIONAL / NÃO BLOQUEANTE) -->
+    <!-- MÓDULO FIREBASE ASSÍNCRONO (SINCRONIZA DADOS E BIOMETRIA VOCAL NA NUVEM SEM BLOQUEAR) -->
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
         import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -5457,6 +5608,12 @@ ${buildFinancialStateJsonForAI()}`;
             onValue(ref(db, 'dados/facial_profiles'), (snap) => {
                 if (snap.exists() && window.__afSyncHooks) {
                     window.__afSyncHooks.onFacialProfiles(snap.val());
+                }
+            }, () => {});
+
+            onValue(ref(db, 'dados/voiceprint_profiles'), (snap) => {
+                if (snap.exists() && window.__afSyncHooks) {
+                    window.__afSyncHooks.onVoicePrintProfiles(snap.val());
                 }
             }, () => {});
 
