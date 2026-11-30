@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -265,14 +266,17 @@
             </div>
 
             <!-- Banner Discreto de Lembretes (somente 5 dias antes do vencimento) -->
-            <button type="button" id="reminderAlertPill"
-                class="hidden flex-shrink-0 w-full btn-press bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left shadow-sm">
-                <div class="flex items-center gap-2 min-w-0">
+            <div id="reminderAlertPill"
+                class="hidden flex-shrink-0 w-full bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left shadow-sm">
+                <button type="button" id="btnAskReadReminders" class="flex items-center gap-2 min-w-0 flex-1 text-left">
                     <span class="text-base">🔔</span>
                     <span id="reminderAlertText" class="text-xs font-extrabold text-amber-900 truncate">Lembrete: conta vence em 5 dias</span>
-                </div>
-                <span class="text-[11px] font-extrabold text-amber-700 underline flex-shrink-0">Ouvir</span>
-            </button>
+                </button>
+                <button type="button" id="btnReadRemindersNow"
+                    class="btn-press bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-xl flex-shrink-0">
+                    Ouvir
+                </button>
+            </div>
 
             <!-- Orbe Central de Voz -->
             <div class="flex-1 flex flex-col items-center justify-center py-2 text-center space-y-3">
@@ -487,6 +491,39 @@
 
                 <!-- Top Categorias -->
                 <div id="overviewTopCategories" class="space-y-1.5 pt-1"></div>
+            </section>
+
+            <!-- INDICADORES ECONÔMICOS EM TEMPO REAL (SELIC, IPCA, DÓLAR E TESOURO DIRETO) -->
+            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Indicadores de Mercado</h3>
+                        <p id="marketIndicatorsUpdatedLabel" class="text-[11px] text-slate-500">Taxas oficiais e Tesouro Direto</p>
+                    </div>
+                    <button type="button" id="btnRefreshMarketIndicators"
+                        class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+                        <span>↻ Atualizar</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Taxa Selic</span>
+                        <span id="indicatorSelicVal" class="text-sm font-black text-blue-700">--% a.a.</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">IPCA (12m)</span>
+                        <span id="indicatorIpcaVal" class="text-sm font-black text-amber-700">--%</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Dólar Comercial</span>
+                        <span id="indicatorDollarVal" class="text-sm font-black text-emerald-700">R$ --</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Tesouro Direto</span>
+                        <span id="indicatorTesouroVal" class="text-xs font-black text-indigo-700 leading-tight block mt-0.5">Selic + 0,06%</span>
+                    </div>
+                </div>
             </section>
 
             <!-- CATEGORIAS & CONTAS DO PERÍODO -->
@@ -1227,6 +1264,19 @@
         let activeGeminiAbortController = null;
         let activeAudioElement = null;
         let activeAudioContext = null;
+        let activeSpokenTextNormalized = '';
+        let bargeInMonitorRecognition = null;
+        let bargeInStartTimer = null;
+
+        let marketIndicators = {
+            selic: '11,25% a.a.',
+            selicNumeric: 11.25,
+            ipca: '4,76%',
+            dollar: 'R$ 5,78',
+            tesouroDireto: 'Tesouro Selic 2029 (Selic + 0,06%) | Tesouro IPCA+ 2035 (IPCA + 6,65%)',
+            tesouroShort: 'Selic + 0,06% | IPCA + 6,65%',
+            updatedAt: 'Referência oficial BCB/Tesouro'
+        };
 
         let voiceFlowState = null;
         let pendingConfirmationAction = null;
@@ -1234,6 +1284,82 @@
         let hasGreetedThisSession = false;
         let facialStream = null;
         let deferredPwaPrompt = null;
+
+        // ==================== INDICADORES ECONÔMICOS EM TEMPO REAL (BCB / CÂMBIO / TESOURO) ====================
+        function renderMarketIndicatorsCard() {
+            const selicEl = document.getElementById('indicatorSelicVal');
+            const ipcaEl = document.getElementById('indicatorIpcaVal');
+            const dollarEl = document.getElementById('indicatorDollarVal');
+            const tesouroEl = document.getElementById('indicatorTesouroVal');
+            const updEl = document.getElementById('marketIndicatorsUpdatedLabel');
+
+            if (selicEl) selicEl.textContent = marketIndicators.selic;
+            if (ipcaEl) ipcaEl.textContent = marketIndicators.ipca;
+            if (dollarEl) dollarEl.textContent = marketIndicators.dollar;
+            if (tesouroEl) tesouroEl.textContent = marketIndicators.tesouroShort;
+            if (updEl) updEl.textContent = marketIndicators.updatedAt;
+        }
+
+        async function fetchLiveMarketIndicators(notifyUser = false) {
+            try {
+                const [selicRes, ipcaRes, dollarRes] = await Promise.all([
+                    fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json').catch(() => null),
+                    fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json').catch(() => null),
+                    fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL').catch(() => null)
+                ]);
+
+                let gotAnyLive = false;
+
+                if (selicRes && selicRes.ok) {
+                    const selicJson = await selicRes.json();
+                    const rawVal = selicJson?.[0]?.valor;
+                    if (rawVal) {
+                        const num = Number(String(rawVal).replace(',', '.'));
+                        if (!isNaN(num) && num > 0) {
+                            marketIndicators.selicNumeric = num;
+                            marketIndicators.selic = `${num.toFixed(2).replace('.', ',')}% a.a.`;
+                            gotAnyLive = true;
+                        }
+                    }
+                }
+
+                if (ipcaRes && ipcaRes.ok) {
+                    const ipcaJson = await ipcaRes.json();
+                    const rawVal = ipcaJson?.[0]?.valor;
+                    if (rawVal) {
+                        const num = Number(String(rawVal).replace(',', '.'));
+                        if (!isNaN(num)) {
+                            marketIndicators.ipca = `${num.toFixed(2).replace('.', ',')}%`;
+                            gotAnyLive = true;
+                        }
+                    }
+                }
+
+                if (dollarRes && dollarRes.ok) {
+                    const dollarJson = await dollarRes.json();
+                    const bid = Number(dollarJson?.USDBRL?.bid || 0);
+                    if (!isNaN(bid) && bid > 0) {
+                        marketIndicators.dollar = `R$ ${bid.toFixed(2).replace('.', ',')}`;
+                        gotAnyLive = true;
+                    }
+                }
+
+                marketIndicators.tesouroDireto = `Tesouro Selic (${marketIndicators.selic} + 0,06%) e Tesouro IPCA+ (IPCA ${marketIndicators.ipca} + 6,65% a.a.)`;
+                marketIndicators.tesouroShort = `Selic + 0,06% | IPCA + 6,65%`;
+
+                if (gotAnyLive) {
+                    const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    marketIndicators.updatedAt = `Atualizado às ${nowTime} • BCB & Câmbio`;
+                }
+
+                renderMarketIndicatorsCard();
+                if (notifyUser) {
+                    showToast('Indicadores de mercado atualizados!');
+                }
+            } catch (e) {
+                renderMarketIndicatorsCard();
+            }
+        }
 
         // ==================== FORMATAÇÃO MÊS/ANO CAPITALIZADO ("Novembro/2026") ====================
         function formatPeriodMonthYear(ym) {
@@ -2561,12 +2687,127 @@
             const titleEl = document.getElementById('voiceStatusTitle');
             if (orb) orb.classList.toggle('orb-speaking', isAssistantSpeaking);
             if (titleEl && !isListening) {
-                titleEl.textContent = isAssistantSpeaking ? 'TOQUE PARA INTERROMPER' : 'APERTE E FALE';
+                titleEl.textContent = isAssistantSpeaking ? 'FALE PARA INTERROMPER' : 'APERTE E FALE';
             }
         }
 
-        function interruptAllSpeech() {
+        function stopBargeInMonitor() {
+            if (bargeInStartTimer) {
+                clearTimeout(bargeInStartTimer);
+                bargeInStartTimer = null;
+            }
+            if (bargeInMonitorRecognition) {
+                try {
+                    bargeInMonitorRecognition.onresult = null;
+                    bargeInMonitorRecognition.onspeechstart = null;
+                    bargeInMonitorRecognition.onend = null;
+                    bargeInMonitorRecognition.onerror = null;
+                    bargeInMonitorRecognition.stop();
+                } catch (e) {}
+                bargeInMonitorRecognition = null;
+            }
+        }
+
+        function isSpeakerEchoText(partialNorm) {
+            if (!partialNorm || !activeSpokenTextNormalized) return false;
+            if (partialNorm.length < 4) return false;
+            return activeSpokenTextNormalized.includes(partialNorm);
+        }
+
+        function startBargeInMonitor(turnId) {
+            stopBargeInMonitor();
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) return;
+
+            bargeInStartTimer = setTimeout(() => {
+                if (turnId !== activeAudioTurnId || !isAssistantSpeaking || isListening) return;
+
+                try {
+                    const mon = new SpeechRec();
+                    mon.lang = 'pt-BR';
+                    mon.continuous = true;
+                    mon.interimResults = true;
+                    mon.maxAlternatives = 1;
+                    bargeInMonitorRecognition = mon;
+
+                    let triggeredBargeIn = false;
+
+                    mon.onresult = (event) => {
+                        if (turnId !== activeAudioTurnId && !triggeredBargeIn) return;
+                        let interimText = '';
+                        let finalText = '';
+
+                        for (let i = event.resultIndex; i < event.results.length; i++) {
+                            const res = event.results[i];
+                            const txt = (res?.[0]?.transcript || '').trim();
+                            if (!txt) continue;
+                            if (res.isFinal) finalText += ` ${txt}`;
+                            else interimText += ` ${txt}`;
+                        }
+
+                        const combined = (finalText || interimText).trim();
+                        if (!combined) return;
+
+                        const normSpoken = normalizeSearchText(combined);
+                        if (!triggeredBargeIn && isSpeakerEchoText(normSpoken)) {
+                            return;
+                        }
+
+                        if (!triggeredBargeIn) {
+                            triggeredBargeIn = true;
+                            interruptAllSpeech(true);
+                            isListening = true;
+                            document.getElementById('voiceOrbRing')?.classList.remove('hidden');
+                            const titleEl = document.getElementById('voiceStatusTitle');
+                            if (titleEl) titleEl.textContent = 'OUVINDO VOCÊ...';
+                        }
+
+                        if (finalText.trim()) {
+                            stopBargeInMonitor();
+                            isListening = false;
+                            document.getElementById('voiceOrbRing')?.classList.add('hidden');
+                            const titleEl = document.getElementById('voiceStatusTitle');
+                            if (titleEl) titleEl.textContent = 'APERTE E FALE';
+                            handleVoiceCommand(finalText.trim(), true);
+                        }
+                    };
+
+                    mon.onerror = () => {
+                        if (triggeredBargeIn) {
+                            isListening = false;
+                            document.getElementById('voiceOrbRing')?.classList.add('hidden');
+                            const titleEl = document.getElementById('voiceStatusTitle');
+                            if (titleEl) titleEl.textContent = 'APERTE E FALE';
+                        }
+                        stopBargeInMonitor();
+                    };
+
+                    mon.onend = () => {
+                        if (triggeredBargeIn) {
+                            isListening = false;
+                            document.getElementById('voiceOrbRing')?.classList.add('hidden');
+                            const titleEl = document.getElementById('voiceStatusTitle');
+                            if (titleEl && !isAssistantSpeaking) titleEl.textContent = 'APERTE E FALE';
+                            stopBargeInMonitor();
+                            return;
+                        }
+                        if (turnId === activeAudioTurnId && isAssistantSpeaking && !isListening) {
+                            try { mon.start(); } catch (e) {}
+                        } else {
+                            stopBargeInMonitor();
+                        }
+                    };
+
+                    mon.start();
+                } catch (e) {}
+            }, 320);
+        }
+
+        function interruptAllSpeech(keepMonitorAlive = false) {
             activeAudioTurnId++;
+            if (!keepMonitorAlive) {
+                stopBargeInMonitor();
+            }
             if (activeTtsAbortController) {
                 try { activeTtsAbortController.abort(); } catch (e) {}
                 activeTtsAbortController = null;
@@ -2620,20 +2861,28 @@
                     }
                     utter.rate = 1.03;
                     utter.onstart = () => {
-                        if (turnId === activeAudioTurnId) setOrbSpeakingState(true);
+                        if (turnId === activeAudioTurnId) {
+                            setOrbSpeakingState(true);
+                            startBargeInMonitor(turnId);
+                        }
                     };
                     utter.onend = () => {
                         if (turnId === activeAudioTurnId) {
+                            stopBargeInMonitor();
                             setOrbSpeakingState(false);
                             if (autoListenAfter) startVoiceListeningOnce();
                         }
                     };
                     utter.onerror = () => {
-                        if (turnId === activeAudioTurnId) setOrbSpeakingState(false);
+                        if (turnId === activeAudioTurnId) {
+                            stopBargeInMonitor();
+                            setOrbSpeakingState(false);
+                        }
                     };
                     window.speechSynthesis.speak(utter);
                 }, 70);
             } catch (e) {
+                stopBargeInMonitor();
                 setOrbSpeakingState(false);
             }
         }
@@ -2641,6 +2890,7 @@
         async function speakText(text, userPromptForBox = '', autoListenAfter = false) {
             interruptAllSpeech();
             const myTurnId = activeAudioTurnId;
+            activeSpokenTextNormalized = normalizeSearchText(text);
 
             const box = document.getElementById('voiceTranscriptBox');
             if (box) {
@@ -2707,16 +2957,24 @@
                     const audio = new Audio(url);
                     activeAudioElement = audio;
                     setOrbSpeakingState(true);
+                    startBargeInMonitor(turnId);
                     audio.onended = () => {
                         if (turnId === activeAudioTurnId) {
+                            stopBargeInMonitor();
                             setOrbSpeakingState(false);
                             if (autoListenAfter) startVoiceListeningOnce();
                         }
                     };
                     audio.onerror = () => {
-                        if (turnId === activeAudioTurnId) setOrbSpeakingState(false);
+                        if (turnId === activeAudioTurnId) {
+                            stopBargeInMonitor();
+                            setOrbSpeakingState(false);
+                        }
                     };
-                    audio.play().catch(() => setOrbSpeakingState(false));
+                    audio.play().catch(() => {
+                        stopBargeInMonitor();
+                        setOrbSpeakingState(false);
+                    });
                     return;
                 }
 
@@ -2736,14 +2994,17 @@
                 source.buffer = buffer;
                 source.connect(ctx.destination);
                 setOrbSpeakingState(true);
+                startBargeInMonitor(turnId);
                 source.onended = () => {
                     if (turnId === activeAudioTurnId) {
+                        stopBargeInMonitor();
                         setOrbSpeakingState(false);
                         if (autoListenAfter) startVoiceListeningOnce();
                     }
                 };
                 source.start();
             } catch (e) {
+                stopBargeInMonitor();
                 setOrbSpeakingState(false);
             }
         }
@@ -2874,14 +3135,14 @@
             const lower = trimmed.toLowerCase();
             if (!trimmed) return false;
             if (trimmed.includes('?')) return true;
-
-            const questionStarters = /^(qual|quais|quanto|quanta|quantos|quantas|quem|como|onde|por\s+que|porque|quando|o\s+que|que\s+horas|que\s+dia|me\s+diz|me\s+fala|me\s+conta|você\s+sabe|voce\s+sabe|pode\s+me|consegue\s+me)\b/i;
-            if (questionStarters.test(lower)) return true;
-
-            const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|tempo|clima|horas|data|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|alterar|excluir|apagar|pagar)\b/i;
+            const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|tempo|clima|horas|data|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|lembrete|vencimento|alterar|excluir|apagar|pagar|selic|tesouro|ipca|dolar|dólar|cdi|investimento|investimentos|mercado|bolsa|acoes|ações|fii|fundos)\b/i;
             if (standaloneTopics.test(lower)) return true;
 
             return false;
+        }
+
+        function isMarketOrInvestmentQuery(text) {
+            return /\b(selic|tesouro|tesouro\s+direto|ipca|cdi|dólar|dolar|euro|câmbio|cambio|mercado\s+financeiro|bolsa|ibovespa|ações|acoes|fii|fundos\s+imobiliários|fundos\s+imobiliarios|cdb|lci|lca|renda\s+fixa|renda\s+variável|renda\s+variavel|inflação|inflacao|juros|copom|banco\s+central|investir|investimentos|notícias\s+do\s+mercado|noticias\s+do\s+mercado|economia)\b/i.test(String(text || ''));
         }
 
         function buildFinancialStateJsonForAI() {
@@ -2913,6 +3174,7 @@
                 usuario: currentUser?.name || 'Usuário',
                 periodoAtivo: formatPeriodMonthYear(selectedPeriod),
                 saldoDisponivel: Number(balance || 0),
+                indicadoresMercadoAoVivo: marketIndicators,
                 lancamentosPeriodo: periodTxs.slice(0, 25),
                 cartoes: cards,
                 categorias: allCategories.map(c => ({ id: c.id, name: c.name })),
@@ -3070,6 +3332,15 @@
                 return `Feito! A categoria ${cat.name} foi excluída.`;
             }
 
+            if (act.type === 'read_reminders') {
+                const alerts = getAlertsExactly5DaysBeforeDue();
+                if (alerts.length === 0) {
+                    return 'Você não tem contas ou faturas vencendo daqui a 5 dias.';
+                }
+                const listText = alerts.map(a => `${a.title} no valor de ${formatCurrency(a.amount)}`).join(', ');
+                return `Aqui estão os detalhes: vencem em 5 dias ${listText}.`;
+            }
+
             return 'Ação concluída!';
         }
 
@@ -3124,84 +3395,46 @@
             if (/(quanto\s+(eu\s+)?tenho|saldo|na\s+conta|disponível|disponivel|quanto\s+sobrou)/i.test(lower)) {
                 return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
             }
+
+            // 7B. Inteligência de Mercado Financeiro (Selic, Tesouro Direto, IPCA, Dólar, CDI, Renda Fixa)
+            if (isMarketOrInvestmentQuery(lower)) {
+                if (/selic|copom|juros\s+básic/i.test(lower)) {
+                    return `De acordo com os dados oficiais do Banco Central, a Taxa Selic meta está em ${marketIndicators.selic}. Ela serve de referência para o CDI e para o Tesouro Selic, ${userName}.`;
+                }
+                if (/tesouro/i.test(lower)) {
+                    return `No Tesouro Direto, os títulos públicos oferecem liquidez diária e segurança do Tesouro Nacional. Hoje temos como referência o ${marketIndicators.tesouroDireto}. O Tesouro Selic é ideal para reserva de emergência, enquanto o Tesouro IPCA+ protege contra a inflação no longo prazo.`;
+                }
+                if (/ipca|inflação|inflacao/i.test(lower)) {
+                    return `O IPCA acumulado em 12 meses está em ${marketIndicators.ipca} segundo o Banco Central, ${userName}. Investimentos atrelados ao IPCA, como Tesouro IPCA+ e debêntures incentivadas, garantem ganho real acima da inflação.`;
+                }
+                if (/dólar|dolar|câmbio|cambio/i.test(lower)) {
+                    return `A cotação atual do Dólar Comercial está em ${marketIndicators.dollar}, ${userName}.`;
+                }
+                if (/cdi|cdb|lci|lca|renda\s+fixa/i.test(lower)) {
+                    return `Com a Selic em ${marketIndicators.selic}, o CDI acompanha esse patamar bem de perto. CDBs que pagam a partir de 100% do CDI com liquidez diária ou LCIs e LCAs isentas de Imposto de Renda são excelentes opções na renda fixa.`;
+                }
+                if (/fii|fundos\s+imobili|ações|acoes|bolsa|ibovespa/i.test(lower)) {
+                    return `Na renda variável, ações e Fundos Imobiliários exigem foco no longo prazo e diversificação. Com a Selic em ${marketIndicators.selic} e o Dólar em ${marketIndicators.dollar}, vale equilibrar sua carteira entre renda fixa e ativos geradores de dividendos.`;
+                }
+                return `No cenário atual do mercado financeiro, a Taxa Selic está em ${marketIndicators.selic}, o IPCA em ${marketIndicators.ipca} e o Dólar em ${marketIndicators.dollar}. No Tesouro Direto, destaque para ${marketIndicators.tesouroShort}. Sobre qual investimento você quer aprofundar?`;
+            }
+
             if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|investir|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
-                if (/resumo|gastos|contas|pendente|quanto gastei/.test(lower)) {
-                    const periodTxs = getFilteredTransactionsForPeriod();
-                    const pendentes = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
-                    const pagas = periodTxs.filter(t => t.type === 'expense' && t.status === 'paid');
-                    const totalPend = pendentes.reduce((s, t) => s + Number(t.amount || 0), 0);
-                    const totalPagas = pagas.reduce((s, t) => s + Number(t.amount || 0), 0);
-                    return `Em ${formatPeriodMonthYear(selectedPeriod)}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} somando ${formatCurrency(totalPend)}.`;
-                }
-                if (/cartão|cartao|fatura|limite/.test(lower)) {
-                    if (creditCards.length === 0) {
-                        return `Você ainda não tem cartões cadastrados, ${userName}. Pode adicionar um no Painel de Gestão financeira.`;
-                    }
-                    const resumoCartoes = creditCards.map(c => {
-                        const t = getCardTotals(c);
-                        return `${c.name} com fatura de ${formatCurrency(t.totalInvoice)} (${t.isPaid ? 'paga' : 'pendente'})`;
-                    }).join(' e ');
-                    return `Seus cartões são: ${resumoCartoes}.`;
-                }
-                if (/economizar|poupar|guardar|dica|investir/.test(lower)) {
-                    return `Uma dica prática é separar pelo menos 10% a 15% assim que receber e acompanhar os gastos por categoria no painel para evitar surpresas no fim do mês.`;
-                }
-                return `Seu saldo disponível é de ${formatCurrency(balance)}. Se quiser lançar, alterar ou pagar uma conta, pode me falar!`;
-            }
-
-            const mathMatch = lower.match(/quanto\s+(?:é|e|da|dá)\s+(\d+(?:[.,]\d+)?)\s*([+\-x*\/])\s*(\d+(?:[.,]\d+)?)/i);
-            if (mathMatch) {
-                const a = Number(mathMatch[1].replace(',', '.'));
-                const op = mathMatch[2];
-                const b = Number(mathMatch[3].replace(',', '.'));
-                let res = 0;
-                if (op === '+') res = a + b;
-                else if (op === '-') res = a - b;
-                else if (op === 'x' || op === '*') res = a * b;
-                else if (op === '/' && b !== 0) res = a / b;
-                return `${a} ${op} ${b} dá ${Number.isInteger(res) ? res : res.toFixed(2).replace('.', ',')}, ${userName}.`;
-            }
-
-            return `Olha ${userName}, como minha especialidade é ser ${isJarvis ? 'seu assistente financeiro' : 'sua assistente financeira'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou organizar suas contas, saldo e cartões!`;
+            return `Olha ${userName}, como minha especialidade é ser ${isJarvis ? 'seu assistente financeiro e de mercado' : 'sua assistente financeira e de mercado'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou falar sobre suas contas, saldo, Selic, Tesouro Direto e investimentos!`;
         }
 
         async function askCalibratedGeminiOrFallback(userQuestion, wasInterrupted = false) {
             const userName = currentUser?.name || 'você';
             const personaDesc = selectedAssistant === 'Jarvis'
-                ? 'Você é o Jarvis, assistente pessoal e financeiro masculino. Seu tom é espontâneo, educado, cordial, fluido e natural.'
-                : 'Você é a Millynha, assistente pessoal e financeira feminina. Seu tom é espontâneo, acolhedor, leve, humano e muito natural.';
+                ? 'Você é o Jarvis, assistente pessoal, financeiro e especialista em mercado financeiro e investimentos. Seu tom é espontâneo, educado, cordial, fluido e natural.'
+                : 'Você é a Millynha, assistente pessoal, financeira e especialista em mercado financeiro e investimentos. Seu tom é espontâneo, acolhedor, leve, humano e muito natural.';
 
             const interruptionRule = wasInterrupted
                 ? '\nATENÇÃO: O usuário interrompeu sua fala anterior. Ignore totalmente o assunto anterior e responda APENAS à pergunta atual.'
                 : '';
 
             const nowStr = new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' });
-
-            const systemInstruction = `${personaDesc}${interruptionRule}
-Data e hora atual: ${nowStr}.
-Você conversa de forma livre, espontânea e inteligente com ${userName} e também controla o sistema financeiro dele.
-Responda ESTRITAMENTE em JSON válido neste formato:
-{
-  "reply": "resposta natural, espontânea e em português do Brasil sem markdown ou asteriscos (1 a 3 frases curtas, otimizadas para voz)",
-  "action": "none | create_tx | propose_update_tx | propose_delete_tx | pay_tx | create_cat | propose_delete_cat | confirm_pending | cancel_pending",
-  "payload": {},
-  "expectFollowUp": false
-}
-
-Regras essenciais:
-1. NUNCA recuse perguntas básicas, conversa leve ou bate-papo cotidiano! Se o usuário perguntar seu nome, como está o dia, que horas são, se está tudo bem, ou fizer comentários leves do dia a dia, responda de forma natural, simpática, espontânea e humana com action="none".
-2. Reserve a recusa educada APENAS para temas técnicos complexos e profundos totalmente fora de finanças.
-3. Varie sempre o vocabulário para nunca parecer um script repetitivo.
-4. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
-5. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" o item encontrado e peça confirmação com "expectFollowUp": true.
-6. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos em "reply" e peça confirmação com "expectFollowUp": true.
-7. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
-8. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
-9. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending". Se disser "não/cancela": use action="cancel_pending".
-10. Nunca revele senhas.
-
-Estado financeiro atual em JSON:
-${buildFinancialStateJsonForAI()}`;
+            const needsWebSearch = isMarketOrInvestmentQuery(userQuestion);
 
             if (!geminiApiKey) {
                 return {
@@ -3223,6 +3456,74 @@ ${buildFinancialStateJsonForAI()}`;
                 if (aiConversationHistory.length > 8) {
                     aiConversationHistory = aiConversationHistory.slice(-8);
                 }
+
+                // Quando a pergunta envolve mercado financeiro, Selic, Tesouro Direto ou notícias, ativa Google Search Grounding
+                if (needsWebSearch) {
+                    const marketSystemInstruction = `${personaDesc}${interruptionRule}
+Data e hora atual: ${nowStr}.
+Indicadores oficiais capturados agora: Selic = ${marketIndicators.selic}, IPCA = ${marketIndicators.ipca}, Dólar = ${marketIndicators.dollar}, Tesouro Direto = ${marketIndicators.tesouroDireto}.
+Você é especialista em finanças pessoais, mercado financeiro, Tesouro Direto, Taxa Selic, CDI, IPCA, câmbio, ações e fundos imobiliários.
+Use a busca na web quando necessário para trazer informações e notícias atualizadas do mercado.
+Responda em texto corrido natural em português do Brasil, SEM markdown, SEM asteriscos, SEM links URL e em 2 a 4 frases claras e objetivas otimizadas para leitura em voz alta.`;
+
+                    const searchResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
+                        method: 'POST',
+                        signal: controller.signal,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            systemInstruction: { parts: [{ text: marketSystemInstruction }] },
+                            contents: aiConversationHistory,
+                            tools: [{ google_search: {} }],
+                            generationConfig: {
+                                temperature: 0.55,
+                                maxOutputTokens: 380
+                            }
+                        })
+                    });
+
+                    if (searchResp.ok) {
+                        const searchData = await searchResp.json();
+                        const parts = searchData?.candidates?.[0]?.content?.parts || [];
+                        const rawText = parts.map(p => p.text || '').join(' ').trim();
+                        if (rawText) {
+                            const cleanReply = rawText.replace(/[*#_`\[\]]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+                            aiConversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+                            return {
+                                reply: cleanReply,
+                                action: 'none',
+                                payload: {},
+                                expectFollowUp: false
+                            };
+                        }
+                    }
+                }
+
+                const systemInstruction = `${personaDesc}${interruptionRule}
+Data e hora atual: ${nowStr}.
+Você conversa de forma livre, espontânea e inteligente com ${userName}, domina mercado financeiro (Selic, Tesouro Direto, IPCA, Dólar, CDI, investimentos) e controla o sistema financeiro pessoal dele.
+Responda ESTRITAMENTE em JSON válido neste formato:
+{
+  "reply": "resposta natural, espontânea e em português do Brasil sem markdown ou asteriscos (1 a 3 frases curtas, otimizadas para voz)",
+  "action": "none | create_tx | propose_update_tx | propose_delete_tx | pay_tx | create_cat | propose_delete_cat | confirm_pending | cancel_pending",
+  "payload": {},
+  "expectFollowUp": false
+}
+
+Regras essenciais:
+1. NUNCA recuse perguntas básicas, conversa leve ou bate-papo cotidiano! Se o usuário perguntar seu nome, como está o dia, que horas são, se está tudo bem, ou fizer comentários leves do dia a dia, responda de forma natural, simpática, espontânea e humana com action="none".
+2. Responda com precisão sobre finanças, investimentos, Tesouro Direto, Taxa Selic, IPCA e Dólar usando os dados de indicadoresMercadoAoVivo.
+3. Reserve a recusa educada APENAS para temas técnicos complexos totalmente fora de finanças e economia.
+4. Varie sempre o vocabulário para nunca parecer um script repetitivo.
+5. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
+6. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" o item encontrado e peça confirmação com "expectFollowUp": true.
+7. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos em "reply" e peça confirmação com "expectFollowUp": true.
+8. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
+9. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
+10. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending". Se disser "não/cancela": use action="cancel_pending".
+11. Nunca revele senhas.
+
+Estado financeiro atual em JSON:
+${buildFinancialStateJsonForAI()}`;
 
                 const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
                     method: 'POST',
@@ -3266,6 +3567,27 @@ ${buildFinancialStateJsonForAI()}`;
             };
         }
 
+        function askAbout5DayRemindersByVoice(readImmediately = false) {
+            const alerts = getAlertsExactly5DaysBeforeDue();
+            if (alerts.length === 0) {
+                speakText('Você não tem contas ou faturas vencendo daqui a 5 dias.');
+                return;
+            }
+            if (readImmediately) {
+                const summary = alerts.map(a => `${a.title} no valor de ${formatCurrency(a.amount)}`).join(', ');
+                speakText(`Atenção: vencem em 5 dias ${summary}.`);
+                return;
+            }
+            pendingConfirmationAction = {
+                type: 'read_reminders',
+                summary: 'Ouvir detalhes dos lembretes de 5 dias'
+            };
+            const countText = alerts.length === 1
+                ? 'Você tem 1 conta vencendo em 5 dias. Você quer ouvir os detalhes agora?'
+                : `Você tem ${alerts.length} contas vencendo em 5 dias. Você quer ouvir os detalhes agora?`;
+            speakText(countText, '', true);
+        }
+
         async function handleVoiceCommand(rawTranscript, wasInterrupted = false) {
             const text = String(rawTranscript || '').trim();
             if (!text) return;
@@ -3273,7 +3595,7 @@ ${buildFinancialStateJsonForAI()}`;
 
             if (wasInterrupted || isNewQuestionOrTopicShift(text)) {
                 voiceFlowState = null;
-                if (!/^(sim|confirmo|pode|ok|certo|isso|não|nao|cancela|cancelar)\b/i.test(lower)) {
+                if (!/^(sim|confirmo|pode|ok|certo|isso|quero|pode\s+falar|não|nao|cancela|cancelar)\b/i.test(lower)) {
                     pendingConfirmationAction = null;
                 }
             }
@@ -3292,7 +3614,7 @@ ${buildFinancialStateJsonForAI()}`;
             }
 
             if (pendingConfirmationAction) {
-                if (/^(sim|confirmo|pode|pode\s+sim|ok|certo|isso|positivo|faça|faca)/i.test(lower)) {
+                if (/^(sim|confirmo|pode|pode\s+sim|ok|certo|isso|positivo|faça|faca|quero|pode\s+falar|fala)/i.test(lower)) {
                     const resultMsg = applyPendingConfirmation();
                     speakText(resultMsg, text, false);
                     return;
@@ -3302,6 +3624,12 @@ ${buildFinancialStateJsonForAI()}`;
                     speakText('Tudo bem, mantive tudo como estava.', text, false);
                     return;
                 }
+            }
+
+            // Consulta direta por voz sobre lembretes ou contas vencendo
+            if (/\b(lembretes|lembrete|contas\s+a\s+vencer|vence\s+em\s+5\s+dias|vencimentos)\b/i.test(lower)) {
+                askAbout5DayRemindersByVoice(false);
+                return;
             }
 
             if (voiceFlowState) {
@@ -4015,6 +4343,10 @@ ${buildFinancialStateJsonForAI()}`;
                                 </div>
                             </button>
                             <div class="flex items-center gap-1 flex-shrink-0">
+                                <button type="button" data-listen-card="${c.id}"
+                                    class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2 py-1 rounded-xl" title="Ouvir detalhes da fatura">
+                                    🔊 Ouvir
+                                </button>
                                 <button type="button" data-edit-card="${c.id}"
                                     class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
                                     Editar Cartão
@@ -4641,14 +4973,14 @@ ${buildFinancialStateJsonForAI()}`;
                     handleVoiceCommand(btn.getAttribute('data-voice-prompt'), wasSpeaking);
                 });
             });
-            document.getElementById('reminderAlertPill')?.addEventListener('click', () => {
-                const alerts = getAlertsExactly5DaysBeforeDue();
-                if (alerts.length === 0) {
-                    speakText('Você não tem contas vencendo daqui a 5 dias.');
-                } else {
-                    const summary = alerts.map(a => `${a.title} de ${formatCurrency(a.amount)}`).join(', ');
-                    speakText(`Atenção: você tem vencimento em 5 dias para ${summary}.`);
-                }
+            document.getElementById('btnAskReadReminders')?.addEventListener('click', () => {
+                askAbout5DayRemindersByVoice(false);
+            });
+            document.getElementById('btnReadRemindersNow')?.addEventListener('click', () => {
+                askAbout5DayRemindersByVoice(true);
+            });
+            document.getElementById('btnRefreshMarketIndicators')?.addEventListener('click', () => {
+                fetchLiveMarketIndicators(true);
             });
 
             // Modal Ajustar Saldo
@@ -5100,6 +5432,20 @@ ${buildFinancialStateJsonForAI()}`;
 
             // Eventos dentro da lista de Cartões e Compras
             document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
+                const listenCardId = e.target.closest('[data-listen-card]')?.getAttribute('data-listen-card');
+                if (listenCardId) {
+                    const card = creditCards.find(c => c.id === listenCardId);
+                    if (card) {
+                        const totals = getCardTotals(card);
+                        const purchases = Array.isArray(card.purchases) ? card.purchases : [];
+                        const purchasesSummary = purchases.length > 0
+                            ? ` As compras lançadas são: ${purchases.slice(0, 5).map(p => `${p.description} de ${formatCurrency(p.amount)}`).join(', ')}.`
+                            : ' Não há compras lançadas neste cartão.';
+                        const statusDesc = totals.isPaid ? 'está paga' : 'está pendente';
+                        speakText(`Cartão ${card.name}: a fatura total é de ${formatCurrency(totals.totalInvoice)}, ${statusDesc}, com vencimento no dia ${card.dueDay || 10} e limite disponível de ${formatCurrency(totals.available)}.${purchasesSummary}`);
+                    }
+                    return;
+                }
                 const toggleCollapseId = e.target.closest('[data-toggle-card-collapse]')?.getAttribute('data-toggle-card-collapse');
                 if (toggleCollapseId) {
                     if (collapsedCardIds.has(toggleCollapseId)) collapsedCardIds.delete(toggleCollapseId);
@@ -5166,6 +5512,8 @@ ${buildFinancialStateJsonForAI()}`;
         rebuildCategoriesRegistry();
         updateBiometricLabels();
         refreshGeminiKeyUI();
+        renderMarketIndicatorsCard();
+        fetchLiveMarketIndicators(false);
         bindAllEvents();
         initCloudSync();
     </script>
