@@ -1,14 +1,15 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#020c06">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Assistente Fin.">
-    <title>Assistente Financeiro Inteligente</title>
+    <meta name="apple-mobile-web-app-title" content="Zyon Finance">
+    <title>Zyon Finance — Assistente Financeiro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -21,43 +22,52 @@
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
         body {
-            background-color: #f1f5f9;
+            background-color: #eef5f1;
             color: #0f172a;
             margin: 0;
             padding: 0;
             min-height: 100dvh;
             overflow-x: hidden;
         }
+        /* Fundo Matrix verde-esmeralda escuro harmônico na tela inicial */
         .login-bg {
             position: relative;
-            background: radial-gradient(circle at 18% 15%, #1e293b 0%, #0f172a 52%, #020617 100%);
+            background:
+                radial-gradient(circle at 50% 14%, rgba(16, 185, 129, 0.25) 0%, rgba(6, 78, 59, 0.16) 36%, transparent 68%),
+                radial-gradient(circle at 15% 85%, rgba(5, 150, 105, 0.16) 0%, transparent 52%),
+                linear-gradient(180deg, #020c06 0%, #04190f 48%, #020a05 100%);
             overflow: hidden;
         }
         .login-bg::before {
             content: '';
             position: absolute;
             inset: 0;
-            background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-            background-size: 22px 22px;
+            background-image:
+                linear-gradient(rgba(16, 185, 129, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.08) 1px, transparent 1px),
+                radial-gradient(rgba(52, 211, 153, 0.22) 1px, transparent 1px);
+            background-size: 28px 28px, 28px 28px, 14px 14px;
             pointer-events: none;
         }
         .login-bg::after {
             content: '';
             position: absolute;
-            width: 340px;
-            height: 340px;
-            top: -90px;
+            width: 380px;
+            height: 380px;
+            top: -110px;
             right: -90px;
-            background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, transparent 70%);
             pointer-events: none;
         }
+        /* Fundo das telas internas em harmonia suave verde-Matrix/slate */
         .app-surface-bg {
-            background-color: #f1f5f9;
+            background-color: #eef5f1;
             background-image:
-                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.06) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
-                radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 24px 24px;
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 52%),
+                radial-gradient(at 100% 0%, rgba(6, 95, 70, 0.07) 0px, transparent 50%),
+                linear-gradient(rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
         }
         .btn-press {
             transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
@@ -100,20 +110,24 @@
 </head>
 <body class="app-surface-bg text-slate-900 select-none">
 
-    <!-- ==================== TELA 1: LOGIN & BIOMETRIA (PRIVADA, SEM EXPOR USUÁRIOS OU SENHAS) ==================== -->
+    <!-- ==================== TELA 1: LOGIN & BIOMETRIA (SEM EXPOR USUÁRIOS OU SENHAS) ==================== -->
     <div id="screenLogin" class="min-h-dvh login-bg text-white flex flex-col justify-between p-5">
+        <!-- Chuva sutil estilo Matrix no fundo da tela inicial -->
+        <canvas id="matrixRainCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-35"></canvas>
+
         <div class="relative z-10 max-w-md w-full mx-auto pt-4 space-y-5">
-            <!-- Cabeçalho -->
-            <div class="text-center space-y-2">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50 border border-emerald-400/30">
+            <!-- Cabeçalho Zyon Finance -->
+            <div class="text-center space-y-1.5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-800 flex items-center justify-center shadow-lg shadow-emerald-950/70 border border-emerald-400/40">
                     <span class="text-3xl font-black text-white">$</span>
                 </div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-white">Assistente Financeiro</h1>
+                <h1 class="text-2xl font-extrabold tracking-tight text-white">Zyon Finance</h1>
+                <p class="text-xs font-bold text-emerald-300 tracking-wide">Assistente Financeiro</p>
                 <p id="loginSubtitle" class="text-xs text-slate-300">Controle inteligente de gastos e investimentos</p>
             </div>
 
             <!-- Bloco Biometria Digital e Facial -->
-            <div class="bg-slate-900/80 border border-slate-700/70 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
+            <div class="bg-[#051a11]/85 border border-emerald-500/25 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
                 <p class="text-[11px] font-extrabold tracking-wider uppercase text-center text-slate-400">
                     Acesso Rápido por Biometria
                 </p>
@@ -143,14 +157,14 @@
             </div>
 
             <!-- Bloco Senha -->
-            <div class="bg-slate-900/80 border border-slate-700/70 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
+            <div class="bg-[#051a11]/85 border border-emerald-500/25 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
                 <p class="text-[11px] font-extrabold tracking-wider uppercase text-center text-slate-400">
                     Ou entre com sua senha
                 </p>
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <input type="password" id="loginPasswordInput" placeholder="Digite sua senha" autocomplete="current-password"
-                            class="w-full bg-slate-950/90 border border-slate-700 rounded-2xl pl-4 pr-11 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                            class="w-full bg-[#020d08]/90 border border-emerald-500/30 rounded-2xl pl-4 pr-11 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
                         <button type="button" id="btnToggleLoginPassword"
                             class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="Mostrar ou ocultar senha">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -170,15 +184,15 @@
             <!-- Ações Secundárias -->
             <div class="grid grid-cols-2 gap-3">
                 <button type="button" id="btnOpenSelfRegister"
-                    class="btn-press bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-2xl py-3 px-3 flex items-center justify-center gap-2 text-xs font-bold text-slate-100">
-                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="btn-press bg-[#061f14]/90 hover:bg-[#0a2b1d] border border-emerald-500/25 rounded-2xl py-3 px-3 flex items-center justify-center gap-2 text-xs font-bold text-slate-100">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
                     </svg>
                     <span>Criar Cadastro</span>
                 </button>
 
                 <button type="button" id="btnShareLogin"
-                    class="btn-press bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-2xl py-3 px-3 flex items-center justify-center gap-2 text-xs font-extrabold text-emerald-300 shadow-lg">
+                    class="btn-press bg-[#061f14]/90 hover:bg-[#0a2b1d] border border-emerald-500/25 rounded-2xl py-3 px-3 flex items-center justify-center gap-2 text-xs font-extrabold text-emerald-300 shadow-lg">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
                     </svg>
@@ -188,25 +202,25 @@
 
             <!-- Botão Instalar PWA -->
             <button type="button" id="btnInstallPwa"
-                class="hidden w-full btn-press bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg">
-                Instalar Aplicativo no Celular
+                class="hidden w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg">
+                Instalar Zyon Finance no Celular
             </button>
         </div>
 
-        <p class="relative z-10 text-[11px] text-slate-500 text-center pt-4">Dados Sincronizados na Nuvem</p>
+        <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Dados Sincronizados na Nuvem</p>
     </div>
 
     <!-- ==================== TELA 2: ASSISTENTE POR VOZ (PRINCIPAL) ==================== -->
     <div id="screenVoiceOnly" class="hidden min-h-dvh app-surface-bg flex flex-col">
         <!-- Barra Superior -->
-        <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-md sticky top-0 z-20">
+        <header class="bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-md sticky top-0 z-20">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center flex-shrink-0">
                     <span class="text-lg font-black text-emerald-400">$</span>
                 </div>
                 <div class="min-w-0">
-                    <h2 class="text-sm font-extrabold truncate">Assistente Financeiro</h2>
-                    <p id="headerUserLabel" class="text-[11px] text-slate-300 truncate">Usuário</p>
+                    <h2 class="text-sm font-extrabold truncate">Zyon Finance</h2>
+                    <p id="headerUserLabel" class="text-[11px] text-slate-300 truncate">Assistente Financeiro</p>
                 </div>
             </div>
 
@@ -227,7 +241,7 @@
         <!-- Conteúdo Principal -->
         <main class="flex-1 max-w-md w-full mx-auto px-4 py-4 flex flex-col gap-3.5">
             <!-- Cartão de Saldo Atual Disponível -->
-            <div class="flex-shrink-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white rounded-3xl p-4 shadow-lg border border-slate-700/60">
+            <div class="flex-shrink-0 bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] text-white rounded-3xl p-4 shadow-lg border border-emerald-500/25">
                 <div class="flex items-center justify-between gap-2 mb-1">
                     <span class="text-[11px] font-extrabold tracking-wider uppercase text-slate-400">Saldo Atual Disponível</span>
                     <span id="balanceUserPill" class="text-[11px] font-bold bg-white/10 text-slate-200 px-2.5 py-0.5 rounded-full">Usuário</span>
@@ -264,24 +278,21 @@
             </div>
 
             <!-- Banner Discreto de Lembretes (somente 5 dias antes do vencimento) -->
-            <div id="reminderAlertPill"
-                class="hidden flex-shrink-0 w-full bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left shadow-sm">
-                <button type="button" id="btnAskReadReminders" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+            <button type="button" id="reminderAlertPill"
+                class="hidden flex-shrink-0 w-full btn-press bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left shadow-sm">
+                <div class="flex items-center gap-2 min-w-0">
                     <span class="text-base">🔔</span>
                     <span id="reminderAlertText" class="text-xs font-extrabold text-amber-900 truncate">Lembrete: conta vence em 5 dias</span>
-                </button>
-                <button type="button" id="btnReadRemindersNow"
-                    class="btn-press bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-xl flex-shrink-0">
-                    Ouvir
-                </button>
-            </div>
+                </div>
+                <span class="text-[11px] font-extrabold text-amber-700 underline flex-shrink-0">Ouvir</span>
+            </button>
 
             <!-- Orbe Central de Voz -->
             <div class="flex-1 flex flex-col items-center justify-center py-2 text-center space-y-3">
                 <div class="relative flex items-center justify-center">
-                    <div id="voiceOrbRing" class="hidden absolute w-36 h-36 rounded-full bg-blue-500/25 orb-listening-ring"></div>
+                    <div id="voiceOrbRing" class="hidden absolute w-36 h-36 rounded-full bg-emerald-500/25 orb-listening-ring"></div>
                     <button type="button" id="btnVoiceOrb"
-                        class="btn-press relative w-28 h-28 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white">
+                        class="btn-press relative w-28 h-28 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white">
                         <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
@@ -291,10 +302,7 @@
 
                 <div class="space-y-1 max-w-xs">
                     <h3 id="voiceStatusTitle" class="text-base font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
-                    <p id="voiceStatusSub" class="text-xs text-slate-500">Converse ou tire dúvidas financeiras com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
-                    <p id="voiceBiometricStatusBadge" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5 inline-block">
-                        🎙️ Biometria Vocal: pronta para gravar na 1ª fala
-                    </p>
+                    <p id="voiceStatusSub" class="text-xs text-slate-500">Converse ou tire dúvidas de finanças, Selic e Tesouro com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
                 </div>
 
                 <!-- Transcrição / Resposta da Assistente -->
@@ -302,10 +310,10 @@
 
                 <!-- Campo de Pergunta Rápida por Texto -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte sobre contas, Selic, Tesouro Direto..."
-                        class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-sm">
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte sobre Selic, Tesouro, contas ou diga parar..."
+                        class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
-                        class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
+                        class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
                         Enviar
                     </button>
                 </div>
@@ -318,9 +326,9 @@
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
                             "Resumo do mês"
                         </button>
-                        <button type="button" data-voice-prompt="Como está a Taxa Selic e o Tesouro Direto hoje?"
+                        <button type="button" data-voice-prompt="Como está a taxa Selic e o Tesouro Direto hoje?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Selic e Tesouro"
+                            "Selic &amp; Tesouro"
                         </button>
                         <button type="button" data-voice-prompt="Qual é o meu saldo atual?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
@@ -335,20 +343,20 @@
     <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA ==================== -->
     <div id="screenManagement" class="hidden min-h-dvh app-surface-bg flex flex-col">
         <!-- Barra Superior -->
-        <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-md">
+        <header class="bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-md">
             <button type="button" id="btnBackToVoice"
-                class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5">
+                class="btn-press bg-[#09291b] hover:bg-[#0d3825] border border-emerald-500/30 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5">
                 <span>&larr; Voltar à Voz</span>
             </button>
             <div class="text-right">
-                <h2 class="text-sm font-extrabold">Gestão Financeira</h2>
+                <h2 class="text-sm font-extrabold">Zyon Finance</h2>
                 <p id="mgmtProfileSubtitle" class="text-[11px] font-bold text-emerald-400">Perfil</p>
             </div>
         </header>
 
         <main class="max-w-md w-full mx-auto p-4 space-y-3.5 pb-12">
-            <!-- Cartão de Saldo, Biometrias e Assistente -->
-            <section class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-4 shadow-md space-y-3">
+            <!-- Cartão de Saldo e Ações Rápidas -->
+            <section class="bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] border border-emerald-500/25 text-white rounded-3xl p-4 shadow-md space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-[11px] font-bold uppercase text-slate-400">Saldo Atual do Perfil</p>
@@ -372,20 +380,20 @@
                     </button>
                 </div>
 
-                <!-- Status da Biometria por Voz (Impressão Vocal Exclusiva) + Recalibrar -->
-                <div class="bg-slate-950/60 border border-slate-700/70 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <!-- Status da Biometria por Voz Exclusiva -->
+                <div class="bg-[#020e08]/80 border border-emerald-500/25 rounded-2xl p-2.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <span class="block text-[11px] font-extrabold text-emerald-300">🎙️ Biometria por Voz Exclusiva</span>
-                        <span id="mgmtVoiceBioStatusText" class="block text-[10px] text-slate-300 truncate">Será gravada na sua 1ª fala</span>
+                        <span class="block text-[11px] font-extrabold text-emerald-300">Biometria por Voz Exclusiva</span>
+                        <span id="voiceBiometricStatusLabel" class="block text-[10px] text-slate-300 truncate">Ativa • Aprendizado automático na 1ª fala</span>
                     </div>
-                    <button type="button" id="btnRecalibrateVoiceBio"
-                        class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex-shrink-0">
+                    <button type="button" id="btnResetVoiceBiometric"
+                        class="btn-press bg-white/10 hover:bg-white/20 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl flex-shrink-0">
                         Recalibrar Voz
                     </button>
                 </div>
 
                 <!-- Seletor de Assistente (Millynha / Jarvis) -->
-                <div class="bg-slate-950/60 border border-slate-700/70 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <div class="bg-[#020e08]/80 border border-emerald-500/25 rounded-2xl p-2.5 flex items-center justify-between gap-2">
                     <span class="text-xs font-bold text-slate-300">Assistente de Voz:</span>
                     <div class="flex gap-1.5">
                         <button type="button" id="btnSelectMillynha"
@@ -400,7 +408,40 @@
                 </div>
             </section>
 
-            <!-- SEÇÃO ADMINISTRATIVA (EXCLUSIVA ADMIN JOABE; OCULTA PARA USUÁRIOS COMUNS) -->
+            <!-- INDICADORES ECONÔMICOS & MERCADO FINANCEIRO -->
+            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Indicadores de Mercado</h3>
+                        <p id="marketIndicatorsUpdatedLabel" class="text-[11px] text-slate-500">Taxas de referência em tempo real</p>
+                    </div>
+                    <button type="button" id="btnRefreshMarketIndicators"
+                        class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">
+                        Atualizar
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase text-slate-500">Taxa Selic</span>
+                        <span id="indSelicVal" class="text-sm font-black text-emerald-700">11,25% a.a.</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase text-slate-500">IPCA (12m)</span>
+                        <span id="indIpcaVal" class="text-sm font-black text-blue-700">4,50% a.a.</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase text-slate-500">Dólar Comercial</span>
+                        <span id="indDollarVal" class="text-sm font-black text-slate-900">R$ 5,75</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase text-slate-500">Tesouro Direto</span>
+                        <span id="indTesouroVal" class="text-xs font-black text-indigo-700">Selic + IPCA+</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEÇÃO ADMINISTRATIVA (EXCLUSIVA ADMIN JOABE) -->
             <section id="adminJoabeSection" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminJoabeBody" class="w-full flex items-center justify-between gap-2 text-left">
                     <div class="flex items-center gap-2">
@@ -444,7 +485,7 @@
                         <div id="pendingUsersList" class="space-y-2"></div>
                     </div>
 
-                    <!-- Lista de Usuários e Valores: Card do Joabe aberto por padrão; demais usuários em bloco recolhido -->
+                    <!-- Lista de Usuários e Valores (Joabe aberto por padrão; demais usuários em bloco recolhido) -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
@@ -460,10 +501,10 @@
                             </div>
                         </div>
 
-                        <!-- Card financeiro do próprio Joabe (aberto por padrão) -->
+                        <!-- Card Financeiro Principal do Próprio Joabe (sempre visível/aberto por padrão) -->
                         <div id="adminJoabeOwnCardContainer" class="space-y-2"></div>
 
-                        <!-- Bloco recolhível dos demais usuários (começa recolhido por padrão) -->
+                        <!-- Bloco Recolhível dos Demais Usuários (começa recolhido por padrão) -->
                         <div id="adminOtherUsersWrapper" class="hidden border border-slate-200 rounded-2xl bg-slate-50/70 p-2.5 space-y-2">
                             <button type="button" id="btnToggleOtherUsersCollapse" class="w-full flex items-center justify-between gap-2 text-left py-0.5">
                                 <div class="flex items-center gap-2 min-w-0">
@@ -504,39 +545,6 @@
 
                 <!-- Top Categorias -->
                 <div id="overviewTopCategories" class="space-y-1.5 pt-1"></div>
-            </section>
-
-            <!-- INDICADORES ECONÔMICOS EM TEMPO REAL (SELIC, IPCA, DÓLAR E TESOURO DIRETO) -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-slate-900">Indicadores de Mercado</h3>
-                        <p id="marketIndicatorsUpdatedLabel" class="text-[11px] text-slate-500">Taxas oficiais e Tesouro Direto</p>
-                    </div>
-                    <button type="button" id="btnRefreshMarketIndicators"
-                        class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1">
-                        <span>↻ Atualizar</span>
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Taxa Selic</span>
-                        <span id="indicatorSelicVal" class="text-sm font-black text-blue-700">--% a.a.</span>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">IPCA (12m)</span>
-                        <span id="indicatorIpcaVal" class="text-sm font-black text-amber-700">--%</span>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Dólar Comercial</span>
-                        <span id="indicatorDollarVal" class="text-sm font-black text-emerald-700">R$ --</span>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Tesouro Direto</span>
-                        <span id="indicatorTesouroVal" class="text-xs font-black text-indigo-700 leading-tight block mt-0.5">Selic + 0,06%</span>
-                    </div>
-                </div>
             </section>
 
             <!-- CATEGORIAS & CONTAS DO PERÍODO -->
@@ -672,7 +680,7 @@
                         </svg>
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900">Cartões de Crédito</h3>
-                            <p class="text-[11px] text-slate-500">Limite do cartão e compras separadas</p>
+                            <p class="text-[11px] text-slate-500">Limite do cartão, fatura por voz e compras separadas</p>
                         </div>
                     </button>
                     <button type="button" id="btnOpenAddCardModal"
@@ -760,8 +768,8 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">Situação</label>
                         <select id="txStatusSelect"
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
-                            <option value="pending">Pendente (A Pagar)</option>
-                            <option value="paid">Pago / Recebido</option>
+                            <option value="pending">A Pagar (Em Aberto)</option>
+                            <option value="paid">Paga / Recebida</option>
                         </select>
                     </div>
                 </div>
@@ -939,7 +947,7 @@
                 </button>
                 <button type="button" id="btnConfirmPayBill"
                     class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Confirmar Pago
+                    Confirmar Paga
                 </button>
             </div>
         </div>
@@ -1028,8 +1036,8 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Situação Geral da Fatura do Cartão</label>
                     <select id="cardStatusSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold">
-                        <option value="pending">Pendente (Fatura em Aberto)</option>
-                        <option value="paid">Pago (Fatura Quitada)</option>
+                        <option value="pending">A Pagar (Fatura em Aberto)</option>
+                        <option value="paid">Paga (Fatura Quitada)</option>
                     </select>
                 </div>
             </div>
@@ -1182,18 +1190,19 @@
     <!-- TOAST DE NOTIFICAÇÃO -->
     <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 max-w-xs text-center"></div>
 
-    <!-- SCRIPT SÍNCRONO PRINCIPAL (GARANTE LOGIN, BIOMETRIA VOCAL E FALA FLUIDA SEM CORTES) -->
+    <!-- ==================== SCRIPT PRINCIPAL SÍNCRONO (LOGIN E UI IMEDIATOS) ==================== -->
     <script>
         (function () {
             'use strict';
 
-            // ==================== ARMAZENAMENTO SEGURO ====================
+            // ==================== STORAGE SEGURO (FUNCIONA MESMO SE LOCALSTORAGE FOR BLOQUEADO) ====================
             const memoryStorageFallback = {};
-            function safeGetItem(key) {
+            function safeGetItem(key, fallback = null) {
                 try {
-                    return window.localStorage.getItem(key);
+                    const v = window.localStorage.getItem(key);
+                    return v !== null ? v : (key in memoryStorageFallback ? memoryStorageFallback[key] : fallback);
                 } catch (e) {
-                    return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key) ? memoryStorageFallback[key] : null;
+                    return key in memoryStorageFallback ? memoryStorageFallback[key] : fallback;
                 }
             }
             function safeSetItem(key, value) {
@@ -1202,13 +1211,14 @@
                     window.localStorage.setItem(key, String(value));
                 } catch (e) {}
             }
-            function safeParseJson(str, fallback) {
-                if (!str) return fallback;
+            function safeGetJson(key, fallbackObj) {
                 try {
-                    const parsed = JSON.parse(str);
-                    return parsed && typeof parsed === 'object' ? parsed : fallback;
+                    const raw = safeGetItem(key, null);
+                    if (!raw) return fallbackObj;
+                    const parsed = JSON.parse(raw);
+                    return parsed && typeof parsed === 'object' ? parsed : fallbackObj;
                 } catch (e) {
-                    return fallback;
+                    return fallbackObj;
                 }
             }
 
@@ -1230,18 +1240,9 @@
             ];
 
             const MONTH_NAMES_CAPITALIZED = {
-                '01': 'Janeiro',
-                '02': 'Fevereiro',
-                '03': 'Março',
-                '04': 'Abril',
-                '05': 'Maio',
-                '06': 'Junho',
-                '07': 'Julho',
-                '08': 'Agosto',
-                '09': 'Setembro',
-                '10': 'Outubro',
-                '11': 'Novembro',
-                '12': 'Dezembro'
+                '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril',
+                '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto',
+                '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro'
             };
 
             let registeredUsers = loadUsersRegistry();
@@ -1255,13 +1256,21 @@
             let hiddenCategoryIds = [];
             let allCategories = [...BASE_CATEGORIES];
 
-            let selectedAssistant = safeGetItem('af_selected_assistant') || 'Millynha';
-            let geminiApiKey = safeGetItem('af_gemini_api_key') || '';
+            let selectedAssistant = safeGetItem('af_selected_assistant', 'Millynha');
+            let geminiApiKey = safeGetItem('af_gemini_api_key', '');
 
-            let biometricProfilesMap = safeParseJson(safeGetItem('af_biometric_profiles'), {});
-            let facialProfilesMap = normalizeFacialProfilesMap(safeParseJson(safeGetItem('af_facial_profiles'), {}));
-            let voicePrintProfilesMap = safeParseJson(safeGetItem('af_voiceprint_profiles'), {});
+            let biometricProfilesMap = safeGetJson('af_biometric_profiles', {});
+            let facialProfilesMap = normalizeFacialProfilesMap(safeGetJson('af_facial_profiles', {}));
+            let voicePrintsMap = safeGetJson('af_voice_prints', {});
             let allUsersFinancialCache = {};
+
+            let marketIndicators = {
+                selic: '11,25% a.a.',
+                ipca: '4,50% a.a.',
+                dollar: 'R$ 5,75',
+                tesouro: 'Selic + IPCA+',
+                updatedAt: 'Referência BCB / Mercado'
+            };
 
             let selectedPeriod = getCurrentYearMonth();
             let selectedCategoryFilter = 'all';
@@ -1282,287 +1291,248 @@
             let adminModalMode = 'self';
             let editingUserId = null;
 
-            // ==================== CONTROLE ATÔMICO DE VOZ FLUIDA & BIOMETRIA VOCAL ====================
+            // ==================== CONTROLE ATÔMICO DE VOZ & FALA FLUIDA ====================
             let activeSpeechRecognition = null;
             let isListening = false;
             let isAssistantSpeaking = false;
+            let speakingContextCardId = null;
             let activeAudioTurnId = 0;
             let activeTtsAbortController = null;
             let activeGeminiAbortController = null;
             let activeAudioElement = null;
             let activeAudioContext = null;
 
-            let forceRecalibrateNextSpeech = false;
-            let activeVoiceCaptureSession = null;
-
-            let marketIndicators = {
-                selic: '11,25% a.a.',
-                selicNumeric: 11.25,
-                ipca: '4,76%',
-                dollar: 'R$ 5,78',
-                tesouroDireto: 'Tesouro Selic 2029 (Selic + 0,06%) | Tesouro IPCA+ 2035 (IPCA + 6,65%)',
-                tesouroShort: 'Selic + 0,06% | IPCA + 6,65%',
-                updatedAt: 'Referência oficial BCB/Tesouro'
-            };
-
             let voiceFlowState = null;
             let pendingConfirmationAction = null;
+            let pendingReminderListenPrompt = false;
             let aiConversationHistory = [];
             let hasGreetedThisSession = false;
             let facialStream = null;
             let deferredPwaPrompt = null;
 
-            // PONTE OPCIONAL PARA FIREBASE REALTIME DATABASE
-            window.__afCloudBridge = {
+            // Bridge de sincronização Firebase preenchida pelo módulo assíncrono
+            window.__afCloud = {
                 ready: false,
-                setPath: null,
-                getPath: null
+                setPath: () => Promise.resolve(),
+                getPath: () => Promise.resolve(null),
+                watchPath: () => {}
             };
 
-            // ==================== BIOMETRIA POR VOZ (IMPRESSÃO VOCAL EXCLUSIVA VIA WEB AUDIO API) ====================
-            function getUserVoicePrint(userId) {
-                if (!userId) return null;
-                const rec = voicePrintProfilesMap[userId];
-                if (rec && Array.isArray(rec.spectrum) && rec.spectrum.length >= 16) {
-                    return rec;
-                }
-                return null;
-            }
-
-            function saveUserVoicePrint(userId, userName, spectrumVector) {
-                if (!userId || !Array.isArray(spectrumVector) || spectrumVector.length < 16) return;
-                const cleanRec = {
-                    userId,
-                    userName: userName || userId,
-                    spectrum: spectrumVector.map(v => Number(Number(v).toFixed(5))),
-                    updatedAt: new Date().toISOString()
-                };
-                voicePrintProfilesMap[userId] = cleanRec;
-                safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
-                if (window.__afCloudBridge.setPath) {
-                    window.__afCloudBridge.setPath(`dados/voiceprint_profiles/${userId}`, cleanRec);
-                    window.__afCloudBridge.setPath(`dados/perfis/${userId}/voicePrintProfile`, cleanRec);
-                }
-                updateVoiceBiometricStatusUI();
-            }
-
-            function updateVoiceBiometricStatusUI() {
-                const badgeEl = document.getElementById('voiceBiometricStatusBadge');
-                const mgmtTextEl = document.getElementById('mgmtVoiceBioStatusText');
-                const uid = currentUser?.id;
-                const name = currentUser?.name || 'Usuário';
-                const hasPrint = Boolean(getUserVoicePrint(uid));
-
-                if (forceRecalibrateNextSpeech) {
-                    if (badgeEl) {
-                        badgeEl.textContent = `🎙️ Modo Calibração: fale agora para gravar a voz de ${name}`;
-                        badgeEl.className = 'text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-2.5 py-0.5 inline-block';
-                    }
-                    if (mgmtTextEl) mgmtTextEl.textContent = `Aguardando nova amostra de voz de ${name}...`;
-                    return;
-                }
-
-                if (hasPrint) {
-                    if (badgeEl) {
-                        badgeEl.textContent = `🔒 Biometria Vocal Ativa: apenas a voz de ${name}`;
-                        badgeEl.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5 inline-block';
-                    }
-                    if (mgmtTextEl) mgmtTextEl.textContent = `Impressão vocal de ${name} cadastrada e ativa`;
-                } else {
-                    if (badgeEl) {
-                        badgeEl.textContent = `🎙️ Biometria Vocal: será gravada na 1ª fala de ${name}`;
-                        badgeEl.className = 'text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2.5 py-0.5 inline-block';
-                    }
-                    if (mgmtTextEl) mgmtTextEl.textContent = `Será gravada automaticamente na 1ª fala de ${name}`;
-                }
-            }
-
-            async function startVoiceSpectrumSampling() {
-                stopVoiceSpectrumSampling();
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+            // ==================== FUNDO MATRIX DIGITAL SUTIL (TELA DE LOGIN) ====================
+            function initMatrixRainBackground() {
                 try {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        audio: {
-                            echoCancellation: true,
-                            noiseSuppression: true,
-                            autoGainControl: true
-                        },
-                        video: false
-                    });
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    const ctx = new AudioCtx();
-                    const source = ctx.createMediaStreamSource(stream);
-                    const analyser = ctx.createAnalyser();
-                    analyser.fftSize = 512;
-                    analyser.smoothingTimeConstant = 0.6;
-                    source.connect(analyser);
+                    const canvas = document.getElementById('matrixRainCanvas');
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    const chars = '01$R$ZYONFINANCE%+-=<>0123456789';
+                    const fontSize = 13;
+                    let columns = 0;
+                    let drops = [];
 
-                    const freqBins = new Uint8Array(analyser.frequencyBinCount);
-                    const bandCount = 24;
-                    const accumulatedBands = new Array(bandCount).fill(0);
-                    let activeFrames = 0;
+                    const resizeMatrix = () => {
+                        canvas.width = canvas.offsetWidth || window.innerWidth;
+                        canvas.height = canvas.offsetHeight || window.innerHeight;
+                        columns = Math.max(1, Math.floor(canvas.width / fontSize));
+                        drops = Array.from({ length: columns }, () => Math.floor(Math.random() * -25));
+                    };
 
-                    const session = {
-                        stream,
-                        ctx,
-                        stopped: false,
-                        timer: setInterval(() => {
-                            if (session.stopped) return;
-                            analyser.getByteFrequencyData(freqBins);
-                            // Foca na faixa fundamental e harmônicos da voz humana (85Hz a 3400Hz)
-                            const startBin = 2;
-                            const endBin = Math.min(freqBins.length, 74);
-                            let frameEnergy = 0;
-                            for (let i = startBin; i < endBin; i++) {
-                                frameEnergy += freqBins[i];
+                    resizeMatrix();
+                    window.addEventListener('resize', resizeMatrix);
+
+                    setInterval(() => {
+                        const loginScreen = document.getElementById('screenLogin');
+                        if (!loginScreen || loginScreen.classList.contains('hidden')) return;
+
+                        ctx.fillStyle = 'rgba(2, 12, 6, 0.14)';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                        ctx.font = `600 ${fontSize}px monospace`;
+                        for (let i = 0; i < drops.length; i++) {
+                            const ch = chars[Math.floor(Math.random() * chars.length)];
+                            ctx.fillStyle = Math.random() > 0.85 ? 'rgba(110, 231, 183, 0.55)' : 'rgba(16, 185, 129, 0.30)';
+                            ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+
+                            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                                drops[i] = 0;
                             }
-                            const avgEnergy = frameEnergy / (endBin - startBin);
-                            if (avgEnergy > 14) {
-                                const step = (endBin - startBin) / bandCount;
-                                for (let b = 0; b < bandCount; b++) {
-                                    const bStart = Math.floor(startBin + b * step);
-                                    const bEnd = Math.max(bStart + 1, Math.floor(startBin + (b + 1) * step));
-                                    let sum = 0;
-                                    for (let k = bStart; k < bEnd; k++) sum += freqBins[k];
-                                    accumulatedBands[b] += sum / (bEnd - bStart);
-                                }
-                                activeFrames++;
-                            }
-                        }, 45),
-                        finalize() {
-                            this.stopped = true;
-                            clearInterval(this.timer);
-                            try { this.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-                            try { this.ctx.close(); } catch (e) {}
-                            if (activeFrames < 3) return null;
-                            const avgBands = accumulatedBands.map(v => v / activeFrames);
-                            const mean = avgBands.reduce((a, b) => a + b, 0) / avgBands.length;
-                            const std = Math.sqrt(avgBands.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / avgBands.length) || 1;
-                            return avgBands.map(v => (v - mean) / std);
+                            drops[i]++;
+                        }
+                    }, 65);
+                } catch (e) {}
+            }
+
+            // ==================== BIOMETRIA POR VOZ EXCLUSIVA (ANÁLISE DE TIMBRE VOCAL) ====================
+            function cosineSimilarity(vecA, vecB) {
+                if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
+                let dot = 0, normA = 0, normB = 0;
+                for (let i = 0; i < vecA.length; i++) {
+                    dot += vecA[i] * vecB[i];
+                    normA += vecA[i] * vecA[i];
+                    normB += vecB[i] * vecB[i];
+                }
+                const denom = Math.sqrt(normA) * Math.sqrt(normB);
+                return denom === 0 ? 0 : dot / denom;
+            }
+
+            function updateVoiceBiometricUI() {
+                const lbl = document.getElementById('voiceBiometricStatusLabel');
+                if (!lbl || !currentUser) return;
+                const savedPrint = voicePrintsMap[currentUser.id];
+                if (savedPrint && Array.isArray(savedPrint.signature)) {
+                    lbl.textContent = `Impressão vocal de ${currentUser.name} ativa`;
+                } else {
+                    lbl.textContent = 'Pronta para aprender sua voz na próxima fala';
+                }
+            }
+
+            function captureAndVerifyVoiceTimbre() {
+                if (!currentUser) return Promise.resolve({ allowed: true });
+                const userId = currentUser.id;
+                const existingPrint = voicePrintsMap[userId];
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    return Promise.resolve({ allowed: true });
+                }
+
+                return new Promise((resolve) => {
+                    let resolved = false;
+                    const done = (res) => {
+                        if (!resolved) {
+                            resolved = true;
+                            resolve(res);
                         }
                     };
 
-                    activeVoiceCaptureSession = session;
-                    return session;
-                } catch (e) {
-                    return null;
-                }
+                    setTimeout(() => done({ allowed: true }), 2600);
+
+                    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then((stream) => {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) {
+                            stream.getTracks().forEach(t => t.stop());
+                            return done({ allowed: true });
+                        }
+
+                        const ctx = new AudioCtx();
+                        const src = ctx.createMediaStreamSource(stream);
+                        const analyser = ctx.createAnalyser();
+                        analyser.fftSize = 256;
+                        src.connect(analyser);
+
+                        const bins = 24;
+                        const freqData = new Uint8Array(analyser.frequencyBinCount);
+                        const accum = new Array(bins).fill(0);
+                        let validFrames = 0;
+                        let totalSamples = 0;
+
+                        const sampleTimer = setInterval(() => {
+                            analyser.getByteFrequencyData(freqData);
+                            let frameEnergy = 0;
+                            for (let b = 0; b < bins; b++) {
+                                frameEnergy += freqData[b];
+                            }
+                            if (frameEnergy > 240) {
+                                validFrames++;
+                                for (let b = 0; b < bins; b++) {
+                                    accum[b] += freqData[b];
+                                }
+                            }
+                            totalSamples++;
+
+                            if (totalSamples >= 14) {
+                                clearInterval(sampleTimer);
+                                stream.getTracks().forEach(t => t.stop());
+                                try { ctx.close(); } catch (e) {}
+
+                                if (validFrames < 2) {
+                                    return done({ allowed: true });
+                                }
+
+                                const avgVec = accum.map(v => v / validFrames);
+                                const norm = Math.sqrt(avgVec.reduce((s, v) => s + v * v, 0)) || 1;
+                                const signature = avgVec.map(v => Number((v / norm).toFixed(4)));
+
+                                if (!existingPrint || !Array.isArray(existingPrint.signature)) {
+                                    const rec = {
+                                        userId,
+                                        userName: currentUser.name,
+                                        signature,
+                                        updatedAt: new Date().toISOString()
+                                    };
+                                    voicePrintsMap[userId] = rec;
+                                    safeSetItem('af_voice_prints', JSON.stringify(voicePrintsMap));
+                                    window.__afCloud.setPath(`dados/voice_prints/${userId}`, rec);
+                                    updateVoiceBiometricUI();
+                                    return done({ allowed: true, enrolledNow: true });
+                                }
+
+                                const similarity = cosineSimilarity(signature, existingPrint.signature);
+                                if (similarity >= 0.78) {
+                                    const blended = existingPrint.signature.map((v, idx) =>
+                                        Number((v * 0.85 + signature[idx] * 0.15).toFixed(4))
+                                    );
+                                    voicePrintsMap[userId].signature = blended;
+                                    safeSetItem('af_voice_prints', JSON.stringify(voicePrintsMap));
+                                    return done({ allowed: true, similarity });
+                                }
+
+                                return done({ allowed: false, similarity });
+                            }
+                        }, 90);
+                    }).catch(() => done({ allowed: true }));
+                });
             }
 
-            function stopVoiceSpectrumSampling() {
-                if (activeVoiceCaptureSession) {
-                    const res = activeVoiceCaptureSession.finalize();
-                    activeVoiceCaptureSession = null;
-                    return res;
-                }
-                return null;
-            }
-
-            function verifyOrEnrollVoiceBiometric(capturedSpectrum) {
-                if (!currentUser) return { allowed: true, enrolledNow: false };
-                const uid = currentUser.id;
-                const userName = currentUser.name;
-                const existingPrint = getUserVoicePrint(uid);
-
-                // Se ainda não há amostra ou o usuário solicitou recalibração
-                if (!existingPrint || forceRecalibrateNextSpeech) {
-                    if (capturedSpectrum) {
-                        saveUserVoicePrint(uid, userName, capturedSpectrum);
-                        forceRecalibrateNextSpeech = false;
-                        return { allowed: true, enrolledNow: true };
-                    }
-                    forceRecalibrateNextSpeech = false;
-                    return { allowed: true, enrolledNow: false };
-                }
-
-                // Se o ambiente não forneceu espectro (ex: navegador sem WebAudio), permite continuar
-                if (!capturedSpectrum) {
-                    return { allowed: true, enrolledNow: false };
-                }
-
-                const similarity = cosineSimilarity(capturedSpectrum, existingPrint.spectrum);
-                // Limiar calibrado para aceitar variações naturais da mesma pessoa e bloquear vozes de terceiros ao lado
-                if (similarity >= 0.74) {
-                    // Adaptação suave progressiva (EMA) para manter precisão em diferentes ambientes
-                    const blended = existingPrint.spectrum.map((oldV, idx) => oldV * 0.88 + capturedSpectrum[idx] * 0.12);
-                    saveUserVoicePrint(uid, userName, blended);
-                    return { allowed: true, enrolledNow: false, similarity };
-                }
-
-                return { allowed: false, enrolledNow: false, similarity };
-            }
-
-            // ==================== INDICADORES ECONÔMICOS EM TEMPO REAL ====================
-            function renderMarketIndicatorsCard() {
-                const selicEl = document.getElementById('indicatorSelicVal');
-                const ipcaEl = document.getElementById('indicatorIpcaVal');
-                const dollarEl = document.getElementById('indicatorDollarVal');
-                const tesouroEl = document.getElementById('indicatorTesouroVal');
-                const updEl = document.getElementById('marketIndicatorsUpdatedLabel');
-
-                if (selicEl) selicEl.textContent = marketIndicators.selic;
-                if (ipcaEl) ipcaEl.textContent = marketIndicators.ipca;
-                if (dollarEl) dollarEl.textContent = marketIndicators.dollar;
-                if (tesouroEl) tesouroEl.textContent = marketIndicators.tesouroShort;
-                if (updEl) updEl.textContent = marketIndicators.updatedAt;
+            // ==================== INDICADORES ECONÔMICOS & MERCADO FINANCEIRO ====================
+            function renderMarketIndicatorsUI() {
+                const sEl = document.getElementById('indSelicVal');
+                const iEl = document.getElementById('indIpcaVal');
+                const dEl = document.getElementById('indDollarVal');
+                const tEl = document.getElementById('indTesouroVal');
+                const uEl = document.getElementById('marketIndicatorsUpdatedLabel');
+                if (sEl) sEl.textContent = marketIndicators.selic;
+                if (iEl) iEl.textContent = marketIndicators.ipca;
+                if (dEl) dEl.textContent = marketIndicators.dollar;
+                if (tEl) tEl.textContent = marketIndicators.tesouro;
+                if (uEl) uEl.textContent = marketIndicators.updatedAt;
             }
 
             async function fetchLiveMarketIndicators(notifyUser = false) {
                 try {
-                    const [selicRes, ipcaRes, dollarRes] = await Promise.all([
+                    const [selicResp, ipcaResp, usdResp] = await Promise.all([
                         fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json').catch(() => null),
                         fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json').catch(() => null),
                         fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL').catch(() => null)
                     ]);
 
-                    let gotAnyLive = false;
-
-                    if (selicRes && selicRes.ok) {
-                        const selicJson = await selicRes.json();
-                        const rawVal = selicJson?.[0]?.valor;
-                        if (rawVal) {
-                            const num = Number(String(rawVal).replace(',', '.'));
-                            if (!isNaN(num) && num > 0) {
-                                marketIndicators.selicNumeric = num;
-                                marketIndicators.selic = `${num.toFixed(2).replace('.', ',')}% a.a.`;
-                                gotAnyLive = true;
-                            }
+                    if (selicResp && selicResp.ok) {
+                        const sJson = await selicResp.json();
+                        if (Array.isArray(sJson) && sJson[0]?.valor) {
+                            const val = Number(sJson[0].valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            marketIndicators.selic = `${val}% a.a.`;
+                            marketIndicators.tesouro = `Selic ${val}%`;
+                        }
+                    }
+                    if (ipcaResp && ipcaResp.ok) {
+                        const iJson = await ipcaResp.json();
+                        if (Array.isArray(iJson) && iJson[0]?.valor) {
+                            const val = Number(iJson[0].valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            marketIndicators.ipca = `${val}% a.a.`;
+                        }
+                    }
+                    if (usdResp && usdResp.ok) {
+                        const uJson = await usdResp.json();
+                        const bid = Number(uJson?.USDBRL?.bid || 0);
+                        if (bid > 0) {
+                            marketIndicators.dollar = bid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                         }
                     }
 
-                    if (ipcaRes && ipcaRes.ok) {
-                        const ipcaJson = await ipcaRes.json();
-                        const rawVal = ipcaJson?.[0]?.valor;
-                        if (rawVal) {
-                            const num = Number(String(rawVal).replace(',', '.'));
-                            if (!isNaN(num)) {
-                                marketIndicators.ipca = `${num.toFixed(2).replace('.', ',')}%`;
-                                gotAnyLive = true;
-                            }
-                        }
-                    }
-
-                    if (dollarRes && dollarRes.ok) {
-                        const dollarJson = await dollarRes.json();
-                        const bid = Number(dollarJson?.USDBRL?.bid || 0);
-                        if (!isNaN(bid) && bid > 0) {
-                            marketIndicators.dollar = `R$ ${bid.toFixed(2).replace('.', ',')}`;
-                            gotAnyLive = true;
-                        }
-                    }
-
-                    marketIndicators.tesouroDireto = `Tesouro Selic (${marketIndicators.selic} + 0,06%) e Tesouro IPCA+ (IPCA ${marketIndicators.ipca} + 6,65% a.a.)`;
-                    marketIndicators.tesouroShort = `Selic + 0,06% | IPCA + 6,65%`;
-
-                    if (gotAnyLive) {
-                        const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                        marketIndicators.updatedAt = `Atualizado às ${nowTime} • BCB & Câmbio`;
-                    }
-
-                    renderMarketIndicatorsCard();
-                    if (notifyUser) showToast('Indicadores de mercado atualizados!');
+                    const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    marketIndicators.updatedAt = `Atualizado às ${nowTime} • BCB & Mercado`;
+                    renderMarketIndicatorsUI();
+                    if (notifyUser) showToast('Indicadores atualizados!');
                 } catch (e) {
-                    renderMarketIndicatorsCard();
+                    renderMarketIndicatorsUI();
                 }
             }
 
@@ -1709,7 +1679,7 @@
                 el.textContent = msg;
                 el.classList.remove('hidden');
                 clearTimeout(window.__toastTimer);
-                window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+                window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
             }
 
             function showScreen(screenId) {
@@ -1851,6 +1821,43 @@
                 return true;
             }
 
+            // ==================== REGRA AUTOMÁTICA DE SITUAÇÃO: A PAGAR / PENDENTE (VENCIDA) / PAGA ====================
+            function getTransactionComputedStatus(t) {
+                if (!t) return { code: 'to_pay', label: 'A Pagar' };
+                if (t.status === 'paid') {
+                    return {
+                        code: 'paid',
+                        label: t.type === 'income'
+                            ? 'Recebida'
+                            : `Paga${t.paymentMethod ? ` (${t.paymentMethod})` : ''}`
+                    };
+                }
+                const todayIso = getTodayIso();
+                const dueIso = (t.date || '').split('T')[0];
+                if (dueIso && dueIso < todayIso) {
+                    return { code: 'overdue', label: 'Pendente' };
+                }
+                return { code: 'to_pay', label: 'A Pagar' };
+            }
+
+            function getCardInvoiceComputedStatus(card) {
+                if (card.status === 'paid') {
+                    return { code: 'paid', label: 'Fatura Paga', shortLabel: 'Paga' };
+                }
+                const dueDay = Number(card.dueDay || 0);
+                const today = new Date();
+                const [selYear, selMonth] = selectedPeriod.split('-').map(Number);
+                if (dueDay >= 1 && dueDay <= 31 && selYear && selMonth) {
+                    const maxDay = new Date(selYear, selMonth, 0).getDate();
+                    const dueDate = new Date(selYear, selMonth - 1, Math.min(dueDay, maxDay));
+                    dueDate.setHours(23, 59, 59, 999);
+                    if (today > dueDate) {
+                        return { code: 'overdue', label: 'Fatura Pendente', shortLabel: 'Pendente' };
+                    }
+                }
+                return { code: 'to_pay', label: 'Fatura a Pagar', shortLabel: 'A Pagar' };
+            }
+
             // ==================== NORMALIZAÇÃO DE CARTÕES E COMPRAS ====================
             function normalizeCreditCards(cardsList) {
                 if (!Array.isArray(cardsList)) return [];
@@ -1885,7 +1892,34 @@
                 const paidTotal = isPaid ? totalInvoice : 0;
                 const limit = Number(card.limit || 0);
                 const available = Math.max(0, limit - pendingTotal);
-                return { totalInvoice, pendingTotal, paidTotal, limit, available, isPaid };
+                const computedStatus = getCardInvoiceComputedStatus(card);
+                return { totalInvoice, pendingTotal, paidTotal, limit, available, isPaid, computedStatus };
+            }
+
+            function speakCardInvoiceDetails(cardId) {
+                const card = creditCards.find(c => c.id === cardId);
+                if (!card) return;
+                const totals = getCardTotals(card);
+                const purchases = Array.isArray(card.purchases) ? card.purchases : [];
+                const statusPhrase = totals.computedStatus.label.toLowerCase();
+
+                let text = `Cartão ${card.name}. Vencimento dia ${card.dueDay || 'não informado'}. Situação: ${statusPhrase}. `;
+                text += `Valor total da fatura: ${formatCurrency(totals.totalInvoice)}. Limite disponível: ${formatCurrency(totals.available)}. `;
+
+                if (purchases.length === 0) {
+                    text += 'Não há compras lançadas neste cartão no momento.';
+                } else {
+                    const itemsList = purchases.slice(0, 8).map(p => {
+                        const loja = p.store ? ` na ${p.store}` : '';
+                        const parc = p.installments ? `, em ${p.installments}` : '';
+                        return `${p.description || 'Compra'}${loja} de ${formatCurrency(p.amount)}${parc}`;
+                    }).join('; ');
+                    text += `As compras registradas são: ${itemsList}.`;
+                }
+
+                speakingContextCardId = card.id;
+                renderCreditCardsList();
+                speakText(text);
             }
 
             // ==================== RECORRÊNCIA MENSAL AUTOMÁTICA ====================
@@ -1953,7 +1987,7 @@
                         const ctx = canvas.getContext('2d');
                         const grad = ctx.createLinearGradient(0, 0, size, size);
                         grad.addColorStop(0, '#10b981');
-                        grad.addColorStop(1, '#064e3b');
+                        grad.addColorStop(1, '#022c22');
                         ctx.fillStyle = grad;
                         ctx.fillRect(0, 0, size, size);
 
@@ -1974,12 +2008,12 @@
                     document.head.appendChild(appleIcon);
 
                     const manifest = {
-                        name: 'Assistente Financeiro Inteligente',
-                        short_name: 'Assistente Fin.',
+                        name: 'Zyon Finance — Assistente Financeiro',
+                        short_name: 'Zyon Finance',
                         start_url: window.location.href,
                         display: 'standalone',
-                        background_color: '#0f172a',
-                        theme_color: '#0f172a',
+                        background_color: '#020c06',
+                        theme_color: '#020c06',
                         icons: [
                             { src: icon192, sizes: '192x192', type: 'image/png' },
                             { src: icon512, sizes: '512x512', type: 'image/png' }
@@ -2006,7 +2040,7 @@
             function loadUsersRegistry() {
                 const byId = new Map(DEFAULT_USERS.map(u => [u.id, { ...u }]));
                 try {
-                    const raw = safeGetItem('af_users_registry');
+                    const raw = safeGetItem('af_users_registry', null);
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -2029,10 +2063,10 @@
             }
 
             function saveUsersRegistry() {
-                safeSetItem('af_users_registry', JSON.stringify(registeredUsers));
-                if (window.__afCloudBridge.setPath) {
-                    window.__afCloudBridge.setPath('dados/assistente_config_global/users', registeredUsers);
-                }
+                try {
+                    safeSetItem('af_users_registry', JSON.stringify(registeredUsers));
+                } catch (e) {}
+                window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
             }
 
             function updateBiometricLabels() {
@@ -2050,8 +2084,8 @@
                 }
                 if (status) {
                     status.textContent = geminiApiKey
-                        ? 'IA Neural Gemini & Voz Natural ativas'
-                        : 'Modo local inteligente ativo (cole a chave Gemini para IA completa)';
+                        ? 'IA Neural Gemini, Voz Natural & Mercado ao Vivo ativos'
+                        : 'Modo local inteligente + BCB ao vivo ativos (cole a chave Gemini para IA completa)';
                 }
             }
 
@@ -2067,23 +2101,21 @@
                 };
                 facialProfilesMap[userId] = cleanRec;
                 safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
-                if (window.__afCloudBridge.setPath) {
-                    window.__afCloudBridge.setPath(`dados/facial_profiles/${userId}`, cleanRec);
-                    window.__afCloudBridge.setPath(`dados/assistente_config_global/facial_profiles/${userId}`, cleanRec);
-                    window.__afCloudBridge.setPath(`dados/perfis/${userId}/facialProfile`, cleanRec);
-                    window.__afCloudBridge.setPath(`dados/backups_perfis/${userId}/facialProfile`, cleanRec);
-                }
+                window.__afCloud.setPath(`dados/facial_profiles/${userId}`, cleanRec);
+                window.__afCloud.setPath(`dados/assistente_config_global/facial_profiles/${userId}`, cleanRec);
+                window.__afCloud.setPath(`dados/perfis/${userId}/facialProfile`, cleanRec);
+                window.__afCloud.setPath(`dados/backups_perfis/${userId}/facialProfile`, cleanRec);
                 updateBiometricLabels();
             }
 
             async function ensureFacialProfilesLoadedFromCloud() {
-                if (!window.__afCloudBridge.getPath) return;
+                if (!window.__afCloud.ready) return;
                 try {
                     const [fVal, gVal, pVal, bVal] = await Promise.all([
-                        window.__afCloudBridge.getPath('dados/facial_profiles'),
-                        window.__afCloudBridge.getPath('dados/assistente_config_global/facial_profiles'),
-                        window.__afCloudBridge.getPath('dados/perfis'),
-                        window.__afCloudBridge.getPath('dados/backups_perfis')
+                        window.__afCloud.getPath('dados/facial_profiles'),
+                        window.__afCloud.getPath('dados/assistente_config_global/facial_profiles'),
+                        window.__afCloud.getPath('dados/perfis'),
+                        window.__afCloud.getPath('dados/backups_perfis')
                     ]);
 
                     [fVal, gVal].forEach(val => {
@@ -2095,8 +2127,7 @@
                         if (obj && typeof obj === 'object') {
                             Object.keys(obj).forEach(uid => {
                                 if (obj[uid]?.facialProfile) {
-                                    const norm = normalizeFacialProfilesMap({ [uid]: obj[uid].facialProfile });
-                                    Object.assign(facialProfilesMap, norm);
+                                    Object.assign(facialProfilesMap, normalizeFacialProfilesMap({ [uid]: obj[uid].facialProfile }));
                                 }
                             });
                         }
@@ -2126,65 +2157,6 @@
                 if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
             }
 
-            window.__afSyncHooks = {
-                onGlobalConfig(val) {
-                    if (!val || typeof val !== 'object') return;
-                    if (val.geminiApiKey && typeof val.geminiApiKey === 'string' && val.geminiApiKey.trim()) {
-                        geminiApiKey = val.geminiApiKey.trim();
-                        safeSetItem('af_gemini_api_key', geminiApiKey);
-                        refreshGeminiKeyUI();
-                    }
-                    mergeUsersFromCloud(val.users);
-                    if (val.facial_profiles && typeof val.facial_profiles === 'object') {
-                        Object.assign(facialProfilesMap, normalizeFacialProfilesMap(val.facial_profiles));
-                        safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
-                    }
-                },
-                onBiometricProfiles(val) {
-                    if (!val || typeof val !== 'object') return;
-                    Object.assign(biometricProfilesMap, val);
-                    safeSetItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
-                    updateBiometricLabels();
-                },
-                onFacialProfiles(val) {
-                    if (!val || typeof val !== 'object') return;
-                    Object.assign(facialProfilesMap, normalizeFacialProfilesMap(val));
-                    safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
-                    updateBiometricLabels();
-                },
-                onVoicePrintProfiles(val) {
-                    if (!val || typeof val !== 'object') return;
-                    Object.assign(voicePrintProfilesMap, val);
-                    safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
-                    updateVoiceBiometricStatusUI();
-                },
-                onAllPerfis(perfis) {
-                    if (!perfis || typeof perfis !== 'object') return;
-                    Object.keys(perfis).forEach(uid => {
-                        if (perfis[uid] && typeof perfis[uid] === 'object') {
-                            allUsersFinancialCache[uid] = perfis[uid];
-                            if (uid === activeProfileUserId) {
-                                applyProfilePayload(perfis[uid]);
-                                renderAll();
-                            }
-                            if (perfis[uid].facialProfile) {
-                                const norm = normalizeFacialProfilesMap({ [uid]: perfis[uid].facialProfile });
-                                if (Object.keys(norm).length > 0) {
-                                    Object.assign(facialProfilesMap, norm);
-                                    safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
-                                }
-                            }
-                            if (perfis[uid].voicePrintProfile) {
-                                voicePrintProfilesMap[uid] = perfis[uid].voicePrintProfile;
-                                safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
-                                updateVoiceBiometricStatusUI();
-                            }
-                        }
-                    });
-                    if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
-                }
-            };
-
             // ==================== CARREGAMENTO & RECUPERAÇÃO DE PERFIL ====================
             function applyProfilePayload(payload) {
                 if (!payload || typeof payload !== 'object') return;
@@ -2201,10 +2173,6 @@
                         safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
                     }
                 }
-                if (payload.voicePrintProfile && activeProfileUserId) {
-                    voicePrintProfilesMap[activeProfileUserId] = payload.voicePrintProfile;
-                    safeSetItem('af_voiceprint_profiles', JSON.stringify(voicePrintProfilesMap));
-                }
 
                 rebuildCategoriesRegistry();
                 ensureRecurringInstancesUpTo(selectedPeriod);
@@ -2219,30 +2187,37 @@
                 hiddenCategoryIds = [];
                 rebuildCategoriesRegistry();
 
-                const localRaw = safeGetItem(`af_profile_${userId}`);
-                if (localRaw) {
-                    const parsed = safeParseJson(localRaw, null);
-                    if (parsed) applyProfilePayload(parsed);
-                }
+                try {
+                    const localRaw = safeGetItem(`af_profile_${userId}`, null);
+                    if (localRaw) {
+                        applyProfilePayload(JSON.parse(localRaw));
+                    }
+                } catch (e) {}
 
                 renderAll();
 
-                if (window.__afCloudBridge.getPath) {
+                if (window.__afCloud.ready) {
                     try {
                         const [mainData, backupData] = await Promise.all([
-                            window.__afCloudBridge.getPath(`dados/perfis/${userId}`),
-                            window.__afCloudBridge.getPath(`dados/backups_perfis/${userId}`)
+                            window.__afCloud.getPath(`dados/perfis/${userId}`),
+                            window.__afCloud.getPath(`dados/backups_perfis/${userId}`)
                         ]);
 
                         const bestCloud = (mainData && (Array.isArray(mainData.transactions) && mainData.transactions.length > 0 || Number(mainData.balance || 0) !== 0 || Array.isArray(mainData.customCategories) || Array.isArray(mainData.creditCards)))
                             ? mainData
                             : (backupData || mainData);
 
-                        if (bestCloud && activeProfileUserId === userId) {
+                        if (bestCloud) {
                             applyProfilePayload(bestCloud);
                             saveState(true);
                             renderAll();
                         }
+
+                        window.__afCloud.watchPath(`dados/perfis/${userId}`, (remote) => {
+                            if (activeProfileUserId !== userId || !remote || typeof remote !== 'object') return;
+                            applyProfilePayload(remote);
+                            renderAll();
+                        });
                     } catch (e) {}
                 }
             }
@@ -2250,7 +2225,6 @@
             function saveState(skipCloud = false) {
                 if (!activeProfileUserId) return;
                 const existingFace = facialProfilesMap[activeProfileUserId] || null;
-                const existingVoice = getUserVoicePrint(activeProfileUserId);
                 const stateObj = {
                     balance: Number(balance || 0),
                     transactions,
@@ -2262,23 +2236,20 @@
                 if (existingFace) {
                     stateObj.facialProfile = existingFace;
                 }
-                if (existingVoice) {
-                    stateObj.voicePrintProfile = existingVoice;
-                }
-                safeSetItem(`af_profile_${activeProfileUserId}`, JSON.stringify(stateObj));
+                try {
+                    safeSetItem(`af_profile_${activeProfileUserId}`, JSON.stringify(stateObj));
+                } catch (e) {}
+
                 allUsersFinancialCache[activeProfileUserId] = stateObj;
 
-                if (!skipCloud && window.__afCloudBridge.setPath) {
-                    window.__afCloudBridge.setPath(`dados/perfis/${activeProfileUserId}`, stateObj);
+                if (!skipCloud && window.__afCloud.ready) {
+                    window.__afCloud.setPath(`dados/perfis/${activeProfileUserId}`, stateObj);
                     if (existingFace) {
-                        window.__afCloudBridge.setPath(`dados/facial_profiles/${activeProfileUserId}`, existingFace);
-                        window.__afCloudBridge.setPath(`dados/assistente_config_global/facial_profiles/${activeProfileUserId}`, existingFace);
+                        window.__afCloud.setPath(`dados/facial_profiles/${activeProfileUserId}`, existingFace);
+                        window.__afCloud.setPath(`dados/assistente_config_global/facial_profiles/${activeProfileUserId}`, existingFace);
                     }
-                    if (existingVoice) {
-                        window.__afCloudBridge.setPath(`dados/voiceprint_profiles/${activeProfileUserId}`, existingVoice);
-                    }
-                    if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || existingFace || existingVoice) {
-                        window.__afCloudBridge.setPath(`dados/backups_perfis/${activeProfileUserId}`, stateObj);
+                    if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || existingFace) {
+                        window.__afCloud.setPath(`dados/backups_perfis/${activeProfileUserId}`, stateObj);
                     }
                 }
             }
@@ -2293,15 +2264,15 @@
                 const name = userObj.name;
 
                 const millynhaGreetings = [
-                    `${greeting}, ${name}! Eu sou a Millynha, sua assistente financeira. Como posso te auxiliar hoje?`,
-                    `Olá, ${name}! ${greeting}! Aqui é a Millynha, pronta para organizar suas finanças ou conversar com você. O que deseja fazer?`,
-                    `${greeting}, ${name}! Que bom ter você por aqui. Eu sou a Millynha — é só falar o que precisa!`
+                    `${greeting}, ${name}! Bem-vindo ao Zyon Finance. Eu sou a Millynha, sua assistente financeira. Como posso te auxiliar hoje?`,
+                    `Olá, ${name}! ${greeting}! Aqui é a Millynha, pronta para organizar suas finanças e acompanhar seus investimentos no Zyon Finance. O que deseja fazer?`,
+                    `${greeting}, ${name}! Que bom ter você por aqui no Zyon Finance. Eu sou a Millynha — é só falar o que precisa!`
                 ];
 
                 const jarvisGreetings = [
-                    `${greeting}, ${name}! Aqui é o Jarvis, seu assistente financeiro. Como posso lhe auxiliar hoje?`,
-                    `Olá, ${name}! ${greeting}! Jarvis à disposição para organizar suas finanças e responder às suas solicitações.`,
-                    `${greeting}, ${name}! Bem-vindo de volta. Sou o Jarvis — como podemos começar hoje?`
+                    `${greeting}, ${name}! Bem-vindo ao Zyon Finance. Aqui é o Jarvis, seu assistente financeiro. Como posso lhe auxiliar hoje?`,
+                    `Olá, ${name}! ${greeting}! Jarvis à disposição no Zyon Finance para organizar suas finanças e acompanhar o mercado com você.`,
+                    `${greeting}, ${name}! Bem-vindo de volta ao Zyon Finance. Sou o Jarvis — como podemos começar hoje?`
                 ];
 
                 const pool = selectedAssistant === 'Jarvis' ? jarvisGreetings : millynhaGreetings;
@@ -2330,9 +2301,9 @@
                 hasGreetedThisSession = false;
                 voiceFlowState = null;
                 pendingConfirmationAction = null;
+                pendingReminderListenPrompt = false;
                 aiConversationHistory = [];
                 isOtherUsersExpanded = false;
-                forceRecalibrateNextSpeech = false;
                 safeSetItem('af_last_user_id', userObj.id);
 
                 const err = document.getElementById('loginErrorMsg');
@@ -2343,7 +2314,7 @@
 
                 showScreen('screenVoiceOnly');
                 updateAssistantSelectionUI();
-                updateVoiceBiometricStatusUI();
+                updateVoiceBiometricUI();
 
                 loadProfileData(userObj.id);
                 setTimeout(() => greetUserOnLogin(userObj), 180);
@@ -2385,7 +2356,7 @@
                         const cred = await navigator.credentials.create({
                             publicKey: {
                                 challenge,
-                                rp: { name: 'Assistente Financeiro Inteligente' },
+                                rp: { name: 'Zyon Finance — Assistente Financeiro' },
                                 user: {
                                     id: userIdBytes,
                                     name: currentUser.id,
@@ -2429,19 +2400,17 @@
                 }
 
                 safeSetItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
-                if (window.__afCloudBridge.setPath) {
-                    window.__afCloudBridge.setPath(`dados/biometric_profiles/${currentUser.id}`, biometricProfilesMap[currentUser.id]);
-                }
+                window.__afCloud.setPath(`dados/biometric_profiles/${currentUser.id}`, biometricProfilesMap[currentUser.id]);
                 updateBiometricLabels();
                 showToast(`Biometria digital de ${currentUser.name} salva!`);
             }
 
             async function handleFingerprintLogin() {
-                if (window.__afCloudBridge.getPath && Object.keys(biometricProfilesMap).length === 0) {
+                if (window.__afCloud.ready && Object.keys(biometricProfilesMap).length === 0) {
                     try {
-                        const cloudBio = await window.__afCloudBridge.getPath('dados/biometric_profiles');
-                        if (cloudBio && typeof cloudBio === 'object') {
-                            Object.assign(biometricProfilesMap, cloudBio);
+                        const cloudBios = await window.__afCloud.getPath('dados/biometric_profiles');
+                        if (cloudBios && typeof cloudBios === 'object') {
+                            Object.assign(biometricProfilesMap, cloudBios);
                             safeSetItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
                         }
                     } catch (e) {}
@@ -2449,12 +2418,11 @@
 
                 const enrolledIds = Object.keys(biometricProfilesMap);
                 if (enrolledIds.length === 0) {
-                    showToast('Nenhuma digital cadastrada ainda. Entre com sua senha abaixo e toque em "Cadastrar Digital".');
-                    document.getElementById('loginPasswordInput')?.focus();
+                    showToast('Nenhuma digital cadastrada neste aparelho. Entre com sua senha e toque em "Cadastrar Digital".');
                     return;
                 }
 
-                const lastId = safeGetItem('af_last_user_id');
+                const lastId = safeGetItem('af_last_user_id', null);
                 const targetId = (lastId && biometricProfilesMap[lastId]) ? lastId : enrolledIds[0];
                 const targetUser = registeredUsers.find(u => u.id === targetId);
                 if (!targetUser) {
@@ -2521,18 +2489,6 @@
                 return vec.map(v => Number(((v - mean) / std).toFixed(4)));
             }
 
-            function cosineSimilarity(vecA, vecB) {
-                if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
-                let dot = 0, normA = 0, normB = 0;
-                for (let i = 0; i < vecA.length; i++) {
-                    dot += vecA[i] * vecB[i];
-                    normA += vecA[i] * vecA[i];
-                    normB += vecB[i] * vecB[i];
-                }
-                const denom = Math.sqrt(normA) * Math.sqrt(normB);
-                return denom === 0 ? 0 : dot / denom;
-            }
-
             function stopFacialCamera() {
                 if (facialStream) {
                     facialStream.getTracks().forEach(t => t.stop());
@@ -2556,12 +2512,6 @@
 
                 if (!modal || !video || !canvas) return;
 
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    showToast('Câmera bloqueada neste ambiente de visualização. Entre com sua senha abaixo.');
-                    document.getElementById('loginPasswordInput')?.focus();
-                    return;
-                }
-
                 titleEl.textContent = mode === 'enroll' ? 'Cadastro Facial' : 'Biometria Facial';
                 statusEl.textContent = 'Abrindo câmera frontal...';
                 hintEl.textContent = 'Centralize seu rosto na moldura oval';
@@ -2578,7 +2528,7 @@
                     }).catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
                 } catch (e) {
                     stopFacialCamera();
-                    showToast('Não foi possível acessar a câmera aqui. Use sua senha para entrar.');
+                    showToast('Não foi possível acessar a câmera deste dispositivo.');
                     return;
                 }
 
@@ -2595,8 +2545,7 @@
                     await video.play().catch(() => {});
                 } catch (err) {
                     stopFacialCamera();
-                    showToast('Câmera indisponível ou permissão negada neste navegador. Entre com sua senha.');
-                    document.getElementById('loginPasswordInput')?.focus();
+                    showToast('Permissão de câmera negada ou indisponível.');
                     return;
                 }
 
@@ -2724,7 +2673,7 @@
                 return alerts;
             }
 
-            // ==================== MOTOR DE FALA FLUIDA E CLARA (SENTENCE CHUNKING SEM CORTES) ====================
+            // ==================== MOTOR DE FALA FLUIDA & INTERRUPÇÃO LIMPA ====================
             function updateAssistantSelectionUI() {
                 const label = document.getElementById('activeAssistantNameLabel');
                 if (label) label.textContent = selectedAssistant;
@@ -2744,11 +2693,15 @@
 
             function setOrbSpeakingState(speaking) {
                 isAssistantSpeaking = Boolean(speaking);
+                if (!isAssistantSpeaking && speakingContextCardId) {
+                    speakingContextCardId = null;
+                    renderCreditCardsList();
+                }
                 const orb = document.getElementById('btnVoiceOrb');
                 const titleEl = document.getElementById('voiceStatusTitle');
                 if (orb) orb.classList.toggle('orb-speaking', isAssistantSpeaking);
                 if (titleEl && !isListening) {
-                    titleEl.textContent = isAssistantSpeaking ? 'TOQUE PARA INTERROMPER' : 'APERTE E FALE';
+                    titleEl.textContent = isAssistantSpeaking ? 'TOQUE OU DIGA "PARAR"' : 'APERTE E FALE';
                 }
             }
 
@@ -2780,25 +2733,10 @@
             }
 
             function splitTextIntoFluidSentences(text) {
-                const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
-                if (!cleaned) return [];
-                // Divide respeitando pontuação final (. ? !) para respiração natural sem cortar palavras
-                const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+                const clean = String(text || '').replace(/\s+/g, ' ').trim();
+                if (!clean) return [];
+                const parts = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean];
                 return parts.map(s => s.trim()).filter(Boolean);
-            }
-
-            function selectBestPtBrVoice() {
-                const voices = window.speechSynthesis.getVoices() || [];
-                const ptBrVoices = voices.filter(v => {
-                    const lang = (v.lang || '').toLowerCase();
-                    return lang.includes('pt-br') || lang.includes('pt_br') || lang === 'pt';
-                });
-                if (ptBrVoices.length === 0) return null;
-
-                if (selectedAssistant === 'Jarvis') {
-                    return ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|google português|male|masculin/i.test(v.name)) || ptBrVoices[0];
-                }
-                return ptBrVoices.find(v => /francisca|thalita|maria|luciana|fernanda|google português|female|feminin/i.test(v.name)) || ptBrVoices[0];
             }
 
             function speakWithBrowserPtBr(text, turnId, autoListenAfter = false) {
@@ -2808,56 +2746,53 @@
                     if (autoListenAfter) startVoiceListeningOnce();
                     return;
                 }
-
-                const sentences = splitTextIntoFluidSentences(text);
-                if (sentences.length === 0) {
-                    setOrbSpeakingState(false);
-                    return;
-                }
-
                 try {
                     window.speechSynthesis.cancel();
+                    const sentences = splitTextIntoFluidSentences(text);
+                    if (sentences.length === 0) {
+                        setOrbSpeakingState(false);
+                        return;
+                    }
+
                     setTimeout(() => {
                         if (turnId !== activeAudioTurnId) return;
-                        const chosenVoice = selectBestPtBrVoice();
-                        let index = 0;
+                        const voices = window.speechSynthesis.getVoices() || [];
+                        const ptBrVoices = voices.filter(v => (v.lang || '').toLowerCase().includes('pt-br') || (v.lang || '').toLowerCase().includes('pt_br'));
 
+                        let chosenVoice = null;
+                        if (ptBrVoices.length > 0) {
+                            if (selectedAssistant === 'Jarvis') {
+                                chosenVoice = ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|male|masculin/i.test(v.name)) || ptBrVoices[0];
+                            } else {
+                                chosenVoice = ptBrVoices.find(v => /francisca|maria|luciana|fernanda|female|feminin/i.test(v.name)) || ptBrVoices[0];
+                            }
+                        }
+
+                        let idx = 0;
                         const speakNextChunk = () => {
                             if (turnId !== activeAudioTurnId) return;
-                            if (index >= sentences.length) {
+                            if (idx >= sentences.length) {
                                 setOrbSpeakingState(false);
-                                if (autoListenAfter) {
-                                    setTimeout(() => {
-                                        if (turnId === activeAudioTurnId && !isAssistantSpeaking) {
-                                            startVoiceListeningOnce();
-                                        }
-                                    }, 220);
-                                }
+                                if (autoListenAfter) startVoiceListeningOnce();
                                 return;
                             }
 
-                            const chunk = sentences[index++];
-                            const utter = new SpeechSynthesisUtterance(chunk);
+                            const utter = new SpeechSynthesisUtterance(sentences[idx]);
                             utter.lang = 'pt-BR';
                             if (chosenVoice) utter.voice = chosenVoice;
                             utter.pitch = selectedAssistant === 'Jarvis' ? 0.90 : 1.04;
-                            utter.rate = 1.01;
-                            utter.volume = 1.0;
+                            utter.rate = 1.0;
 
                             utter.onstart = () => {
-                                if (turnId === activeAudioTurnId) {
-                                    setOrbSpeakingState(true);
-                                }
+                                if (turnId === activeAudioTurnId) setOrbSpeakingState(true);
                             };
                             utter.onend = () => {
                                 if (turnId !== activeAudioTurnId) return;
-                                // Pequena pausa natural entre frases para fluidez e clareza
-                                setTimeout(speakNextChunk, 65);
+                                idx++;
+                                speakNextChunk();
                             };
                             utter.onerror = () => {
-                                if (turnId === activeAudioTurnId) {
-                                    setOrbSpeakingState(false);
-                                }
+                                if (turnId === activeAudioTurnId) setOrbSpeakingState(false);
                             };
 
                             window.speechSynthesis.speak(utter);
@@ -2871,7 +2806,11 @@
             }
 
             async function speakText(text, userPromptForBox = '', autoListenAfter = false) {
+                const preservedCardId = speakingContextCardId;
                 interruptAllSpeech();
+                speakingContextCardId = preservedCardId;
+                if (speakingContextCardId) renderCreditCardsList();
+
                 const myTurnId = activeAudioTurnId;
 
                 const box = document.getElementById('voiceTranscriptBox');
@@ -2879,7 +2818,7 @@
                     const userHtml = userPromptForBox
                         ? `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${userPromptForBox}</div>`
                         : '';
-                    box.innerHTML = `${userHtml}<div class="text-slate-800"><strong class="text-blue-700">${selectedAssistant}:</strong> ${text}</div>`;
+                    box.innerHTML = `${userHtml}<div class="text-slate-800"><strong class="text-emerald-700">${selectedAssistant}:</strong> ${text}</div>`;
                     box.classList.remove('hidden');
                 }
 
@@ -3110,14 +3049,10 @@
                 const questionStarters = /^(qual|quais|quanto|quanta|quantos|quantas|quem|como|onde|por\s+que|porque|quando|o\s+que|que\s+horas|que\s+dia|me\s+diz|me\s+fala|me\s+conta|você\s+sabe|voce\s+sabe|pode\s+me|consegue\s+me)\b/i;
                 if (questionStarters.test(lower)) return true;
 
-                const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|tempo|clima|horas|data|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|lembrete|vencimento|alterar|excluir|apagar|pagar|selic|tesouro|ipca|dolar|dólar|cdi|investimento|investimentos|mercado|bolsa|acoes|ações|fii|fundos)\b/i;
+                const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|tempo|clima|horas|data|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|alterar|excluir|apagar|pagar|selic|tesouro|ipca|dólar|dolar|investimento|mercado\s+financeiro)\b/i;
                 if (standaloneTopics.test(lower)) return true;
 
                 return false;
-            }
-
-            function isMarketOrInvestmentQuery(text) {
-                return /\b(selic|tesouro|tesouro\s+direto|ipca|cdi|dólar|dolar|euro|câmbio|cambio|mercado\s+financeiro|bolsa|ibovespa|ações|acoes|fii|fundos\s+imobiliários|fundos\s+imobiliarios|cdb|lci|lca|renda\s+fixa|renda\s+variável|renda\s+variavel|inflação|inflacao|juros|copom|banco\s+central|investir|investimentos|notícias\s+do\s+mercado|noticias\s+do\s+mercado|economia)\b/i.test(String(text || ''));
             }
 
             function buildFinancialStateJsonForAI() {
@@ -3129,7 +3064,7 @@
                     date: t.date,
                     category: getCategoryMeta(t.category).name,
                     type: t.type,
-                    status: t.status
+                    status: getTransactionComputedStatus(t).label
                 }));
 
                 const cards = creditCards.map(c => {
@@ -3141,15 +3076,16 @@
                         totalInvoice: tot.totalInvoice,
                         available: tot.available,
                         dueDay: c.dueDay,
-                        status: c.status
+                        status: tot.computedStatus.label
                     };
                 });
 
                 return JSON.stringify({
+                    aplicativo: 'Zyon Finance',
                     usuario: currentUser?.name || 'Usuário',
                     periodoAtivo: formatPeriodMonthYear(selectedPeriod),
                     saldoDisponivel: Number(balance || 0),
-                    indicadoresMercadoAoVivo: marketIndicators,
+                    indicadoresMercado: marketIndicators,
                     lancamentosPeriodo: periodTxs.slice(0, 25),
                     cartoes: cards,
                     categorias: allCategories.map(c => ({ id: c.id, name: c.name })),
@@ -3307,15 +3243,6 @@
                     return `Feito! A categoria ${cat.name} foi excluída.`;
                 }
 
-                if (act.type === 'read_reminders') {
-                    const alerts = getAlertsExactly5DaysBeforeDue();
-                    if (alerts.length === 0) {
-                        return 'Você não tem contas ou faturas vencendo daqui a 5 dias.';
-                    }
-                    const listText = alerts.map(a => `${a.title} no valor de ${formatCurrency(a.amount)}`).join(', ');
-                    return `Aqui estão os detalhes: vencem em 5 dias ${listText}.`;
-                }
-
                 return 'Ação concluída!';
             }
 
@@ -3326,10 +3253,10 @@
 
                 if (/^(oi|olá|ola|ei|hey|bom dia|boa tarde|boa noite|e aí|e ai|fala|opa)[\s!?.]*$/i.test(lower)) {
                     const greets = isJarvis ? [
-                        `${getGreetingByHour()}, ${userName}! Tudo pronto por aqui. Como posso te ajudar hoje?`,
+                        `${getGreetingByHour()}, ${userName}! Tudo pronto no Zyon Finance. Como posso te ajudar hoje?`,
                         `Olá, ${userName}! Que bom falar com você. O que vamos resolver agora?`
                     ] : [
-                        `${getGreetingByHour()}, ${userName}! Que bom falar com você. Como posso te ajudar agora?`,
+                        `${getGreetingByHour()}, ${userName}! Que bom falar com você no Zyon Finance. Como posso te ajudar agora?`,
                         `Oi, ${userName}! Tudo certo por aí? Estou por aqui, é só falar o que precisa!`
                     ];
                     return greets[Math.floor(Math.random() * greets.length)];
@@ -3337,8 +3264,8 @@
 
                 if (/(qual\s+(é\s+)?(o\s+)?seu\s+nome|qual\s+teu\s+nome|como\s+você\s+se\s+chama|como\s+voce\s+se\s+chama|quem\s+é\s+você|quem\s+e\s+voce|seu\s+nome)/i.test(lower)) {
                     return isJarvis
-                        ? `Meu nome é Jarvis! Sou seu assistente pessoal e financeiro, sempre pronto para conversar e deixar suas contas organizadas, ${userName}.`
-                        : `Meu nome é Millynha! Sou sua assistente pessoal e financeira, e adoro te ajudar a organizar tudo com leveza, ${userName}.`;
+                        ? `Meu nome é Jarvis! Sou o assistente financeiro do Zyon Finance, sempre pronto para conversar e deixar suas contas e investimentos organizados, ${userName}.`
+                        : `Meu nome é Millynha! Sou a assistente financeira do Zyon Finance, e adoro te ajudar a organizar tudo com leveza, ${userName}.`;
                 }
 
                 if (/(como você está|como voce esta|tudo bem|tudo certo|tudo joia|como vai|beleza)/i.test(lower)) {
@@ -3360,8 +3287,28 @@
                     return `Hoje é ${dataStr}, ${userName}.`;
                 }
 
+                // Inteligência de Mercado Financeiro, Selic, Tesouro Direto, IPCA e Dólar
+                if (/(selic|tesouro|ipca|dólar|dolar|cdi|cdb|renda\s+fixa|fundo\s+imobiliário|fii|ações|acoes|bolsa|investimento|investir|mercado\s+financeiro)/i.test(lower)) {
+                    if (/selic|cdi|tesouro\s+selic/.test(lower)) {
+                        return `A Taxa Selic de referência atual está em ${marketIndicators.selic}. No Tesouro Direto, o Tesouro Selic acompanha essa taxa diariamente com liquidez diária e baixo risco, sendo ideal para reserva de emergência.`;
+                    }
+                    if (/ipca|inflação|inflacao|tesouro\s+ipca/.test(lower)) {
+                        return `O IPCA acumulado em 12 meses está em ${marketIndicators.ipca}. O Tesouro IPCA+ paga a variação da inflação somada a uma taxa fixa, protegendo seu poder de compra no médio e longo prazo.`;
+                    }
+                    if (/tesouro\s+prefixado|prefixado/.test(lower)) {
+                        return `No Tesouro Prefixado você sabe exatamente quanto vai receber no vencimento. Ele costuma ser atrativo quando a expectativa é de queda futura na Taxa Selic, hoje em ${marketIndicators.selic}.`;
+                    }
+                    if (/tesouro/.test(lower)) {
+                        return `O Tesouro Direto oferece três famílias principais: Tesouro Selic (atrelado à Selic de ${marketIndicators.selic} para reserva), Tesouro IPCA+ (proteção contra inflação de ${marketIndicators.ipca}) e Tesouro Prefixado. Qual deles você quer analisar?`;
+                    }
+                    if (/dólar|dolar|câmbio|cambio/.test(lower)) {
+                        return `O Dólar Comercial de referência está cotado em ${marketIndicators.dollar}.`;
+                    }
+                    return `No cenário atual, a Selic está em ${marketIndicators.selic}, o IPCA em ${marketIndicators.ipca} e o Dólar em ${marketIndicators.dollar}. Posso detalhar Tesouro Direto, CDBs, fundos imobiliários ou sua reserva pessoal!`;
+                }
+
                 if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar|o que você faz|o que voce faz|você gosta de ajudar|voce gosta de ajudar)/i.test(lower)) {
-                    return `Com certeza, ${userName}! Gosto muito de ajudar. Podemos bater um papo rápido, consultar seu saldo, lançar, alterar ou pagar contas e acompanhar seus cartões e investimentos. O que você quer fazer?`;
+                    return `Com certeza, ${userName}! No Zyon Finance podemos conversar, consultar seu saldo, lançar ou pagar contas, ouvir faturas de cartão e acompanhar Selic, Tesouro Direto e câmbio. O que você quer fazer?`;
                 }
                 if (/(obrigad|valeu|agradeço|agradeco|perfeito|show|maravilha)/i.test(lower)) {
                     return `Imagina, ${userName}! Sempre que precisar conversar ou organizar suas finanças, é só me chamar.`;
@@ -3370,37 +3317,14 @@
                 if (/(quanto\s+(eu\s+)?tenho|saldo|na\s+conta|disponível|disponivel|quanto\s+sobrou)/i.test(lower)) {
                     return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
                 }
-
-                if (isMarketOrInvestmentQuery(lower)) {
-                    if (/selic|copom|juros\s+básic/i.test(lower)) {
-                        return `De acordo com os dados oficiais do Banco Central, a Taxa Selic meta está em ${marketIndicators.selic}. Ela serve de referência para o CDI e para o Tesouro Selic, ${userName}.`;
-                    }
-                    if (/tesouro/i.test(lower)) {
-                        return `No Tesouro Direto, os títulos públicos oferecem liquidez diária e segurança do Tesouro Nacional. Hoje temos como referência o ${marketIndicators.tesouroDireto}. O Tesouro Selic é ideal para reserva de emergência, enquanto o Tesouro IPCA+ protege contra a inflação no longo prazo.`;
-                    }
-                    if (/ipca|inflação|inflacao/i.test(lower)) {
-                        return `O IPCA acumulado em 12 meses está em ${marketIndicators.ipca} segundo o Banco Central, ${userName}. Investimentos atrelados ao IPCA, como Tesouro IPCA+ e debêntures incentivadas, garantem ganho real acima da inflação.`;
-                    }
-                    if (/dólar|dolar|câmbio|cambio/i.test(lower)) {
-                        return `A cotação atual do Dólar Comercial está em ${marketIndicators.dollar}, ${userName}.`;
-                    }
-                    if (/cdi|cdb|lci|lca|renda\s+fixa/i.test(lower)) {
-                        return `Com a Selic em ${marketIndicators.selic}, o CDI acompanha esse patamar bem de perto. CDBs que pagam a partir de 100% do CDI com liquidez diária ou LCIs e LCAs isentas de Imposto de Renda são excelentes opções na renda fixa.`;
-                    }
-                    if (/fii|fundos\s+imobili|ações|acoes|bolsa|ibovespa/i.test(lower)) {
-                        return `Na renda variável, ações e Fundos Imobiliários exigem foco no longo prazo e diversificação. Com a Selic em ${marketIndicators.selic} e o Dólar em ${marketIndicators.dollar}, vale equilibrar sua carteira entre renda fixa e ativos geradores de dividendos.`;
-                    }
-                    return `No cenário atual do mercado financeiro, a Taxa Selic está em ${marketIndicators.selic}, o IPCA em ${marketIndicators.ipca} e o Dólar em ${marketIndicators.dollar}. No Tesouro Direto, destaque para ${marketIndicators.tesouroShort}. Sobre qual investimento você quer aprofundar?`;
-                }
-
-                if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|investir|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
+                if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
                     if (/resumo|gastos|contas|pendente|quanto gastei/.test(lower)) {
                         const periodTxs = getFilteredTransactionsForPeriod();
-                        const pendentes = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
+                        const emAberto = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
                         const pagas = periodTxs.filter(t => t.type === 'expense' && t.status === 'paid');
-                        const totalPend = pendentes.reduce((s, t) => s + Number(t.amount || 0), 0);
+                        const totalAberto = emAberto.reduce((s, t) => s + Number(t.amount || 0), 0);
                         const totalPagas = pagas.reduce((s, t) => s + Number(t.amount || 0), 0);
-                        return `Em ${formatPeriodMonthYear(selectedPeriod)}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} somando ${formatCurrency(totalPend)}.`;
+                        return `Em ${formatPeriodMonthYear(selectedPeriod)}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${emAberto.length} ${emAberto.length === 1 ? 'conta em aberto' : 'contas em aberto'} somando ${formatCurrency(totalAberto)}.`;
                     }
                     if (/cartão|cartao|fatura|limite/.test(lower)) {
                         if (creditCards.length === 0) {
@@ -3408,12 +3332,12 @@
                         }
                         const resumoCartoes = creditCards.map(c => {
                             const t = getCardTotals(c);
-                            return `${c.name} com fatura de ${formatCurrency(t.totalInvoice)} (${t.isPaid ? 'paga' : 'pendente'})`;
+                            return `${c.name} com fatura de ${formatCurrency(t.totalInvoice)} (${t.computedStatus.shortLabel.toLowerCase()})`;
                         }).join(' e ');
                         return `Seus cartões são: ${resumoCartoes}.`;
                     }
-                    if (/economizar|poupar|guardar|dica|investir/.test(lower)) {
-                        return `Com a Selic em ${marketIndicators.selic}, separar uma parte logo que receber para o Tesouro Selic ou um CDB de liquidez diária ajuda seu dinheiro a render todos os dias.`;
+                    if (/economizar|poupar|guardar|dica/.test(lower)) {
+                        return `Uma dica prática é separar pelo menos 10% a 15% assim que receber, aplicar na reserva atrelada à Selic (${marketIndicators.selic}) e acompanhar os gastos por categoria no painel.`;
                     }
                     return `Seu saldo disponível é de ${formatCurrency(balance)}. Se quiser lançar, alterar ou pagar uma conta, pode me falar!`;
                 }
@@ -3431,21 +3355,48 @@
                     return `${a} ${op} ${b} dá ${Number.isInteger(res) ? res : res.toFixed(2).replace('.', ',')}, ${userName}.`;
                 }
 
-                return `Olha ${userName}, como minha especialidade é ser ${isJarvis ? 'seu assistente financeiro e de mercado' : 'sua assistente financeira e de mercado'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou falar sobre suas contas, saldo, Selic, Tesouro Direto e investimentos!`;
+                return `Olha ${userName}, como minha especialidade no Zyon Finance é ser ${isJarvis ? 'seu assistente financeiro e de investimentos' : 'sua assistente financeira e de investimentos'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou analisar suas contas, Selic, Tesouro Direto e cartões!`;
             }
 
             async function askCalibratedGeminiOrFallback(userQuestion, wasInterrupted = false) {
                 const userName = currentUser?.name || 'você';
                 const personaDesc = selectedAssistant === 'Jarvis'
-                    ? 'Você é o Jarvis, assistente pessoal, financeiro e especialista em mercado financeiro e investimentos. Seu tom é espontâneo, educado, cordial, fluido e natural.'
-                    : 'Você é a Millynha, assistente pessoal, financeira e especialista em mercado financeiro e investimentos. Seu tom é espontâneo, acolhedor, leve, humano e muito natural.';
+                    ? 'Você é o Jarvis, assistente pessoal e financeiro masculino do aplicativo Zyon Finance. Seu tom é espontâneo, educado, cordial, fluido e natural.'
+                    : 'Você é a Millynha, assistente pessoal e financeira feminina do aplicativo Zyon Finance. Seu tom é espontâneo, acolhedor, leve, humano e muito natural.';
 
                 const interruptionRule = wasInterrupted
                     ? '\nATENÇÃO: O usuário interrompeu sua fala anterior. Ignore totalmente o assunto anterior e responda APENAS à pergunta atual.'
                     : '';
 
                 const nowStr = new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' });
-                const needsWebSearch = isMarketOrInvestmentQuery(userQuestion);
+                const isMarketQuestion = /(selic|tesouro|ipca|dólar|dolar|cdi|cdb|renda\s+fixa|fundo\s+imobiliário|fii|ações|acoes|bolsa|investimento|investir|mercado|economia|juros)/i.test(userQuestion);
+
+                const systemInstruction = `${personaDesc}${interruptionRule}
+Data e hora atual: ${nowStr}.
+Você conversa de forma livre, espontânea e inteligente com ${userName} e controla o sistema Zyon Finance dele.
+Você também possui conhecimento profundo sobre mercado financeiro brasileiro e global, Tesouro Direto (Selic, IPCA+, Prefixado), Taxa Selic, CDI, IPCA, CDBs, LCI/LCA, Fundos Imobiliários, Ações e câmbio.
+Responda ESTRITAMENTE em JSON válido neste formato:
+{
+  "reply": "resposta natural, fluida e em português do Brasil sem markdown ou asteriscos (1 a 3 frases curtas, otimizadas para voz)",
+  "action": "none | create_tx | propose_update_tx | propose_delete_tx | pay_tx | create_cat | propose_delete_cat | confirm_pending | cancel_pending",
+  "payload": {},
+  "expectFollowUp": false
+}
+
+Regras essenciais:
+1. NUNCA recuse perguntas básicas, conversa leve ou perguntas sobre mercado financeiro, Selic, Tesouro Direto, investimentos ou economia!
+2. Reserve a recusa educada APENAS para temas técnicos complexos fora de finanças/economia (ex.: diagnósticos médicos, defesas jurídicas, receitas culinárias).
+3. Varie sempre o vocabulário para soar natural e fluido.
+4. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
+5. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" e peça confirmação com "expectFollowUp": true.
+6. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos e peça confirmação com "expectFollowUp": true.
+7. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
+8. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
+9. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending". Se disser "não/cancela": use action="cancel_pending".
+10. Nunca revele senhas.
+
+Estado financeiro e indicadores atuais em JSON:
+${buildFinancialStateJsonForAI()}`;
 
                 if (!geminiApiKey) {
                     return {
@@ -3468,86 +3419,25 @@
                         aiConversationHistory = aiConversationHistory.slice(-8);
                     }
 
-                    if (needsWebSearch) {
-                        const marketSystemInstruction = `${personaDesc}${interruptionRule}
-Data e hora atual: ${nowStr}.
-Indicadores oficiais capturados agora: Selic = ${marketIndicators.selic}, IPCA = ${marketIndicators.ipca}, Dólar = ${marketIndicators.dollar}, Tesouro Direto = ${marketIndicators.tesouroDireto}.
-Você é especialista em finanças pessoais, mercado financeiro, Tesouro Direto, Taxa Selic, CDI, IPCA, câmbio, ações e fundos imobiliários.
-Use a busca na web quando necessário para trazer informações e notícias atualizadas do mercado.
-Responda em texto corrido natural em português do Brasil, SEM markdown, SEM asteriscos, SEM links URL e em 2 a 4 frases claras e objetivas otimizadas para leitura em voz alta.`;
-
-                        const searchResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
-                            method: 'POST',
-                            signal: controller.signal,
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                systemInstruction: { parts: [{ text: marketSystemInstruction }] },
-                                contents: aiConversationHistory,
-                                tools: [{ google_search: {} }],
-                                generationConfig: {
-                                    temperature: 0.55,
-                                    maxOutputTokens: 380
-                                }
-                            })
-                        });
-
-                        if (searchResp.ok) {
-                            const searchData = await searchResp.json();
-                            const parts = searchData?.candidates?.[0]?.content?.parts || [];
-                            const rawText = parts.map(p => p.text || '').join(' ').trim();
-                            if (rawText) {
-                                const cleanReply = rawText.replace(/[*#_`\[\]]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
-                                aiConversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
-                                return {
-                                    reply: cleanReply,
-                                    action: 'none',
-                                    payload: {},
-                                    expectFollowUp: false
-                                };
-                            }
+                    const bodyPayload = {
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                        contents: aiConversationHistory,
+                        generationConfig: {
+                            temperature: 0.65,
+                            maxOutputTokens: 340,
+                            responseMimeType: 'application/json'
                         }
+                    };
+
+                    if (isMarketQuestion) {
+                        bodyPayload.tools = [{ google_search: {} }];
                     }
-
-                    const systemInstruction = `${personaDesc}${interruptionRule}
-Data e hora atual: ${nowStr}.
-Você conversa de forma livre, espontânea e inteligente com ${userName}, domina mercado financeiro (Selic, Tesouro Direto, IPCA, Dólar, CDI, investimentos) e controla o sistema financeiro pessoal dele.
-Responda ESTRITAMENTE em JSON válido neste formato:
-{
-  "reply": "resposta natural, espontânea e em português do Brasil sem markdown ou asteriscos (1 a 3 frases curtas, otimizadas para voz)",
-  "action": "none | create_tx | propose_update_tx | propose_delete_tx | pay_tx | create_cat | propose_delete_cat | confirm_pending | cancel_pending",
-  "payload": {},
-  "expectFollowUp": false
-}
-
-Regras essenciais:
-1. NUNCA recuse perguntas básicas, conversa leve ou bate-papo cotidiano! Se o usuário perguntar seu nome, como está o dia, que horas são, se está tudo bem, ou fizer comentários leves do dia a dia, responda de forma natural, simpática, espontânea e humana com action="none".
-2. Responda com precisão sobre finanças, investimentos, Tesouro Direto, Taxa Selic, IPCA e Dólar usando os dados de indicadoresMercadoAoVivo.
-3. Reserve a recusa educada APENAS para temas técnicos complexos totalmente fora de finanças e economia.
-4. Varie sempre o vocabulário para nunca parecer um script repetitivo.
-5. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
-6. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" o item encontrado e peça confirmação com "expectFollowUp": true.
-7. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos em "reply" e peça confirmação com "expectFollowUp": true.
-8. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
-9. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
-10. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending". Se disser "não/cancela": use action="cancel_pending".
-11. Nunca revele senhas.
-
-Estado financeiro atual em JSON:
-${buildFinancialStateJsonForAI()}`;
 
                     const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
                         method: 'POST',
                         signal: controller.signal,
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            systemInstruction: { parts: [{ text: systemInstruction }] },
-                            contents: aiConversationHistory,
-                            generationConfig: {
-                                temperature: 0.65,
-                                maxOutputTokens: 320,
-                                responseMimeType: 'application/json'
-                            }
-                        })
+                        body: JSON.stringify(bodyPayload)
                     });
 
                     if (resp.ok) {
@@ -3577,49 +3467,54 @@ ${buildFinancialStateJsonForAI()}`;
                 };
             }
 
-            function askAbout5DayRemindersByVoice(readImmediately = false) {
-                const alerts = getAlertsExactly5DaysBeforeDue();
-                if (alerts.length === 0) {
-                    speakText('Você não tem contas ou faturas vencendo daqui a 5 dias.');
-                    return;
-                }
-                if (readImmediately) {
-                    const summary = alerts.map(a => `${a.title} no valor de ${formatCurrency(a.amount)}`).join(', ');
-                    speakText(`Atenção: vencem em 5 dias ${summary}.`);
-                    return;
-                }
-                pendingConfirmationAction = {
-                    type: 'read_reminders',
-                    summary: 'Ouvir detalhes dos lembretes de 5 dias'
-                };
-                const countText = alerts.length === 1
-                    ? 'Você tem 1 conta vencendo em 5 dias. Você quer ouvir os detalhes agora?'
-                    : `Você tem ${alerts.length} contas vencendo em 5 dias. Você quer ouvir os detalhes agora?`;
-                speakText(countText, '', true);
-            }
-
-            async function handleVoiceCommand(rawTranscript, wasInterrupted = false, biometricNotification = '') {
+            async function handleVoiceCommand(rawTranscript, wasInterrupted = false) {
                 const text = String(rawTranscript || '').trim();
                 if (!text) return;
-                const lower = text.toLowerCase();
+                const lower = text.toLowerCase().replace(/[.!?]+$/, '').trim();
+
+                // Comando direto de voz para PARAR qualquer leitura ou fala em andamento
+                if (/^(parar|para|pare|silêncio|silencio|calar|cala|chega|basta)$/i.test(lower)) {
+                    interruptAllSpeech();
+                    voiceFlowState = null;
+                    pendingConfirmationAction = null;
+                    pendingReminderListenPrompt = false;
+                    showToast('Leitura interrompida.');
+                    return;
+                }
+
+                // Se estava aguardando resposta do lembrete de 5 dias ("sim" / "ok")
+                if (pendingReminderListenPrompt) {
+                    pendingReminderListenPrompt = false;
+                    if (/^(sim|ok|pode|quero|fala|leia|ler|claro|positivo)/i.test(lower)) {
+                        const alerts = getAlertsExactly5DaysBeforeDue();
+                        if (alerts.length === 0) {
+                            speakText('Você não tem contas vencendo daqui a 5 dias.', text, false);
+                        } else {
+                            const summary = alerts.map(a => `${a.title} de ${formatCurrency(a.amount)}`).join(', ');
+                            speakText(`Atenção: você tem vencimento em 5 dias para ${summary}.`, text, false);
+                        }
+                        return;
+                    }
+                    if (/^(não|nao|depois|agora\s+não|agora\s+nao)/i.test(lower)) {
+                        speakText('Tudo bem! Quando quiser ouvir os lembretes, é só tocar no aviso.', text, false);
+                        return;
+                    }
+                }
 
                 if (wasInterrupted || isNewQuestionOrTopicShift(text)) {
                     voiceFlowState = null;
-                    if (!/^(sim|confirmo|pode|ok|certo|isso|quero|pode\s+falar|não|nao|cancela|cancelar)\b/i.test(lower)) {
+                    if (!/^(sim|confirmo|pode|ok|certo|isso|não|nao|cancela|cancelar)\b/i.test(lower)) {
                         pendingConfirmationAction = null;
                     }
                 }
 
                 const box = document.getElementById('voiceTranscriptBox');
                 if (box) {
-                    const bioLine = biometricNotification
-                        ? `<div class="mb-1 text-[10px] font-extrabold text-emerald-700">${biometricNotification}</div>`
-                        : '';
-                    box.innerHTML = `${bioLine}<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-400 italic">${selectedAssistant} pensando...</div>`;
+                    box.innerHTML = `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-400 italic">${selectedAssistant} pensando...</div>`;
                     box.classList.remove('hidden');
                 }
 
-                if (/^(cancelar|parar|deixa\s+pra\s+lá|deixa\s+pra\s+la|esquece)$/i.test(lower)) {
+                if (/^(cancelar|deixa\s+pra\s+lá|deixa\s+pra\s+la|esquece)$/i.test(lower)) {
                     voiceFlowState = null;
                     pendingConfirmationAction = null;
                     speakText('Tudo certo, cancelei! Como mais posso te ajudar?', text, false);
@@ -3627,21 +3522,16 @@ ${buildFinancialStateJsonForAI()}`;
                 }
 
                 if (pendingConfirmationAction) {
-                    if (/^(sim|confirmo|pode|pode\s+sim|ok|certo|isso|positivo|faça|faca|quero|pode\s+falar|fala)/i.test(lower)) {
+                    if (/^(sim|confirmo|pode|pode\s+sim|ok|certo|isso|positivo|faça|faca)/i.test(lower)) {
                         const resultMsg = applyPendingConfirmation();
                         speakText(resultMsg, text, false);
                         return;
                     }
-                    if (/^(não|nao|negativo|cancela|cancelar|para)/i.test(lower)) {
+                    if (/^(não|nao|negativo|cancela|cancelar)/i.test(lower)) {
                         pendingConfirmationAction = null;
                         speakText('Tudo bem, mantive tudo como estava.', text, false);
                         return;
                     }
-                }
-
-                if (/\b(lembretes|lembrete|contas\s+a\s+vencer|vence\s+em\s+5\s+dias|vencimentos)\b/i.test(lower)) {
-                    askAbout5DayRemindersByVoice(false);
-                    return;
                 }
 
                 if (voiceFlowState) {
@@ -3822,25 +3712,20 @@ ${buildFinancialStateJsonForAI()}`;
                 speakText(aiResult.reply, text, Boolean(aiResult.expectFollowUp));
             }
 
-            async function startVoiceListeningOnce() {
+            function startVoiceListeningOnce() {
                 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
                 if (!SpeechRec) {
                     showToast('Reconhecimento de voz não suportado neste navegador. Use o campo de texto abaixo.');
                     return;
                 }
 
-                // Interrupção limpa e imediata ao tocar no orbe enquanto a IA fala
                 const wasSpeaking = isAssistantSpeaking;
                 interruptAllSpeech();
 
                 if (isListening && activeSpeechRecognition) {
-                    stopVoiceSpectrumSampling();
                     try { activeSpeechRecognition.stop(); } catch (e) {}
                     return;
                 }
-
-                // Inicia amostragem espectral paralela para Biometria Vocal Exclusiva
-                startVoiceSpectrumSampling();
 
                 const rec = new SpeechRec();
                 rec.lang = 'pt-BR';
@@ -3848,48 +3733,43 @@ ${buildFinancialStateJsonForAI()}`;
                 rec.maxAlternatives = 1;
                 activeSpeechRecognition = rec;
 
+                const timbreCheckPromise = captureAndVerifyVoiceTimbre();
+
                 rec.onstart = () => {
                     isListening = true;
                     document.getElementById('voiceOrbRing')?.classList.remove('hidden');
                     document.getElementById('voiceStatusTitle').textContent = 'OUVINDO VOCÊ...';
                 };
 
-                rec.onresult = (event) => {
+                rec.onresult = async (event) => {
                     const transcript = event.results?.[0]?.[0]?.transcript || '';
-                    const capturedSpectrum = stopVoiceSpectrumSampling();
+                    if (!transcript) return;
 
-                    // Validação de Biometria por Voz Exclusiva do Usuário Logado
-                    const bioCheck = verifyOrEnrollVoiceBiometric(capturedSpectrum);
-                    if (!bioCheck.allowed) {
-                        const ownerName = currentUser?.name || 'Usuário';
-                        showToast(`Voz não reconhecida — aguardando voz de ${ownerName}`);
-                        const badgeEl = document.getElementById('voiceBiometricStatusBadge');
-                        if (badgeEl) {
-                            badgeEl.textContent = `⚠️ Voz não reconhecida — aguardando voz de ${ownerName}`;
-                            badgeEl.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-300 rounded-full px-2.5 py-0.5 inline-block';
-                        }
+                    // Comando "parar" sempre interrompe imediatamente
+                    if (/^(parar|para|pare|silêncio|silencio|calar|cala|chega|basta)[.!?]*$/i.test(transcript.trim())) {
+                        handleVoiceCommand(transcript, wasSpeaking);
                         return;
                     }
 
-                    const bioBanner = bioCheck.enrolledNow
-                        ? `🔒 Impressão vocal de ${currentUser?.name || 'Usuário'} gravada com sucesso!`
-                        : '';
-                    if (bioCheck.enrolledNow) {
-                        showToast(`Biometria vocal de ${currentUser?.name || 'Usuário'} cadastrada!`);
+                    const timbreRes = await timbreCheckPromise;
+                    if (timbreRes && timbreRes.allowed === false) {
+                        showToast(`Voz não reconhecida — aguardando voz de ${currentUser?.name || 'usuário'}`);
+                        return;
+                    }
+                    if (timbreRes && timbreRes.enrolledNow) {
+                        showToast(`Impressão vocal de ${currentUser?.name || ''} cadastrada!`);
                     }
 
-                    handleVoiceCommand(transcript, wasSpeaking, bioBanner);
+                    handleVoiceCommand(transcript, wasSpeaking);
                 };
 
                 rec.onerror = () => {
-                    stopVoiceSpectrumSampling();
                     isListening = false;
                     document.getElementById('voiceOrbRing')?.classList.add('hidden');
                     document.getElementById('voiceStatusTitle').textContent = 'APERTE E FALE';
                 };
 
                 rec.onend = () => {
-                    stopVoiceSpectrumSampling();
                     isListening = false;
                     document.getElementById('voiceOrbRing')?.classList.add('hidden');
                     if (!isAssistantSpeaking) {
@@ -3900,7 +3780,6 @@ ${buildFinancialStateJsonForAI()}`;
                 try {
                     rec.start();
                 } catch (e) {
-                    stopVoiceSpectrumSampling();
                     isListening = false;
                 }
             }
@@ -3914,7 +3793,7 @@ ${buildFinancialStateJsonForAI()}`;
                 const loggedName = currentUser?.name || 'Usuário';
                 const viewedName = viewedUser?.name || loggedName;
 
-                if (userLabel) userLabel.textContent = `Usuário: ${loggedName}`;
+                if (userLabel) userLabel.textContent = `Assistente Financeiro • ${loggedName}`;
                 if (pillLabel) pillLabel.textContent = `Usuário: ${loggedName}`;
                 if (mgmtSub) mgmtSub.textContent = `Perfil: ${viewedName}`;
 
@@ -3923,9 +3802,9 @@ ${buildFinancialStateJsonForAI()}`;
                 if (mainBal) mainBal.textContent = formatCurrency(balance);
                 if (mgmtBal) mgmtBal.textContent = formatCurrency(balance);
 
-                // Sincroniza seletor capitalizado "Novembro/2026"
                 syncPeriodSelectorsUI(selectedPeriod);
-                updateVoiceBiometricStatusUI();
+                renderMarketIndicatorsUI();
+                updateVoiceBiometricUI();
 
                 const alerts = getAlertsExactly5DaysBeforeDue();
                 const alertPill = document.getElementById('reminderAlertPill');
@@ -3939,7 +3818,7 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                 }
 
-                // Privacidade e recolhimento dos perfis de usuários
+                // Privacidade: apenas o administrador Joabe enxerga o painel gerenciável de usuários
                 const adminSec = document.getElementById('adminJoabeSection');
                 if (adminSec) {
                     if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') {
@@ -4019,8 +3898,10 @@ ${buildFinancialStateJsonForAI()}`;
             function getUserCachedSummary(userId) {
                 let data = allUsersFinancialCache[userId];
                 if (!data) {
-                    const raw = safeGetItem(`af_profile_${userId}`);
-                    if (raw) data = safeParseJson(raw, null);
+                    try {
+                        const raw = safeGetItem(`af_profile_${userId}`, null);
+                        if (raw) data = JSON.parse(raw);
+                    } catch (e) {}
                 }
                 const bal = Number(data?.balance || 0);
                 const txs = Array.isArray(data?.transactions) ? data.transactions : [];
@@ -4029,15 +3910,15 @@ ${buildFinancialStateJsonForAI()}`;
                     : txs;
 
                 let paidTotal = 0;
-                let pendingTotal = 0;
+                let openTotal = 0;
                 filtered.forEach(t => {
                     if (t.type === 'expense') {
                         if (t.status === 'paid') paidTotal += Number(t.amount || 0);
-                        else pendingTotal += Number(t.amount || 0);
+                        else openTotal += Number(t.amount || 0);
                     }
                 });
 
-                return { balance: bal, paidTotal, pendingTotal };
+                return { balance: bal, paidTotal, openTotal };
             }
 
             function buildAdminUserCardHtml(u) {
@@ -4054,12 +3935,12 @@ ${buildFinancialStateJsonForAI()}`;
                         </div>
                         <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">
                             <div>
-                                <span class="block text-[10px] font-extrabold uppercase text-emerald-700">Pago</span>
+                                <span class="block text-[10px] font-extrabold uppercase text-emerald-700">Pagas</span>
                                 <span class="text-xs font-black text-emerald-800">${formatCurrency(summary.paidTotal)}</span>
                             </div>
                             <div>
-                                <span class="block text-[10px] font-extrabold uppercase text-amber-700">Pendente</span>
-                                <span class="text-xs font-black text-amber-800">${formatCurrency(summary.pendingTotal)}</span>
+                                <span class="block text-[10px] font-extrabold uppercase text-blue-700">Em Aberto</span>
+                                <span class="text-xs font-black text-blue-800">${formatCurrency(summary.openTotal)}</span>
                             </div>
                         </div>
                         <div class="flex gap-1.5">
@@ -4225,17 +4106,28 @@ ${buildFinancialStateJsonForAI()}`;
 
                 const renderTxCard = (t) => {
                     const catMeta = getCategoryMeta(t.category);
-                    const isPaid = t.status === 'paid';
+                    const computed = getTransactionComputedStatus(t);
+                    const isPaid = computed.code === 'paid';
+                    const isOverdue = computed.code === 'overdue';
                     const isIncome = t.type === 'income';
-                    const statusBadge = isPaid
-                        ? `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Pago${t.paymentMethod ? ` (${t.paymentMethod})` : ''}</span>`
-                        : `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Pendente</span>`;
+
+                    let statusBadge = `<span class="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">${computed.label}</span>`;
+                    let cardSurfaceClass = 'border-blue-200 bg-blue-50/25';
+
+                    if (isPaid) {
+                        statusBadge = `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${computed.label}</span>`;
+                        cardSurfaceClass = 'border-slate-200 bg-white';
+                    } else if (isOverdue) {
+                        statusBadge = `<span class="text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">${computed.label}</span>`;
+                        cardSurfaceClass = 'border-rose-200 bg-rose-50/40';
+                    }
+
                     const recBadge = t.isRecurring
-                        ? `<span class="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Recorrente</span>`
+                        ? `<span class="text-[10px] font-extrabold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">Recorrente</span>`
                         : '';
 
                     return `
-                        <div class="border ${isPaid ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50/40'} rounded-2xl p-3 space-y-2">
+                        <div class="border ${cardSurfaceClass} rounded-2xl p-3 space-y-2">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-start gap-2 min-w-0">
                                     <span class="text-lg flex-shrink-0 mt-0.5">${catMeta.icon}</span>
@@ -4326,10 +4218,22 @@ ${buildFinancialStateJsonForAI()}`;
                     const totals = getCardTotals(c);
                     const isCollapsed = collapsedCardIds.has(c.id);
                     const purchases = Array.isArray(c.purchases) ? c.purchases : [];
+                    const isSpeakingThisCard = isAssistantSpeaking && speakingContextCardId === c.id;
+                    const st = totals.computedStatus;
 
-                    const cardStatusBadge = totals.isPaid
-                        ? `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Fatura Paga</span>`
-                        : `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Fatura Pendente</span>`;
+                    let cardStatusBadge = `<span class="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">${st.label}</span>`;
+                    let cardBorderClass = 'border-blue-200 bg-blue-50/20';
+                    let shortColorClass = 'text-blue-700';
+
+                    if (st.code === 'paid') {
+                        cardStatusBadge = `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${st.label}</span>`;
+                        cardBorderClass = 'border-slate-200 bg-slate-50';
+                        shortColorClass = 'text-emerald-700';
+                    } else if (st.code === 'overdue') {
+                        cardStatusBadge = `<span class="text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">${st.label}</span>`;
+                        cardBorderClass = 'border-rose-200 bg-rose-50/35';
+                        shortColorClass = 'text-rose-700';
+                    }
 
                     const purchasesHtml = purchases.length === 0
                         ? `<p class="text-[11px] text-slate-400 text-center py-2.5">Nenhuma compra lançada neste cartão.</p>`
@@ -4367,7 +4271,7 @@ ${buildFinancialStateJsonForAI()}`;
                         }).join('');
 
                     return `
-                        <div class="border ${totals.isPaid ? 'border-slate-200 bg-slate-50' : 'border-amber-200 bg-amber-50/30'} rounded-2xl p-3.5 space-y-2.5">
+                        <div class="border ${cardBorderClass} rounded-2xl p-3.5 space-y-2.5">
                             <div class="flex items-start justify-between gap-2">
                                 <button type="button" data-toggle-card-collapse="${c.id}" class="flex items-start gap-2 text-left flex-1 min-w-0">
                                     <svg class="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0 transition-transform duration-200" style="transform:${isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -4382,13 +4286,19 @@ ${buildFinancialStateJsonForAI()}`;
                                     </div>
                                 </button>
                                 <div class="flex items-center gap-1 flex-shrink-0">
-                                    <button type="button" data-listen-card="${c.id}"
-                                        class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2 py-1 rounded-xl" title="Ouvir detalhes da fatura">
+                                    <button type="button" data-speak-card="${c.id}"
+                                        class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2 py-1 rounded-xl" title="Ouvir fatura">
                                         🔊 Ouvir
                                     </button>
+                                    ${isSpeakingThisCard ? `
+                                        <button type="button" data-stop-speak-card="${c.id}"
+                                            class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2 py-1 rounded-xl btn-press" title="Parar leitura">
+                                            ⏹ Parar
+                                        </button>
+                                    ` : ''}
                                     <button type="button" data-edit-card="${c.id}"
-                                        class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
-                                        Editar Cartão
+                                        class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2 py-1 rounded-xl">
+                                        Editar
                                     </button>
                                     <button type="button" data-delete-card="${c.id}"
                                         class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold px-2 py-1 rounded-xl">
@@ -4404,17 +4314,17 @@ ${buildFinancialStateJsonForAI()}`;
                                         <span class="text-[11px] font-black text-slate-900">${formatCurrency(totals.totalInvoice)}</span>
                                     </div>
                                     <div class="border-x border-slate-100">
-                                        <span class="block text-[9px] font-extrabold uppercase ${totals.isPaid ? 'text-emerald-700' : 'text-amber-700'}">Situação</span>
-                                        <span class="text-[11px] font-black ${totals.isPaid ? 'text-emerald-700' : 'text-amber-700'}">${totals.isPaid ? 'Pago' : 'Pendente'}</span>
+                                        <span class="block text-[9px] font-extrabold uppercase ${shortColorClass}">Situação</span>
+                                        <span class="text-[11px] font-black ${shortColorClass}">${st.shortLabel}</span>
                                     </div>
                                     <div>
-                                        <span class="block text-[9px] font-extrabold uppercase text-blue-700">Disponível</span>
-                                        <span class="text-[11px] font-black text-blue-800">${formatCurrency(totals.available)}</span>
+                                        <span class="block text-[9px] font-extrabold uppercase text-emerald-700">Disponível</span>
+                                        <span class="text-[11px] font-black text-emerald-800">${formatCurrency(totals.available)}</span>
                                     </div>
                                 </div>
                                 <button type="button" data-toggle-card-status="${c.id}"
-                                    class="w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold ${totals.isPaid ? 'bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
-                                    ${totals.isPaid ? 'Marcar Fatura como Pendente' : 'Marcar Fatura do Cartão como Paga'}
+                                    class="w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold ${totals.isPaid ? 'bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+                                    ${totals.isPaid ? 'Reabrir Fatura (A Pagar)' : 'Marcar Fatura do Cartão como Paga'}
                                 </button>
                             </div>
 
@@ -4458,13 +4368,7 @@ ${buildFinancialStateJsonForAI()}`;
                 if (editingCardId) {
                     const idx = creditCards.findIndex(c => c.id === editingCardId);
                     if (idx >= 0) {
-                        creditCards[idx] = {
-                            ...creditCards[idx],
-                            name,
-                            limit,
-                            dueDay,
-                            status
-                        };
+                        creditCards[idx] = { ...creditCards[idx], name, limit, dueDay, status };
                     }
                     showToast('Dados do cartão atualizados!');
                 } else {
@@ -4521,14 +4425,7 @@ ${buildFinancialStateJsonForAI()}`;
                 if (editingPurchaseId) {
                     const idx = card.purchases.findIndex(p => p.id === editingPurchaseId);
                     if (idx >= 0) {
-                        card.purchases[idx] = {
-                            ...card.purchases[idx],
-                            store,
-                            purchaseDate,
-                            description,
-                            amount,
-                            installments
-                        };
+                        card.purchases[idx] = { ...card.purchases[idx], store, purchaseDate, description, amount, installments };
                     }
                     showToast('Compra atualizada!');
                 } else {
@@ -4568,7 +4465,7 @@ ${buildFinancialStateJsonForAI()}`;
                 document.getElementById('txReceiptStatusLabel').textContent = pendingTxReceiptDataUrl ? 'Comprovante anexado' : '';
 
                 document.getElementById('txCategoryWrapper').classList.remove('hidden');
-                const isAdmin = currentUser?.role === 'admin' && currentUser?.id === 'joabe';
+                const isAdmin = currentUser?.role === 'admin';
                 document.getElementById('txStatusWrapper').classList.toggle('hidden', Boolean(txToEdit) && !isAdmin);
 
                 document.getElementById('transactionModal').classList.remove('hidden');
@@ -4594,8 +4491,6 @@ ${buildFinancialStateJsonForAI()}`;
                     category = classifyCategoryByText(`${description} ${store}`);
                 }
 
-                const isAdmin = currentUser?.role === 'admin' && currentUser?.id === 'joabe';
-
                 if (editingTransactionId) {
                     const idx = transactions.findIndex(t => t.id === editingTransactionId);
                     if (idx >= 0) {
@@ -4609,8 +4504,8 @@ ${buildFinancialStateJsonForAI()}`;
                             amount,
                             date,
                             category,
-                            type: isAdmin ? type : prev.type,
-                            status: isAdmin ? status : prev.status,
+                            type: currentUser?.role === 'admin' ? type : prev.type,
+                            status: currentUser?.role === 'admin' ? status : prev.status,
                             isRecurring,
                             recurringGroupId: groupId,
                             paymentCode,
@@ -4819,7 +4714,7 @@ ${buildFinancialStateJsonForAI()}`;
                     Loja: t.store || '-',
                     Categoria: getCategoryMeta(t.category).name,
                     Tipo: t.type === 'income' ? 'Entrada' : 'Conta / Gasto',
-                    Situação: t.status === 'paid' ? `Pago (${t.paymentMethod || 'OK'})` : 'Pendente',
+                    Situação: getTransactionComputedStatus(t).label,
                     Valor: Number(t.amount || 0)
                 }));
             }
@@ -4834,7 +4729,7 @@ ${buildFinancialStateJsonForAI()}`;
                 const wb = XLSX.utils.book_new();
                 const formattedPeriod = formatPeriodMonthYear(selectedPeriod).replace('/', '_');
                 XLSX.utils.book_append_sheet(wb, ws, formattedPeriod);
-                XLSX.writeFile(wb, `relatorio_${currentUser?.id || 'perfil'}_${formattedPeriod}.xlsx`);
+                XLSX.writeFile(wb, `ZyonFinance_${currentUser?.id || 'perfil'}_${formattedPeriod}.xlsx`);
                 showToast('Excel exportado!');
             }
 
@@ -4848,20 +4743,20 @@ ${buildFinancialStateJsonForAI()}`;
                 const doc = new jsPDF();
                 const formattedPeriod = formatPeriodMonthYear(selectedPeriod);
                 doc.setFontSize(14);
-                doc.text(`Relatório Financeiro - ${currentUser?.name || ''} (${formattedPeriod})`, 14, 16);
+                doc.text(`Zyon Finance - ${currentUser?.name || ''} (${formattedPeriod})`, 14, 16);
                 doc.autoTable({
                     startY: 22,
                     head: [['Data', 'Descrição', 'Loja', 'Categoria', 'Tipo', 'Situação', 'Valor']],
                     body: rows.map(r => [r.Data, r.Descrição, r.Loja, r.Categoria, r.Tipo, r.Situação, formatCurrency(r.Valor)])
                 });
-                doc.save(`relatorio_${currentUser?.id || 'perfil'}_${formattedPeriod.replace('/', '_')}.pdf`);
+                doc.save(`ZyonFinance_${currentUser?.id || 'perfil'}_${formattedPeriod.replace('/', '_')}.pdf`);
                 showToast('PDF exportado!');
             }
 
             function shareApplication() {
                 const shareData = {
-                    title: 'Assistente Financeiro Inteligente',
-                    text: 'Controle inteligente de gastos e contas por voz.',
+                    title: 'Zyon Finance — Assistente Financeiro',
+                    text: 'Controle inteligente de gastos e investimentos por voz.',
                     url: window.location.href
                 };
                 if (navigator.share) {
@@ -4903,13 +4798,13 @@ ${buildFinancialStateJsonForAI()}`;
                     document.getElementById('userRegisterModal').classList.remove('hidden');
                 });
                 document.getElementById('btnOpenMainRegister')?.addEventListener('click', () => {
-                    adminModalMode = (currentUser?.role === 'admin' && currentUser?.id === 'joabe') ? 'admin_add' : 'self';
+                    adminModalMode = currentUser?.role === 'admin' ? 'admin_add' : 'self';
                     editingUserId = null;
                     document.getElementById('userModalTitle').textContent = 'Novo Cadastro';
                     document.getElementById('regUserNameInput').value = '';
                     document.getElementById('regUserPassInput').value = '';
-                    document.getElementById('regUserRoleWrapper').classList.toggle('hidden', !(currentUser?.role === 'admin' && currentUser?.id === 'joabe'));
-                    document.getElementById('regUserNotice').classList.toggle('hidden', currentUser?.role === 'admin' && currentUser?.id === 'joabe');
+                    document.getElementById('regUserRoleWrapper').classList.toggle('hidden', currentUser?.role !== 'admin');
+                    document.getElementById('regUserNotice').classList.toggle('hidden', currentUser?.role === 'admin');
                     document.getElementById('userRegisterModal').classList.remove('hidden');
                 });
                 document.getElementById('btnCloseUserModal')?.addEventListener('click', () => document.getElementById('userRegisterModal').classList.add('hidden'));
@@ -4972,15 +4867,14 @@ ${buildFinancialStateJsonForAI()}`;
                 // Navegação Principal & Voz
                 document.getElementById('btnLogout')?.addEventListener('click', () => {
                     interruptAllSpeech();
-                    stopVoiceSpectrumSampling();
                     currentUser = null;
                     activeProfileUserId = null;
                     hasGreetedThisSession = false;
                     voiceFlowState = null;
                     pendingConfirmationAction = null;
+                    pendingReminderListenPrompt = false;
                     aiConversationHistory = [];
                     isOtherUsersExpanded = false;
-                    forceRecalibrateNextSpeech = false;
                     showScreen('screenLogin');
                 });
                 document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
@@ -4993,15 +4887,11 @@ ${buildFinancialStateJsonForAI()}`;
                     renderAll();
                 });
 
-                document.getElementById('btnVoiceOrb')?.addEventListener('click', startVoiceListeningOnce);
-
-                // Recalibrar Biometria por Voz
-                document.getElementById('btnRecalibrateVoiceBio')?.addEventListener('click', () => {
-                    forceRecalibrateNextSpeech = true;
-                    updateVoiceBiometricStatusUI();
-                    showScreen('screenVoiceOnly');
-                    renderAll();
-                    showToast('Toque no orbe e fale uma frase para gravar sua nova impressão vocal.');
+                document.getElementById('btnVoiceOrb')?.addEventListener('click', () => {
+                    if (isAssistantSpeaking) {
+                        interruptAllSpeech();
+                    }
+                    startVoiceListeningOnce();
                 });
 
                 const sendTextQuestion = () => {
@@ -5025,14 +4915,16 @@ ${buildFinancialStateJsonForAI()}`;
                         handleVoiceCommand(btn.getAttribute('data-voice-prompt'), wasSpeaking);
                     });
                 });
-                document.getElementById('btnAskReadReminders')?.addEventListener('click', () => {
-                    askAbout5DayRemindersByVoice(false);
-                });
-                document.getElementById('btnReadRemindersNow')?.addEventListener('click', () => {
-                    askAbout5DayRemindersByVoice(true);
-                });
-                document.getElementById('btnRefreshMarketIndicators')?.addEventListener('click', () => {
-                    fetchLiveMarketIndicators(true);
+
+                // Lembretes 5 dias antes: pergunta por voz se deseja ouvir e aguarda "sim" ou "ok"
+                document.getElementById('reminderAlertPill')?.addEventListener('click', () => {
+                    const alerts = getAlertsExactly5DaysBeforeDue();
+                    if (alerts.length === 0) {
+                        speakText('Você não tem contas vencendo daqui a 5 dias.');
+                    } else {
+                        pendingReminderListenPrompt = true;
+                        speakText(`Você tem ${alerts.length} ${alerts.length === 1 ? 'conta que vence' : 'contas que vencem'} em 5 dias. Você quer ouvir os detalhes?`, '', true);
+                    }
                 });
 
                 // Modal Ajustar Saldo
@@ -5060,17 +4952,32 @@ ${buildFinancialStateJsonForAI()}`;
                 document.getElementById('btnEnrollFace')?.addEventListener('click', () => startFacialCameraFlow('enroll'));
                 document.getElementById('btnCloseFacialModal')?.addEventListener('click', stopFacialCamera);
 
+                // Recalibrar Biometria por Voz
+                document.getElementById('btnResetVoiceBiometric')?.addEventListener('click', () => {
+                    if (!currentUser) return;
+                    delete voicePrintsMap[currentUser.id];
+                    safeSetItem('af_voice_prints', JSON.stringify(voicePrintsMap));
+                    window.__afCloud.setPath(`dados/voice_prints/${currentUser.id}`, null);
+                    updateVoiceBiometricUI();
+                    showToast('Biometria vocal limpa! Na sua próxima fala, sua voz será registrada.');
+                });
+
+                // Atualizar Indicadores Econômicos
+                document.getElementById('btnRefreshMarketIndicators')?.addEventListener('click', () => {
+                    fetchLiveMarketIndicators(true);
+                });
+
                 document.getElementById('btnSelectMillynha')?.addEventListener('click', () => {
                     selectedAssistant = 'Millynha';
                     safeSetItem('af_selected_assistant', 'Millynha');
                     updateAssistantSelectionUI();
-                    speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Eu sou a Millynha, sua assistente financeira. Como posso ajudar?`);
+                    speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Eu sou a Millynha, sua assistente financeira no Zyon Finance. Como posso ajudar?`);
                 });
                 document.getElementById('btnSelectJarvis')?.addEventListener('click', () => {
                     selectedAssistant = 'Jarvis';
                     safeSetItem('af_selected_assistant', 'Jarvis');
                     updateAssistantSelectionUI();
-                    speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Aqui é o Jarvis, pronto para organizar suas finanças e responder às suas dúvidas.`);
+                    speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Aqui é o Jarvis, pronto para organizar suas finanças e acompanhar o mercado no Zyon Finance.`);
                 });
 
                 // Seções Expansíveis / Recolhíveis
@@ -5101,14 +5008,12 @@ ${buildFinancialStateJsonForAI()}`;
                     const val = (document.getElementById('geminiApiKeyInput').value || '').trim();
                     geminiApiKey = val;
                     safeSetItem('af_gemini_api_key', val);
-                    if (window.__afCloudBridge.setPath) {
-                        window.__afCloudBridge.setPath('dados/assistente_config_global/geminiApiKey', val);
-                    }
+                    window.__afCloud.setPath('dados/assistente_config_global/geminiApiKey', val);
                     refreshGeminiKeyUI();
                     showToast('Chave salva!');
                 });
                 document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
-                    speakText(`${getGreetingByHour()}! A voz fluida e a inteligência da ${selectedAssistant} estão calibradas e prontas para atender.`);
+                    speakText(`${getGreetingByHour()}! A voz fluida e a inteligência da ${selectedAssistant} no Zyon Finance estão prontas para atender.`);
                 });
                 document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', (e) => {
                     adminSummaryScope = e.target.value;
@@ -5411,7 +5316,7 @@ ${buildFinancialStateJsonForAI()}`;
                     ]);
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Modelo');
-                    XLSX.writeFile(wb, 'modelo_planilha_financeira.xlsx');
+                    XLSX.writeFile(wb, 'modelo_planilha_zyon_finance.xlsx');
                 });
                 document.getElementById('spreadsheetFileInput')?.addEventListener('change', (e) => {
                     const file = e.target.files?.[0];
@@ -5484,18 +5389,15 @@ ${buildFinancialStateJsonForAI()}`;
 
                 // Eventos dentro da lista de Cartões e Compras
                 document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
-                    const listenCardId = e.target.closest('[data-listen-card]')?.getAttribute('data-listen-card');
-                    if (listenCardId) {
-                        const card = creditCards.find(c => c.id === listenCardId);
-                        if (card) {
-                            const totals = getCardTotals(card);
-                            const purchases = Array.isArray(card.purchases) ? card.purchases : [];
-                            const purchasesSummary = purchases.length > 0
-                                ? ` As compras lançadas são: ${purchases.slice(0, 5).map(p => `${p.description} de ${formatCurrency(p.amount)}`).join(', ')}.`
-                                : ' Não há compras lançadas neste cartão.';
-                            const statusDesc = totals.isPaid ? 'está paga' : 'está pendente';
-                            speakText(`Cartão ${card.name}: a fatura total é de ${formatCurrency(totals.totalInvoice)}, ${statusDesc}, com vencimento no dia ${card.dueDay || 10} e limite disponível de ${formatCurrency(totals.available)}.${purchasesSummary}`);
-                        }
+                    const stopSpeakId = e.target.closest('[data-stop-speak-card]')?.getAttribute('data-stop-speak-card');
+                    if (stopSpeakId) {
+                        interruptAllSpeech();
+                        showToast('Leitura da fatura interrompida.');
+                        return;
+                    }
+                    const speakCardId = e.target.closest('[data-speak-card]')?.getAttribute('data-speak-card');
+                    if (speakCardId) {
+                        speakCardInvoiceDetails(speakCardId);
                         return;
                     }
                     const toggleCollapseId = e.target.closest('[data-toggle-card-collapse]')?.getAttribute('data-toggle-card-collapse');
@@ -5512,7 +5414,7 @@ ${buildFinancialStateJsonForAI()}`;
                             card.status = card.status === 'paid' ? 'pending' : 'paid';
                             saveState();
                             renderAll();
-                            showToast(card.status === 'paid' ? `Fatura do cartão ${card.name} marcada como paga!` : `Fatura do cartão ${card.name} marcada como pendente!`);
+                            showToast(card.status === 'paid' ? `Fatura do cartão ${card.name} marcada como paga!` : `Fatura do cartão ${card.name} reaberta como a pagar!`);
                         }
                         return;
                     }
@@ -5557,20 +5459,77 @@ ${buildFinancialStateJsonForAI()}`;
                 });
             }
 
+            // Hooks expostos para o módulo Firebase
+            window.__afOnCloudReady = function () {
+                window.__afCloud.getPath('dados').then(dados => {
+                    if (!dados) return;
+                    const foundKey = dados?.assistente_config_global?.geminiApiKey
+                        || dados?.backups_config?.geminiApiKey
+                        || dados?.config?.geminiApiKey
+                        || dados?.geminiApiKey;
+                    if (foundKey && typeof foundKey === 'string' && foundKey.trim()) {
+                        geminiApiKey = foundKey.trim();
+                        safeSetItem('af_gemini_api_key', geminiApiKey);
+                        refreshGeminiKeyUI();
+                    }
+                    mergeUsersFromCloud(dados?.assistente_config_global?.users);
+                    if (dados?.biometric_profiles && typeof dados.biometric_profiles === 'object') {
+                        Object.assign(biometricProfilesMap, dados.biometric_profiles);
+                        safeSetItem('af_biometric_profiles', JSON.stringify(biometricProfilesMap));
+                    }
+                    if (dados?.voice_prints && typeof dados.voice_prints === 'object') {
+                        Object.assign(voicePrintsMap, dados.voice_prints);
+                        safeSetItem('af_voice_prints', JSON.stringify(voicePrintsMap));
+                        updateVoiceBiometricUI();
+                    }
+                }).catch(() => {});
+
+                ensureFacialProfilesLoadedFromCloud();
+
+                window.__afCloud.watchPath('dados/assistente_config_global', (val) => {
+                    if (!val) return;
+                    if (val.geminiApiKey && val.geminiApiKey.trim()) {
+                        geminiApiKey = val.geminiApiKey.trim();
+                        safeSetItem('af_gemini_api_key', geminiApiKey);
+                        refreshGeminiKeyUI();
+                    }
+                    mergeUsersFromCloud(val.users);
+                    if (val.facial_profiles && typeof val.facial_profiles === 'object') {
+                        Object.assign(facialProfilesMap, normalizeFacialProfilesMap(val.facial_profiles));
+                        safeSetItem('af_facial_profiles', JSON.stringify(facialProfilesMap));
+                    }
+                });
+
+                window.__afCloud.watchPath('dados/perfis', (perfis) => {
+                    if (!perfis || typeof perfis !== 'object') return;
+                    Object.keys(perfis).forEach(uid => {
+                        if (perfis[uid] && typeof perfis[uid] === 'object') {
+                            allUsersFinancialCache[uid] = perfis[uid];
+                        }
+                    });
+                    if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
+                });
+
+                if (activeProfileUserId) {
+                    loadProfileData(activeProfileUserId);
+                }
+            };
+
             // ==================== INICIALIZAÇÃO SÍNCRONA IMEDIATA ====================
+            initMatrixRainBackground();
             setupDynamicPwaManifest();
             populateYearSelectOptions();
             syncPeriodSelectorsUI(selectedPeriod);
             rebuildCategoriesRegistry();
             updateBiometricLabels();
             refreshGeminiKeyUI();
-            renderMarketIndicatorsCard();
+            updateVoiceBiometricUI();
             bindAllEvents();
-            fetchLiveMarketIndicators(false);
+            fetchLiveMarketIndicators();
         })();
     </script>
 
-    <!-- MÓDULO FIREBASE ASSÍNCRONO (SINCRONIZA DADOS E BIOMETRIA VOCAL NA NUVEM SEM BLOQUEAR) -->
+    <!-- ==================== MÓDULO ASSÍNCRONO FIREBASE (NÃO BLOQUEIA A UI SE OFFLINE) ==================== -->
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
         import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -5581,48 +5540,24 @@ ${buildFinancialStateJsonForAI()}`;
             });
             const db = getDatabase(app);
 
-            window.__afCloudBridge.ready = true;
-            window.__afCloudBridge.setPath = (path, val) => set(ref(db, path), val).catch(() => {});
-            window.__afCloudBridge.getPath = async (path) => {
-                try {
-                    const snap = await get(ref(db, path));
-                    return snap.exists() ? snap.val() : null;
-                } catch (e) {
-                    return null;
+            window.__afCloud = {
+                ready: true,
+                setPath: (path, val) => set(ref(db, path), val).catch(() => {}),
+                getPath: (path) => get(ref(db, path)).then(s => (s && s.exists() ? s.val() : null)).catch(() => null),
+                watchPath: (path, cb) => {
+                    try {
+                        onValue(ref(db, path), (s) => {
+                            if (s && s.exists()) cb(s.val());
+                        });
+                    } catch (e) {}
                 }
             };
 
-            onValue(ref(db, 'dados/assistente_config_global'), (snap) => {
-                if (snap.exists() && window.__afSyncHooks) {
-                    window.__afSyncHooks.onGlobalConfig(snap.val());
-                }
-            }, () => {});
-
-            onValue(ref(db, 'dados/biometric_profiles'), (snap) => {
-                if (snap.exists() && window.__afSyncHooks) {
-                    window.__afSyncHooks.onBiometricProfiles(snap.val());
-                }
-            }, () => {});
-
-            onValue(ref(db, 'dados/facial_profiles'), (snap) => {
-                if (snap.exists() && window.__afSyncHooks) {
-                    window.__afSyncHooks.onFacialProfiles(snap.val());
-                }
-            }, () => {});
-
-            onValue(ref(db, 'dados/voiceprint_profiles'), (snap) => {
-                if (snap.exists() && window.__afSyncHooks) {
-                    window.__afSyncHooks.onVoicePrintProfiles(snap.val());
-                }
-            }, () => {});
-
-            onValue(ref(db, 'dados/perfis'), (snap) => {
-                if (snap.exists() && window.__afSyncHooks) {
-                    window.__afSyncHooks.onAllPerfis(snap.val());
-                }
-            }, () => {});
-        } catch (err) {
-            console.warn('Cloud bridge fallback mode:', err);
+            if (typeof window.__afOnCloudReady === 'function') {
+                window.__afOnCloudReady();
+            }
+        } catch (e) {
+            console.warn('Cloud sync offline fallback active:', e);
         }
     </script>
 </body>
