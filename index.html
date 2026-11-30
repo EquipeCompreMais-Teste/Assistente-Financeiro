@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -154,7 +155,7 @@
                 </div>
             </div>
 
-            <!-- Bloco Senha (Sem Expor Usuários ou Senhas na Tela Inicial) -->
+            <!-- Bloco Senha (Privado: Sem Expor Usuários ou Senhas) -->
             <div class="glass-card-dark rounded-3xl p-4 space-y-3">
                 <p class="text-[11px] font-extrabold tracking-wider uppercase text-center text-slate-400">
                     Ou entre com sua senha
@@ -286,7 +287,7 @@
                 <span class="text-[11px] font-extrabold text-amber-700 underline flex-shrink-0">Ouvir</span>
             </button>
 
-            <!-- Orbe Central de Voz (Interface Limpa sem botão de Mãos-Livres) -->
+            <!-- Orbe Central de Voz -->
             <div class="flex-1 flex flex-col items-center justify-center py-2 text-center space-y-2.5">
                 <div class="relative flex items-center justify-center">
                     <div id="voiceOrbRing" class="hidden absolute w-36 h-36 rounded-full bg-indigo-500/25 orb-listening-ring"></div>
@@ -320,7 +321,7 @@
 
                 <!-- Campo de Pergunta / Comando Rápido por Texto -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Lançar luz de 185 reais na Enel dia 15..."
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte algo ou lance uma conta..."
                         class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
@@ -486,8 +487,8 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Criatividade Neural</label>
                                 <select id="aiTemperatureSelect" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
-                                    <option value="0.55">Equilibrada (0.55)</option>
-                                    <option value="0.80">Expressiva (0.80)</option>
+                                    <option value="0.65">Equilibrada (0.65)</option>
+                                    <option value="0.85">Expressiva (0.85)</option>
                                     <option value="0.25">Precisa (0.25)</option>
                                 </select>
                             </div>
@@ -1146,7 +1147,7 @@
         let selectedAssistant = localStorage.getItem('af_selected_assistant') || 'Millynha';
         let geminiApiKey = localStorage.getItem('af_gemini_api_key') || '';
         let aiPersonaStyle = localStorage.getItem('af_ai_persona_style') || 'friendly';
-        let aiTemperature = Number(localStorage.getItem('af_ai_temperature') || '0.72');
+        let aiTemperature = Number(localStorage.getItem('af_ai_temperature') || '0.65');
 
         let biometricProfilesMap = JSON.parse(localStorage.getItem('af_biometric_profiles') || '{}');
         let facialProfilesMap = normalizeFacialProfilesMap(JSON.parse(localStorage.getItem('af_facial_profiles') || '{}'));
@@ -1170,19 +1171,21 @@
         let adminModalMode = 'self';
         let editingUserId = null;
 
+        // ==================== CONTROLE DE TURNOS DE FALA & INTERRUPÇÃO (BARGE-IN) ====================
         let activeSpeechRecognition = null;
         let isListening = false;
         let isAssistantSpeaking = false;
-        let speechPlaybackToken = 0;
-        let activeHtmlAudio = null;
+        let currentSpeechTurnId = 0;
+        let activeAudioNode = null;
         let activeNeuralAudioCtx = null;
-        let activeNeuralBufferSource = null;
+        let autoListenTimer = null;
+        let wasPreviousSpeechInterrupted = false;
         let bargeInMicStream = null;
         let bargeInMonitorCtx = null;
         let bargeInRafId = null;
         let lastGreetingIndex = -1;
 
-        let pendingTransactionDraft = null;
+        let voiceFlowState = null;
         let aiConversationHistory = [];
         let hasGreetedThisSession = false;
         let facialStream = null;
@@ -2060,10 +2063,11 @@
                 return;
             }
 
-            stopAllSpeechAndAudio();
+            interruptAllSpeech(false);
             currentUser = userObj;
             hasGreetedThisSession = false;
-            pendingTransactionDraft = null;
+            wasPreviousSpeechInterrupted = false;
+            voiceFlowState = null;
             aiConversationHistory = [];
             localStorage.setItem('af_last_user_id', userObj.id);
 
@@ -2073,12 +2077,10 @@
             const passInput = document.getElementById('loginPasswordInput');
             if (passInput) passInput.value = '';
 
-            // Abre a tela imediatamente sem depender da latência da nuvem
             showScreen('screenVoiceOnly');
             updateAssistantSelectionUI();
             renderAll();
 
-            // Carrega dados do perfil em segundo plano e dispara a saudação
             loadProfileData(userObj.id).finally(() => {
                 greetUserOnLogin(userObj);
             });
@@ -2462,7 +2464,7 @@
             return alerts;
         }
 
-        // ==================== INTERRUPÇÃO INSTANTÂNEA (BARGE-IN) & VOZ HUMANIZADA ====================
+        // ==================== INTERRUPÇÃO REAL POR TURNO (TURN CANCELLATION) ====================
         function updateAssistantSelectionUI() {
             const label = document.getElementById('activeAssistantNameLabel');
             if (label) label.textContent = selectedAssistant;
@@ -2495,7 +2497,7 @@
             }
         }
 
-        async function startBargeInDetector(token) {
+        async function startBargeInDetector(turnId) {
             stopBargeInDetector();
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
             try {
@@ -2503,7 +2505,7 @@
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
                     video: false
                 });
-                if (token !== speechPlaybackToken || !isAssistantSpeaking) {
+                if (turnId !== currentSpeechTurnId || !isAssistantSpeaking) {
                     stream.getTracks().forEach(t => t.stop());
                     return;
                 }
@@ -2521,7 +2523,7 @@
                 let loudFrames = 0;
 
                 const checkVoiceActivity = () => {
-                    if (token !== speechPlaybackToken || !isAssistantSpeaking) {
+                    if (turnId !== currentSpeechTurnId || !isAssistantSpeaking) {
                         stopBargeInDetector();
                         return;
                     }
@@ -2530,11 +2532,11 @@
                     for (let i = 2; i < 36; i++) sum += dataArray[i];
                     const avg = sum / 34;
 
-                    if (performance.now() - startedAt > 500) {
+                    if (performance.now() - startedAt > 480) {
                         if (avg > 54) {
                             loudFrames++;
                             if (loudFrames >= 5) {
-                                stopAllSpeechAndAudio();
+                                interruptAllSpeech(true);
                                 startVoiceRecognition();
                                 return;
                             }
@@ -2567,37 +2569,61 @@
             }
         }
 
-        function stopAllSpeechAndAudio() {
-            speechPlaybackToken++;
+        /**
+         * Cancela imediatamente qualquer fala ativa ou pendente, invalidando
+         * o turno atual (`currentSpeechTurnId`) para que respostas antigas
+         * nunca retomem ou se repitam após uma interrupção.
+         */
+        function interruptAllSpeech(markInterrupted = true) {
+            if (isAssistantSpeaking && markInterrupted) {
+                wasPreviousSpeechInterrupted = true;
+            }
+            currentSpeechTurnId++;
+            if (autoListenTimer) {
+                clearTimeout(autoListenTimer);
+                autoListenTimer = null;
+            }
             stopBargeInDetector();
 
             if ('speechSynthesis' in window) {
                 try { window.speechSynthesis.cancel(); } catch (e) {}
             }
-            if (activeHtmlAudio) {
+
+            if (activeAudioNode) {
                 try {
-                    activeHtmlAudio.pause();
-                    activeHtmlAudio.src = '';
+                    if (typeof activeAudioNode.pause === 'function') {
+                        activeAudioNode.onended = null;
+                        activeAudioNode.onerror = null;
+                        activeAudioNode.pause();
+                        activeAudioNode.src = '';
+                    }
+                    if (typeof activeAudioNode.stop === 'function') {
+                        activeAudioNode.onended = null;
+                        activeAudioNode.stop();
+                    }
+                    if (typeof activeAudioNode.disconnect === 'function') {
+                        activeAudioNode.disconnect();
+                    }
                 } catch (e) {}
-                activeHtmlAudio = null;
+                activeAudioNode = null;
             }
-            if (activeNeuralBufferSource) {
-                try { activeNeuralBufferSource.stop(); } catch (e) {}
-                activeNeuralBufferSource = null;
-            }
+
             if (activeNeuralAudioCtx) {
                 try { activeNeuralAudioCtx.close(); } catch (e) {}
                 activeNeuralAudioCtx = null;
             }
+
             setAssistantSpeakingUI(false);
         }
 
-        function handleAfterSpeechFinished(options = {}) {
-            // Reabre o microfone automaticamente SOMENTE quando a assistente fez uma pergunta de continuação
-            const shouldReopenMic = Boolean(pendingTransactionDraft) && options.autoListenAfter !== false;
+        function handleAfterSpeechFinished(turnId, options = {}) {
+            if (turnId !== currentSpeechTurnId) return;
+            const shouldReopenMic = Boolean(voiceFlowState) && options.autoListenAfter === true;
             if (shouldReopenMic) {
-                setTimeout(() => {
-                    if (!isAssistantSpeaking && !isListening && currentUser) {
+                if (autoListenTimer) clearTimeout(autoListenTimer);
+                autoListenTimer = setTimeout(() => {
+                    autoListenTimer = null;
+                    if (turnId === currentSpeechTurnId && !isAssistantSpeaking && !isListening && currentUser && voiceFlowState) {
                         startVoiceRecognition();
                     }
                 }, 260);
@@ -2610,7 +2636,8 @@
             return clean.match(/[^.!?;]+[.!?;]*\s*/g)?.map(s => s.trim()).filter(Boolean) || [clean];
         }
 
-        function speakWithBrowserPtBr(text, token, options = {}) {
+        function speakWithBrowserPtBr(text, turnId, options = {}) {
+            if (turnId !== currentSpeechTurnId) return;
             if (!('speechSynthesis' in window)) {
                 setAssistantSpeakingUI(false);
                 return;
@@ -2639,15 +2666,15 @@
                 }
 
                 setAssistantSpeakingUI(true);
-                startBargeInDetector(token);
+                startBargeInDetector(turnId);
 
                 let index = 0;
                 const speakNextChunk = () => {
-                    if (token !== speechPlaybackToken) return;
+                    if (turnId !== currentSpeechTurnId) return;
                     if (index >= phrases.length) {
                         stopBargeInDetector();
                         setAssistantSpeakingUI(false);
-                        handleAfterSpeechFinished(options);
+                        handleAfterSpeechFinished(turnId, options);
                         return;
                     }
 
@@ -2658,12 +2685,12 @@
                     utter.rate = selectedAssistant === 'Jarvis' ? 1.03 : 1.06;
 
                     utter.onend = () => {
-                        if (token !== speechPlaybackToken) return;
+                        if (turnId !== currentSpeechTurnId) return;
                         index++;
-                        setTimeout(speakNextChunk, 65);
+                        setTimeout(speakNextChunk, 60);
                     };
                     utter.onerror = () => {
-                        if (token !== speechPlaybackToken) return;
+                        if (turnId !== currentSpeechTurnId) return;
                         stopBargeInDetector();
                         setAssistantSpeakingUI(false);
                     };
@@ -2672,14 +2699,16 @@
 
                 speakNextChunk();
             } catch (e) {
-                stopBargeInDetector();
-                setAssistantSpeakingUI(false);
+                if (turnId === currentSpeechTurnId) {
+                    stopBargeInDetector();
+                    setAssistantSpeakingUI(false);
+                }
             }
         }
 
         async function speakText(text, userPromptForBox = '', options = {}) {
-            stopAllSpeechAndAudio();
-            const currentToken = ++speechPlaybackToken;
+            interruptAllSpeech(false);
+            const turnId = ++currentSpeechTurnId;
 
             const box = document.getElementById('voiceTranscriptBox');
             if (box) {
@@ -2708,55 +2737,59 @@
                             }
                         })
                     });
-                    if (currentToken !== speechPlaybackToken) return;
+                    if (turnId !== currentSpeechTurnId) return;
                     if (resp.ok) {
                         const data = await resp.json();
+                        if (turnId !== currentSpeechTurnId) return;
                         const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
                         if (inline && inline.data) {
-                            playPcmBase64Audio(inline.data, inline.mimeType || 'audio/pcm;rate=24000', currentToken, options);
+                            playPcmBase64Audio(inline.data, inline.mimeType || 'audio/pcm;rate=24000', turnId, options);
                             return;
                         }
                     }
                 } catch (e) {}
             }
 
-            if (currentToken === speechPlaybackToken) {
-                speakWithBrowserPtBr(text, currentToken, options);
+            if (turnId === currentSpeechTurnId) {
+                speakWithBrowserPtBr(text, turnId, options);
             }
         }
 
-        function playPcmBase64Audio(base64Data, mimeType, token, options = {}) {
+        function playPcmBase64Audio(base64Data, mimeType, turnId, options = {}) {
             try {
-                if (token !== speechPlaybackToken) return;
+                if (turnId !== currentSpeechTurnId) return;
                 const binary = atob(base64Data);
                 const len = binary.length;
                 const bytes = new Uint8Array(len);
                 for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
 
+                if (turnId !== currentSpeechTurnId) return;
                 setAssistantSpeakingUI(true);
-                startBargeInDetector(token);
+                startBargeInDetector(turnId);
 
                 if (mimeType.includes('wav') || mimeType.includes('mp3') || mimeType.includes('ogg')) {
                     const blob = new Blob([bytes], { type: mimeType });
                     const url = URL.createObjectURL(blob);
                     const audio = new Audio(url);
-                    activeHtmlAudio = audio;
+                    activeAudioNode = audio;
                     audio.onended = () => {
-                        if (token !== speechPlaybackToken) return;
-                        activeHtmlAudio = null;
+                        if (turnId !== currentSpeechTurnId) return;
+                        activeAudioNode = null;
                         stopBargeInDetector();
                         setAssistantSpeakingUI(false);
-                        handleAfterSpeechFinished(options);
+                        handleAfterSpeechFinished(turnId, options);
                     };
                     audio.onerror = () => {
-                        if (token !== speechPlaybackToken) return;
-                        activeHtmlAudio = null;
+                        if (turnId !== currentSpeechTurnId) return;
+                        activeAudioNode = null;
                         stopBargeInDetector();
                         setAssistantSpeakingUI(false);
                     };
                     audio.play().catch(() => {
-                        stopBargeInDetector();
-                        setAssistantSpeakingUI(false);
+                        if (turnId === currentSpeechTurnId) {
+                            stopBargeInDetector();
+                            setAssistantSpeakingUI(false);
+                        }
                     });
                     return;
                 }
@@ -2776,18 +2809,20 @@
                 const source = ctx.createBufferSource();
                 source.buffer = buffer;
                 source.connect(ctx.destination);
-                activeNeuralBufferSource = source;
+                activeAudioNode = source;
                 source.onended = () => {
-                    if (token !== speechPlaybackToken) return;
-                    activeNeuralBufferSource = null;
+                    if (turnId !== currentSpeechTurnId) return;
+                    activeAudioNode = null;
                     stopBargeInDetector();
                     setAssistantSpeakingUI(false);
-                    handleAfterSpeechFinished(options);
+                    handleAfterSpeechFinished(turnId, options);
                 };
                 source.start();
             } catch (e) {
-                stopBargeInDetector();
-                setAssistantSpeakingUI(false);
+                if (turnId === currentSpeechTurnId) {
+                    stopBargeInDetector();
+                    setAssistantSpeakingUI(false);
+                }
             }
         }
 
@@ -2825,6 +2860,11 @@
         function extractSinglePhraseTransaction(rawText) {
             const original = String(rawText || '').trim();
             const lower = original.toLowerCase();
+
+            // Ignora perguntas diretas como "quanto eu tenho na conta?"
+            if (/(quanto\s+(eu\s+)?tenho|qual\s+(o\s+)?saldo|ver\s+minhas\s+contas|quais\s+contas)/i.test(lower)) {
+                return null;
+            }
 
             const isIncome = /(recebi|ganhei|entrou|entrada|salário|salario|pix\s+recebido|freela|comissão|comissao)/i.test(lower);
             const isExpenseTrigger = /(lançar|lancar|cadastrar|registrar|adicionar|inserir|anotar|paguei|gastei|comprei|nova\s+conta|novo\s+gasto|conta\s+de)/i.test(lower);
@@ -2885,19 +2925,19 @@
         function finalizeOrPromptTransactionDraft(draft, userPromptText = '') {
             if (!draft.description) {
                 draft.awaitingField = 'description';
-                pendingTransactionDraft = draft;
+                voiceFlowState = draft;
                 speakText('Qual é a descrição dessa conta ou lançamento?', userPromptText, { autoListenAfter: true });
                 return;
             }
             if (!draft.store) {
                 draft.awaitingField = 'store';
-                pendingTransactionDraft = draft;
+                voiceFlowState = draft;
                 speakText(`Qual é a loja ou estabelecimento de ${draft.description}? Se não houver, diga "pular".`, userPromptText, { autoListenAfter: true });
                 return;
             }
             if (!draft.amount || draft.amount <= 0) {
                 draft.awaitingField = 'amount';
-                pendingTransactionDraft = draft;
+                voiceFlowState = draft;
                 speakText(`Qual é o valor de ${draft.description}?`, userPromptText, { autoListenAfter: true });
                 return;
             }
@@ -2928,7 +2968,7 @@
                 else balance -= Number(draft.amount);
             }
 
-            pendingTransactionDraft = null;
+            voiceFlowState = null;
             saveState();
             renderAll();
 
@@ -2940,7 +2980,22 @@
             );
         }
 
-        // ==================== IA CONVERSACIONAL & INTELIGÊNCIA NEURAL ====================
+        // ==================== IA CONVERSACIONAL & DETECÇÃO DE MUDANÇA DE ASSUNTO ====================
+        function isNewQuestionOrTopicShift(text) {
+            const trimmed = String(text || '').trim();
+            const lower = trimmed.toLowerCase();
+            if (!trimmed) return false;
+            if (trimmed.includes('?')) return true;
+
+            const questionStarters = /^(qual|quais|quanto|quanta|quantos|quantas|quem|como|onde|por\s+que|porque|quando|o\s+que|me\s+diz|me\s+fala|me\s+conta|você\s+sabe|voce\s+sabe|pode\s+me|consegue\s+me)\b/i;
+            if (questionStarters.test(lower)) return true;
+
+            const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes)\b/i;
+            if (standaloneTopics.test(lower)) return true;
+
+            return false;
+        }
+
         function buildFinancialContextSummary() {
             const periodTxs = getFilteredTransactionsForPeriod();
             let paidSum = 0;
@@ -2982,19 +3037,22 @@
             const lower = userQuestion.toLowerCase().trim();
 
             if (/^(oi|olá|ola|ei|hey|bom dia|boa tarde|boa noite|e aí|e ai)[\s!?.]*$/i.test(lower)) {
-                return `${getGreetingByHour()}, ${userName}! Como posso te auxiliar nas suas finanças hoje?`;
+                return `${getGreetingByHour()}, ${userName}! Como posso te ajudar agora?`;
             }
             if (/(como você está|como voce esta|tudo bem|tudo certo|tudo joia|como vai)/i.test(lower)) {
-                return `Tudo ótimo por aqui, ${userName}! E com você? Estou à disposição para organizar suas contas ou responder suas dúvidas financeiras.`;
+                return `Tudo ótimo por aqui, ${userName}! E com você? O que você gostaria de consultar ou organizar hoje?`;
             }
-            if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar)/i.test(lower)) {
-                return `Claro que posso, ${userName}! Você pode lançar uma conta em uma frase, consultar seu saldo, ver o resumo do mês ou criar categorias. O que deseja fazer?`;
+            if (/(qual\s+(é\s+)?(o\s+)?seu\s+nome|qual\s+teu\s+nome|como\s+você\s+se\s+chama|como\s+voce\s+se\s+chama|quem\s+é\s+você|quem\s+e\s+voce)/i.test(lower)) {
+                return `Meu nome é ${selectedAssistant}, sou ${selectedAssistant === 'Jarvis' ? 'seu assistente financeiro' : 'sua assistente financeira'}. Como posso te ajudar agora, ${userName}?`;
+            }
+            if (/(quanto\s+(eu\s+)?tenho|saldo|na\s+conta|disponível|disponivel|quanto\s+sobrou)/i.test(lower)) {
+                return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
+            }
+            if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar|o que você faz|o que voce faz)/i.test(lower)) {
+                return `Claro, ${userName}! Posso informar seu saldo, fazer o resumo do mês, lançar contas em uma frase, verificar faturas de cartões ou dar dicas financeiras. O que você precisa?`;
             }
             if (/(obrigad|valeu|agradeço|agradeco)/i.test(lower)) {
-                return `Por nada, ${userName}! Sempre que precisar, estou por aqui.`;
-            }
-            if (/(quem é você|quem e voce|seu nome|o que você faz|o que voce faz)/i.test(lower)) {
-                return `Eu sou ${selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha'}, seu assistente financeiro. Cuido das suas contas, categorias, cartões e planejamento financeiro.`;
+                return `Por nada, ${userName}! Sempre que precisar, é só chamar.`;
             }
 
             if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|investir|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
@@ -3025,11 +3083,11 @@
             return `Eu sou ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro' : 'uma assistente financeira'} e não fui ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} para esse assunto, mas posso te ajudar com suas contas, saldo, cartões e planejamento financeiro.`;
         }
 
-        async function askIntelligentAssistant(userQuestion) {
+        async function askIntelligentAssistant(userQuestion, wasInterrupted = false) {
             const userName = currentUser?.name || 'você';
             const stylePrompts = {
-                friendly: 'Seu tom é natural, empático, leve, educado e fluido, com frases curtas e diretas.',
-                objective: 'Seu tom é executivo, direto ao ponto, elegante e altamente preciso.',
+                friendly: 'Seu tom é natural, espontâneo, leve, educado e fluido, sem soar robótico.',
+                objective: 'Seu tom é direto ao ponto, elegante e altamente preciso.',
                 consultant: 'Seu tom é de consultor financeiro estratégico: além de responder com clareza, oferece um insight prático de economia.'
             };
 
@@ -3037,13 +3095,18 @@
                 ? `Você é o Jarvis, assistente financeiro pessoal masculino. ${stylePrompts[aiPersonaStyle] || stylePrompts.friendly}`
                 : `Você é a Millynha, assistente financeira pessoal feminina. ${stylePrompts[aiPersonaStyle] || stylePrompts.friendly}`;
 
-            const systemInstruction = `${personaDesc}
+            const interruptionRule = wasInterrupted
+                ? `\nATENÇÃO CRÍTICA: O usuário acabou de INTERROMPER sua fala anterior porque não queria mais ouvir aquele assunto. Ignore completamente o tema anterior, NÃO retome nem termine a frase interrompida, e responda EXCLUSIVAMENTE à nova pergunta atual do usuário.`
+                : '';
+
+            const systemInstruction = `${personaDesc}${interruptionRule}
 Regras obrigatórias de comportamento:
-1. Responda sempre em português do Brasil natural, fluido e humanizado, em frases curtas e objetivas (no máximo 2 ou 3 frases sem asteriscos, sem markdown e sem listas longas).
-2. Interações sociais e cotidianas (cumprimentos como "oi", "bom dia", "como você está?", "tudo bem?", "pode me ajudar?", "obrigado"): responda com simpatia genuína, leveza e educação.
-3. Assuntos financeiros (contas, saldo, gastos, cartões, categorias, economia, investimentos, cálculos, organização financeira, planejamento): responda com inteligência, precisão e clareza usando os dados reais do usuário abaixo.
-4. Assuntos FORA da área financeira (ex: receitas culinárias, esportes, futebol, medicina, história, programação ou temas sem relação com finanças e cortesia): recuse com educação dizendo que você é ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro e não foi programado' : 'uma assistente financeira e não foi programada'} para aquele assunto, e ofereça ajuda com finanças.
-5. Nunca mencione nem revele senhas de nenhum usuário.
+1. Responda sempre em português do Brasil natural, fluido e humanizado, em frases curtas e diretas (no máximo 2 ou 3 frases sem asteriscos, sem markdown e sem listas).
+2. Não siga scripts engessados: ouça exatamente o que o usuário perguntou agora e responda diretamente ao ponto.
+3. Interações sociais e cotidianas (cumprimentos, "como você está?", "qual seu nome?", "tudo bem?", "obrigado"): responda de forma natural, simpática e espontânea.
+4. Assuntos financeiros (saldo, contas, gastos, cartões, categorias, economia, investimentos, cálculos, planejamento): use os dados reais do usuário abaixo com precisão.
+5. Assuntos totalmente fora de finanças e cortesia (ex: receitas culinárias, esportes, medicina, história, programação): explique com educação que você é ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro e não foi programado' : 'uma assistente financeira e não foi programada'} para aquele assunto, e se coloque à disposição para ajudar nas finanças.
+6. Nunca revele senhas de nenhum usuário.
 Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             if (!geminiApiKey) {
@@ -3051,9 +3114,16 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             }
 
             try {
+                if (wasInterrupted && aiConversationHistory.length > 0) {
+                    // Remove a última resposta interrompida do histórico para não contaminar o turno atual
+                    if (aiConversationHistory[aiConversationHistory.length - 1].role === 'model') {
+                        aiConversationHistory.pop();
+                    }
+                }
+
                 aiConversationHistory.push({ role: 'user', parts: [{ text: userQuestion }] });
-                if (aiConversationHistory.length > 12) {
-                    aiConversationHistory = aiConversationHistory.slice(-12);
+                if (aiConversationHistory.length > 10) {
+                    aiConversationHistory = aiConversationHistory.slice(-10);
                 }
 
                 const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
@@ -3063,8 +3133,8 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                         systemInstruction: { parts: [{ text: systemInstruction }] },
                         contents: aiConversationHistory,
                         generationConfig: {
-                            temperature: Number.isFinite(aiTemperature) ? aiTemperature : 0.72,
-                            maxOutputTokens: 240
+                            temperature: Number.isFinite(aiTemperature) ? aiTemperature : 0.65,
+                            maxOutputTokens: 220
                         }
                     })
                 });
@@ -3086,7 +3156,10 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
         }
 
         async function handleVoiceCommand(rawTranscript) {
-            stopAllSpeechAndAudio();
+            const interruptedFlag = wasPreviousSpeechInterrupted || isAssistantSpeaking;
+            wasPreviousSpeechInterrupted = false;
+            interruptAllSpeech(false);
+
             const text = String(rawTranscript || '').trim();
             if (!text) return;
             const lower = text.toLowerCase();
@@ -3099,29 +3172,28 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             // Comando universal de parada/cancelamento
             if (/^(cancelar|parar|encerrar|chega|pode parar|silêncio|silencio|deixa pra lá|deixa pra la)[\s!.]*$/i.test(lower)) {
-                pendingTransactionDraft = null;
-                speakText('Tudo bem, cancelei aqui. Como mais posso ajudar?', text, { autoListenAfter: false });
+                voiceFlowState = null;
+                speakText('Tudo bem, cancelei aqui. O que você gostaria de fazer agora?', text, { autoListenAfter: false });
                 return;
             }
 
-            // Se a assistente estava aguardando um dado específico para concluir um lançamento
-            if (pendingTransactionDraft) {
-                // Se o usuário mudou totalmente de assunto (ex: perguntou saldo ou outra coisa), sai do modo pendente sem se perder
-                if (/^(qual\s+(é\s+)?(o\s+)?meu\s+saldo|resumo|oi|olá|bom dia|boa tarde|boa noite)/i.test(lower)) {
-                    pendingTransactionDraft = null;
+            // Se havia um cadastro em etapas, verifica antes se o usuário mudou de assunto ou fez uma nova pergunta
+            if (voiceFlowState) {
+                if (isNewQuestionOrTopicShift(text)) {
+                    voiceFlowState = null;
                 } else {
-                    const field = pendingTransactionDraft.awaitingField;
+                    const field = voiceFlowState.awaitingField;
                     if (field === 'description') {
-                        pendingTransactionDraft.description = text.charAt(0).toUpperCase() + text.slice(1);
-                        finalizeOrPromptTransactionDraft(pendingTransactionDraft, text);
+                        voiceFlowState.description = text.charAt(0).toUpperCase() + text.slice(1);
+                        finalizeOrPromptTransactionDraft(voiceFlowState, text);
                         return;
                     }
                     if (field === 'store') {
                         const cleanStore = text.replace(/^(?:na|no|do|da|em|loja|empresa)\s+/i, '').trim();
-                        pendingTransactionDraft.store = /^(nenhuma|nenhum|não|nao|pular|sem\s+loja|não\s+tem|nao\s+tem)$/i.test(cleanStore.toLowerCase())
+                        voiceFlowState.store = /^(nenhuma|nenhum|não|nao|pular|sem\s+loja|não\s+tem|nao\s+tem)$/i.test(cleanStore.toLowerCase())
                             ? 'nenhuma'
                             : (cleanStore.charAt(0).toUpperCase() + cleanStore.slice(1));
-                        finalizeOrPromptTransactionDraft(pendingTransactionDraft, text);
+                        finalizeOrPromptTransactionDraft(voiceFlowState, text);
                         return;
                     }
                     if (field === 'amount') {
@@ -3130,8 +3202,8 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                             speakText('Não peguei o valor. Diga apenas o número, como 150 reais.', text, { autoListenAfter: true });
                             return;
                         }
-                        pendingTransactionDraft.amount = val;
-                        finalizeOrPromptTransactionDraft(pendingTransactionDraft, text);
+                        voiceFlowState.amount = val;
+                        finalizeOrPromptTransactionDraft(voiceFlowState, text);
                         return;
                     }
                 }
@@ -3168,7 +3240,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 return;
             }
 
-            if (/^(qual\s+(é\s+)?(o\s+)?meu\s+saldo|meu\s+saldo|saldo\s+disponível|quanto\s+eu\s+tenho)\??$/i.test(lower)) {
+            if (/^(qual\s+(é\s+)?(o\s+)?meu\s+saldo|meu\s+saldo|saldo\s+disponível|quanto\s+(eu\s+)?tenho(\s+na\s+conta)?)\??$/i.test(lower)) {
                 speakText(`Seu saldo atual disponível é de ${formatCurrency(balance)}.`, text, { autoListenAfter: false });
                 return;
             }
@@ -3184,12 +3256,12 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 return;
             }
 
-            const intelligentAnswer = await askIntelligentAssistant(text);
+            const intelligentAnswer = await askIntelligentAssistant(text, interruptedFlag);
             speakText(intelligentAnswer, text, { autoListenAfter: false });
         }
 
         function startVoiceRecognition() {
-            stopAllSpeechAndAudio();
+            interruptAllSpeech(true);
 
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) {
@@ -3209,12 +3281,17 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             activeSpeechRecognition = rec;
 
             rec.onstart = () => {
+                interruptAllSpeech(true);
                 isListening = true;
                 document.getElementById('voiceOrbRing')?.classList.remove('hidden');
                 const titleEl = document.getElementById('voiceStatusTitle');
                 const dot = document.getElementById('voiceStateDot');
                 if (titleEl) titleEl.textContent = 'OUVINDO VOCÊ...';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            };
+
+            rec.onspeechstart = () => {
+                interruptAllSpeech(true);
             };
 
             rec.onresult = (event) => {
@@ -3251,7 +3328,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
         function toggleVoiceRecognition() {
             if (isAssistantSpeaking) {
-                stopAllSpeechAndAudio();
+                interruptAllSpeech(true);
                 startVoiceRecognition();
                 return;
             }
@@ -4304,19 +4381,20 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             // Navegação Principal & Voz
             document.getElementById('btnLogout')?.addEventListener('click', () => {
-                stopAllSpeechAndAudio();
+                interruptAllSpeech(false);
                 if (isListening && activeSpeechRecognition) {
                     try { activeSpeechRecognition.stop(); } catch (e) {}
                 }
                 currentUser = null;
                 activeProfileUserId = null;
                 hasGreetedThisSession = false;
-                pendingTransactionDraft = null;
+                wasPreviousSpeechInterrupted = false;
+                voiceFlowState = null;
                 aiConversationHistory = [];
                 showScreen('screenLogin');
             });
             document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
-                stopAllSpeechAndAudio();
+                interruptAllSpeech(false);
                 showScreen('screenManagement');
                 renderAll();
             });
@@ -4327,7 +4405,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
 
             document.getElementById('btnVoiceOrb')?.addEventListener('click', toggleVoiceRecognition);
             document.getElementById('btnInterruptSpeech')?.addEventListener('click', () => {
-                stopAllSpeechAndAudio();
+                interruptAllSpeech(true);
                 showToast('Fala interrompida.');
             });
 
@@ -4340,7 +4418,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
             };
             document.getElementById('btnSendTextQuestion')?.addEventListener('click', sendTextQuestion);
             document.getElementById('voiceTextQuestionInput')?.addEventListener('input', () => {
-                if (isAssistantSpeaking) stopAllSpeechAndAudio();
+                if (isAssistantSpeaking) interruptAllSpeech(true);
             });
             document.getElementById('voiceTextQuestionInput')?.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') sendTextQuestion();
@@ -4416,7 +4494,7 @@ Dados financeiros atuais de ${userName}: ${buildFinancialContextSummary()}`;
                 showToast('Estilo da IA atualizado!');
             });
             document.getElementById('aiTemperatureSelect')?.addEventListener('change', (e) => {
-                aiTemperature = Number(e.target.value || '0.72');
+                aiTemperature = Number(e.target.value || '0.65');
                 localStorage.setItem('af_ai_temperature', String(aiTemperature));
                 showToast('Criatividade neural atualizada!');
             });
