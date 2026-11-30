@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -28,7 +29,6 @@
             min-height: 100dvh;
             overflow-x: hidden;
         }
-        /* Fundo Matrix verde-esmeralda escuro harmônico na tela inicial */
         .login-bg {
             position: relative;
             background:
@@ -58,7 +58,6 @@
             background: radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, transparent 70%);
             pointer-events: none;
         }
-        /* Fundo das telas internas em harmonia suave verde-Matrix/slate */
         .app-surface-bg {
             background-color: #eef5f1;
             background-image:
@@ -109,13 +108,11 @@
 </head>
 <body class="app-surface-bg text-slate-900 select-none">
 
-    <!-- ==================== TELA 1: LOGIN & BIOMETRIA (SEM EXPOR USUÁRIOS OU SENHAS) ==================== -->
+    <!-- ==================== TELA 1: LOGIN & BIOMETRIA ==================== -->
     <div id="screenLogin" class="min-h-dvh login-bg text-white flex flex-col justify-between p-5">
-        <!-- Chuva sutil estilo Matrix no fundo da tela inicial -->
         <canvas id="matrixRainCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-35"></canvas>
 
         <div class="relative z-10 max-w-md w-full mx-auto pt-4 space-y-5">
-            <!-- Cabeçalho Zyon Finance -->
             <div class="text-center space-y-1.5">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-800 flex items-center justify-center shadow-lg shadow-emerald-950/70 border border-emerald-400/40">
                     <span class="text-3xl font-black text-white">$</span>
@@ -199,7 +196,6 @@
                 </button>
             </div>
 
-            <!-- Botão Instalar PWA -->
             <button type="button" id="btnInstallPwa"
                 class="hidden w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg">
                 Instalar Zyon Finance no Celular
@@ -209,9 +205,8 @@
         <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Dados Sincronizados na Nuvem</p>
     </div>
 
-    <!-- ==================== TELA 2: ASSISTENTE POR VOZ (PRINCIPAL) ==================== -->
+    <!-- ==================== TELA 2: ASSISTENTE POR VOZ & SALDOS CONSOLIDADOS ==================== -->
     <div id="screenVoiceOnly" class="hidden min-h-dvh app-surface-bg flex flex-col">
-        <!-- Barra Superior -->
         <header class="bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-md sticky top-0 z-20">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center flex-shrink-0">
@@ -237,23 +232,55 @@
             </div>
         </header>
 
-        <!-- Conteúdo Principal -->
-        <main class="flex-1 max-w-md w-full mx-auto px-4 py-4 flex flex-col gap-3.5">
-            <!-- Cartão de Saldo Atual Disponível -->
-            <div class="flex-shrink-0 bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] text-white rounded-3xl p-4 shadow-lg border border-emerald-500/25">
-                <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="text-[11px] font-extrabold tracking-wider uppercase text-slate-400">Saldo Atual Disponível</span>
+        <main class="flex-1 max-w-md w-full mx-auto px-4 py-4 flex flex-col gap-3">
+            <!-- Cartão Consolidado: Total Geral + Salário/Sodexo Explícitos + Vendas (Joabe) ou Outras Rendas (Demais) -->
+            <div class="flex-shrink-0 bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] text-white rounded-3xl p-4 shadow-lg border border-emerald-500/25 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold tracking-wider uppercase text-slate-400">Total Geral Disponível</span>
                     <span id="balanceUserPill" class="text-[11px] font-bold bg-white/10 text-slate-200 px-2.5 py-0.5 rounded-full">Usuário</span>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
-                    <p id="mainBalanceDisplay" class="text-2xl font-black tracking-tight text-emerald-400">R$ 0,00</p>
+                    <p id="mainTotalBalanceDisplay" class="text-2xl font-black tracking-tight text-emerald-400">R$ 0,00</p>
                     <span id="cloudSyncBadge" class="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/40 px-2 py-0.5 rounded-full">Sincronizado</span>
                 </div>
+
+                <!-- Dois Blocos de Saldo com Detalhamento Explícito -->
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-500/20">
+                    <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-bold uppercase text-slate-400">Renda Principal</span>
+                        <span id="mainSalaryBalanceDisplay" class="block text-sm font-black text-white mt-0.5">R$ 0,00</span>
+                        <span id="mainSalaryBreakdownDisplay" class="block text-[9px] text-emerald-300/90 mt-0.5 leading-tight">Salário: R$ 0,00 • Sodexo: R$ 0,00</span>
+                    </div>
+                    <div class="bg-[#020d08]/75 border border-amber-500/25 rounded-2xl p-2.5">
+                        <span id="mainSecondaryCardTitle" class="block text-[10px] font-bold uppercase text-amber-300">Saldo de Vendas</span>
+                        <span id="mainSalesBalanceDisplay" class="block text-sm font-black text-amber-300 mt-0.5">R$ 0,00</span>
+                        <span id="mainSalesEstimateDisplay" class="block text-[9px] text-slate-400 mt-0.5 leading-tight">Est. mês: R$ 0,00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menus Rápidos de Recebimento na Tela Inicial -->
+            <div class="flex-shrink-0 grid grid-cols-2 gap-2">
+                <!-- Exclusivo Joabe: + Registrar Venda -->
+                <button type="button" id="btnQuickRegisterSaleMain"
+                    class="hidden btn-press bg-amber-600 hover:bg-amber-500 text-white rounded-2xl py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-extrabold shadow-sm">
+                    <span>+ Registrar Venda</span>
+                </button>
+                <!-- Demais usuários: + Novo Recebimento / Renda Extra -->
+                <button type="button" id="btnQuickRegisterExtraMain"
+                    class="hidden btn-press bg-amber-600 hover:bg-amber-500 text-white rounded-2xl py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-extrabold shadow-sm">
+                    <span>+ Novo Recebimento</span>
+                </button>
+
+                <button type="button" id="btnQuickRegisterSalaryMain"
+                    class="btn-press bg-emerald-700 hover:bg-emerald-600 text-white rounded-2xl py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-extrabold shadow-sm">
+                    <span>+ Salário / Sodexo</span>
+                </button>
             </div>
 
             <!-- Botão Painel de Gestão Financeira -->
             <button type="button" id="btnOpenManagement"
-                class="flex-shrink-0 btn-press w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl py-3.5 px-4 shadow-sm text-center">
+                class="flex-shrink-0 btn-press w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl py-3 px-4 shadow-sm text-center">
                 <span class="block text-sm font-extrabold text-slate-900">Painel de Gestão financeira</span>
                 <span class="block text-xs font-semibold text-blue-600 mt-0.5">(Clique aqui para ver os detalhes)</span>
             </button>
@@ -261,14 +288,14 @@
             <!-- Botões Novo Cadastro e Compartilhar -->
             <div class="flex-shrink-0 grid grid-cols-2 gap-2.5">
                 <button type="button" id="btnOpenMainRegister"
-                    class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-extrabold text-slate-800 shadow-sm">
+                    class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl py-2 px-3 flex items-center justify-center gap-2 text-xs font-extrabold text-slate-800 shadow-sm">
                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
                     </svg>
                     <span>Novo Cadastro</span>
                 </button>
                 <button type="button" id="btnShareMain"
-                    class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-extrabold shadow-sm">
+                    class="btn-press bg-slate-900 hover:bg-slate-800 text-white rounded-2xl py-2 px-3 flex items-center justify-center gap-2 text-xs font-extrabold shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
                     </svg>
@@ -278,7 +305,7 @@
 
             <!-- Banner Discreto de Lembretes (somente 5 dias antes do vencimento) -->
             <button type="button" id="reminderAlertPill"
-                class="hidden flex-shrink-0 w-full btn-press bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left shadow-sm">
+                class="hidden flex-shrink-0 w-full btn-press bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-left shadow-sm">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="text-base">🔔</span>
                     <span id="reminderAlertText" class="text-xs font-extrabold text-amber-900 truncate">Lembrete: conta vence em 5 dias</span>
@@ -287,12 +314,12 @@
             </button>
 
             <!-- Orbe Central de Voz -->
-            <div class="flex-1 flex flex-col items-center justify-center py-2 text-center space-y-3">
+            <div class="flex-1 flex flex-col items-center justify-center py-1.5 text-center space-y-2.5">
                 <div class="relative flex items-center justify-center">
-                    <div id="voiceOrbRing" class="hidden absolute w-36 h-36 rounded-full bg-emerald-500/25 orb-listening-ring"></div>
+                    <div id="voiceOrbRing" class="hidden absolute w-32 h-32 rounded-full bg-emerald-500/25 orb-listening-ring"></div>
                     <button type="button" id="btnVoiceOrb"
-                        class="btn-press relative w-28 h-28 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white">
-                        <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        class="btn-press relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
                         </svg>
@@ -305,18 +332,18 @@
                     ⏹ Parar Fala
                 </button>
 
-                <div class="space-y-1 max-w-xs">
-                    <h3 id="voiceStatusTitle" class="text-base font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
-                    <p id="voiceStatusSub" class="text-xs text-slate-500">Converse ou tire dúvidas de finanças, Selic e Tesouro com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
+                <div class="space-y-0.5 max-w-xs">
+                    <h3 id="voiceStatusTitle" class="text-sm font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
+                    <p id="voiceStatusSub" class="text-xs text-slate-500">Registre recebimentos ou pergunte sobre finanças com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
                 </div>
 
                 <!-- Transcrição / Resposta da Assistente -->
-                <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text"></div>
+                <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text"></div>
 
                 <!-- Campo de Pergunta Rápida por Texto -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte sobre Selic, Tesouro, contas ou diga parar..."
-                        class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte sobre saldos, Selic, faturas ou diga parar..."
+                        class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
                         Enviar
@@ -324,20 +351,20 @@
                 </div>
 
                 <!-- 3 Chips de Sugestões Rápidas -->
-                <div class="pt-0.5 space-y-1.5 w-full">
+                <div class="space-y-1 w-full">
                     <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Sugestões rápidas</p>
                     <div class="flex flex-wrap justify-center gap-1.5">
-                        <button type="button" data-voice-prompt="Resumo das minhas contas deste mês"
-                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
+                        <button type="button" data-voice-prompt="Resumo das minhas contas e recebimentos deste mês"
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm">
                             "Resumo do mês"
                         </button>
                         <button type="button" data-voice-prompt="Como está a taxa Selic e o Tesouro Direto hoje?"
-                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm">
                             "Selic &amp; Tesouro"
                         </button>
-                        <button type="button" data-voice-prompt="Qual é o meu saldo atual?"
-                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Qual meu saldo?"
+                        <button type="button" data-voice-prompt="Detalhe meus saldos disponíveis"
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm">
+                            "Meus saldos"
                         </button>
                     </div>
                 </div>
@@ -347,7 +374,6 @@
 
     <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA ==================== -->
     <div id="screenManagement" class="hidden min-h-dvh app-surface-bg flex flex-col">
-        <!-- Barra Superior -->
         <header class="bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-md">
             <button type="button" id="btnBackToVoice"
                 class="btn-press bg-[#09291b] hover:bg-[#0d3825] border border-emerald-500/30 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5">
@@ -360,21 +386,52 @@
         </header>
 
         <main class="max-w-md w-full mx-auto p-4 space-y-3.5 pb-12">
-            <!-- Cartão de Saldo e Ações Rápidas -->
+            <!-- Cartão Consolidado de Saldos e Ações Rápidas -->
             <section class="bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] border border-emerald-500/25 text-white rounded-3xl p-4 shadow-md space-y-3">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                     <div>
-                        <p class="text-[11px] font-bold uppercase text-slate-400">Saldo Atual do Perfil</p>
-                        <p id="mgmtBalanceDisplay" class="text-2xl font-black text-emerald-400">R$ 0,00</p>
+                        <p class="text-[11px] font-bold uppercase text-slate-400">Total Geral Disponível</p>
+                        <p id="mgmtTotalBalanceDisplay" class="text-2xl font-black text-emerald-400">R$ 0,00</p>
                     </div>
                     <button type="button" id="btnEditBalance"
                         class="btn-press bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold px-3 py-2 rounded-xl">
-                        Ajustar Saldo
+                        Ajustar Saldos
+                    </button>
+                </div>
+
+                <!-- Subcards com detalhamento explícito: Salário & Sodexo | Vendas (Joabe) ou Outras Fontes de Renda -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-[#020d08]/80 border border-emerald-500/25 rounded-2xl p-2.5">
+                        <span class="block text-[10px] font-extrabold uppercase text-slate-400">Renda Principal</span>
+                        <span id="mgmtSalaryBalanceDisplay" class="block text-sm font-black text-white mt-0.5">R$ 0,00</span>
+                        <span id="mgmtSalaryBreakdownDisplay" class="block text-[9px] text-emerald-300/90 mt-0.5 leading-tight">Salário: R$ 0,00 • Sodexo: R$ 0,00</span>
+                    </div>
+                    <div class="bg-[#020d08]/80 border border-amber-500/30 rounded-2xl p-2.5">
+                        <span id="mgmtSecondaryCardTitle" class="block text-[10px] font-extrabold uppercase text-amber-300">Saldo de Vendas</span>
+                        <span id="mgmtSalesBalanceDisplay" class="block text-sm font-black text-amber-300 mt-0.5">R$ 0,00</span>
+                        <span id="mgmtSalesEstimateDisplay" class="block text-[9px] text-slate-400 mt-0.5 leading-tight">Est. mês: R$ 0,00</span>
+                    </div>
+                </div>
+
+                <!-- Botões de Entrada Direta nos Detalhes -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btnMgmtRegisterSale"
+                        class="hidden btn-press bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center">
+                        + Registrar Venda
+                    </button>
+                    <button type="button" id="btnMgmtRegisterExtra"
+                        class="hidden btn-press bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center">
+                        + Novo Recebimento
+                    </button>
+
+                    <button type="button" id="btnMgmtRegisterSalary"
+                        class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center">
+                        + Salário / Sodexo
                     </button>
                 </div>
 
                 <!-- Biometria Digital e Cadastro Facial -->
-                <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="btnEnrollFingerprint"
                         class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
                         <span>Cadastrar Digital</span>
@@ -461,7 +518,6 @@
                 </button>
 
                 <div id="adminJoabeBody" class="space-y-3.5 pt-1">
-                    <!-- Configuração Chave IA & Voz Neural -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
                         <label class="block text-xs font-extrabold text-slate-800">Chave IA &amp; Voz Neural (Gemini API Key)</label>
                         <div class="flex gap-1.5">
@@ -484,13 +540,11 @@
                         </div>
                     </div>
 
-                    <!-- Cadastros Pendentes de Aprovação -->
                     <div id="pendingUsersContainer" class="hidden space-y-2">
                         <h4 class="text-xs font-extrabold text-amber-700 uppercase">Cadastros Aguardando Aprovação</h4>
                         <div id="pendingUsersList" class="space-y-2"></div>
                     </div>
 
-                    <!-- Lista de Usuários e Valores (Joabe aberto por padrão; demais usuários em bloco recolhido) -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
@@ -506,10 +560,8 @@
                             </div>
                         </div>
 
-                        <!-- Card Financeiro Principal do Próprio Joabe (sempre visível/aberto por padrão) -->
                         <div id="adminJoabeOwnCardContainer" class="space-y-2"></div>
 
-                        <!-- Bloco Recolhível dos Demais Usuários (começa recolhido por padrão) -->
                         <div id="adminOtherUsersWrapper" class="hidden border border-slate-200 rounded-2xl bg-slate-50/70 p-2.5 space-y-2">
                             <button type="button" id="btnToggleOtherUsersCollapse" class="w-full flex items-center justify-between gap-2 text-left py-0.5">
                                 <div class="flex items-center gap-2 min-w-0">
@@ -526,26 +578,43 @@
                 </div>
             </section>
 
-            <!-- VISÃO GERAL DO PERÍODO (GRÁFICO COMPARATIVO ENTRADAS VS SAÍDAS E TOP CATEGORIAS) -->
+            <!-- VISÃO GERAL DO PERÍODO -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-extrabold text-slate-900">Visão Geral do Período</h3>
-                        <p id="overviewPeriodLabel" class="text-[11px] text-slate-500">Comparativo Entradas vs. Saídas</p>
+                        <p id="overviewPeriodLabel" class="text-[11px] text-slate-500">Recebimentos Explícitos vs. Despesas</p>
                     </div>
-                    <span id="overviewNetPill" class="text-xs font-black px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800">R$ 0,00</span>
+                    <span id="overviewNetPill" class="text-xs font-black px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800">R$ 0,00</span>
+                </div>
+
+                <!-- Detalhamento explícito por origem de recebimento no mês -->
+                <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-2">
+                        <span class="block font-bold text-emerald-800">Salário</span>
+                        <span id="overviewExplicitSalaryVal" class="font-black text-emerald-950 text-xs">R$ 0,00</span>
+                    </div>
+                    <div class="bg-teal-50/80 border border-teal-200 rounded-xl p-2">
+                        <span class="block font-bold text-teal-800">Sodexo</span>
+                        <span id="overviewExplicitSodexoVal" class="font-black text-teal-950 text-xs">R$ 0,00</span>
+                    </div>
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2">
+                        <span id="overviewSecondaryColTitle" class="block font-bold text-amber-800">Vendas (Est.)</span>
+                        <span id="overviewSalesVal" class="font-black text-amber-950 text-xs">R$ 0,00</span>
+                    </div>
                 </div>
 
                 <!-- Barra Comparativa -->
                 <div class="space-y-1.5">
                     <div class="flex justify-between text-[11px] font-extrabold">
-                        <span class="text-emerald-700">Entradas: <span id="overviewIncomeVal">R$ 0,00</span></span>
-                        <span class="text-rose-600">Saídas: <span id="overviewExpenseVal">R$ 0,00</span></span>
+                        <span class="text-emerald-700">Recebimentos: <span id="overviewIncomeVal">R$ 0,00</span></span>
+                        <span class="text-rose-600">Contas/Gastos: <span id="overviewExpenseVal">R$ 0,00</span></span>
                     </div>
                     <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
                         <div id="overviewIncomeBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
                         <div id="overviewExpenseBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
                     </div>
+                    <p id="overviewFutureNote" class="text-[10px] text-slate-500"></p>
                 </div>
 
                 <!-- Top Categorias -->
@@ -643,17 +712,28 @@
 
                     <!-- Grade de Ações e Importação/Exportação na parte inferior do card -->
                     <div class="space-y-2 pt-2.5 border-t border-slate-200">
-                        <div class="grid grid-cols-3 gap-1.5">
+                        <div class="grid grid-cols-2 gap-1.5">
                             <button type="button" id="btnOpenAddAccountInCat"
-                                class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                                + Conta / Entrada
+                                class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
+                                + Conta / Salário
                             </button>
+                            <button type="button" id="btnOpenAddSaleInCat"
+                                class="hidden bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
+                                + Registrar Venda
+                            </button>
+                            <button type="button" id="btnOpenAddExtraInCat"
+                                class="hidden bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
+                                + Novo Recebimento
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-1.5">
                             <button type="button" id="btnOpenNewCategoryModal"
-                                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
+                                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
                                 + Nova Categoria
                             </button>
                             <button type="button" id="btnOpenCopyPeriodModal"
-                                class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
+                                class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-extrabold py-2 px-2 rounded-xl text-center btn-press">
                                 Copiar Mês/Ano
                             </button>
                         </div>
@@ -685,11 +765,11 @@
                         </svg>
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900">Cartões de Crédito</h3>
-                            <p class="text-[11px] text-slate-500">Limite do cartão, fatura por voz e compras separadas</p>
+                            <p class="text-[11px] text-slate-500">Limite do cartão e compras separadas</p>
                         </div>
                     </button>
                     <button type="button" id="btnOpenAddCardModal"
-                        class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl">
+                        class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0">
                         + Novo Cartão
                     </button>
                 </div>
@@ -701,43 +781,225 @@
         </main>
     </div>
 
-    <!-- ==================== MODAL: AJUSTAR SALDO ==================== -->
-    <div id="editBalanceModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+    <!-- ==================== MODAL: REGISTRAR VENDA (EXCLUSIVO JOABE) ==================== -->
+    <div id="saleRegisterModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">Ajustar Saldo Disponível</h3>
-                <button type="button" id="btnCloseEditBalanceModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Novo Saldo (R$)</label>
-                <input type="number" step="0.01" id="editBalanceInput" placeholder="0,00"
-                    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-500">
-            </div>
-            <div class="flex gap-2">
-                <button type="button" id="btnCancelEditBalance" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
-                <button type="button" id="btnSaveEditBalance" class="flex-1 bg-emerald-600 text-white font-extrabold text-xs py-3 rounded-xl">Salvar Saldo</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: CADASTRAR / EDITAR CONTA OU LANÇAMENTO ==================== -->
-    <div id="transactionModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
-            <div class="flex items-center justify-between">
-                <h3 id="txModalTitle" class="text-base font-black text-slate-900">Cadastrar Conta / Entrada</h3>
-                <button type="button" id="btnCloseTxModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+                <div>
+                    <h3 class="text-base font-black text-slate-900">Registrar Venda</h3>
+                    <p class="text-[11px] text-amber-700 font-bold">Entra explicitamente no Saldo de Vendas e na Estimativa do Mês</p>
+                </div>
+                <button type="button" id="btnCloseSaleModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
             </div>
 
             <div class="space-y-2.5">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição (Conta, Salário ou Entrada)</label>
-                    <input type="text" id="txDescriptionInput" placeholder="Ex: Salário, Internet Fibra, Energia, Mercado..."
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Cliente</label>
+                    <input type="text" id="saleClientInput" placeholder="Ex: Fulano de Tal, Maria, Loja Centro..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Produto ou Serviço Vendido</label>
+                    <input type="text" id="saleProductInput" placeholder="Ex: Perfume, Roupa, Manutenção, Encomenda..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor da Venda (R$)</label>
+                        <input type="number" step="0.01" id="saleAmountInput" placeholder="0,00"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Data da Venda / Previsão</label>
+                        <input type="date" id="saleDateInput"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Situação do Recebimento</label>
+                    <select id="saleStatusSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
+                        <option value="paid">Recebida Agora (Soma já no Saldo de Vendas)</option>
+                        <option value="pending">A Receber (Entra na Estimativa do Mês)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" id="btnCancelSaleModal"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
+                    Cancelar
+                </button>
+                <button type="button" id="btnSaveSaleModal"
+                    class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs py-3 rounded-xl">
+                    Salvar Venda
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: NOVO RECEBIMENTO / RENDA EXTRA (DEMAIS USUÁRIOS) ==================== -->
+    <div id="extraIncomeModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-black text-slate-900">Novo Recebimento / Renda Extra</h3>
+                    <p class="text-[11px] text-amber-700 font-bold">Cadastre uma fonte de renda extra explícita</p>
+                </div>
+                <button type="button" id="btnCloseExtraIncomeModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Fonte de Renda (Rótulo Explícito)</label>
+                    <input type="text" id="extraSourceNameInput" placeholder="Ex: Freela, Comissão, Aluguel, Bônus, Pensão..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição do Recebimento</label>
+                    <input type="text" id="extraDescriptionInput" placeholder="Ex: Serviço prestado, Pagamento extra..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor (R$)</label>
+                        <input type="number" step="0.01" id="extraAmountInput" placeholder="0,00"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Data / Previsão</label>
+                        <input type="date" id="extraDateInput"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Situação do Recebimento</label>
+                    <select id="extraStatusSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
+                        <option value="paid">Recebido Agora (Soma já no Saldo)</option>
+                        <option value="pending">A Receber (Entra na Estimativa do Mês)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" id="btnCancelExtraIncomeModal"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
+                    Cancelar
+                </button>
+                <button type="button" id="btnSaveExtraIncomeModal"
+                    class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs py-3 rounded-xl">
+                    Salvar Recebimento
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PAGAR FATURA DO CARTÃO ==================== -->
+    <div id="payCardInvoiceModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900">Pagar Fatura do Cartão</h3>
+                <button type="button" id="btnClosePayCardModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
+                <span id="payCardNameLabel" class="text-xs font-extrabold text-slate-800">Cartão</span>
+                <span id="payCardAmountLabel" class="text-sm font-black text-rose-600">R$ 0,00</span>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-slate-700">De qual saldo deseja descontar esta fatura?</label>
+                <div class="space-y-2">
+                    <button type="button" data-card-pay-source="sales"
+                        class="card-pay-source-btn w-full py-2.5 px-3 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-950 text-xs font-extrabold text-left flex items-center justify-between">
+                        <span id="payCardSecondarySourceLabel">Saldo de Vendas</span>
+                        <span id="payCardAvailSalesLabel" class="font-black">R$ 0,00</span>
+                    </button>
+                    <button type="button" data-card-pay-source="salary"
+                        class="card-pay-source-btn w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold text-left flex items-center justify-between">
+                        <span>Renda Principal (Salário &amp; Sodexo)</span>
+                        <span id="payCardAvailSalaryLabel" class="font-black">R$ 0,00</span>
+                    </button>
+                    <button type="button" data-card-pay-source="total"
+                        class="card-pay-source-btn w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold text-left flex items-center justify-between">
+                        <span>Total Geral (Combinado)</span>
+                        <span id="payCardAvailTotalLabel" class="font-black">R$ 0,00</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" id="btnCancelPayCardModal"
+                    class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
+                    Cancelar
+                </button>
+                <button type="button" id="btnConfirmPayCardModal"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">
+                    Confirmar Fatura Paga
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: AJUSTAR SALDOS ==================== -->
+    <div id="editBalanceModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900">Ajustar Saldos Disponíveis</h3>
+                <button type="button" id="btnCloseEditBalanceModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Renda Principal — Salário &amp; Sodexo (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editSalaryBalanceInput" placeholder="0,00"
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label id="editSecondaryBalanceLabel" class="block text-xs font-bold text-slate-700 mb-1">Saldo de Vendas (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editSalesBalanceInput" placeholder="0,00"
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" id="btnCancelEditBalance" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
+                <button type="button" id="btnSaveEditBalance" class="flex-1 bg-emerald-600 text-white font-extrabold text-xs py-3 rounded-xl">Salvar Saldos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CADASTRAR / EDITAR CONTA OU RECEBIMENTO ==================== -->
+    <div id="transactionModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between">
+                <h3 id="txModalTitle" class="text-base font-black text-slate-900">Cadastrar Conta / Recebimento</h3>
+                <button type="button" id="btnCloseTxModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <div class="space-y-2.5">
+                <div id="txIncomeSourceWrapper" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block text-xs font-extrabold text-emerald-950">Origem / Tipo de Recebimento (Explícito)</label>
+                    <select id="txIncomeSourceSelect" class="w-full border border-emerald-300 rounded-xl px-3 py-2 text-xs font-extrabold bg-white text-slate-900">
+                        <option value="Salário">Salário (Renda Principal)</option>
+                        <option value="Sodexo">Sodexo / Vale Alimentação (Renda Principal)</option>
+                        <option value="Vendas" id="txOptVendas">Vendas</option>
+                        <option value="Outra Fonte de Renda">Outra Fonte de Renda Extra</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição (Conta, Salário, Sodexo ou Recebimento)</label>
+                    <input type="text" id="txDescriptionInput" placeholder="Ex: Salário Mensal, Sodexo Alimentação, Internet Fibra, Mercado..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Loja / Estabelecimento (opcional)</label>
-                    <input type="text" id="txStoreInput" placeholder="Ex: Enel, Atacadão, Amazon..."
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Empresa / Loja / Cliente (opcional)</label>
+                    <input type="text" id="txStoreInput" placeholder="Ex: Empresa, Sodexo, Enel, Atacadão..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
                 </div>
 
@@ -762,18 +1024,19 @@
 
                 <div id="txStatusWrapper" class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Natureza</label>
                         <select id="txTypeSelect"
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
-                            <option value="expense">Conta / Gasto</option>
-                            <option value="income">Salário / Entrada</option>
+                            <option value="expense">Conta / Despesa de Casa</option>
+                            <option value="income">Recebimento (Salário / Sodexo)</option>
+                            <option value="sale">Recebimento Extra / Vendas</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Situação</label>
                         <select id="txStatusSelect"
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
-                            <option value="pending">A Pagar (Em Aberto)</option>
+                            <option value="pending">A Pagar / A Receber</option>
                             <option value="paid">Paga / Recebida</option>
                         </select>
                     </div>
@@ -783,7 +1046,7 @@
                     <input type="checkbox" id="txRecurringCheckbox" class="w-4 h-4 accent-blue-600 rounded">
                     <div>
                         <span class="block text-xs font-extrabold text-slate-900">Marcar como Recorrente</span>
-                        <span class="block text-[11px] text-slate-600">Repete automaticamente todo mês (salário, entradas ou contas)</span>
+                        <span class="block text-[11px] text-slate-600">Repete automaticamente todo mês (salário, Sodexo ou contas fixas)</span>
                     </div>
                 </label>
 
@@ -913,7 +1176,7 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: PAGAR CONTA (PIX / CARTÃO / DINHEIRO) ==================== -->
+    <!-- ==================== MODAL: PAGAR CONTA (COM ESCOLHA DE SALDO) ==================== -->
     <div id="payBillModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
             <div class="flex items-center justify-between">
@@ -928,6 +1191,16 @@
                 <span id="payBillCodeText" class="text-[11px] font-mono text-blue-950 truncate"></span>
                 <button type="button" id="btnCopyPayBillCode" class="bg-blue-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-xl flex-shrink-0">Copiar</button>
             </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-bold text-slate-700">Descontar de qual saldo?</label>
+                <select id="payBillSourceSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+                    <option value="salary">Renda Principal (Salário &amp; Sodexo)</option>
+                    <option value="sales" id="payBillSecondarySourceOption">Saldo de Vendas</option>
+                    <option value="total">Total Geral (Combinado)</option>
+                </select>
+            </div>
+
             <div class="space-y-1.5">
                 <label class="block text-xs font-bold text-slate-700">Forma de Pagamento</label>
                 <div class="grid grid-cols-3 gap-2">
@@ -1023,7 +1296,7 @@
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Cartão</label>
-                    <input type="text" id="cardNameInput" placeholder="Ex: Nubank, Itaú, Inter, Santander..."
+                    <input type="text" id="cardNameInput" placeholder="Ex: Itaú, Nubank, Inter, Santander..."
                         class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-500">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -1195,12 +1468,12 @@
     <!-- TOAST DE NOTIFICAÇÃO -->
     <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 max-w-xs text-center"></div>
 
-    <!-- ==================== SCRIPT PRINCIPAL SÍNCRONO (LOGIN E UI IMEDIATOS) ==================== -->
+    <!-- ==================== SCRIPT PRINCIPAL SÍNCRONO ==================== -->
     <script>
         (function () {
             'use strict';
 
-            // ==================== STORAGE SEGURO (FUNCIONA MESMO SE LOCALSTORAGE FOR BLOQUEADO) ====================
+            // ==================== STORAGE SEGURO ====================
             const memoryStorageFallback = {};
             function safeGetItem(key, fallback = null) {
                 try {
@@ -1240,7 +1513,8 @@
                 { id: 'transporte', name: 'Transporte e Combustível', icon: '⛽', keywords: ['uber', '99', 'gasolina', 'etanol', 'combustível', 'posto', 'estacionamento', 'pedágio', 'ônibus', 'passagem'] },
                 { id: 'alimentacao', name: 'Lanches e Restaurantes', icon: '🍽️', keywords: ['ifood', 'lanche', 'restaurante', 'pizza', 'hambúrguer', 'almoço', 'jantar', 'café', 'sorvete'] },
                 { id: 'lazer', name: 'Lazer e Compras', icon: '🛍️', keywords: ['shopping', 'roupa', 'cinema', 'viagem', 'netflix', 'spotify', 'assinatura', 'presente', 'loja'] },
-                { id: 'salario', name: 'Salário e Entradas', icon: '💰', keywords: ['salário', 'pagamento recebido', 'pix recebido', 'freela', 'comissão', 'rendimento', 'extra'] },
+                { id: 'salario', name: 'Salário & Sodexo', icon: '💰', keywords: ['salário', 'salario', 'sodexo', 'vale alimentação', 'vale refeição', 'pagamento recebido', 'pix recebido', 'rendimento'] },
+                { id: 'vendas', name: 'Vendas & Rendas Extras', icon: '🏷️', keywords: ['venda', 'vendas', 'cliente', 'encomenda', 'comissão', 'comissao', 'pedido', 'revenda', 'freela', 'bônus', 'aluguel recebido'] },
                 { id: 'outros', name: 'Outros Gastos', icon: '📌', keywords: [] }
             ];
 
@@ -1254,7 +1528,9 @@
             let currentUser = null;
             let activeProfileUserId = null;
 
-            let balance = 0;
+            let salaryBalance = 0;
+            let salesBalance = 0;
+
             let transactions = [];
             let creditCards = [];
             let customCategories = [];
@@ -1288,6 +1564,8 @@
             let pendingTxReceiptDataUrl = '';
             let payingTransactionId = null;
             let selectedPayMethod = 'PIX';
+            let payingCardIdForInvoice = null;
+            let selectedCardPaySource = 'sales';
             let selectedNewCatIcon = '📁';
             let editingCategoryId = null;
             let adminSummaryScope = 'month';
@@ -1315,13 +1593,98 @@
             let facialStream = null;
             let deferredPwaPrompt = null;
 
-            // Bridge de sincronização Firebase preenchida pelo módulo assíncrono
             window.__afCloud = {
                 ready: false,
                 setPath: () => Promise.resolve(),
                 getPath: () => Promise.resolve(null),
                 watchPath: () => {}
             };
+
+            function isJoabeProfileActive() {
+                return (activeProfileUserId || currentUser?.id) === 'joabe';
+            }
+
+            // ==================== DETECÇÃO EXPLÍCITA DA ORIGEM DE CADA RECEBIMENTO ====================
+            function getExplicitIncomeSourceLabel(t) {
+                if (!t) return '';
+                if (t.incomeSource && String(t.incomeSource).trim()) {
+                    return String(t.incomeSource).trim();
+                }
+                const combined = `${t.description || ''} ${t.store || ''}`.toLowerCase();
+                if (t.type === 'sale' || t.category === 'vendas') {
+                    return isJoabeProfileActive() ? 'Vendas' : 'Renda Extra';
+                }
+                if (t.type === 'income' || t.category === 'salario') {
+                    if (/sodexo|vale\s*alimenta|vale\s*refei/i.test(combined)) {
+                        return 'Sodexo';
+                    }
+                    return 'Salário';
+                }
+                return '';
+            }
+
+            // ==================== CÁLCULOS DOS DOIS SALDOS, DETALHAMENTO EXPLÍCITO & TOTAL GERAL ====================
+            function getSafeSalaryBalance() {
+                return Math.max(0, Number(salaryBalance || 0));
+            }
+            function getSafeSalesBalance() {
+                return Math.max(0, Number(salesBalance || 0));
+            }
+            function getTotalAvailableBalance() {
+                return getSafeSalaryBalance() + getSafeSalesBalance();
+            }
+
+            function getExplicitReceiptsBreakdown(ym) {
+                let salarioSum = 0;
+                let sodexoSum = 0;
+                let secondarySum = 0;
+                let secondaryToReceive = 0;
+                const extraSourceNames = new Set();
+
+                transactions.forEach(t => {
+                    if (!(t.date || '').startsWith(ym)) return;
+                    const val = Number(t.amount || 0);
+                    const srcLabel = getExplicitIncomeSourceLabel(t);
+
+                    if (t.type === 'sale' || t.category === 'vendas') {
+                        secondarySum += val;
+                        if (t.status !== 'paid') secondaryToReceive += val;
+                        if (srcLabel && srcLabel !== 'Vendas') extraSourceNames.add(srcLabel);
+                    } else if (t.type === 'income' || t.category === 'salario') {
+                        if (srcLabel.toLowerCase().includes('sodexo')) {
+                            sodexoSum += val;
+                        } else {
+                            salarioSum += val;
+                        }
+                    }
+                });
+
+                return {
+                    salarioSum,
+                    sodexoSum,
+                    secondarySum,
+                    secondaryToReceive,
+                    extraSourceNames: Array.from(extraSourceNames)
+                };
+            }
+
+            function deductFromChosenBalanceSource(amount, source = 'salary') {
+                const val = Math.max(0, Number(amount || 0));
+                if (val <= 0) return;
+                if (source === 'sales') {
+                    salesBalance = Math.max(0, getSafeSalesBalance() - val);
+                } else if (source === 'total') {
+                    if (getSafeSalesBalance() >= val) {
+                        salesBalance = getSafeSalesBalance() - val;
+                    } else {
+                        const rem = val - getSafeSalesBalance();
+                        salesBalance = 0;
+                        salaryBalance = Math.max(0, getSafeSalaryBalance() - rem);
+                    }
+                } else {
+                    salaryBalance = Math.max(0, getSafeSalaryBalance() - val);
+                }
+            }
 
             // ==================== FUNDO MATRIX DIGITAL SUTIL (TELA DE LOGIN) ====================
             function initMatrixRainBackground() {
@@ -1366,7 +1729,7 @@
                 } catch (e) {}
             }
 
-            // ==================== BIOMETRIA POR VOZ EXCLUSIVA (ANÁLISE DE TIMBRE VOCAL) ====================
+            // ==================== BIOMETRIA POR VOZ EXCLUSIVA ====================
             function cosineSimilarity(vecA, vecB) {
                 if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
                 let dot = 0, normA = 0, normB = 0;
@@ -1854,16 +2217,20 @@
                 return true;
             }
 
-            // ==================== REGRA AUTOMÁTICA DE SITUAÇÃO: A PAGAR / PENDENTE (VENCIDA) / PAGA ====================
+            // ==================== REGRA AUTOMÁTICA DE SITUAÇÃO ====================
             function getTransactionComputedStatus(t) {
                 if (!t) return { code: 'to_pay', label: 'A Pagar' };
+                const srcLabel = getExplicitIncomeSourceLabel(t);
                 if (t.status === 'paid') {
+                    if (t.type === 'sale') return { code: 'paid', label: `${srcLabel || 'Venda'} Recebida` };
+                    if (t.type === 'income') return { code: 'paid', label: `${srcLabel || 'Salário'} Recebido` };
                     return {
                         code: 'paid',
-                        label: t.type === 'income'
-                            ? 'Recebida'
-                            : `Paga${t.paymentMethod ? ` (${t.paymentMethod})` : ''}`
+                        label: `Paga${t.paymentMethod ? ` (${t.paymentMethod})` : ''}`
                     };
+                }
+                if (t.type === 'sale' || t.type === 'income') {
+                    return { code: 'to_receive', label: `${srcLabel || 'Recebimento'} a Receber` };
                 }
                 const todayIso = getTodayIso();
                 const dueIso = (t.date || '').split('T')[0];
@@ -1891,30 +2258,81 @@
                 return { code: 'to_pay', label: 'Fatura a Pagar', shortLabel: 'A Pagar' };
             }
 
-            // ==================== NORMALIZAÇÃO DE CARTÕES E COMPRAS ====================
-            function normalizeCreditCards(cardsList) {
-                if (!Array.isArray(cardsList)) return [];
-                return cardsList.map(c => {
-                    const purchases = Array.isArray(c.purchases) ? [...c.purchases] : [];
-                    if (purchases.length === 0 && (Number(c.used || 0) > 0 || c.description || c.store)) {
+            // ==================== NORMALIZAÇÃO ROBUSTA DE CARTÕES (INCLUINDO OBJETOS DO FIREBASE) ====================
+            function normalizeCreditCards(cardsInput) {
+                if (!cardsInput) return [];
+                const rawArr = Array.isArray(cardsInput)
+                    ? cardsInput
+                    : (typeof cardsInput === 'object' ? Object.values(cardsInput) : []);
+
+                return rawArr.filter(c => c && typeof c === 'object' && (c.name || c.cardName || c.banco || c.limit || c.limite || c.purchases || c.compras)).map((c, index) => {
+                    const rawPurchases = Array.isArray(c.purchases)
+                        ? c.purchases
+                        : (c.purchases && typeof c.purchases === 'object'
+                            ? Object.values(c.purchases)
+                            : (Array.isArray(c.compras)
+                                ? c.compras
+                                : (c.compras && typeof c.compras === 'object' ? Object.values(c.compras) : [])));
+
+                    const purchases = rawPurchases.filter(p => p && typeof p === 'object').map((p, pIdx) => ({
+                        id: p.id || `cp_${Date.now()}_${index}_${pIdx}`,
+                        store: p.store || p.loja || p.estabelecimento || '',
+                        description: p.description || p.descricao || p.nome || 'Compra registrada',
+                        amount: Number(p.amount || p.valor || 0),
+                        installments: p.installments || p.parcelas || '1x',
+                        purchaseDate: p.purchaseDate || p.date || p.data || getTodayIso()
+                    }));
+
+                    if (purchases.length === 0 && (Number(c.used || c.usado || c.fatura || 0) > 0 || c.description || c.store)) {
                         purchases.push({
-                            id: `cp_migr_${c.id || Date.now()}`,
+                            id: `cp_migr_${c.id || Date.now()}_${index}`,
                             store: c.store || '',
                             description: c.description || 'Fatura / Compra registrada',
-                            amount: Number(c.used || 0),
+                            amount: Number(c.used || c.usado || c.fatura || 0),
                             installments: c.installments || '1x',
                             purchaseDate: c.purchaseDate || getTodayIso()
                         });
                     }
+
                     return {
-                        id: c.id || `card_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-                        name: c.name || 'Cartão',
-                        limit: Number(c.limit || 0),
-                        dueDay: Number(c.dueDay || 10),
-                        status: c.status === 'paid' ? 'paid' : 'pending',
+                        id: c.id || `card_${Date.now()}_${index}`,
+                        name: c.name || c.cardName || c.banco || 'Cartão',
+                        limit: Number(c.limit || c.limite || 0),
+                        dueDay: Number(c.dueDay || c.vencimento || c.diaVencimento || 10),
+                        status: (c.status === 'paid' || c.status === 'paga' || c.status === 'pago') ? 'paid' : 'pending',
                         purchases
                     };
                 });
+            }
+
+            function mergeCreditCardsLists(existingList, incomingList) {
+                const map = new Map();
+                normalizeCreditCards(existingList).forEach(card => {
+                    const key = normalizeSearchText(card.name) || card.id;
+                    map.set(key, card);
+                });
+                normalizeCreditCards(incomingList).forEach(card => {
+                    const key = normalizeSearchText(card.name) || card.id;
+                    if (!map.has(key)) {
+                        map.set(key, card);
+                    } else {
+                        const prev = map.get(key);
+                        const purchaseMap = new Map();
+                        (prev.purchases || []).forEach(p => purchaseMap.set(p.id || `${p.description}_${p.amount}_${p.purchaseDate}`, p));
+                        (card.purchases || []).forEach(p => {
+                            const pk = p.id || `${p.description}_${p.amount}_${p.purchaseDate}`;
+                            if (!purchaseMap.has(pk)) purchaseMap.set(pk, p);
+                        });
+                        map.set(key, {
+                            ...prev,
+                            limit: Math.max(Number(prev.limit || 0), Number(card.limit || 0)),
+                            dueDay: card.dueDay || prev.dueDay,
+                            status: prev.status === 'paid' || card.status === 'paid' ? 'paid' : 'pending',
+                            purchases: Array.from(purchaseMap.values())
+                        });
+                    }
+                });
+                return Array.from(map.values());
             }
 
             function getCardTotals(card) {
@@ -1992,6 +2410,7 @@
                                 date: shiftIsoDateToYearMonth(tpl.date, cursorYm),
                                 category: tpl.category,
                                 type: tpl.type,
+                                incomeSource: tpl.incomeSource || '',
                                 status: 'pending',
                                 isRecurring: true,
                                 recurringGroupId: groupId,
@@ -2190,14 +2609,64 @@
                 if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
             }
 
-            // ==================== CARREGAMENTO & RECUPERAÇÃO DE PERFIL ====================
-            function applyProfilePayload(payload) {
+            // ==================== VARREDURA PROFUNDA E RESTAURAÇÃO DO CARTÃO ITAÚ & DADOS DA NUVEM ====================
+            function applyProfilePayload(payload, mergeMode = false) {
                 if (!payload || typeof payload !== 'object') return;
-                balance = Number(payload.balance || 0);
-                transactions = Array.isArray(payload.transactions) ? payload.transactions : [];
-                creditCards = normalizeCreditCards(payload.creditCards);
-                customCategories = Array.isArray(payload.customCategories) ? payload.customCategories : [];
-                hiddenCategoryIds = Array.isArray(payload.hiddenCategoryIds) ? payload.hiddenCategoryIds : [];
+
+                const incomingSalary = typeof payload.salaryBalance === 'number'
+                    ? Math.max(0, Number(payload.salaryBalance || 0))
+                    : Math.max(0, Number(payload.balance || 0));
+                const incomingSales = Math.max(0, Number(payload.salesBalance || 0));
+
+                if (mergeMode) {
+                    if (incomingSalary > 0) salaryBalance = Math.max(salaryBalance, incomingSalary);
+                    if (incomingSales > 0) salesBalance = Math.max(salesBalance, incomingSales);
+                } else {
+                    salaryBalance = incomingSalary;
+                    salesBalance = incomingSales;
+                }
+
+                const rawTxs = Array.isArray(payload.transactions)
+                    ? payload.transactions
+                    : (payload.transactions && typeof payload.transactions === 'object' ? Object.values(payload.transactions) : []);
+
+                if (mergeMode) {
+                    const txMap = new Map();
+                    transactions.forEach(t => txMap.set(t.id || `${t.description}_${t.amount}_${t.date}`, t));
+                    rawTxs.forEach(t => {
+                        if (t && t.description) {
+                            const k = t.id || `${t.description}_${t.amount}_${t.date}`;
+                            if (!txMap.has(k)) txMap.set(k, t);
+                        }
+                    });
+                    transactions = Array.from(txMap.values());
+                } else if (rawTxs.length > 0 || !mergeMode) {
+                    transactions = rawTxs;
+                }
+
+                const incomingCards = normalizeCreditCards(payload.creditCards || payload.cartoes);
+                if (mergeMode) {
+                    creditCards = mergeCreditCardsLists(creditCards, incomingCards);
+                } else if (incomingCards.length > 0 || creditCards.length === 0) {
+                    creditCards = incomingCards;
+                }
+
+                const rawCats = Array.isArray(payload.customCategories)
+                    ? payload.customCategories
+                    : (payload.customCategories && typeof payload.customCategories === 'object' ? Object.values(payload.customCategories) : []);
+
+                if (mergeMode) {
+                    const catMap = new Map();
+                    customCategories.forEach(c => { if (c && c.id) catMap.set(c.id, c); });
+                    rawCats.forEach(c => { if (c && c.id && !catMap.has(c.id)) catMap.set(c.id, c); });
+                    customCategories = Array.from(catMap.values());
+                } else {
+                    customCategories = rawCats;
+                }
+
+                if (!mergeMode && Array.isArray(payload.hiddenCategoryIds)) {
+                    hiddenCategoryIds = payload.hiddenCategoryIds;
+                }
 
                 if (payload.facialProfile && activeProfileUserId) {
                     const norm = normalizeFacialProfilesMap({ [activeProfileUserId]: payload.facialProfile });
@@ -2211,9 +2680,115 @@
                 ensureRecurringInstancesUpTo(selectedPeriod);
             }
 
-            async function loadProfileData(userId) {
+            async function deepScanCloudForUserData(userId) {
+                if (!window.__afCloud.ready) return null;
+                const userObj = registeredUsers.find(u => u.id === userId) || { id: userId, name: userId };
+                const normTarget = String(userObj.name || userId).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const aliases = new Set([userId.toLowerCase(), normTarget]);
+                if (normTarget.includes('anubia') || normTarget.includes('nubia')) {
+                    aliases.add('anubia');
+                    aliases.add('nubia');
+                }
+
+                let mergedSalary = 0;
+                let mergedSales = 0;
+                const txMap = new Map();
+                let foundCards = [];
+                const catMap = new Map();
+
+                const absorbCandidate = (cand, isUserScoped = true) => {
+                    if (!cand || typeof cand !== 'object') return;
+                    if (isUserScoped) {
+                        if (typeof cand.salaryBalance === 'number' && cand.salaryBalance > 0) {
+                            mergedSalary = Math.max(mergedSalary, cand.salaryBalance);
+                        } else if (typeof cand.balance === 'number' && cand.balance > 0) {
+                            mergedSalary = Math.max(mergedSalary, cand.balance);
+                        }
+                        if (typeof cand.salesBalance === 'number' && cand.salesBalance > 0) {
+                            mergedSales = Math.max(mergedSales, cand.salesBalance);
+                        }
+                        const rawTxs = Array.isArray(cand.transactions)
+                            ? cand.transactions
+                            : (cand.transactions && typeof cand.transactions === 'object' ? Object.values(cand.transactions) : []);
+                        rawTxs.forEach(t => {
+                            if (t && t.description) {
+                                const key = t.id || `${t.description}_${t.amount}_${t.date}`;
+                                if (!txMap.has(key)) txMap.set(key, t);
+                            }
+                        });
+                        const rawCats = Array.isArray(cand.customCategories)
+                            ? cand.customCategories
+                            : (cand.customCategories && typeof cand.customCategories === 'object' ? Object.values(cand.customCategories) : []);
+                        rawCats.forEach(cat => {
+                            if (cat && cat.id && !catMap.has(cat.id)) catMap.set(cat.id, cat);
+                        });
+                    }
+
+                    const candCards = normalizeCreditCards(cand.creditCards || cand.cartoes || cand.cards);
+                    if (candCards.length > 0) {
+                        if (isUserScoped || userId === 'joabe') {
+                            foundCards = mergeCreditCardsLists(foundCards, candCards);
+                        }
+                    }
+                };
+
+                try {
+                    const [mainNode, backupNode, globalCartoes, globalCreditCards, rootVal] = await Promise.all([
+                        window.__afCloud.getPath(`dados/perfis/${userId}`),
+                        window.__afCloud.getPath(`dados/backups_perfis/${userId}`),
+                        window.__afCloud.getPath('dados/cartoes'),
+                        window.__afCloud.getPath('dados/creditCards'),
+                        window.__afCloud.getPath('/')
+                    ]);
+
+                    if (mainNode) absorbCandidate(mainNode, true);
+                    if (backupNode) absorbCandidate(backupNode, true);
+                    if (globalCartoes) absorbCandidate({ creditCards: globalCartoes }, false);
+                    if (globalCreditCards) absorbCandidate({ creditCards: globalCreditCards }, false);
+
+                    if (rootVal && typeof rootVal === 'object') {
+                        const scanTree = (node, depth = 0, insideMatchingUser = false) => {
+                            if (!node || typeof node !== 'object' || depth > 5) return;
+
+                            if (insideMatchingUser) {
+                                absorbCandidate(node, true);
+                            } else if (node.creditCards || node.cartoes || node.cards) {
+                                absorbCandidate(node, false);
+                            }
+
+                            Object.keys(node).forEach(k => {
+                                const normK = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                                const child = node[k];
+                                if (!child || typeof child !== 'object') return;
+                                const childName = child.name
+                                    ? String(child.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                                    : '';
+                                const isMatch = insideMatchingUser || aliases.has(normK) || (childName && aliases.has(childName));
+                                scanTree(child, depth + 1, isMatch);
+                            });
+                        };
+
+                        scanTree(rootVal, 0, false);
+                    }
+                } catch (e) {}
+
+                if (txMap.size > 0 || foundCards.length > 0 || catMap.size > 0 || mergedSalary > 0 || mergedSales > 0) {
+                    return {
+                        salaryBalance: mergedSalary,
+                        salesBalance: mergedSales,
+                        transactions: Array.from(txMap.values()),
+                        creditCards: foundCards,
+                        customCategories: Array.from(catMap.values()),
+                        hiddenCategoryIds: []
+                    };
+                }
+                return null;
+            }
+
+            async function loadProfileData(userId, forceDeepCloud = false) {
                 activeProfileUserId = userId;
-                balance = 0;
+                salaryBalance = 0;
+                salesBalance = 0;
                 transactions = [];
                 creditCards = [];
                 customCategories = [];
@@ -2223,7 +2798,7 @@
                 try {
                     const localRaw = safeGetItem(`af_profile_${userId}`, null);
                     if (localRaw) {
-                        applyProfilePayload(JSON.parse(localRaw));
+                        applyProfilePayload(JSON.parse(localRaw), false);
                     }
                 } catch (e) {}
 
@@ -2231,24 +2806,22 @@
 
                 if (window.__afCloud.ready) {
                     try {
-                        const [mainData, backupData] = await Promise.all([
-                            window.__afCloud.getPath(`dados/perfis/${userId}`),
-                            window.__afCloud.getPath(`dados/backups_perfis/${userId}`)
-                        ]);
-
-                        const bestCloud = (mainData && (Array.isArray(mainData.transactions) && mainData.transactions.length > 0 || Number(mainData.balance || 0) !== 0 || Array.isArray(mainData.customCategories) || Array.isArray(mainData.creditCards)))
-                            ? mainData
-                            : (backupData || mainData);
-
-                        if (bestCloud) {
-                            applyProfilePayload(bestCloud);
-                            saveState(true);
+                        const deepRecovered = await deepScanCloudForUserData(userId);
+                        if (deepRecovered) {
+                            const prevCardCount = creditCards.length;
+                            applyProfilePayload(deepRecovered, true);
+                            saveState(false);
                             renderAll();
+                            if (forceDeepCloud || creditCards.length > prevCardCount) {
+                                showToast(`Dados e cartões (${creditCards.length}) sincronizados da nuvem!`);
+                            }
+                        } else if (forceDeepCloud) {
+                            showToast('Nenhum dado adicional encontrado na nuvem.');
                         }
 
                         window.__afCloud.watchPath(`dados/perfis/${userId}`, (remote) => {
                             if (activeProfileUserId !== userId || !remote || typeof remote !== 'object') return;
-                            applyProfilePayload(remote);
+                            applyProfilePayload(remote, true);
                             renderAll();
                         });
                     } catch (e) {}
@@ -2258,8 +2831,12 @@
             function saveState(skipCloud = false) {
                 if (!activeProfileUserId) return;
                 const existingFace = facialProfilesMap[activeProfileUserId] || null;
+                const cleanSalary = getSafeSalaryBalance();
+                const cleanSales = getSafeSalesBalance();
                 const stateObj = {
-                    balance: Number(balance || 0),
+                    balance: cleanSalary + cleanSales,
+                    salaryBalance: cleanSalary,
+                    salesBalance: cleanSales,
                     transactions,
                     creditCards,
                     customCategories,
@@ -2281,7 +2858,7 @@
                         window.__afCloud.setPath(`dados/facial_profiles/${activeProfileUserId}`, existingFace);
                         window.__afCloud.setPath(`dados/assistente_config_global/facial_profiles/${activeProfileUserId}`, existingFace);
                     }
-                    if (transactions.length > 0 || balance !== 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || existingFace) {
+                    if (transactions.length > 0 || cleanSalary > 0 || cleanSales > 0 || creditCards.length > 0 || customCategories.length > 0 || hiddenCategoryIds.length > 0 || existingFace) {
                         window.__afCloud.setPath(`dados/backups_perfis/${activeProfileUserId}`, stateObj);
                     }
                 }
@@ -2295,17 +2872,22 @@
                 const greeting = getGreetingByHour();
                 const alerts = getAlertsExactly5DaysBeforeDue();
                 const name = userObj.name;
+                const isJoabe = userObj.id === 'joabe';
 
-                const millynhaGreetings = [
+                const millynhaGreetings = isJoabe ? [
                     `${greeting}, ${name}! Bem-vindo ao Zyon Finance. Eu sou a Millynha, sua assistente financeira. Como posso te auxiliar hoje?`,
-                    `Olá, ${name}! ${greeting}! Aqui é a Millynha, pronta para organizar suas finanças e acompanhar seus investimentos no Zyon Finance. O que deseja fazer?`,
-                    `${greeting}, ${name}! Que bom ter você por aqui no Zyon Finance. Eu sou a Millynha — é só falar o que precisa!`
+                    `Olá, ${name}! ${greeting}! Aqui é a Millynha, pronta para organizar suas vendas, salário, Sodexo e cartões no Zyon Finance. O que deseja fazer?`
+                ] : [
+                    `${greeting}, ${name}! Bem-vinda ao Zyon Finance. Eu sou a Millynha, sua assistente financeira. Como posso te auxiliar hoje?`,
+                    `Olá, ${name}! ${greeting}! Aqui é a Millynha, pronta para organizar seu salário, Sodexo e recebimentos no Zyon Finance. O que deseja fazer?`
                 ];
 
-                const jarvisGreetings = [
+                const jarvisGreetings = isJoabe ? [
                     `${greeting}, ${name}! Bem-vindo ao Zyon Finance. Aqui é o Jarvis, seu assistente financeiro. Como posso lhe auxiliar hoje?`,
-                    `Olá, ${name}! ${greeting}! Jarvis à disposição no Zyon Finance para organizar suas finanças e acompanhar o mercado com você.`,
-                    `${greeting}, ${name}! Bem-vindo de volta ao Zyon Finance. Sou o Jarvis — como podemos começar hoje?`
+                    `Olá, ${name}! ${greeting}! Jarvis à disposição no Zyon Finance para gerenciar suas vendas, salário, Sodexo e investimentos.`
+                ] : [
+                    `${greeting}, ${name}! Bem-vinda ao Zyon Finance. Aqui é o Jarvis, seu assistente financeiro. Como posso lhe auxiliar hoje?`,
+                    `Olá, ${name}! ${greeting}! Jarvis à disposição no Zyon Finance para organizar seu salário, Sodexo e contas.`
                 ];
 
                 const pool = selectedAssistant === 'Jarvis' ? jarvisGreetings : millynhaGreetings;
@@ -2349,7 +2931,7 @@
                 updateAssistantSelectionUI();
                 updateVoiceBiometricUI();
 
-                loadProfileData(userObj.id);
+                loadProfileData(userObj.id, false);
                 setTimeout(() => greetUserOnLogin(userObj), 180);
             }
 
@@ -2992,47 +3574,66 @@
                 const text = String(rawText || '').trim();
                 const lower = text.toLowerCase();
 
-                const isIncome = /\b(recebi|ganhei|salário|salario|entrada|pix\s+recebido|freela|comissão|comissao|rendimento)\b/i.test(lower);
+                const isSale = isJoabeProfileActive() && /\b(venda|vendi|vendas|cliente|encomenda)\b/i.test(lower);
+                const isExtraIncome = !isJoabeProfileActive() && /\b(renda\s+extra|freela|comissão|comissao|bônus|bonus|aluguel\s+recebido)\b/i.test(lower);
+                const isSodexo = /\b(sodexo|vale\s+alimentação|vale\s+refeição)\b/i.test(lower);
+                const isIncome = isSodexo || /\b(recebi|ganhei|salário|salario|entrada|pix\s+recebido|rendimento)\b/i.test(lower);
                 const isExpense = /\b(conta|paguei|pagar|gastei|gasto|boleto|despesa|compra|fatura)\b/i.test(lower);
                 const isExplicitCreate = /\b(lançar|lancar|cadastrar|inserir|adicionar|registrar|anotar|nova|novo)\b/i.test(lower);
 
-                if (!isIncome && !isExpense && !isExplicitCreate) return null;
+                if (!isSale && !isExtraIncome && !isIncome && !isExpense && !isExplicitCreate) return null;
 
                 const amount = parseSpokenAmount(text);
                 const date = parseSpokenDate(text);
-                const isPaid = /\b(paguei|pago|recebi|recebido|já\s+paguei|ja\s+paguei)\b/i.test(lower);
+                const isPaid = (isSale || isExtraIncome)
+                    ? !/\b(a\s+receber|fiado|pendente|amanhã|amanha)\b/i.test(lower)
+                    : /\b(paguei|pago|paga|recebi|recebido|recebida|já\s+paguei|ja\s+paguei|sodexo)\b/i.test(lower);
 
                 let store = '';
-                const storeMatch = text.match(/\b(?:na|no|em|loja|estabelecimento)\s+([A-Za-zÀ-ÿ0-9\s]{2,25}?)(?=\s+(?:dia|para|no\s+valor|de\s+\d|hoje|amanhã|amanha|$))/i);
-                if (storeMatch && storeMatch[1]) {
-                    const cand = storeMatch[1].trim();
-                    if (!/^(conta|valor|dia|mes|mês)$/i.test(cand)) {
-                        store = cand.charAt(0).toUpperCase() + cand.slice(1);
+                const clientMatch = text.match(/\b(?:para|pro|pra|cliente)\s+(?:o\s+|a\s+)?([A-Za-zÀ-ÿ0-9\s]{2,25}?)(?=\s+(?:no\s+valor|de\s+\d|dia|hoje|amanhã|amanha|$))/i);
+                if (clientMatch && clientMatch[1]) {
+                    store = clientMatch[1].trim();
+                    store = store.charAt(0).toUpperCase() + store.slice(1);
+                } else {
+                    const storeMatch = text.match(/\b(?:na|no|em|loja|estabelecimento)\s+([A-Za-zÀ-ÿ0-9\s]{2,25}?)(?=\s+(?:dia|para|no\s+valor|de\s+\d|hoje|amanhã|amanha|$))/i);
+                    if (storeMatch && storeMatch[1]) {
+                        const cand = storeMatch[1].trim();
+                        if (!/^(conta|valor|dia|mes|mês)$/i.test(cand)) {
+                            store = cand.charAt(0).toUpperCase() + cand.slice(1);
+                        }
                     }
                 }
 
                 let desc = text
                     .replace(/^(?:por\s+favor\s+)?(?:millynha|jarvis)?[\s,]*(?:cadastrar|lançar|lancar|inserir|adicionar|registrar|anotar|nova|novo|uma|um)\s*/i, '')
-                    .replace(/\b(?:conta\s+de|despesa\s+de|boleto\s+de|entrada\s+de)\s*/i, '')
+                    .replace(/\b(?:conta\s+de|despesa\s+de|boleto\s+de|entrada\s+de|venda\s+de)\s*/i, '')
                     .replace(/\b(?:no\s+valor\s+de|valor\s+de|de)\s*r?\$?\s*\d+(?:[.,]\d+)?\s*(?:reais|real)?/gi, '')
                     .replace(/r\$\s*\d+(?:[.,]\d+)?/gi, '')
                     .replace(/\b\d+(?:[.,]\d+)?\s*(?:reais|real)\b/gi, '')
+                    .replace(/\b(?:para|pro|pra|cliente)\s+(?:o\s+|a\s+)?[A-Za-zÀ-ÿ0-9\s]{2,25}/gi, '')
                     .replace(/\b(?:para\s+o\s+dia|no\s+dia|dia)\s*\d{1,2}(?:\s*(?:\/|de)\s*\d{1,2})?/gi, '')
                     .replace(/\b(?:hoje|amanhã|amanha)\b/gi, '')
-                    .replace(/\b(?:na|no|em)\s+[A-Za-zÀ-ÿ0-9\s]{2,25}$/i, '')
                     .replace(/\s+/g, ' ')
                     .trim();
 
-                if (/^(conta|dívida|divida|boleto|despesa|entrada|gasto)$/i.test(desc)) {
+                if (isSale && (!desc || /^(venda|vendas)$/i.test(desc))) {
+                    desc = store ? `Venda — ${store}` : 'Venda';
+                } else if (/^(conta|dívida|divida|boleto|despesa|entrada|gasto)$/i.test(desc)) {
                     desc = '';
                 }
+
+                const txType = (isSale || isExtraIncome) ? 'sale' : (isIncome ? 'income' : 'expense');
+                const incomeSource = isSale
+                    ? 'Vendas'
+                    : (isExtraIncome ? 'Renda Extra' : (isSodexo ? 'Sodexo' : (isIncome ? 'Salário' : '')));
 
                 return {
                     description: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : '',
                     store,
                     amount,
                     date,
-                    type: isIncome ? 'income' : 'expense',
+                    type: txType,
+                    incomeSource,
                     status: isPaid ? 'paid' : 'pending'
                 };
             }
@@ -3084,7 +3685,7 @@
                 const questionStarters = /^(qual|quais|quanto|quanta|quantos|quantas|quem|como|onde|por\s+que|porque|quando|o\s+que|que\s+horas|que\s+dia|me\s+diz|me\s+fala|me\s+conta|você\s+sabe|voce\s+sabe|pode\s+me|consegue\s+me)\b/i;
                 if (questionStarters.test(lower)) return true;
 
-                const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|tempo|clima|horas|data|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|alterar|excluir|apagar|pagar|selic|tesouro|ipca|dólar|dolar|investimento|mercado\s+financeiro)\b/i;
+                const standaloneTopics = /\b(saldo|saldos|meu\s+saldo|meus\s+saldos|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|tempo|clima|horas|data|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|alterar|excluir|apagar|pagar|selic|tesouro|ipca|dólar|dolar|investimento|mercado\s+financeiro|sodexo)\b/i;
                 if (standaloneTopics.test(lower)) return true;
 
                 return false;
@@ -3099,6 +3700,7 @@
                     date: t.date,
                     category: getCategoryMeta(t.category).name,
                     type: t.type,
+                    fonteExplicita: getExplicitIncomeSourceLabel(t) || 'Despesa',
                     status: getTransactionComputedStatus(t).label
                 }));
 
@@ -3115,11 +3717,21 @@
                     };
                 });
 
+                const breakdown = getExplicitReceiptsBreakdown(selectedPeriod);
+
                 return JSON.stringify({
                     aplicativo: 'Zyon Finance',
                     usuario: currentUser?.name || 'Usuário',
+                    isJoabe: isJoabeProfileActive(),
                     periodoAtivo: formatPeriodMonthYear(selectedPeriod),
-                    saldoDisponivel: Number(balance || 0),
+                    totalGeralDisponivel: getTotalAvailableBalance(),
+                    rendaPrincipalSalarioSodexo: getSafeSalaryBalance(),
+                    detalhamentoMes: {
+                        salario: breakdown.salarioSum,
+                        sodexo: breakdown.sodexoSum,
+                        [isJoabeProfileActive() ? 'vendas' : 'outrasRendas']: breakdown.secondarySum
+                    },
+                    saldoSecundario: getSafeSalesBalance(),
                     indicadoresMercado: marketIndicators,
                     lancamentosPeriodo: periodTxs.slice(0, 25),
                     cartoes: cards,
@@ -3136,11 +3748,16 @@
                     const amount = Number(payload.amount || 0);
                     if (!desc || amount <= 0) return null;
 
-                    const type = payload.type === 'income' ? 'income' : 'expense';
+                    const type = payload.type === 'sale' ? 'sale' : (payload.type === 'income' ? 'income' : 'expense');
                     const status = payload.status === 'paid' ? 'paid' : 'pending';
                     const date = payload.date || getTodayIso();
                     const store = String(payload.store || '').trim();
-                    const catId = classifyCategoryByText(`${desc} ${store}`);
+                    const isSodexo = /sodexo|vale\s*alimenta|vale\s*refei/i.test(`${desc} ${store}`);
+                    const incomeSource = payload.incomeSource
+                        || (type === 'sale' ? (isJoabeProfileActive() ? 'Vendas' : 'Renda Extra') : (type === 'income' ? (isSodexo ? 'Sodexo' : 'Salário') : ''));
+                    const catId = type === 'sale'
+                        ? 'vendas'
+                        : (type === 'income' ? 'salario' : classifyCategoryByText(`${desc} ${store}`));
 
                     transactions.unshift({
                         id: `tx_ai_${Date.now()}`,
@@ -3150,6 +3767,7 @@
                         date,
                         category: catId,
                         type,
+                        incomeSource,
                         status,
                         isRecurring: false,
                         recurringGroupId: '',
@@ -3159,8 +3777,9 @@
                     });
 
                     if (status === 'paid') {
-                        if (type === 'income') balance += amount;
-                        else balance -= amount;
+                        if (type === 'sale') salesBalance = getSafeSalesBalance() + amount;
+                        else if (type === 'income') salaryBalance = getSafeSalaryBalance() + amount;
+                        else deductFromChosenBalanceSource(amount, 'salary');
                     }
 
                     saveState();
@@ -3198,8 +3817,13 @@
                     if (!tx || tx.status === 'paid') return null;
                     tx.status = 'paid';
                     tx.paymentMethod = payload.paymentMethod || 'PIX';
-                    if (tx.type === 'expense') balance -= Number(tx.amount || 0);
-                    else balance += Number(tx.amount || 0);
+                    if (tx.type === 'sale') {
+                        salesBalance = getSafeSalesBalance() + Number(tx.amount || 0);
+                    } else if (tx.type === 'income') {
+                        salaryBalance = getSafeSalaryBalance() + Number(tx.amount || 0);
+                    } else {
+                        deductFromChosenBalanceSource(Number(tx.amount || 0), 'salary');
+                    }
                     saveState();
                     renderAll();
                     return true;
@@ -3243,8 +3867,11 @@
                     if (idx >= 0) {
                         const prev = transactions[idx];
                         if (prev.status === 'paid') {
-                            if (prev.type === 'income') balance += (act.newAmount - Number(prev.amount || 0));
-                            else balance -= (act.newAmount - Number(prev.amount || 0));
+                            const diff = act.newAmount - Number(prev.amount || 0);
+                            if (prev.type === 'sale') salesBalance = Math.max(0, getSafeSalesBalance() + diff);
+                            else if (prev.type === 'income') salaryBalance = Math.max(0, getSafeSalaryBalance() + diff);
+                            else if (diff > 0) deductFromChosenBalanceSource(diff, 'salary');
+                            else salaryBalance = getSafeSalaryBalance() + Math.abs(diff);
                         }
                         transactions[idx] = {
                             ...prev,
@@ -3262,8 +3889,9 @@
                     const target = transactions.find(t => t.id === act.txId);
                     if (target) {
                         if (target.status === 'paid') {
-                            if (target.type === 'income') balance -= Number(target.amount || 0);
-                            else balance += Number(target.amount || 0);
+                            if (target.type === 'sale') salesBalance = Math.max(0, getSafeSalesBalance() - Number(target.amount || 0));
+                            else if (target.type === 'income') salaryBalance = Math.max(0, getSafeSalaryBalance() - Number(target.amount || 0));
+                            else salaryBalance = getSafeSalaryBalance() + Number(target.amount || 0);
                         }
                         transactions = transactions.filter(t => t.id !== act.txId);
                         saveState();
@@ -3285,6 +3913,7 @@
                 const userName = currentUser?.name || 'você';
                 const lower = userQuestion.toLowerCase().trim();
                 const isJarvis = selectedAssistant === 'Jarvis';
+                const isJoabe = isJoabeProfileActive();
 
                 if (/^(oi|olá|ola|ei|hey|bom dia|boa tarde|boa noite|e aí|e ai|fala|opa)[\s!?.]*$/i.test(lower)) {
                     const greets = isJarvis ? [
@@ -3299,8 +3928,8 @@
 
                 if (/(qual\s+(é\s+)?(o\s+)?seu\s+nome|qual\s+teu\s+nome|como\s+você\s+se\s+chama|como\s+voce\s+se\s+chama|quem\s+é\s+você|quem\s+e\s+voce|seu\s+nome)/i.test(lower)) {
                     return isJarvis
-                        ? `Meu nome é Jarvis! Sou o assistente financeiro do Zyon Finance, sempre pronto para conversar e deixar suas contas e investimentos organizados, ${userName}.`
-                        : `Meu nome é Millynha! Sou a assistente financeira do Zyon Finance, e adoro te ajudar a organizar tudo com leveza, ${userName}.`;
+                        ? `Meu nome é Jarvis! Sou o assistente financeiro do Zyon Finance, sempre pronto para organizar seus recebimentos, faturas e investimentos, ${userName}.`
+                        : `Meu nome é Millynha! Sou a assistente financeira do Zyon Finance, e adoro te ajudar a organizar suas finanças com leveza, ${userName}.`;
                 }
 
                 if (/(como você está|como voce esta|tudo bem|tudo certo|tudo joia|como vai|beleza)/i.test(lower)) {
@@ -3308,7 +3937,7 @@
                 }
 
                 if (/(como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|como\s+tá\s+o\s+dia|como\s+ta\s+o\s+dia|previsão\s+do\s+tempo|previsao\s+do\s+tempo|como\s+está\s+o\s+tempo|como\s+esta\s+o\s+tempo|tá\s+sol|ta\s+sol|vai\s+chover|clima)/i.test(lower)) {
-                    return `Por aqui o dia está ótimo e bem iluminado — um clima perfeito para deixar tudo em ordem sem estresse! E aí onde você está, o dia também está bonito, ${userName}?`;
+                    return `Por aqui o dia está ótimo e bem iluminado — um clima perfeito para deixar suas contas em ordem! E aí onde você está, o dia também está bonito, ${userName}?`;
                 }
 
                 if (/(que\s+horas\s+são|que\s+horas\s+sao|hora\s+atual|me\s+diz\s+a\s+hora)/i.test(lower)) {
@@ -3322,44 +3951,38 @@
                     return `Hoje é ${dataStr}, ${userName}.`;
                 }
 
-                // Inteligência de Mercado Financeiro, Selic, Tesouro Direto, IPCA e Dólar
                 if (/(selic|tesouro|ipca|dólar|dolar|cdi|cdb|renda\s+fixa|fundo\s+imobiliário|fii|ações|acoes|bolsa|investimento|investir|mercado\s+financeiro)/i.test(lower)) {
                     if (/selic|cdi|tesouro\s+selic/.test(lower)) {
-                        return `A Taxa Selic de referência atual está em ${marketIndicators.selic}. No Tesouro Direto, o Tesouro Selic acompanha essa taxa diariamente com liquidez diária e baixo risco, sendo ideal para reserva de emergência.`;
+                        return `A Taxa Selic de referência atual está em ${marketIndicators.selic}. No Tesouro Direto, o Tesouro Selic acompanha essa taxa diariamente com liquidez diária e baixo risco.`;
                     }
                     if (/ipca|inflação|inflacao|tesouro\s+ipca/.test(lower)) {
-                        return `O IPCA acumulado em 12 meses está em ${marketIndicators.ipca}. O Tesouro IPCA+ paga a variação da inflação somada a uma taxa fixa, protegendo seu poder de compra no médio e longo prazo.`;
-                    }
-                    if (/tesouro\s+prefixado|prefixado/.test(lower)) {
-                        return `No Tesouro Prefixado você sabe exatamente quanto vai receber no vencimento. Ele costuma ser atrativo quando a expectativa é de queda futura na Taxa Selic, hoje em ${marketIndicators.selic}.`;
+                        return `O IPCA acumulado em 12 meses está em ${marketIndicators.ipca}. O Tesouro IPCA+ paga a variação da inflação somada a uma taxa fixa, protegendo seu poder de compra.`;
                     }
                     if (/tesouro/.test(lower)) {
-                        return `O Tesouro Direto oferece três famílias principais: Tesouro Selic (atrelado à Selic de ${marketIndicators.selic} para reserva), Tesouro IPCA+ (proteção contra inflação de ${marketIndicators.ipca}) e Tesouro Prefixado. Qual deles você quer analisar?`;
+                        return `O Tesouro Direto oferece Tesouro Selic (${marketIndicators.selic}), Tesouro IPCA+ (inflação de ${marketIndicators.ipca}) e Tesouro Prefixado. Qual deles você quer analisar?`;
                     }
                     if (/dólar|dolar|câmbio|cambio/.test(lower)) {
                         return `O Dólar Comercial de referência está cotado em ${marketIndicators.dollar}.`;
                     }
-                    return `No cenário atual, a Selic está em ${marketIndicators.selic}, o IPCA em ${marketIndicators.ipca} e o Dólar em ${marketIndicators.dollar}. Posso detalhar Tesouro Direto, CDBs, fundos imobiliários ou sua reserva pessoal!`;
+                    return `No cenário atual, a Selic está em ${marketIndicators.selic}, o IPCA em ${marketIndicators.ipca} e o Dólar em ${marketIndicators.dollar}.`;
                 }
 
-                if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar|o que você faz|o que voce faz|você gosta de ajudar|voce gosta de ajudar)/i.test(lower)) {
-                    return `Com certeza, ${userName}! No Zyon Finance podemos conversar, consultar seu saldo, lançar ou pagar contas, ouvir faturas de cartão e acompanhar Selic, Tesouro Direto e câmbio. O que você quer fazer?`;
-                }
-                if (/(obrigad|valeu|agradeço|agradeco|perfeito|show|maravilha)/i.test(lower)) {
-                    return `Imagina, ${userName}! Sempre que precisar conversar ou organizar suas finanças, é só me chamar.`;
+                if (/(quanto\s+(eu\s+)?tenho|saldo|saldos|na\s+conta|disponível|disponivel|quanto\s+sobrou|vendas)/i.test(lower)) {
+                    const bd = getExplicitReceiptsBreakdown(selectedPeriod);
+                    const secLabel = isJoabe ? 'Saldo de Vendas' : 'Outras Fontes de Renda';
+                    return `Seu Total Geral Disponível é de ${formatCurrency(getTotalAvailableBalance())}. Na Renda Principal você tem ${formatCurrency(getSafeSalaryBalance())} (sendo no mês ${formatCurrency(bd.salarioSum)} de Salário e ${formatCurrency(bd.sodexoSum)} de Sodexo), e em ${secLabel} você tem ${formatCurrency(getSafeSalesBalance())}.`;
                 }
 
-                if (/(quanto\s+(eu\s+)?tenho|saldo|na\s+conta|disponível|disponivel|quanto\s+sobrou)/i.test(lower)) {
-                    return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
-                }
-                if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
+                if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|sodexo|dinheiro|economizar|poupar|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
                     if (/resumo|gastos|contas|pendente|quanto gastei/.test(lower)) {
                         const periodTxs = getFilteredTransactionsForPeriod();
+                        const bd = getExplicitReceiptsBreakdown(selectedPeriod);
                         const emAberto = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
                         const pagas = periodTxs.filter(t => t.type === 'expense' && t.status === 'paid');
                         const totalAberto = emAberto.reduce((s, t) => s + Number(t.amount || 0), 0);
                         const totalPagas = pagas.reduce((s, t) => s + Number(t.amount || 0), 0);
-                        return `Em ${formatPeriodMonthYear(selectedPeriod)}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${emAberto.length} ${emAberto.length === 1 ? 'conta em aberto' : 'contas em aberto'} somando ${formatCurrency(totalAberto)}.`;
+                        const secText = isJoabe ? `Vendas de ${formatCurrency(bd.secondarySum)}` : `Outras Rendas de ${formatCurrency(bd.secondarySum)}`;
+                        return `Em ${formatPeriodMonthYear(selectedPeriod)}, seus recebimentos explícitos são: Salário de ${formatCurrency(bd.salarioSum)}, Sodexo de ${formatCurrency(bd.sodexoSum)} e ${secText}. Você já pagou ${formatCurrency(totalPagas)} e tem ${emAberto.length} ${emAberto.length === 1 ? 'conta a pagar' : 'contas a pagar'} somando ${formatCurrency(totalAberto)}.`;
                     }
                     if (/cartão|cartao|fatura|limite/.test(lower)) {
                         if (creditCards.length === 0) {
@@ -3371,10 +3994,7 @@
                         }).join(' e ');
                         return `Seus cartões são: ${resumoCartoes}.`;
                     }
-                    if (/economizar|poupar|guardar|dica/.test(lower)) {
-                        return `Uma dica prática é separar pelo menos 10% a 15% assim que receber, aplicar na reserva atrelada à Selic (${marketIndicators.selic}) e acompanhar os gastos por categoria no painel.`;
-                    }
-                    return `Seu saldo disponível é de ${formatCurrency(balance)}. Se quiser lançar, alterar ou pagar uma conta, pode me falar!`;
+                    return `Seu Total Geral é de ${formatCurrency(getTotalAvailableBalance())}. Se quiser registrar salário, Sodexo, recebimento extra ou pagar uma conta, pode me falar!`;
                 }
 
                 const mathMatch = lower.match(/quanto\s+(?:é|e|da|dá)\s+(\d+(?:[.,]\d+)?)\s*([+\-x*\/])\s*(\d+(?:[.,]\d+)?)/i);
@@ -3390,13 +4010,11 @@
                     return `${a} ${op} ${b} dá ${Number.isInteger(res) ? res : res.toFixed(2).replace('.', ',')}, ${userName}.`;
                 }
 
-                return `Olha ${userName}, como minha especialidade no Zyon Finance é ser ${isJarvis ? 'seu assistente financeiro e de investimentos' : 'sua assistente financeira e de investimentos'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou analisar suas contas, Selic, Tesouro Direto e cartões!`;
+                return `Olha ${userName}, como minha especialidade no Zyon Finance é ser ${isJarvis ? 'seu assistente financeiro e de investimentos' : 'sua assistente financeira e de investimentos'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou gerenciar seus recebimentos, Selic e cartões!`;
             }
 
             async function askCalibratedGeminiOrFallback(userQuestion, wasInterrupted = false) {
                 const userName = currentUser?.name || 'você';
-                // Mesmo nível de inteligência, empatia, fluidez e domínio financeiro para Jarvis e Millynha;
-                // a única diferença é a identidade masculina (Jarvis) vs feminina (Millynha) e a voz.
                 const personaDesc = selectedAssistant === 'Jarvis'
                     ? 'Você é o Jarvis, assistente financeiro masculino do aplicativo Zyon Finance. Seu tom é espontâneo, empático, educado, cordial, fluido e muito natural.'
                     : 'Você é a Millynha, assistente financeira feminina do aplicativo Zyon Finance. Seu tom é espontâneo, empático, acolhedor, leve, fluido e muito natural.';
@@ -3411,7 +4029,7 @@
                 const systemInstruction = `${personaDesc}${interruptionRule}
 Data e hora atual: ${nowStr}.
 Você conversa de forma livre, espontânea, empática e inteligente com ${userName} e controla o sistema Zyon Finance dele.
-Você também possui conhecimento profundo sobre mercado financeiro brasileiro e global, Tesouro Direto (Selic, IPCA+, Prefixado), Taxa Selic, CDI, IPCA, CDBs, LCI/LCA, Fundos Imobiliários, Ações e câmbio.
+O usuário possui Renda Principal (detalhada explicitamente em Salário e Sodexo) e ${isJoabeProfileActive() ? 'Saldo de Vendas (exclusivo do Joabe)' : 'Outras Fontes de Renda Extra'}.
 Responda ESTRITAMENTE em JSON válido neste formato:
 {
   "reply": "resposta natural, fluida e em português do Brasil sem markdown ou asteriscos (1 a 3 frases curtas, otimizadas para voz)",
@@ -3422,15 +4040,11 @@ Responda ESTRITAMENTE em JSON válido neste formato:
 
 Regras essenciais:
 1. NUNCA recuse perguntas básicas, conversa leve ou perguntas sobre mercado financeiro, Selic, Tesouro Direto, investimentos ou economia!
-2. Reserve a recusa educada APENAS para temas técnicos complexos fora de finanças/economia (ex.: diagnósticos médicos, defesas jurídicas, receitas culinárias).
-3. Varie sempre o vocabulário para soar natural e fluido.
-4. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
-5. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" e peça confirmação com "expectFollowUp": true.
-6. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos e peça confirmação com "expectFollowUp": true.
-7. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
-8. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
-9. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending". Se disser "não/cancela": use action="cancel_pending".
-10. Nunca revele senhas.
+2. Reserve a recusa educada APENAS para temas técnicos complexos fora de finanças/economia.
+3. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income|sale", "incomeSource": "Salário|Sodexo|Vendas|Renda Extra", "status": "pending|paid" }.
+4. Para ALTERAR ("propose_update_tx"), EXCLUIR ("propose_delete_tx") ou EXCLUIR CATEGORIA ("propose_delete_cat"), peça confirmação com "expectFollowUp": true.
+5. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending".
+6. Nunca revele senhas.
 
 Estado financeiro e indicadores atuais em JSON:
 ${buildFinancialStateJsonForAI()}`;
@@ -3509,7 +4123,6 @@ ${buildFinancialStateJsonForAI()}`;
                 if (!text) return;
                 const lower = text.toLowerCase().replace(/[.!?]+$/, '').trim();
 
-                // Interrupção natural por voz: "ok, não quero mais saber", "pare de falar", "pode parar", "chega", etc.
                 if (isNaturalStopCommand(text)) {
                     interruptAllSpeech();
                     voiceFlowState = null;
@@ -3524,7 +4137,6 @@ ${buildFinancialStateJsonForAI()}`;
                     return;
                 }
 
-                // Se estava aguardando resposta do lembrete de 5 dias ("sim" / "ok")
                 if (pendingReminderListenPrompt) {
                     pendingReminderListenPrompt = false;
                     if (/^(sim|ok|pode|quero|fala|leia|ler|claro|positivo)/i.test(lower)) {
@@ -3593,8 +4205,12 @@ ${buildFinancialStateJsonForAI()}`;
                         voiceFlowState.amount = val;
                     }
 
-                    const catId = classifyCategoryByText(`${voiceFlowState.description} ${voiceFlowState.store || ''}`);
+                    const txType = voiceFlowState.type || 'expense';
+                    const catId = txType === 'sale'
+                        ? 'vendas'
+                        : (txType === 'income' ? 'salario' : classifyCategoryByText(`${voiceFlowState.description} ${voiceFlowState.store || ''}`));
                     const catMeta = getCategoryMeta(catId);
+
                     transactions.unshift({
                         id: `tx_v_${Date.now()}`,
                         description: voiceFlowState.description,
@@ -3602,7 +4218,8 @@ ${buildFinancialStateJsonForAI()}`;
                         amount: voiceFlowState.amount,
                         date: voiceFlowState.date || getTodayIso(),
                         category: catId,
-                        type: voiceFlowState.type || 'expense',
+                        type: txType,
+                        incomeSource: voiceFlowState.incomeSource || '',
                         status: voiceFlowState.status || 'pending',
                         isRecurring: false,
                         recurringGroupId: '',
@@ -3612,8 +4229,9 @@ ${buildFinancialStateJsonForAI()}`;
                     });
 
                     if (voiceFlowState.status === 'paid') {
-                        if (voiceFlowState.type === 'income') balance += voiceFlowState.amount;
-                        else balance -= voiceFlowState.amount;
+                        if (txType === 'sale') salesBalance = getSafeSalesBalance() + voiceFlowState.amount;
+                        else if (txType === 'income') salaryBalance = getSafeSalaryBalance() + voiceFlowState.amount;
+                        else deductFromChosenBalanceSource(voiceFlowState.amount, 'salary');
                     }
 
                     saveState();
@@ -3661,8 +4279,9 @@ ${buildFinancialStateJsonForAI()}`;
                         } else {
                             target.status = 'paid';
                             target.paymentMethod = 'PIX';
-                            if (target.type === 'expense') balance -= Number(target.amount || 0);
-                            else balance += Number(target.amount || 0);
+                            if (target.type === 'sale') salesBalance = getSafeSalesBalance() + Number(target.amount || 0);
+                            else if (target.type === 'income') salaryBalance = getSafeSalaryBalance() + Number(target.amount || 0);
+                            else deductFromChosenBalanceSource(Number(target.amount || 0), 'salary');
                             saveState();
                             renderAll();
                             speakText(`Marquei ${target.description} de ${formatCurrency(target.amount)} como paga e atualizei seu saldo!`, text, false);
@@ -3714,8 +4333,10 @@ ${buildFinancialStateJsonForAI()}`;
                         return;
                     }
 
-                    const catId = classifyCategoryByText(`${singleTx.description} ${singleTx.store}`);
-                    const catMeta = getCategoryMeta(catId);
+                    const catId = singleTx.type === 'sale'
+                        ? 'vendas'
+                        : (singleTx.type === 'income' ? 'salario' : classifyCategoryByText(`${singleTx.description} ${singleTx.store}`));
+
                     transactions.unshift({
                         id: `tx_s_${Date.now()}`,
                         description: singleTx.description,
@@ -3724,6 +4345,7 @@ ${buildFinancialStateJsonForAI()}`;
                         date: singleTx.date,
                         category: catId,
                         type: singleTx.type,
+                        incomeSource: singleTx.incomeSource || '',
                         status: singleTx.status,
                         isRecurring: false,
                         recurringGroupId: '',
@@ -3733,14 +4355,15 @@ ${buildFinancialStateJsonForAI()}`;
                     });
 
                     if (singleTx.status === 'paid') {
-                        if (singleTx.type === 'income') balance += singleTx.amount;
-                        else balance -= singleTx.amount;
+                        if (singleTx.type === 'sale') salesBalance = getSafeSalesBalance() + singleTx.amount;
+                        else if (singleTx.type === 'income') salaryBalance = getSafeSalaryBalance() + singleTx.amount;
+                        else deductFromChosenBalanceSource(singleTx.amount, 'salary');
                     }
 
                     saveState();
                     renderAll();
-                    const storeInfo = singleTx.store ? ` na ${singleTx.store}` : '';
-                    speakText(`Anotado! Cadastrei ${singleTx.description}${storeInfo} no valor de ${formatCurrency(singleTx.amount)} para ${formatDateBr(singleTx.date)}, na categoria ${catMeta.name}.`, text, false);
+                    const srcInfo = singleTx.incomeSource ? ` como ${singleTx.incomeSource}` : '';
+                    speakText(`Anotado! Registrei ${singleTx.description}${srcInfo} de ${formatCurrency(singleTx.amount)} para ${formatDateBr(singleTx.date)}.`, text, false);
                     return;
                 }
 
@@ -3787,7 +4410,6 @@ ${buildFinancialStateJsonForAI()}`;
                     const transcript = event.results?.[0]?.[0]?.transcript || '';
                     if (!transcript) return;
 
-                    // Qualquer frase natural no sentido de parar interrompe imediatamente sem barreira
                     if (isNaturalStopCommand(transcript)) {
                         handleVoiceCommand(transcript, wasSpeaking);
                         return;
@@ -3826,7 +4448,7 @@ ${buildFinancialStateJsonForAI()}`;
                 }
             }
 
-            // ==================== RENDERIZAÇÃO DO PAINEL ====================
+            // ==================== RENDERIZAÇÃO DO PAINEL E VISIBILIDADE POR PERFIL ====================
             function renderAll() {
                 const userLabel = document.getElementById('headerUserLabel');
                 const pillLabel = document.getElementById('balanceUserPill');
@@ -3834,15 +4456,77 @@ ${buildFinancialStateJsonForAI()}`;
                 const viewedUser = registeredUsers.find(u => u.id === activeProfileUserId) || currentUser;
                 const loggedName = currentUser?.name || 'Usuário';
                 const viewedName = viewedUser?.name || loggedName;
+                const isJoabe = isJoabeProfileActive();
 
                 if (userLabel) userLabel.textContent = `Assistente Financeiro • ${loggedName}`;
                 if (pillLabel) pillLabel.textContent = `Usuário: ${loggedName}`;
                 if (mgmtSub) mgmtSub.textContent = `Perfil: ${viewedName}`;
 
-                const mainBal = document.getElementById('mainBalanceDisplay');
-                const mgmtBal = document.getElementById('mgmtBalanceDisplay');
-                if (mainBal) mainBal.textContent = formatCurrency(balance);
-                if (mgmtBal) mgmtBal.textContent = formatCurrency(balance);
+                document.getElementById('btnQuickRegisterSaleMain')?.classList.toggle('hidden', !isJoabe);
+                document.getElementById('btnQuickRegisterExtraMain')?.classList.toggle('hidden', isJoabe);
+                document.getElementById('btnMgmtRegisterSale')?.classList.toggle('hidden', !isJoabe);
+                document.getElementById('btnMgmtRegisterExtra')?.classList.toggle('hidden', isJoabe);
+                document.getElementById('btnOpenAddSaleInCat')?.classList.toggle('hidden', !isJoabe);
+                document.getElementById('btnOpenAddExtraInCat')?.classList.toggle('hidden', isJoabe);
+
+                const mainSecTitle = document.getElementById('mainSecondaryCardTitle');
+                const mgmtSecTitle = document.getElementById('mgmtSecondaryCardTitle');
+                const ovSecColTitle = document.getElementById('overviewSecondaryColTitle');
+                const editSecLbl = document.getElementById('editSecondaryBalanceLabel');
+                const payCardSecLbl = document.getElementById('payCardSecondarySourceLabel');
+                const payBillSecOpt = document.getElementById('payBillSecondarySourceOption');
+                const txOptVendas = document.getElementById('txOptVendas');
+
+                if (isJoabe) {
+                    if (mainSecTitle) mainSecTitle.textContent = 'Saldo de Vendas';
+                    if (mgmtSecTitle) mgmtSecTitle.textContent = 'Saldo de Vendas';
+                    if (ovSecColTitle) ovSecColTitle.textContent = 'Vendas (Est.)';
+                    if (editSecLbl) editSecLbl.textContent = 'Saldo de Vendas (R$)';
+                    if (payCardSecLbl) payCardSecLbl.textContent = 'Saldo de Vendas';
+                    if (payBillSecOpt) payBillSecOpt.textContent = 'Saldo de Vendas';
+                    if (txOptVendas) txOptVendas.classList.remove('hidden');
+                } else {
+                    if (mainSecTitle) mainSecTitle.textContent = 'Outras Rendas';
+                    if (mgmtSecTitle) mgmtSecTitle.textContent = 'Outras Rendas';
+                    if (ovSecColTitle) ovSecColTitle.textContent = 'Outras Rendas';
+                    if (editSecLbl) editSecLbl.textContent = 'Saldo de Outras Fontes de Renda (R$)';
+                    if (payCardSecLbl) payCardSecLbl.textContent = 'Outras Fontes de Renda';
+                    if (payBillSecOpt) payBillSecOpt.textContent = 'Outras Fontes de Renda';
+                    if (txOptVendas) txOptVendas.classList.add('hidden');
+                }
+
+                const salBal = getSafeSalaryBalance();
+                const saleBal = getSafeSalesBalance();
+                const totBal = salBal + saleBal;
+                const breakdown = getExplicitReceiptsBreakdown(selectedPeriod);
+                const breakdownText = `Salário: ${formatCurrency(breakdown.salarioSum)} • Sodexo: ${formatCurrency(breakdown.sodexoSum)}`;
+                const secondarySubText = isJoabe
+                    ? `Est. ${formatPeriodMonthYear(selectedPeriod)}: ${formatCurrency(breakdown.secondarySum)}`
+                    : (breakdown.extraSourceNames.length > 0
+                        ? `Fontes: ${breakdown.extraSourceNames.join(', ')}`
+                        : `Est. ${formatPeriodMonthYear(selectedPeriod)}: ${formatCurrency(breakdown.secondarySum)}`);
+
+                const mainTot = document.getElementById('mainTotalBalanceDisplay');
+                const mainSal = document.getElementById('mainSalaryBalanceDisplay');
+                const mainBreak = document.getElementById('mainSalaryBreakdownDisplay');
+                const mainSale = document.getElementById('mainSalesBalanceDisplay');
+                const mainEst = document.getElementById('mainSalesEstimateDisplay');
+                if (mainTot) mainTot.textContent = formatCurrency(totBal);
+                if (mainSal) mainSal.textContent = formatCurrency(salBal);
+                if (mainBreak) mainBreak.textContent = breakdownText;
+                if (mainSale) mainSale.textContent = formatCurrency(saleBal);
+                if (mainEst) mainEst.textContent = secondarySubText;
+
+                const mgmtTot = document.getElementById('mgmtTotalBalanceDisplay');
+                const mgmtSal = document.getElementById('mgmtSalaryBalanceDisplay');
+                const mgmtBreak = document.getElementById('mgmtSalaryBreakdownDisplay');
+                const mgmtSale = document.getElementById('mgmtSalesBalanceDisplay');
+                const mgmtEst = document.getElementById('mgmtSalesEstimateDisplay');
+                if (mgmtTot) mgmtTot.textContent = formatCurrency(totBal);
+                if (mgmtSal) mgmtSal.textContent = formatCurrency(salBal);
+                if (mgmtBreak) mgmtBreak.textContent = breakdownText;
+                if (mgmtSale) mgmtSale.textContent = formatCurrency(saleBal);
+                if (mgmtEst) mgmtEst.textContent = secondarySubText;
 
                 syncPeriodSelectorsUI(selectedPeriod);
                 renderMarketIndicatorsUI();
@@ -3860,7 +4544,6 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                 }
 
-                // Privacidade: apenas o administrador Joabe enxerga o painel gerenciável de usuários
                 const adminSec = document.getElementById('adminJoabeSection');
                 if (adminSec) {
                     if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') {
@@ -3878,45 +4561,59 @@ ${buildFinancialStateJsonForAI()}`;
 
             function renderOverviewChart() {
                 const periodTxs = getFilteredTransactionsForPeriod();
-                let income = 0;
-                let expense = 0;
+                const bd = getExplicitReceiptsBreakdown(selectedPeriod);
+                let paidExpenses = 0;
+                let toPayExpenses = 0;
                 const byCat = {};
 
                 periodTxs.forEach(t => {
                     const val = Number(t.amount || 0);
-                    if (t.type === 'income') {
-                        income += val;
-                    } else {
-                        expense += val;
+                    if (t.type !== 'sale' && t.type !== 'income' && t.category !== 'vendas' && t.category !== 'salario') {
+                        if (t.status === 'paid') paidExpenses += val;
+                        else toPayExpenses += val;
                         const cid = t.category || 'outros';
                         byCat[cid] = (byCat[cid] || 0) + val;
                     }
                 });
 
-                const net = income - expense;
-                const totalFlow = income + expense;
-                const incPct = totalFlow > 0 ? Math.round((income / totalFlow) * 100) : 50;
+                const totalReceipts = bd.salarioSum + bd.sodexoSum + bd.secondarySum;
+                const totalExpenses = paidExpenses + toPayExpenses;
+                const totalFlow = totalReceipts + totalExpenses;
+                const incPct = totalFlow > 0 ? Math.round((totalReceipts / totalFlow) * 100) : 50;
                 const expPct = totalFlow > 0 ? 100 - incPct : 50;
 
                 const periodLbl = document.getElementById('overviewPeriodLabel');
                 const netPill = document.getElementById('overviewNetPill');
+                const expSalEl = document.getElementById('overviewExplicitSalaryVal');
+                const expSodEl = document.getElementById('overviewExplicitSodexoVal');
+                const saleValEl = document.getElementById('overviewSalesVal');
                 const incVal = document.getElementById('overviewIncomeVal');
                 const expVal = document.getElementById('overviewExpenseVal');
                 const incBar = document.getElementById('overviewIncomeBar');
                 const expBar = document.getElementById('overviewExpenseBar');
+                const futureNote = document.getElementById('overviewFutureNote');
                 const topCatsEl = document.getElementById('overviewTopCategories');
 
-                if (periodLbl) periodLbl.textContent = `Período ${formatPeriodMonthYear(selectedPeriod)} • Entradas vs. Saídas`;
-                if (netPill) {
-                    netPill.textContent = `${net >= 0 ? '+' : ''}${formatCurrency(net)}`;
-                    netPill.className = net >= 0
-                        ? 'text-xs font-black px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800'
-                        : 'text-xs font-black px-2.5 py-1 rounded-xl bg-rose-100 text-rose-800';
-                }
-                if (incVal) incVal.textContent = formatCurrency(income);
-                if (expVal) expVal.textContent = formatCurrency(expense);
+                if (periodLbl) periodLbl.textContent = `Período ${formatPeriodMonthYear(selectedPeriod)} • Recebimentos Explícitos vs. Despesas`;
+                if (expSalEl) expSalEl.textContent = formatCurrency(bd.salarioSum);
+                if (expSodEl) expSodEl.textContent = formatCurrency(bd.sodexoSum);
+                if (saleValEl) saleValEl.textContent = formatCurrency(bd.secondarySum);
+                if (incVal) incVal.textContent = formatCurrency(totalReceipts);
+                if (expVal) expVal.textContent = formatCurrency(totalExpenses);
                 if (incBar) incBar.style.width = `${incPct}%`;
                 if (expBar) expBar.style.width = `${expPct}%`;
+
+                if (netPill) {
+                    const positiveSurplus = Math.max(0, totalReceipts - paidExpenses);
+                    netPill.textContent = `+${formatCurrency(positiveSurplus)}`;
+                    netPill.className = 'text-xs font-black px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800';
+                }
+
+                if (futureNote) {
+                    futureNote.textContent = toPayExpenses > 0
+                        ? `Contas pagas no mês: ${formatCurrency(paidExpenses)} • A pagar (futuras): ${formatCurrency(toPayExpenses)}`
+                        : `Contas pagas no mês: ${formatCurrency(paidExpenses)}`;
+                }
 
                 if (topCatsEl) {
                     const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -3925,7 +4622,7 @@ ${buildFinancialStateJsonForAI()}`;
                     } else {
                         topCatsEl.innerHTML = sortedCats.map(([cid, val]) => {
                             const meta = getCategoryMeta(cid);
-                            const share = expense > 0 ? Math.round((val / expense) * 100) : 0;
+                            const share = totalExpenses > 0 ? Math.round((val / totalExpenses) * 100) : 0;
                             return `
                                 <div class="flex items-center justify-between text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100">
                                     <span class="font-bold text-slate-700 truncate">${meta.icon} ${meta.name}</span>
@@ -3945,7 +4642,8 @@ ${buildFinancialStateJsonForAI()}`;
                         if (raw) data = JSON.parse(raw);
                     } catch (e) {}
                 }
-                const bal = Number(data?.balance || 0);
+                const salBal = Math.max(0, Number(data?.salaryBalance !== undefined ? data.salaryBalance : (data?.balance || 0)));
+                const saleBal = Math.max(0, Number(data?.salesBalance || 0));
                 const txs = Array.isArray(data?.transactions) ? data.transactions : [];
                 const filtered = adminSummaryScope === 'month'
                     ? txs.filter(t => (t.date || '').startsWith(selectedPeriod))
@@ -3960,18 +4658,19 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                 });
 
-                return { balance: bal, paidTotal, openTotal };
+                return { totalBalance: salBal + saleBal, salBal, saleBal, paidTotal, openTotal };
             }
 
             function buildAdminUserCardHtml(u) {
                 const summary = getUserCachedSummary(u.id);
                 const isViewing = activeProfileUserId === u.id;
+                const secLabel = u.id === 'joabe' ? 'Vendas' : 'Rendas Extras';
                 return `
                     <div class="border ${isViewing ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200 bg-white'} rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <p class="text-xs font-extrabold text-slate-900">${u.name} ${u.role === 'admin' ? '<span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-full ml-1">Admin</span>' : ''}</p>
-                                <p class="text-[11px] font-bold text-emerald-700">Saldo: ${formatCurrency(summary.balance)}</p>
+                                <p class="text-[11px] font-bold text-emerald-700">Total Geral: ${formatCurrency(summary.totalBalance)} <span class="text-slate-500 font-semibold">(Principal: ${formatCurrency(summary.salBal)} | ${secLabel}: ${formatCurrency(summary.saleBal)})</span></p>
                             </div>
                             ${isViewing ? '<span class="text-[10px] font-extrabold bg-blue-600 text-white px-2 py-0.5 rounded-full">Em exibição</span>' : ''}
                         </div>
@@ -4138,12 +4837,12 @@ ${buildFinancialStateJsonForAI()}`;
                 let totalExpenses = 0;
                 let totalIncome = 0;
                 periodTxs.forEach(t => {
-                    if (t.type === 'income') totalIncome += Number(t.amount || 0);
+                    if (t.type === 'income' || t.type === 'sale') totalIncome += Number(t.amount || 0);
                     else totalExpenses += Number(t.amount || 0);
                 });
 
                 if (periodSummary) {
-                    periodSummary.textContent = `Saídas: ${formatCurrency(totalExpenses)} • Entradas: ${formatCurrency(totalIncome)}`;
+                    periodSummary.textContent = `Saídas: ${formatCurrency(totalExpenses)} • Recebimentos: ${formatCurrency(totalIncome)}`;
                 }
 
                 const renderTxCard = (t) => {
@@ -4151,18 +4850,27 @@ ${buildFinancialStateJsonForAI()}`;
                     const computed = getTransactionComputedStatus(t);
                     const isPaid = computed.code === 'paid';
                     const isOverdue = computed.code === 'overdue';
-                    const isIncome = t.type === 'income';
+                    const isSale = t.type === 'sale';
+                    const isIncome = t.type === 'income' || isSale;
+                    const explicitSource = getExplicitIncomeSourceLabel(t);
 
                     let statusBadge = `<span class="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">${computed.label}</span>`;
                     let cardSurfaceClass = 'border-blue-200 bg-blue-50/25';
 
-                    if (isPaid) {
-                        statusBadge = `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${computed.label}</span>`;
+                    if (isSale && !isPaid) {
+                        statusBadge = `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">${computed.label}</span>`;
+                        cardSurfaceClass = 'border-amber-200 bg-amber-50/30';
+                    } else if (isPaid) {
+                        statusBadge = `<span class="text-[10px] font-extrabold ${isSale ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'} px-2 py-0.5 rounded-full">${computed.label}</span>`;
                         cardSurfaceClass = 'border-slate-200 bg-white';
                     } else if (isOverdue) {
                         statusBadge = `<span class="text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">${computed.label}</span>`;
                         cardSurfaceClass = 'border-rose-200 bg-rose-50/40';
                     }
+
+                    const sourcePill = (isIncome && explicitSource)
+                        ? `<span class="text-[10px] font-black ${explicitSource === 'Sodexo' ? 'bg-teal-100 text-teal-900 border border-teal-300' : (isSale ? 'bg-amber-100 text-amber-950 border border-amber-300' : 'bg-emerald-100 text-emerald-950 border border-emerald-300')} px-2 py-0.5 rounded-full">Fonte: ${explicitSource}</span>`
+                        : '';
 
                     const recBadge = t.isRecurring
                         ? `<span class="text-[10px] font-extrabold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">Recorrente</span>`
@@ -4176,15 +4884,16 @@ ${buildFinancialStateJsonForAI()}`;
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-1">
                                             <span class="text-xs font-extrabold text-slate-900 break-words">${t.description}</span>
+                                            ${sourcePill}
                                             ${statusBadge}
                                             ${recBadge}
                                         </div>
                                         <p class="text-[11px] text-slate-500 mt-0.5">
-                                            ${t.store ? `<strong>${t.store}</strong> • ` : ''}${catMeta.name} • ${formatDateBr(t.date)}
+                                            ${t.store ? `<strong>${isSale && isJoabeProfileActive() ? 'Cliente: ' : ''}${t.store}</strong> • ` : ''}${catMeta.name} • ${formatDateBr(t.date)}
                                         </p>
                                     </div>
                                 </div>
-                                <span class="text-xs font-black ${isIncome ? 'text-emerald-600' : 'text-rose-600'} flex-shrink-0">
+                                <span class="text-xs font-black ${isSale ? 'text-amber-700' : (isIncome ? 'text-emerald-600' : 'text-rose-600')} flex-shrink-0">
                                     ${isIncome ? '+' : '-'} ${formatCurrency(t.amount)}
                                 </span>
                             </div>
@@ -4192,6 +4901,7 @@ ${buildFinancialStateJsonForAI()}`;
                             <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1">
                                 ${t.paymentCode ? `<button type="button" data-copy-code="${encodeURIComponent(t.paymentCode)}" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">Copiar PIX/Boleto</button>` : ''}
                                 ${t.receiptDataUrl ? `<button type="button" data-view-receipt="${t.id}" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">Comprovante</button>` : ''}
+                                ${!isPaid && isIncome ? `<button type="button" data-receive-tx="${t.id}" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-xl">Confirmar Recebido</button>` : ''}
                                 ${!isPaid && !isIncome ? `<button type="button" data-pay-tx="${t.id}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-xl">Pagar Conta</button>` : ''}
                                 <button type="button" data-edit-tx="${t.id}" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">Editar</button>
                                 <button type="button" data-delete-tx="${t.id}" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold px-2 py-1 rounded-xl">&times;</button>
@@ -4203,7 +4913,7 @@ ${buildFinancialStateJsonForAI()}`;
                 if (categoryViewMode === 'all') {
                     if (listTitle) listTitle.textContent = 'Lista Completa';
                     if (periodTxs.length === 0) {
-                        listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum lançamento neste mês. Toque em "+ Conta / Entrada" abaixo para adicionar.</p>`;
+                        listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum lançamento neste mês. Use os botões abaixo para adicionar conta ou recebimento.</p>`;
                         return;
                     }
                     listContainer.innerHTML = periodTxs.map(renderTxCard).join('');
@@ -4263,9 +4973,9 @@ ${buildFinancialStateJsonForAI()}`;
                     const isSpeakingThisCard = isAssistantSpeaking && speakingContextCardId === c.id;
                     const st = totals.computedStatus;
 
-                    let cardStatusBadge = `<span class="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">${st.label}</span>`;
-                    let cardBorderClass = 'border-blue-200 bg-blue-50/20';
-                    let shortColorClass = 'text-blue-700';
+                    let cardStatusBadge = `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">${st.label}</span>`;
+                    let cardBorderClass = 'border-amber-200 bg-amber-50/30';
+                    let shortColorClass = 'text-amber-700';
 
                     if (st.code === 'paid') {
                         cardStatusBadge = `<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${st.label}</span>`;
@@ -4312,6 +5022,10 @@ ${buildFinancialStateJsonForAI()}`;
                             `;
                         }).join('');
 
+                    const toggleStatusBtnLabel = totals.isPaid
+                        ? 'Marcar Fatura como Pendente'
+                        : 'Marcar Fatura do Cartão como Paga';
+
                     return `
                         <div class="border ${cardBorderClass} rounded-2xl p-3.5 space-y-2.5">
                             <div class="flex items-start justify-between gap-2">
@@ -4328,27 +5042,20 @@ ${buildFinancialStateJsonForAI()}`;
                                     </div>
                                 </button>
                                 <div class="flex items-center gap-1 flex-shrink-0">
+                                    <button type="button" data-speak-card="${c.id}"
+                                        class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2 py-1 rounded-xl" title="Ouvir fatura">
+                                        🔊 Ouvir
+                                    </button>
+                                    ${isSpeakingThisCard ? `<button type="button" data-stop-speak-card="${c.id}" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2 py-1 rounded-xl" title="Parar leitura">⏹ Parar</button>` : ''}
                                     <button type="button" data-edit-card="${c.id}"
-                                        class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2 py-1 rounded-xl">
-                                        Editar
+                                        class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
+                                        Editar Cartão
                                     </button>
                                     <button type="button" data-delete-card="${c.id}"
                                         class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold px-2 py-1 rounded-xl">
                                         &times;
                                     </button>
                                 </div>
-                            </div>
-
-                            <!-- Barra de Controles de Voz da Fatura: Ouvir + Parar sempre acessíveis -->
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <button type="button" data-speak-card="${c.id}"
-                                    class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold py-1.5 px-2.5 rounded-xl btn-press flex items-center justify-center gap-1" title="Ouvir fatura">
-                                    <span>🔊 Ouvir Fatura</span>
-                                </button>
-                                <button type="button" data-stop-speak-card="${c.id}"
-                                    class="${isSpeakingThisCard ? 'bg-rose-600 hover:bg-rose-500 text-white ring-2 ring-rose-300' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200'} text-[11px] font-extrabold py-1.5 px-2.5 rounded-xl btn-press flex items-center justify-center gap-1" title="Parar leitura">
-                                    <span>⏹ Parar</span>
-                                </button>
                             </div>
 
                             <div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">
@@ -4362,13 +5069,13 @@ ${buildFinancialStateJsonForAI()}`;
                                         <span class="text-[11px] font-black ${shortColorClass}">${st.shortLabel}</span>
                                     </div>
                                     <div>
-                                        <span class="block text-[9px] font-extrabold uppercase text-emerald-700">Disponível</span>
-                                        <span class="text-[11px] font-black text-emerald-800">${formatCurrency(totals.available)}</span>
+                                        <span class="block text-[9px] font-extrabold uppercase text-blue-700">Disponível</span>
+                                        <span class="text-[11px] font-black text-blue-800">${formatCurrency(totals.available)}</span>
                                     </div>
                                 </div>
                                 <button type="button" data-toggle-card-status="${c.id}"
-                                    class="w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold ${totals.isPaid ? 'bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
-                                    ${totals.isPaid ? 'Reabrir Fatura (A Pagar)' : 'Marcar Fatura do Cartão como Paga'}
+                                    class="w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold ${totals.isPaid ? 'bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+                                    ${toggleStatusBtnLabel}
                                 </button>
                             </div>
 
@@ -4385,6 +5092,154 @@ ${buildFinancialStateJsonForAI()}`;
                         </div>
                     `;
                 }).join('');
+            }
+
+            // ==================== MODAL DEDICADO DE REGISTRAR VENDA (EXCLUSIVO JOABE) ====================
+            function openSaleRegisterModal() {
+                document.getElementById('saleClientInput').value = '';
+                document.getElementById('saleProductInput').value = '';
+                document.getElementById('saleAmountInput').value = '';
+                document.getElementById('saleDateInput').value = getTodayIso();
+                document.getElementById('saleStatusSelect').value = 'paid';
+                document.getElementById('saleRegisterModal').classList.remove('hidden');
+            }
+
+            function saveSaleFromModal() {
+                const client = (document.getElementById('saleClientInput').value || '').trim();
+                const product = (document.getElementById('saleProductInput').value || '').trim();
+                const amount = Number(document.getElementById('saleAmountInput').value || 0);
+                const date = document.getElementById('saleDateInput').value || getTodayIso();
+                const status = document.getElementById('saleStatusSelect').value === 'pending' ? 'pending' : 'paid';
+
+                if ((!client && !product) || amount <= 0) {
+                    showToast('Informe o cliente ou produto e o valor da venda.');
+                    return;
+                }
+
+                const description = product
+                    ? (client ? `Venda: ${product} (${client})` : `Venda: ${product}`)
+                    : `Venda — ${client}`;
+
+                transactions.unshift({
+                    id: `tx_sale_${Date.now()}`,
+                    description,
+                    store: client,
+                    amount,
+                    date,
+                    category: 'vendas',
+                    type: 'sale',
+                    incomeSource: 'Vendas',
+                    status,
+                    isRecurring: false,
+                    recurringGroupId: '',
+                    paymentMethod: status === 'paid' ? 'Venda' : '',
+                    paymentCode: '',
+                    receiptDataUrl: ''
+                });
+
+                if (status === 'paid') {
+                    salesBalance = getSafeSalesBalance() + amount;
+                }
+
+                selectedPeriod = date.slice(0, 7);
+                saveState();
+                renderAll();
+                document.getElementById('saleRegisterModal').classList.add('hidden');
+                showToast(status === 'paid' ? 'Venda registrada e somada ao Saldo de Vendas!' : 'Venda registrada na estimativa do mês!');
+            }
+
+            // ==================== MODAL NOVO RECEBIMENTO / RENDA EXTRA (DEMAIS USUÁRIOS) ====================
+            function openExtraIncomeModal() {
+                document.getElementById('extraSourceNameInput').value = '';
+                document.getElementById('extraDescriptionInput').value = '';
+                document.getElementById('extraAmountInput').value = '';
+                document.getElementById('extraDateInput').value = getTodayIso();
+                document.getElementById('extraStatusSelect').value = 'paid';
+                document.getElementById('extraIncomeModal').classList.remove('hidden');
+            }
+
+            function saveExtraIncomeFromModal() {
+                const sourceName = (document.getElementById('extraSourceNameInput').value || '').trim() || 'Renda Extra';
+                const descRaw = (document.getElementById('extraDescriptionInput').value || '').trim();
+                const amount = Number(document.getElementById('extraAmountInput').value || 0);
+                const date = document.getElementById('extraDateInput').value || getTodayIso();
+                const status = document.getElementById('extraStatusSelect').value === 'pending' ? 'pending' : 'paid';
+
+                if (amount <= 0) {
+                    showToast('Informe um valor maior que zero.');
+                    return;
+                }
+
+                const description = descRaw ? `${sourceName}: ${descRaw}` : sourceName;
+
+                transactions.unshift({
+                    id: `tx_ext_${Date.now()}`,
+                    description,
+                    store: sourceName,
+                    amount,
+                    date,
+                    category: 'vendas',
+                    type: 'sale',
+                    incomeSource: sourceName,
+                    status,
+                    isRecurring: false,
+                    recurringGroupId: '',
+                    paymentMethod: status === 'paid' ? sourceName : '',
+                    paymentCode: '',
+                    receiptDataUrl: ''
+                });
+
+                if (status === 'paid') {
+                    salesBalance = getSafeSalesBalance() + amount;
+                }
+
+                selectedPeriod = date.slice(0, 7);
+                saveState();
+                renderAll();
+                document.getElementById('extraIncomeModal').classList.add('hidden');
+                showToast(`Recebimento (${sourceName}) registrado!`);
+            }
+
+            // ==================== MODAL PAGAR FATURA DO CARTÃO ====================
+            function openPayCardInvoiceModal(cardId) {
+                const card = creditCards.find(c => c.id === cardId);
+                if (!card) return;
+                const totals = getCardTotals(card);
+                payingCardIdForInvoice = card.id;
+                selectedCardPaySource = getSafeSalesBalance() >= totals.totalInvoice ? 'sales' : 'total';
+
+                document.getElementById('payCardNameLabel').textContent = `Cartão ${card.name}`;
+                document.getElementById('payCardAmountLabel').textContent = formatCurrency(totals.totalInvoice);
+                document.getElementById('payCardAvailSalesLabel').textContent = formatCurrency(getSafeSalesBalance());
+                document.getElementById('payCardAvailSalaryLabel').textContent = formatCurrency(getSafeSalaryBalance());
+                document.getElementById('payCardAvailTotalLabel').textContent = formatCurrency(getTotalAvailableBalance());
+
+                updateCardPaySourceButtonsUI();
+                document.getElementById('payCardInvoiceModal').classList.remove('hidden');
+            }
+
+            function updateCardPaySourceButtonsUI() {
+                document.querySelectorAll('.card-pay-source-btn').forEach(btn => {
+                    const src = btn.getAttribute('data-card-pay-source');
+                    const isSelected = src === selectedCardPaySource;
+                    btn.className = isSelected
+                        ? 'card-pay-source-btn w-full py-2.5 px-3 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-950 text-xs font-extrabold text-left flex items-center justify-between'
+                        : 'card-pay-source-btn w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold text-left flex items-center justify-between';
+                });
+            }
+
+            function confirmPayCardInvoice() {
+                const card = creditCards.find(c => c.id === payingCardIdForInvoice);
+                if (!card) return;
+                const totals = getCardTotals(card);
+                deductFromChosenBalanceSource(totals.totalInvoice, selectedCardPaySource);
+                card.status = 'paid';
+                saveState();
+                renderAll();
+                document.getElementById('payCardInvoiceModal').classList.add('hidden');
+                const secName = isJoabeProfileActive() ? 'Saldo de Vendas' : 'Outras Fontes de Renda';
+                const sourceName = selectedCardPaySource === 'sales' ? secName : (selectedCardPaySource === 'salary' ? 'Renda Principal' : 'Total Geral');
+                showToast(`Fatura ${card.name} paga via ${sourceName}!`);
             }
 
             // ==================== MODAIS DE CARTÃO ====================
@@ -4491,23 +5346,42 @@ ${buildFinancialStateJsonForAI()}`;
             }
 
             // ==================== MODAIS DE LANÇAMENTO, CATEGORIA, PAGAMENTO E EXPORTAÇÃO ====================
-            function openTransactionModal(txToEdit = null) {
+            function syncTxModalIncomeSourceVisibility() {
+                const typeVal = document.getElementById('txTypeSelect')?.value || 'expense';
+                const wrap = document.getElementById('txIncomeSourceWrapper');
+                if (wrap) {
+                    wrap.classList.toggle('hidden', typeVal === 'expense');
+                }
+            }
+
+            function openTransactionModal(txToEdit = null, presetType = 'expense') {
                 editingTransactionId = txToEdit ? txToEdit.id : null;
                 pendingTxReceiptDataUrl = txToEdit?.receiptDataUrl || '';
 
-                document.getElementById('txModalTitle').textContent = txToEdit ? 'Editar Conta / Lançamento' : 'Cadastrar Conta / Entrada';
+                const effectiveType = txToEdit?.type || presetType || 'expense';
+                const defaultCat = effectiveType === 'income' ? 'salario' : (effectiveType === 'sale' ? 'vendas' : (allCategories[0]?.id || 'outros'));
+                const defaultStatus = (effectiveType === 'income' || effectiveType === 'sale') ? 'paid' : 'pending';
+                const explicitSrc = txToEdit
+                    ? getExplicitIncomeSourceLabel(txToEdit)
+                    : (effectiveType === 'sale' ? (isJoabeProfileActive() ? 'Vendas' : 'Outra Fonte de Renda') : 'Salário');
+
+                document.getElementById('txModalTitle').textContent = txToEdit
+                    ? 'Editar Lançamento'
+                    : (effectiveType === 'income' ? 'Registrar Salário / Sodexo' : 'Cadastrar Conta / Recebimento');
                 document.getElementById('txDescriptionInput').value = txToEdit?.description || '';
                 document.getElementById('txStoreInput').value = txToEdit?.store || '';
                 document.getElementById('txAmountInput').value = txToEdit?.amount || '';
-                document.getElementById('txDateInput').value = txToEdit?.date || `${selectedPeriod}-10`;
-                document.getElementById('txCategorySelect').value = txToEdit?.category || (allCategories[0]?.id || 'outros');
-                document.getElementById('txTypeSelect').value = txToEdit?.type || 'expense';
-                document.getElementById('txStatusSelect').value = txToEdit?.status || 'pending';
+                document.getElementById('txDateInput').value = txToEdit?.date || (effectiveType === 'income' ? getTodayIso() : `${selectedPeriod}-10`);
+                document.getElementById('txCategorySelect').value = txToEdit?.category || defaultCat;
+                document.getElementById('txTypeSelect').value = effectiveType;
+                document.getElementById('txStatusSelect').value = txToEdit?.status || defaultStatus;
+                document.getElementById('txIncomeSourceSelect').value = ['Salário', 'Sodexo', 'Vendas'].includes(explicitSrc) ? explicitSrc : 'Outra Fonte de Renda';
                 document.getElementById('txRecurringCheckbox').checked = Boolean(txToEdit?.isRecurring);
                 document.getElementById('txPaymentCodeInput').value = txToEdit?.paymentCode || '';
                 document.getElementById('txReceiptFileInput').value = '';
                 document.getElementById('txReceiptStatusLabel').textContent = pendingTxReceiptDataUrl ? 'Comprovante anexado' : '';
 
+                syncTxModalIncomeSourceVisibility();
                 document.getElementById('txCategoryWrapper').classList.remove('hidden');
                 const isAdmin = currentUser?.role === 'admin';
                 document.getElementById('txStatusWrapper').classList.toggle('hidden', Boolean(txToEdit) && !isAdmin);
@@ -4523,6 +5397,7 @@ ${buildFinancialStateJsonForAI()}`;
                 let category = document.getElementById('txCategorySelect').value || 'outros';
                 const type = document.getElementById('txTypeSelect').value || 'expense';
                 const status = document.getElementById('txStatusSelect').value || 'pending';
+                const rawIncomeSource = document.getElementById('txIncomeSourceSelect')?.value || 'Salário';
                 const isRecurring = document.getElementById('txRecurringCheckbox').checked;
                 const paymentCode = (document.getElementById('txPaymentCodeInput').value || '').trim();
 
@@ -4531,8 +5406,14 @@ ${buildFinancialStateJsonForAI()}`;
                     return;
                 }
 
-                if (!editingTransactionId && category === 'outros') {
-                    category = classifyCategoryByText(`${description} ${store}`);
+                const incomeSource = (type === 'income' || type === 'sale')
+                    ? (rawIncomeSource === 'Outra Fonte de Renda' ? (store || description) : rawIncomeSource)
+                    : '';
+
+                if (!editingTransactionId) {
+                    if (type === 'sale') category = 'vendas';
+                    else if (type === 'income') category = 'salario';
+                    else if (category === 'outros') category = classifyCategoryByText(`${description} ${store}`);
                 }
 
                 if (editingTransactionId) {
@@ -4549,6 +5430,7 @@ ${buildFinancialStateJsonForAI()}`;
                             date,
                             category,
                             type: currentUser?.role === 'admin' ? type : prev.type,
+                            incomeSource: incomeSource || prev.incomeSource || '',
                             status: currentUser?.role === 'admin' ? status : prev.status,
                             isRecurring,
                             recurringGroupId: groupId,
@@ -4573,18 +5455,20 @@ ${buildFinancialStateJsonForAI()}`;
                         date,
                         category,
                         type,
+                        incomeSource,
                         status,
                         isRecurring,
                         recurringGroupId: groupId,
-                        paymentMethod: status === 'paid' ? 'Direto' : '',
+                        paymentMethod: status === 'paid' ? (incomeSource || 'Direto') : '',
                         paymentCode,
                         receiptDataUrl: pendingTxReceiptDataUrl
                     });
                     if (status === 'paid') {
-                        if (type === 'income') balance += amount;
-                        else balance -= amount;
+                        if (type === 'sale') salesBalance = getSafeSalesBalance() + amount;
+                        else if (type === 'income') salaryBalance = getSafeSalaryBalance() + amount;
+                        else deductFromChosenBalanceSource(amount, 'salary');
                     }
-                    showToast('Conta salva com sucesso!');
+                    showToast(incomeSource ? `Recebimento (${incomeSource}) salvo!` : 'Conta salva com sucesso!');
                 }
 
                 if (isRecurring) {
@@ -4669,6 +5553,7 @@ ${buildFinancialStateJsonForAI()}`;
 
                 document.getElementById('payBillDescLabel').textContent = tx.description;
                 document.getElementById('payBillAmountLabel').textContent = formatCurrency(tx.amount);
+                document.getElementById('payBillSourceSelect').value = 'salary';
 
                 const codeBox = document.getElementById('payBillCodeBox');
                 const codeText = document.getElementById('payBillCodeText');
@@ -4700,6 +5585,7 @@ ${buildFinancialStateJsonForAI()}`;
                 const idx = transactions.findIndex(t => t.id === payingTransactionId);
                 if (idx < 0) return;
                 const tx = transactions[idx];
+                const source = document.getElementById('payBillSourceSelect')?.value || 'salary';
                 tx.status = 'paid';
                 tx.paymentMethod = selectedPayMethod;
 
@@ -4719,7 +5605,7 @@ ${buildFinancialStateJsonForAI()}`;
                         card.status = 'pending';
                     }
                 } else {
-                    balance -= Number(tx.amount || 0);
+                    deductFromChosenBalanceSource(Number(tx.amount || 0), source);
                 }
 
                 const fileInput = document.getElementById('payBillReceiptInput');
@@ -4755,9 +5641,9 @@ ${buildFinancialStateJsonForAI()}`;
                 return sorted.map(t => ({
                     Data: formatDateBr(t.date),
                     Descrição: t.description,
-                    Loja: t.store || '-',
+                    Origem_Cliente: getExplicitIncomeSourceLabel(t) || t.store || '-',
                     Categoria: getCategoryMeta(t.category).name,
-                    Tipo: t.type === 'income' ? 'Entrada' : 'Conta / Gasto',
+                    Tipo: t.type === 'sale' ? 'Renda Extra / Venda' : (t.type === 'income' ? 'Renda Principal' : 'Conta / Despesa'),
                     Situação: getTransactionComputedStatus(t).label,
                     Valor: Number(t.amount || 0)
                 }));
@@ -4790,8 +5676,8 @@ ${buildFinancialStateJsonForAI()}`;
                 doc.text(`Zyon Finance - ${currentUser?.name || ''} (${formattedPeriod})`, 14, 16);
                 doc.autoTable({
                     startY: 22,
-                    head: [['Data', 'Descrição', 'Loja', 'Categoria', 'Tipo', 'Situação', 'Valor']],
-                    body: rows.map(r => [r.Data, r.Descrição, r.Loja, r.Categoria, r.Tipo, r.Situação, formatCurrency(r.Valor)])
+                    head: [['Data', 'Descrição', 'Origem/Cliente', 'Categoria', 'Tipo', 'Situação', 'Valor']],
+                    body: rows.map(r => [r.Data, r.Descrição, r.Origem_Cliente, r.Categoria, r.Tipo, r.Situação, formatCurrency(r.Valor)])
                 });
                 doc.save(`ZyonFinance_${currentUser?.id || 'perfil'}_${formattedPeriod.replace('/', '_')}.pdf`);
                 showToast('PDF exportado!');
@@ -4818,7 +5704,6 @@ ${buildFinancialStateJsonForAI()}`;
 
             // ==================== EVENTOS DE INTERFACE ====================
             function bindAllEvents() {
-                // Login & Biometrias
                 document.getElementById('btnBiometricFingerprint')?.addEventListener('click', handleFingerprintLogin);
                 document.getElementById('btnBiometricFace')?.addEventListener('click', () => startFacialCameraFlow('login'));
                 document.getElementById('btnPasswordLogin')?.addEventListener('click', handlePasswordLogin);
@@ -4830,7 +5715,33 @@ ${buildFinancialStateJsonForAI()}`;
                     if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
                 });
 
-                // Cadastro & Compartilhar
+                document.getElementById('btnQuickRegisterSaleMain')?.addEventListener('click', openSaleRegisterModal);
+                document.getElementById('btnMgmtRegisterSale')?.addEventListener('click', openSaleRegisterModal);
+                document.getElementById('btnOpenAddSaleInCat')?.addEventListener('click', openSaleRegisterModal);
+                document.getElementById('btnCloseSaleModal')?.addEventListener('click', () => document.getElementById('saleRegisterModal').classList.add('hidden'));
+                document.getElementById('btnCancelSaleModal')?.addEventListener('click', () => document.getElementById('saleRegisterModal').classList.add('hidden'));
+                document.getElementById('btnSaveSaleModal')?.addEventListener('click', saveSaleFromModal);
+
+                document.getElementById('btnQuickRegisterExtraMain')?.addEventListener('click', openExtraIncomeModal);
+                document.getElementById('btnMgmtRegisterExtra')?.addEventListener('click', openExtraIncomeModal);
+                document.getElementById('btnOpenAddExtraInCat')?.addEventListener('click', openExtraIncomeModal);
+                document.getElementById('btnCloseExtraIncomeModal')?.addEventListener('click', () => document.getElementById('extraIncomeModal').classList.add('hidden'));
+                document.getElementById('btnCancelExtraIncomeModal')?.addEventListener('click', () => document.getElementById('extraIncomeModal').classList.add('hidden'));
+                document.getElementById('btnSaveExtraIncomeModal')?.addEventListener('click', saveExtraIncomeFromModal);
+
+                document.getElementById('btnQuickRegisterSalaryMain')?.addEventListener('click', () => openTransactionModal(null, 'income'));
+                document.getElementById('btnMgmtRegisterSalary')?.addEventListener('click', () => openTransactionModal(null, 'income'));
+
+                document.getElementById('btnClosePayCardModal')?.addEventListener('click', () => document.getElementById('payCardInvoiceModal').classList.add('hidden'));
+                document.getElementById('btnCancelPayCardModal')?.addEventListener('click', () => document.getElementById('payCardInvoiceModal').classList.add('hidden'));
+                document.getElementById('btnConfirmPayCardModal')?.addEventListener('click', confirmPayCardInvoice);
+                document.querySelectorAll('.card-pay-source-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        selectedCardPaySource = btn.getAttribute('data-card-pay-source') || 'sales';
+                        updateCardPaySourceButtonsUI();
+                    });
+                });
+
                 document.getElementById('btnOpenSelfRegister')?.addEventListener('click', () => {
                     adminModalMode = 'self';
                     editingUserId = null;
@@ -4908,7 +5819,6 @@ ${buildFinancialStateJsonForAI()}`;
                     document.getElementById('btnInstallPwa').classList.add('hidden');
                 });
 
-                // Navegação Principal & Voz
                 document.getElementById('btnLogout')?.addEventListener('click', () => {
                     interruptAllSpeech();
                     currentUser = null;
@@ -4965,7 +5875,6 @@ ${buildFinancialStateJsonForAI()}`;
                     });
                 });
 
-                // Lembretes 5 dias antes: pergunta por voz se deseja ouvir e aguarda "sim" ou "ok"
                 document.getElementById('reminderAlertPill')?.addEventListener('click', () => {
                     const alerts = getAlertsExactly5DaysBeforeDue();
                     if (alerts.length === 0) {
@@ -4976,32 +5885,32 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                 });
 
-                // Modal Ajustar Saldo
                 document.getElementById('btnEditBalance')?.addEventListener('click', () => {
-                    document.getElementById('editBalanceInput').value = String(balance);
+                    document.getElementById('editSalaryBalanceInput').value = String(getSafeSalaryBalance());
+                    document.getElementById('editSalesBalanceInput').value = String(getSafeSalesBalance());
                     document.getElementById('editBalanceModal').classList.remove('hidden');
                 });
                 document.getElementById('btnCloseEditBalanceModal')?.addEventListener('click', () => document.getElementById('editBalanceModal').classList.add('hidden'));
                 document.getElementById('btnCancelEditBalance')?.addEventListener('click', () => document.getElementById('editBalanceModal').classList.add('hidden'));
                 document.getElementById('btnSaveEditBalance')?.addEventListener('click', () => {
-                    const raw = (document.getElementById('editBalanceInput').value || '').replace(',', '.');
-                    const num = Number(raw);
-                    if (isNaN(num)) {
-                        showToast('Informe um valor numérico válido.');
+                    const salNum = Number((document.getElementById('editSalaryBalanceInput').value || '0').replace(',', '.'));
+                    const saleNum = Number((document.getElementById('editSalesBalanceInput').value || '0').replace(',', '.'));
+                    if (isNaN(salNum) || isNaN(saleNum)) {
+                        showToast('Informe valores numéricos válidos.');
                         return;
                     }
-                    balance = num;
+                    salaryBalance = Math.max(0, salNum);
+                    salesBalance = Math.max(0, saleNum);
                     saveState();
                     renderAll();
                     document.getElementById('editBalanceModal').classList.add('hidden');
-                    showToast('Saldo atualizado!');
+                    showToast('Saldos atualizados!');
                 });
 
                 document.getElementById('btnEnrollFingerprint')?.addEventListener('click', enrollFingerprintForCurrentUser);
                 document.getElementById('btnEnrollFace')?.addEventListener('click', () => startFacialCameraFlow('enroll'));
                 document.getElementById('btnCloseFacialModal')?.addEventListener('click', stopFacialCamera);
 
-                // Recalibrar Biometria por Voz
                 document.getElementById('btnResetVoiceBiometric')?.addEventListener('click', () => {
                     if (!currentUser) return;
                     delete voicePrintsMap[currentUser.id];
@@ -5011,7 +5920,6 @@ ${buildFinancialStateJsonForAI()}`;
                     showToast('Biometria vocal limpa! Na sua próxima fala, sua voz será registrada.');
                 });
 
-                // Atualizar Indicadores Econômicos
                 document.getElementById('btnRefreshMarketIndicators')?.addEventListener('click', () => {
                     fetchLiveMarketIndicators(true);
                 });
@@ -5029,7 +5937,6 @@ ${buildFinancialStateJsonForAI()}`;
                     speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Aqui é o Jarvis, seu assistente financeiro no Zyon Finance. Como posso lhe auxiliar?`);
                 });
 
-                // Seções Expansíveis / Recolhíveis
                 document.querySelectorAll('[data-collapse-target]').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const targetId = btn.getAttribute('data-collapse-target');
@@ -5042,13 +5949,11 @@ ${buildFinancialStateJsonForAI()}`;
                     });
                 });
 
-                // Botão recolher/expandir Demais Usuários (Admin Joabe)
                 document.getElementById('btnToggleOtherUsersCollapse')?.addEventListener('click', () => {
                     isOtherUsersExpanded = !isOtherUsersExpanded;
                     renderAdminJoabeSection();
                 });
 
-                // Admin Joabe
                 document.getElementById('btnToggleGeminiKey')?.addEventListener('click', () => {
                     const inp = document.getElementById('geminiApiKeyInput');
                     if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -5101,7 +6006,7 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                     const openProfileId = e.target.closest('[data-open-user-profile]')?.getAttribute('data-open-user-profile');
                     if (openProfileId) {
-                        loadProfileData(openProfileId);
+                        loadProfileData(openProfileId, false);
                         showToast('Perfil carregado no painel!');
                         return;
                     }
@@ -5122,7 +6027,6 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                 });
 
-                // Seletor de Período Mês/Ano capitalizado ("Novembro/2026")
                 const handlePeriodDropdownChange = () => {
                     const mVal = document.getElementById('mgmtPeriodMonthSelect')?.value || '01';
                     const yVal = document.getElementById('mgmtPeriodYearSelect')?.value || String(new Date().getFullYear());
@@ -5182,8 +6086,8 @@ ${buildFinancialStateJsonForAI()}`;
                     document.getElementById('confirmDeleteCategoryModal').classList.add('hidden');
                 });
 
-                // Modal Lançamento
-                document.getElementById('btnOpenAddAccountInCat')?.addEventListener('click', () => openTransactionModal(null));
+                document.getElementById('btnOpenAddAccountInCat')?.addEventListener('click', () => openTransactionModal(null, 'expense'));
+                document.getElementById('txTypeSelect')?.addEventListener('change', syncTxModalIncomeSourceVisibility);
                 document.getElementById('btnCloseTxModal')?.addEventListener('click', () => document.getElementById('transactionModal').classList.add('hidden'));
                 document.getElementById('btnCancelTxModal')?.addEventListener('click', () => document.getElementById('transactionModal').classList.add('hidden'));
                 document.getElementById('btnSaveTxModal')?.addEventListener('click', saveTransactionFromModal);
@@ -5198,7 +6102,6 @@ ${buildFinancialStateJsonForAI()}`;
                     reader.readAsDataURL(file);
                 });
 
-                // Ações nos cards de lançamentos
                 document.getElementById('transactionsListContainer')?.addEventListener('click', (e) => {
                     const copyCode = e.target.closest('[data-copy-code]')?.getAttribute('data-copy-code');
                     if (copyCode) {
@@ -5217,6 +6120,20 @@ ${buildFinancialStateJsonForAI()}`;
                         if (tx?.receiptDataUrl) {
                             const win = window.open();
                             if (win) win.document.write(`<iframe src="${tx.receiptDataUrl}" style="width:100%;height:100%;border:0;"></iframe>`);
+                        }
+                        return;
+                    }
+                    const receiveTxId = e.target.closest('[data-receive-tx]')?.getAttribute('data-receive-tx');
+                    if (receiveTxId) {
+                        const tx = transactions.find(t => t.id === receiveTxId);
+                        if (tx && tx.status !== 'paid') {
+                            tx.status = 'paid';
+                            if (tx.type === 'sale') salesBalance = getSafeSalesBalance() + Number(tx.amount || 0);
+                            else salaryBalance = getSafeSalaryBalance() + Number(tx.amount || 0);
+                            saveState();
+                            renderAll();
+                            const src = getExplicitIncomeSourceLabel(tx);
+                            showToast(src ? `${src} confirmado e somado ao saldo!` : 'Recebimento confirmado!');
                         }
                         return;
                     }
@@ -5240,7 +6157,6 @@ ${buildFinancialStateJsonForAI()}`;
                     }
                 });
 
-                // Modal Nova Categoria
                 document.getElementById('btnOpenNewCategoryModal')?.addEventListener('click', () => openCategoryModal(null));
                 document.getElementById('btnCloseNewCategoryModal')?.addEventListener('click', () => document.getElementById('newCategoryModal').classList.add('hidden'));
                 document.getElementById('btnCancelNewCategory')?.addEventListener('click', () => document.getElementById('newCategoryModal').classList.add('hidden'));
@@ -5257,7 +6173,6 @@ ${buildFinancialStateJsonForAI()}`;
                     });
                 });
 
-                // Modal Pagar Conta
                 document.getElementById('btnClosePayBillModal')?.addEventListener('click', () => document.getElementById('payBillModal').classList.add('hidden'));
                 document.getElementById('btnCancelPayBill')?.addEventListener('click', () => document.getElementById('payBillModal').classList.add('hidden'));
                 document.getElementById('btnConfirmPayBill')?.addEventListener('click', confirmPayBill);
@@ -5286,7 +6201,6 @@ ${buildFinancialStateJsonForAI()}`;
                     });
                 });
 
-                // Modal Copiar Mês / Ano
                 document.getElementById('btnOpenCopyPeriodModal')?.addEventListener('click', () => {
                     const nextYm = getNextYearMonth(selectedPeriod);
                     const curYear = Number(selectedPeriod.split('-')[0]);
@@ -5345,7 +6259,6 @@ ${buildFinancialStateJsonForAI()}`;
                     showToast(`Ano ${curYear} copiado para ${nextYear}!`);
                 });
 
-                // Modal Importar Planilha
                 document.getElementById('btnOpenImportSpreadsheet')?.addEventListener('click', () => {
                     importedRowsBuffer = [];
                     const [yPart, mPart] = selectedPeriod.split('-');
@@ -5361,7 +6274,8 @@ ${buildFinancialStateJsonForAI()}`;
                 document.getElementById('btnDownloadSampleSheet')?.addEventListener('click', () => {
                     const ws = XLSX.utils.json_to_sheet([
                         { Descrição: 'Internet Fibra', Valor: 99.90, Data: `${selectedPeriod}-10`, Tipo: 'Conta' },
-                        { Descrição: 'Salário Mensal', Valor: 3500.00, Data: `${selectedPeriod}-05`, Tipo: 'Entrada' }
+                        { Descrição: 'Salário Mensal', Valor: 3500.00, Data: `${selectedPeriod}-05`, Tipo: 'Salário' },
+                        { Descrição: 'Sodexo Alimentação', Valor: 850.00, Data: `${selectedPeriod}-05`, Tipo: 'Sodexo' }
                     ]);
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'Modelo');
@@ -5380,8 +6294,12 @@ ${buildFinancialStateJsonForAI()}`;
                             const rawVal = row['Valor'] || row['Quantia'] || Object.values(row)[1] || 0;
                             const val = Number(String(rawVal).replace(/[^\d,.-]/g, '').replace(',', '.')) || 0;
                             const tipoRaw = String(row['Tipo'] || '').toLowerCase();
-                            const type = tipoRaw.includes('entr') || tipoRaw.includes('sal') ? 'income' : 'expense';
-                            return { description: String(desc), amount: val, type };
+                            const isSale = tipoRaw.includes('vend') || tipoRaw.includes('extra');
+                            const isSodexo = tipoRaw.includes('sodex') || String(desc).toLowerCase().includes('sodexo');
+                            const isInc = isSodexo || tipoRaw.includes('entr') || tipoRaw.includes('sal');
+                            const type = isSale ? 'sale' : (isInc ? 'income' : 'expense');
+                            const incomeSource = isSale ? (isJoabeProfileActive() ? 'Vendas' : 'Renda Extra') : (isSodexo ? 'Sodexo' : (isInc ? 'Salário' : ''));
+                            return { description: String(desc), amount: val, type, incomeSource };
                         }).filter(r => r.amount > 0);
 
                         const prevBox = document.getElementById('importPreviewContainer');
@@ -5402,14 +6320,16 @@ ${buildFinancialStateJsonForAI()}`;
                     const yVal = document.getElementById('importTargetYearSelect')?.value || selectedPeriod.split('-')[0];
                     const targetYm = `${yVal}-${mVal}`;
                     importedRowsBuffer.forEach(item => {
+                        const catId = item.type === 'sale' ? 'vendas' : (item.type === 'income' ? 'salario' : classifyCategoryByText(item.description));
                         transactions.unshift({
                             id: `tx_imp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                             description: item.description,
                             store: '',
                             amount: item.amount,
                             date: `${targetYm}-10`,
-                            category: classifyCategoryByText(item.description),
+                            category: catId,
                             type: item.type,
+                            incomeSource: item.incomeSource || '',
                             status: 'pending',
                             isRecurring: false,
                             recurringGroupId: '',
@@ -5425,18 +6345,15 @@ ${buildFinancialStateJsonForAI()}`;
                     showToast(`${importedRowsBuffer.length} lançamentos importados para ${formatPeriodMonthYear(targetYm)}!`);
                 });
 
-                // Modal 1: Dados do Cartão
                 document.getElementById('btnOpenAddCardModal')?.addEventListener('click', () => openCreditCardModal(null));
                 document.getElementById('btnCloseCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
                 document.getElementById('btnCancelCardModal')?.addEventListener('click', () => document.getElementById('creditCardModal').classList.add('hidden'));
                 document.getElementById('btnSaveCardModal')?.addEventListener('click', saveCreditCardFromModal);
 
-                // Modal 2: Adicionar / Editar Compra no Cartão
                 document.getElementById('btnCloseCardPurchaseModal')?.addEventListener('click', () => document.getElementById('cardPurchaseModal').classList.add('hidden'));
                 document.getElementById('btnCancelCardPurchaseModal')?.addEventListener('click', () => document.getElementById('cardPurchaseModal').classList.add('hidden'));
                 document.getElementById('btnSaveCardPurchaseModal')?.addEventListener('click', saveCardPurchaseFromModal);
 
-                // Eventos dentro da lista de Cartões e Compras
                 document.getElementById('creditCardsListContainer')?.addEventListener('click', (e) => {
                     const stopSpeakId = e.target.closest('[data-stop-speak-card]')?.getAttribute('data-stop-speak-card');
                     if (stopSpeakId) {
@@ -5460,10 +6377,14 @@ ${buildFinancialStateJsonForAI()}`;
                     if (toggleCardStatusId) {
                         const card = creditCards.find(c => c.id === toggleCardStatusId);
                         if (card) {
-                            card.status = card.status === 'paid' ? 'pending' : 'paid';
-                            saveState();
-                            renderAll();
-                            showToast(card.status === 'paid' ? `Fatura do cartão ${card.name} marcada como paga!` : `Fatura do cartão ${card.name} reaberta como a pagar!`);
+                            if (card.status === 'paid') {
+                                card.status = 'pending';
+                                saveState();
+                                renderAll();
+                                showToast(`Fatura do cartão ${card.name} marcada como a pagar!`);
+                            } else {
+                                openPayCardInvoiceModal(card.id);
+                            }
                         }
                         return;
                     }
@@ -5508,7 +6429,6 @@ ${buildFinancialStateJsonForAI()}`;
                 });
             }
 
-            // Hooks expostos para o módulo Firebase
             window.__afOnCloudReady = function () {
                 window.__afCloud.getPath('dados').then(dados => {
                     if (!dados) return;
@@ -5560,11 +6480,10 @@ ${buildFinancialStateJsonForAI()}`;
                 });
 
                 if (activeProfileUserId) {
-                    loadProfileData(activeProfileUserId);
+                    loadProfileData(activeProfileUserId, false);
                 }
             };
 
-            // ==================== INICIALIZAÇÃO SÍNCRONA IMEDIATA ====================
             initMatrixRainBackground();
             setupDynamicPwaManifest();
             populateYearSelectOptions();
@@ -5578,7 +6497,7 @@ ${buildFinancialStateJsonForAI()}`;
         })();
     </script>
 
-    <!-- ==================== MÓDULO ASSÍNCRONO FIREBASE (NÃO BLOQUEIA A UI SE OFFLINE) ==================== -->
+    <!-- ==================== MÓDULO ASSÍNCRONO FIREBASE ==================== -->
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
         import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -5610,4 +6529,4 @@ ${buildFinancialStateJsonForAI()}`;
         }
     </script>
 </body>
-</html>
+</html
