@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -308,811 +309,970 @@
                     <p id="voiceStatusSub" class="text-xs text-slate-500">Converse livremente com <span id="activeAssistantNameLabel" class="font-bold text-indigo-700">Millynha</span></p>
                 </div>
 
-                <!-- Botão de Interrupção Instantânea -->
+                <!-- Botão Discreto de Parar Fala -->
                 <button type="button" id="btnInterruptSpeech"
-                    class="hidden btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-2 rounded-full shadow-md flex items-center gap-1.5">
+                    class="hidden btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-                    <span>Falando — Toque para interromper</span>
+                    <span>Parar fala</span>
                 </button>
 
                 <!-- Transcrição / Resposta da Assistente -->
-                <div id="voiceTranscriptBox" class="hidden w-full bg-white/95 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-700 shadow-sm text-left leading-relaxed"></div>
+        // ==================== CONTROLE ATÔMICO DE ÁUDIO & INTERRUPÇÃO (BARGE-IN) ====================
+        let activeSpeechRecognition = null;
+        let isListening = false;
+        let isAssistantSpeaking = false;
+        let activeAudioTurnId = 0;
+        let activeTtsAbortController = null;
+        let activeHtmlAudio = null;
+        let activeAudioContext = null;
+        let activeAudioSource = null;
+        let speechReleaseTimer = null;
+        let autoListenTimer = null;
+        let wasPreviousSpeechInterrupted = false;
+        let bargeInMicStream = null;
+        let bargeInMonitorCtx = null;
+        let bargeInRafId = null;
+        let lastGreetingIndex = -1;
 
-                <!-- Campo de Pergunta / Comando Rápido por Texto -->
-                <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Pergunte algo ou lance uma conta..."
-                        class="flex-1 bg-white border border-slate-300 rounded-2xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-sm">
-                    <button type="button" id="btnSendTextQuestion"
-                        class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm">
-                        Enviar
-                    </button>
-                </div>
+        let voiceFlowState = null;
+        let pendingConfirmationAction = null;
+        let aiConversationHistory = [];
+        let hasGreetedThisSession = false;
+        let facialStream = null;
+        let deferredPwaPrompt = null;
+// ... existing code ... -->
+        function setAssistantSpeakingUI(speaking) {
+            isAssistantSpeaking = Boolean(speaking);
+            const orb = document.getElementById('btnVoiceOrb');
+            const interruptBtn = document.getElementById('btnInterruptSpeech');
+            const statusTitle = document.getElementById('voiceStatusTitle');
+            const dot = document.getElementById('voiceStateDot');
 
-                <!-- Sugestões Rápidas -->
-                <div class="pt-0.5 space-y-1.5 w-full">
-                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Sugestões rápidas</p>
-                    <div class="flex flex-wrap justify-center gap-1.5">
-                        <button type="button" data-voice-prompt="Resumo das minhas contas deste mês"
-                            class="btn-press bg-white/95 hover:bg-white border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Resumo do mês"
-                        </button>
-                        <button type="button" data-voice-prompt="Lançar conta de internet de 110 reais na Vivo dia 10"
-                            class="btn-press bg-white/95 hover:bg-white border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Lançar em 1 frase"
-                        </button>
-                        <button type="button" data-voice-prompt="Como posso economizar dinheiro este mês?"
-                            class="btn-press bg-white/95 hover:bg-white border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-                            "Dica de economia"
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
+            if (orb) orb.classList.toggle('orb-speaking', isAssistantSpeaking);
+            if (interruptBtn) interruptBtn.classList.toggle('hidden', !isAssistantSpeaking);
+            if (statusTitle && !isListening) {
+                statusTitle.textContent = isAssistantSpeaking ? `${selectedAssistant.toUpperCase()} FALANDO...` : 'APERTE E FALE';
+            }
+            if (dot && !isListening) {
+                dot.className = isAssistantSpeaking
+                    ? 'w-2 h-2 rounded-full bg-indigo-500 animate-ping'
+                    : 'w-2 h-2 rounded-full bg-emerald-500';
+            }
+        }
 
-    <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA ==================== -->
-    <div id="screenManagement" class="hidden min-h-dvh app-surface-bg flex flex-col">
-        <!-- Barra Superior -->
-        <header class="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-md border-b border-slate-800">
-            <button type="button" id="btnBackToVoice"
-                class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5">
-                <span>&larr; Voltar à Voz</span>
-            </button>
-            <div class="text-right">
-                <h2 class="text-sm font-extrabold">Gestão Financeira</h2>
-                <p id="mgmtProfileSubtitle" class="text-[11px] font-bold text-emerald-400">Perfil</p>
-            </div>
-        </header>
+        /**
+         * Gerenciador atômico de interrupção:
+         * Incrementa activeAudioTurnId, aborta requisições TTS pendentes,
+         * interrompe AudioContext/HTMLAudio e limpa a fila de síntese nativa.
+         */
+        function interruptAllSpeech(markInterrupted = true) {
+            if (isAssistantSpeaking && markInterrupted) {
+                wasPreviousSpeechInterrupted = true;
+            }
+            activeAudioTurnId++;
 
-        <main class="max-w-md w-full mx-auto p-4 space-y-3.5 pb-12">
-            <!-- Cartão de Saldo e Ações Rápidas -->
-            <section class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-4 shadow-lg space-y-3 border border-slate-700/60">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-bold uppercase text-slate-400">Saldo Atual do Perfil</p>
-                        <p id="mgmtBalanceDisplay" class="text-2xl font-black text-emerald-400">R$ 0,00</p>
-                    </div>
-                    <button type="button" id="btnEditBalance"
-                        class="btn-press bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold px-3 py-2 rounded-xl">
-                        Ajustar Saldo
-                    </button>
-                </div>
+            if (speechReleaseTimer) {
+                clearTimeout(speechReleaseTimer);
+                speechReleaseTimer = null;
+            }
+            if (autoListenTimer) {
+                clearTimeout(autoListenTimer);
+                autoListenTimer = null;
+            }
+            if (activeTtsAbortController) {
+                try { activeTtsAbortController.abort(); } catch (e) {}
+                activeTtsAbortController = null;
+            }
 
-                <!-- Biometria Digital e Cadastro Facial -->
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" id="btnEnrollFingerprint"
-                        class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                        <span>Cadastrar Digital</span>
-                    </button>
-                    <button type="button" id="btnEnrollFace"
-                        class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                        <span>Cadastro Facial</span>
-                    </button>
-                </div>
+            stopBargeInDetector();
 
-                <!-- Seletor de Assistente (Millynha / Jarvis) -->
-                <div class="bg-slate-950/60 border border-slate-700/70 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-slate-300">Assistente de Voz:</span>
-                    <div class="flex gap-1.5">
-                        <button type="button" id="btnSelectMillynha"
-                            class="px-3 py-1 rounded-xl text-xs font-extrabold bg-pink-600 text-white">
-                            Millynha
-                        </button>
-                        <button type="button" id="btnSelectJarvis"
-                            class="px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300">
-                            Jarvis
-                        </button>
-                    </div>
-                </div>
-            </section>
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.pause();
+                    window.speechSynthesis.cancel();
+                } catch (e) {}
+            }
 
-            <!-- RESUMO VISUAL MODERNO DO PERÍODO -->
-            <section class="bg-white/95 rounded-3xl p-4 shadow-sm border border-slate-200/90 space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-slate-900">Visão Geral do Período</h3>
-                        <p id="visualOverviewPeriodLabel" class="text-[11px] text-slate-500">Balanço de entradas, saídas e categorias</p>
-                    </div>
-                    <span id="visualBalanceBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        Equilibrado
-                    </span>
-                </div>
+            if (activeHtmlAudio) {
+                try {
+                    activeHtmlAudio.onended = null;
+                    activeHtmlAudio.onerror = null;
+                    activeHtmlAudio.pause();
+                    activeHtmlAudio.src = '';
+                } catch (e) {}
+                activeHtmlAudio = null;
+            }
 
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Entradas</span>
-                        <span id="visualIncomeAmount" class="text-sm font-black text-emerald-900 mt-0.5 block">R$ 0,00</span>
-                    </div>
-                    <div class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-3">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-700">Saídas / Contas</span>
-                        <span id="visualExpenseAmount" class="text-sm font-black text-rose-900 mt-0.5 block">R$ 0,00</span>
-                    </div>
-                </div>
+            if (activeAudioSource) {
+                try {
+                    activeAudioSource.onended = null;
+                    activeAudioSource.stop();
+                    activeAudioSource.disconnect();
+                } catch (e) {}
+                activeAudioSource = null;
+            }
 
-                <div class="space-y-1">
-                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
-                        <div id="visualIncomeBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
-                        <div id="visualExpenseBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
-                    </div>
-                </div>
+            if (activeAudioContext) {
+                try { activeAudioContext.close(); } catch (e) {}
+                activeAudioContext = null;
+            }
 
-                <div id="visualTopCategoriesList" class="space-y-2 pt-1"></div>
-            </section>
+            setAssistantSpeakingUI(false);
+        }
 
-            <!-- SEÇÃO ADMINISTRATIVA (EXPANSÍVEL) -->
-            <section id="adminJoabeSection" class="hidden bg-white/95 rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
-                <button type="button" data-collapse-target="adminJoabeBody" class="w-full flex items-center justify-between gap-2 text-left">
-                    <div class="flex items-center gap-2">
-                        <svg data-collapse-arrow="adminJoabeBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                        <div>
-                            <h3 class="text-sm font-extrabold text-slate-900">Painel Gerenciável do Administrador</h3>
-                            <p class="text-[11px] text-slate-500">Toque para recolher ou expandir • Gerenciar usuários e IA</p>
-                        </div>
-                    </div>
-                </button>
+        function handleAfterSpeechFinished(turnId, options = {}) {
+            if (turnId !== activeAudioTurnId) return;
+            const shouldReopenMic = Boolean(voiceFlowState || pendingConfirmationAction) && options.autoListenAfter === true;
+            if (shouldReopenMic) {
+                if (autoListenTimer) clearTimeout(autoListenTimer);
+                autoListenTimer = setTimeout(() => {
+                    autoListenTimer = null;
+                    if (turnId === activeAudioTurnId && !isAssistantSpeaking && !isListening && currentUser && (voiceFlowState || pendingConfirmationAction)) {
+                        startVoiceRecognition();
+                    }
+                }, 260);
+            }
+        }
 
-                <div id="adminJoabeBody" class="space-y-3.5 pt-1">
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
-                        <label class="block text-xs font-extrabold text-slate-800">Chave IA &amp; Voz Neural (Gemini API Key)</label>
-                        <div class="flex gap-1.5">
-                            <input type="password" id="geminiApiKeyInput" placeholder="Cole sua chave AIzaSy..."
-                                class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500">
-                            <button type="button" id="btnToggleGeminiKey"
-                                class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold px-2.5 rounded-xl">
-                                Ver
-                            </button>
-                            <button type="button" id="btnSaveGeminiKey"
-                                class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-3 rounded-xl">
-                                Salvar
-                            </button>
-                        </div>
-                        <div class="flex items-center justify-between pt-0.5">
-                            <span id="geminiKeyStatusText" class="text-[11px] text-slate-500">Voz padrão ativa</span>
-                            <button type="button" id="btnTestVoiceSample" class="text-[11px] font-extrabold text-blue-600 underline">
-                                Testar Voz Agora
-                            </button>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Estilo da IA</label>
-                                <select id="aiPersonaStyleSelect" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
-                                    <option value="friendly">Amigável e Fluida</option>
-                                    <option value="objective">Direta e Objetiva</option>
-                                    <option value="consultant">Consultora Estratégica</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Criatividade Neural</label>
-                                <select id="aiTemperatureSelect" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
-                                    <option value="0.65">Equilibrada (0.65)</option>
-                                    <option value="0.85">Expressiva (0.85)</option>
-                                    <option value="0.25">Precisa (0.25)</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
+        function splitTextIntoNaturalPhrases(text) {
+            const clean = String(text || '').replace(/\s+/g, ' ').trim();
+            if (!clean) return [];
+            return clean.match(/[^.!?;]+[.!?;]*\s*/g)?.map(s => s.trim()).filter(Boolean) || [clean];
+        }
 
-                    <div id="pendingUsersContainer" class="hidden space-y-2">
-                        <h4 class="text-xs font-extrabold text-amber-700 uppercase">Cadastros Aguardando Aprovação</h4>
-                        <div id="pendingUsersList" class="space-y-2"></div>
-                    </div>
+        function speakWithBrowserPtBr(text, turnId, options = {}) {
+            if (turnId !== activeAudioTurnId) return;
+            if (!('speechSynthesis' in window)) {
+                setAssistantSpeakingUI(false);
+                return;
+            }
 
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
-                            <div class="flex items-center gap-1.5">
-                                <select id="adminSummaryScopeSelect" class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-1 text-[11px] font-bold text-slate-800">
-                                    <option value="month">Mês Atual</option>
-                                    <option value="all">Todos os Meses</option>
-                                </select>
-                                <button type="button" id="btnAdminAddUser"
-                                    class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">
-                                    + Usuário
-                                </button>
-                            </div>
-                        </div>
-                        <div id="adminUsersList" class="space-y-2"></div>
-                    </div>
-                </div>
-            </section>
+            try {
+                window.speechSynthesis.cancel();
+            } catch (e) {}
 
-            <!-- GASTOS E CONTAS POR PERÍODO / CATEGORIAS -->
-            <section class="bg-white/95 rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
-                <div class="space-y-2.5">
-                    <button type="button" data-collapse-target="categoriesSectionBody" class="w-full flex items-center justify-between gap-2 text-left">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <svg data-collapse-arrow="categoriesSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                            <div>
-                                <h3 class="text-sm font-extrabold text-slate-900 leading-snug">Categorias &amp; Contas do Período</h3>
-                                <p class="text-[11px] text-slate-500">Toque para recolher ou expandir</p>
-                            </div>
-                        </div>
-                    </button>
+            // Aguarda 70ms após cancel() para contornar o bug assíncrono do Chrome/Android
+            // onde cancel() + speak() imediato retém a fila antiga ou engole a nova fala.
+            speechReleaseTimer = setTimeout(() => {
+                speechReleaseTimer = null;
+                if (turnId !== activeAudioTurnId) return;
 
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" id="btnOpenAddAccountInCat"
-                            class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                            + Conta / Entrada
-                        </button>
-                        <button type="button" id="btnOpenNewCategoryModal"
-                            class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                            + Nova Categoria
-                        </button>
-                        <button type="button" id="btnOpenCopyPeriodModal"
-                            class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                            Copiar Mês/Ano
-                        </button>
-                    </div>
-                </div>
+                try {
+                    const phrases = splitTextIntoNaturalPhrases(text);
+                    if (phrases.length === 0) return;
 
-                <div id="categoriesSectionBody" class="space-y-3 pt-1">
-                    <div class="space-y-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
-                        <input type="month" id="mgmtPeriodFilter"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500">
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" id="btnOpenImportSpreadsheet"
-                                class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
-                                Importar Excel
-                            </button>
-                            <button type="button" id="btnExportExcel"
-                                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
-                                Exportar Excel
-                            </button>
-                            <button type="button" id="btnExportPdf"
-                                class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
-                                Exportar PDF
-                            </button>
-                        </div>
-                    </div>
+                    const voices = window.speechSynthesis.getVoices() || [];
+                    const ptBrVoices = voices.filter(v =>
+                        (v.lang || '').toLowerCase() === 'pt-br' || (v.lang || '').toLowerCase().startsWith('pt_br')
+                    );
 
-                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
-                        <button type="button" id="btnViewModeAll"
-                            class="py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-colors text-center">
-                            Lista Completa
-                        </button>
-                        <button type="button" id="btnViewModeByCategory"
-                            class="py-2 px-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-colors text-center">
-                            Por Categoria
-                        </button>
-                    </div>
+                    let chosenVoice = null;
+                    if (ptBrVoices.length > 0) {
+                        if (selectedAssistant === 'Jarvis') {
+                            chosenVoice = ptBrVoices.find(v => /natural|neural|online|google/i.test(v.name) && /daniel|felipe|ricardo|antonio|male/i.test(v.name))
+                                || ptBrVoices.find(v => /daniel|felipe|ricardo|antonio|male|masculin/i.test(v.name))
+                                || ptBrVoices[0];
+                        } else {
+                            chosenVoice = ptBrVoices.find(v => /natural|neural|online|google/i.test(v.name) && /francisca|thalita|maria|luciana|fernanda|female/i.test(v.name))
+                                || ptBrVoices.find(v => /francisca|thalita|maria|luciana|fernanda|female|feminin/i.test(v.name))
+                                || ptBrVoices[0];
+                        }
+                    }
 
-                    <div id="categoriesFilterSection" class="hidden space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-slate-500">Toque em uma categoria para selecionar, editar ou excluir:</span>
-                            <button type="button" id="btnClearCategoryFilter" class="hidden text-[11px] font-extrabold text-blue-600 underline">
-                                Mostrar todas
-                            </button>
-                        </div>
-                        <div id="categoriesSummaryGrid" class="grid grid-cols-2 gap-2"></div>
+                    setAssistantSpeakingUI(true);
+                    startBargeInDetector(turnId);
 
-                        <div id="selectedCategoryActionBar" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                            <span id="selectedCategoryActionLabel" class="text-xs font-extrabold text-blue-950 truncate">Categoria</span>
-                            <div class="flex items-center gap-1.5 flex-shrink-0">
-                                <button type="button" id="btnEditSelectedCategory"
-                                    class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">
-                                    Editar / Valor
-                                </button>
-                                <button type="button" id="btnAskDeleteSelectedCategory"
-                                    class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">
-                                    Excluir
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    let index = 0;
+                    const speakNextChunk = () => {
+                        if (turnId !== activeAudioTurnId) return;
+                        if (index >= phrases.length) {
+                            stopBargeInDetector();
+                            setAssistantSpeakingUI(false);
+                            handleAfterSpeechFinished(turnId, options);
+                            return;
+                        }
 
-                    <div class="space-y-2 pt-1">
-                        <div class="flex flex-wrap items-center justify-between gap-1">
-                            <span id="transactionsListHeaderTitle" class="text-xs font-extrabold text-slate-800">Lista Completa</span>
-                            <span id="periodTotalSummary" class="text-[11px] font-extrabold text-slate-600"></span>
-                        </div>
-                        <div id="transactionsListContainer" class="space-y-2 max-h-96 overflow-y-auto custom-scroll pr-1"></div>
-                    </div>
-                </div>
-            </section>
+                        const utter = new SpeechSynthesisUtterance(phrases[index]);
+                        utter.lang = 'pt-BR';
+                        if (chosenVoice) utter.voice = chosenVoice;
+                        utter.pitch = selectedAssistant === 'Jarvis' ? 0.90 : 1.04;
+                        utter.rate = selectedAssistant === 'Jarvis' ? 1.03 : 1.06;
 
-            <!-- CARTÕES DE CRÉDITO -->
-            <section class="bg-white/95 rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0">
-                        <svg data-collapse-arrow="creditCardsBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                        <div>
-                            <h3 class="text-sm font-extrabold text-slate-900">Cartões de Crédito</h3>
-                            <p class="text-[11px] text-slate-500">Limite do cartão e compras separadas</p>
-                        </div>
-                    </button>
-                    <button type="button" id="btnOpenAddCardModal"
-                        class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl">
-                        + Novo Cartão
-                    </button>
-                </div>
+                        utter.onend = () => {
+                            if (turnId !== activeAudioTurnId) return;
+                            index++;
+                            setTimeout(speakNextChunk, 45);
+                        };
+                        utter.onerror = () => {
+                            if (turnId !== activeAudioTurnId) return;
+                            stopBargeInDetector();
+                            setAssistantSpeakingUI(false);
+                        };
+                        window.speechSynthesis.speak(utter);
+                    };
 
-                <div id="creditCardsBody" class="space-y-3 pt-1">
-                    <div id="creditCardsListContainer" class="space-y-3"></div>
-                </div>
-            </section>
-        </main>
-    </div>
+                    speakNextChunk();
+                } catch (e) {
+                    if (turnId === activeAudioTurnId) {
+                        stopBargeInDetector();
+                        setAssistantSpeakingUI(false);
+                    }
+                }
+            }, 70);
+        }
 
-    <!-- ==================== MODAL: CADASTRAR / EDITAR CONTA OU LANÇAMENTO ==================== -->
-    <div id="transactionModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
-            <div class="flex items-center justify-between">
-                <h3 id="txModalTitle" class="text-base font-black text-slate-900">Cadastrar Conta / Entrada</h3>
-                <button type="button" id="btnCloseTxModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
+        async function speakText(text, userPromptForBox = '', options = {}) {
+            interruptAllSpeech(false);
+            const turnId = ++activeAudioTurnId;
 
-            <div class="space-y-2.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição (Conta, Salário ou Entrada)</label>
-                    <input type="text" id="txDescriptionInput" placeholder="Ex: Salário, Internet Fibra, Energia, Mercado..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                </div>
+            const box = document.getElementById('voiceTranscriptBox');
+            if (box) {
+                const userHtml = userPromptForBox
+                    ? `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${userPromptForBox}</div>`
+                    : '';
+                box.innerHTML = `${userHtml}<div class="text-slate-800"><strong class="text-indigo-700">${selectedAssistant}:</strong> ${text}</div>`;
+                box.classList.remove('hidden');
+            }
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Loja / Estabelecimento / Empresa (opcional)</label>
-                    <input type="text" id="txStoreInput" placeholder="Ex: Enel, Vivo, Carrefour, Amazon..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                </div>
+            if (geminiApiKey) {
+                const abortCtrl = new AbortController();
+                activeTtsAbortController = abortCtrl;
+                try {
+                    const voiceName = selectedAssistant === 'Jarvis' ? 'Fenrir' : 'Aoede';
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: abortCtrl.signal,
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text }] }],
+                            generationConfig: {
+                                responseModalities: ['AUDIO'],
+                                speechConfig: {
+                                    voiceConfig: {
+                                        prebuiltVoiceConfig: { voiceName }
+                                    }
+                                }
+                            }
+                        })
+                    });
+                    if (turnId !== activeAudioTurnId) return;
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        if (turnId !== activeAudioTurnId) return;
+                        const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+                        if (inline && inline.data) {
+                            activeTtsAbortController = null;
+                            playPcmBase64Audio(inline.data, inline.mimeType || 'audio/pcm;rate=24000', turnId, options);
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                } finally {
+                    if (activeTtsAbortController === abortCtrl) {
+                        activeTtsAbortController = null;
+                    }
+                }
+            }
 
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor (R$)</label>
-                        <input type="number" step="0.01" id="txAmountInput" placeholder="0,00"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Data / Vencimento</label>
-                        <input type="date" id="txDateInput"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    </div>
-                </div>
+            if (turnId === activeAudioTurnId) {
+                speakWithBrowserPtBr(text, turnId, options);
+            }
+        }
 
-                <div id="txCategoryWrapper">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Categoria</label>
-                    <select id="txCategorySelect"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500"></select>
-                </div>
+        function playPcmBase64Audio(base64Data, mimeType, turnId, options = {}) {
+            try {
+                if (turnId !== activeAudioTurnId) return;
+                const binary = atob(base64Data);
+                const len = binary.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
 
-                <div id="txStatusWrapper" class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo</label>
-                        <select id="txTypeSelect"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
-                            <option value="expense">Conta / Gasto</option>
-                            <option value="income">Salário / Entrada</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Situação</label>
-                        <select id="txStatusSelect"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
-                            <option value="pending">Pendente (A Pagar)</option>
-                            <option value="paid">Pago / Recebido</option>
-                        </select>
-                    </div>
-                </div>
+                if (turnId !== activeAudioTurnId) return;
+                setAssistantSpeakingUI(true);
+                startBargeInDetector(turnId);
 
-                <label class="flex items-center gap-2.5 bg-blue-50/70 border border-blue-200 rounded-2xl p-3 cursor-pointer">
-                    <input type="checkbox" id="txRecurringCheckbox" class="w-4 h-4 accent-blue-600 rounded">
-                    <div>
-                        <span class="block text-xs font-extrabold text-slate-900">Marcar como Recorrente</span>
-                        <span class="block text-[11px] text-slate-600">Repete automaticamente todo mês (salário, entradas ou contas)</span>
-                    </div>
-                </label>
+                if (mimeType.includes('wav') || mimeType.includes('mp3') || mimeType.includes('ogg')) {
+                    const blob = new Blob([bytes], { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    const audio = new Audio(url);
+                    activeHtmlAudio = audio;
+                    audio.onended = () => {
+                        if (turnId !== activeAudioTurnId) return;
+                        activeHtmlAudio = null;
+                        stopBargeInDetector();
+                        setAssistantSpeakingUI(false);
+                        handleAfterSpeechFinished(turnId, options);
+                    };
+                    audio.onerror = () => {
+                        if (turnId !== activeAudioTurnId) return;
+                        activeHtmlAudio = null;
+                        stopBargeInDetector();
+                        setAssistantSpeakingUI(false);
+                    };
+                    audio.play().catch(() => {
+                        if (turnId === activeAudioTurnId) {
+                            stopBargeInDetector();
+                            setAssistantSpeakingUI(false);
+                        }
+                    });
+                    return;
+                }
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Chave PIX ou Código do Boleto (opcional)</label>
-                    <input type="text" id="txPaymentCodeInput" placeholder="Cole a chave PIX ou linha digitável do boleto"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
-                </div>
+                const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                const sampleRate = sampleRateMatch ? Number(sampleRateMatch[1]) : 24000;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx({ sampleRate });
+                activeAudioContext = ctx;
+                const samples = bytes.length / 2;
+                const buffer = ctx.createBuffer(1, samples, sampleRate);
+                const channel = buffer.getChannelData(0);
+                const view = new DataView(bytes.buffer);
+                for (let i = 0; i < samples; i++) {
+                    channel[i] = view.getInt16(i * 2, true) / 32768;
+                }
+                const source = ctx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(ctx.destination);
+                activeAudioSource = source;
+                source.onended = () => {
+                    if (turnId !== activeAudioTurnId) return;
+                    activeAudioSource = null;
+                    stopBargeInDetector();
+                    setAssistantSpeakingUI(false);
+                    handleAfterSpeechFinished(turnId, options);
+                };
+                source.start();
+            } catch (e) {
+                if (turnId === activeAudioTurnId) {
+                    stopBargeInDetector();
+                    setAssistantSpeakingUI(false);
+                }
+            }
+        }
+// ... existing code ... -->
+        // ==================== CÉREBRO CALIBRADO & OPERAÇÕES FINANCEIRAS SEGURAS ====================
+        function normalizeSearchText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Anexar Comprovante (opcional)</label>
-                    <input type="file" id="txReceiptFileInput" accept="image/*,.pdf"
-                        class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700">
-                    <p id="txReceiptStatusLabel" class="text-[11px] text-emerald-700 font-semibold mt-1"></p>
-                </div>
-            </div>
+        function findBestMatchingTransaction(queryText) {
+            const normQuery = normalizeSearchText(queryText);
+            if (!normQuery) return null;
 
-            <div class="flex gap-2 pt-2">
-                <button type="button" id="btnCancelTxModal"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnSaveTxModal"
-                    class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar
-                </button>
-            </div>
-        </div>
-    </div>
+            const periodTxs = getFilteredTransactionsForPeriod();
+            const pool = periodTxs.length > 0 ? periodTxs : transactions;
+            if (pool.length === 0) return null;
 
-    <!-- ==================== MODAL: CRIAR / EDITAR CATEGORIA ==================== -->
-    <div id="newCategoryModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <h3 id="categoryModalTitle" class="text-base font-black text-slate-900">Criar Nova Categoria</h3>
-                <button type="button" id="btnCloseNewCategoryModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
+            const stopWords = new Set(['a', 'o', 'as', 'os', 'de', 'do', 'da', 'dos', 'das', 'em', 'na', 'no', 'para', 'pra', 'por', 'conta', 'contas', 'valor', 'lancamento', 'gasto', 'despesa', 'entrada', 'salario', 'alterar', 'mudar', 'editar', 'atualizar', 'apagar', 'excluir', 'remover', 'deletar', 'pagar', 'paguei', 'marcar', 'como', 'paga', 'pago', 'reais', 'real', 'dia']);
+            const queryTokens = normQuery.split(' ').filter(w => w.length > 1 && !stopWords.has(w) && !/^\d+$/.test(w));
 
-            <div class="space-y-2.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome da Categoria</label>
-                    <input type="text" id="newCatNameInput" placeholder="Ex: Educação, Investimentos, Pet, Oficina..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                </div>
+            let bestMatch = null;
+            let bestScore = 0;
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Ícone</label>
-                    <div id="newCatIconPicker" class="grid grid-cols-6 gap-1.5">
-                        <button type="button" data-cat-icon="📁" class="cat-icon-opt py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-base">📁</button>
-                        <button type="button" data-cat-icon="🎓" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">🎓</button>
-                        <button type="button" data-cat-icon="📈" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">📈</button>
-                        <button type="button" data-cat-icon="🐾" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">🐾</button>
-                        <button type="button" data-cat-icon="🔧" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">🔧</button>
-                        <button type="button" data-cat-icon="✈️" class="cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base">✈️</button>
-                    </div>
-                </div>
+            pool.forEach(tx => {
+                const hay = normalizeSearchText(`${tx.description} ${tx.store || ''}`);
+                if (!hay) return;
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Palavras-chave para IA classificar (opcional)</label>
-                    <input type="text" id="newCatKeywordsInput" placeholder="Ex: faculdade, curso, escola, livro"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
-                </div>
+                let score = 0;
+                if (normQuery.includes(hay) || hay.includes(normQuery)) {
+                    score += 10;
+                }
+                queryTokens.forEach(tok => {
+                    if (hay.includes(tok)) score += 3;
+                });
 
-                <div id="editCatPeriodValueWrapper" class="hidden">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Valor Total da Categoria neste Mês (R$)</label>
-                    <input type="number" step="0.01" id="editCatPeriodValueInput" placeholder="0,00"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                </div>
-            </div>
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = tx;
+                }
+            });
 
-            <div class="flex gap-2 pt-2">
-                <button type="button" id="btnCancelNewCategory"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnSaveNewCategory"
-                    class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar
-                </button>
-            </div>
-        </div>
-    </div>
+            return bestScore >= 3 ? bestMatch : null;
+        }
 
-    <!-- ==================== MODAL: CONFIRMAR EXCLUSÃO DE CATEGORIA ==================== -->
-    <div id="confirmDeleteCategoryModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl text-center">
-            <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl font-black">!</div>
-            <h3 class="text-base font-black text-slate-900">Excluir Categoria?</h3>
-            <p id="confirmDeleteCategoryText" class="text-xs text-slate-600">Tem certeza que deseja excluir esta categoria?</p>
-            <div class="flex gap-2 pt-1">
-                <button type="button" id="btnCancelDeleteCategory"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnConfirmDeleteCategory"
-                    class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Confirmar Excluir
-                </button>
-            </div>
-        </div>
-    </div>
+        function findBestMatchingCategory(queryText) {
+            const normQuery = normalizeSearchText(queryText);
+            if (!normQuery) return null;
+            return allCategories.find(c => {
+                const normCat = normalizeSearchText(c.name);
+                return normQuery.includes(normCat) || normCat.includes(normQuery);
+            }) || null;
+        }
 
-    <!-- ==================== MODAL: COPIAR MÊS OU ANO ==================== -->
-    <div id="copyPeriodModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">Copiar Mês ou Ano</h3>
-                <button type="button" id="btnCloseCopyPeriodModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
-            <p class="text-xs text-slate-500">Escolha se deseja replicar os lançamentos do mês atual ou do ano inteiro para o próximo período:</p>
-            <div class="space-y-2">
-                <button type="button" id="btnCopyToNextMonth"
-                    class="w-full btn-press bg-blue-600 hover:bg-blue-500 text-white rounded-2xl p-3.5 text-left space-y-0.5">
-                    <span class="block text-xs font-extrabold">Copiar Mês para o Próximo Mês</span>
-                    <span id="copyNextMonthDesc" class="block text-[11px] text-blue-100">Copiar para o próximo mês</span>
-                </button>
-                <button type="button" id="btnCopyToNextYear"
-                    class="w-full btn-press bg-slate-900 hover:bg-slate-800 text-white rounded-2xl p-3.5 text-left space-y-0.5">
-                    <span class="block text-xs font-extrabold">Copiar Ano Inteiro para o Próximo Ano</span>
-                    <span id="copyNextYearDesc" class="block text-[11px] text-slate-300">Copiar para o próximo ano</span>
-                </button>
-            </div>
-            <button type="button" id="btnCancelCopyPeriod"
-                class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                Fechar
-            </button>
-        </div>
-    </div>
+        function executeConfirmedPendingAction() {
+            if (!pendingConfirmationAction) return 'Não há nenhuma alteração ou exclusão aguardando confirmação.';
+            const act = pendingConfirmationAction;
+            pendingConfirmationAction = null;
 
-    <!-- ==================== MODAL: PAGAR CONTA (PIX / CARTÃO / DINHEIRO) ==================== -->
-    <div id="payBillModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">Confirmar Pagamento</h3>
-                <button type="button" id="btnClosePayBillModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
-                <span id="payBillDescLabel" class="text-xs font-extrabold text-slate-800">Conta</span>
-                <span id="payBillAmountLabel" class="text-sm font-black text-rose-600">R$ 0,00</span>
-            </div>
-            <div id="payBillCodeBox" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                <span id="payBillCodeText" class="text-[11px] font-mono text-blue-950 truncate"></span>
-                <button type="button" id="btnCopyPayBillCode" class="bg-blue-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-xl flex-shrink-0">Copiar</button>
-            </div>
-            <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-700">Forma de Pagamento</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-pay-method="PIX" class="pay-method-btn py-2.5 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-extrabold">PIX</button>
-                    <button type="button" data-pay-method="Cartão" class="pay-method-btn py-2.5 px-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold">Cartão</button>
-                    <button type="button" data-pay-method="Dinheiro" class="pay-method-btn py-2.5 px-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold">Dinheiro</button>
-                </div>
-            </div>
-            <div id="payBillCardSelectWrapper" class="hidden">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Selecione o Cartão</label>
-                <select id="payBillCardSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white"></select>
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Anexar Comprovante (opcional)</label>
-                <input type="file" id="payBillReceiptInput" accept="image/*,.pdf"
-                    class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700">
-            </div>
-            <div class="flex gap-2 pt-2">
-                <button type="button" id="btnCancelPayBill"
-                    class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnConfirmPayBill"
-                    class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Confirmar Pago
-                </button>
-            </div>
-        </div>
-    </div>
+            if (act.type === 'update_tx') {
+                const idx = transactions.findIndex(t => t.id === act.txId);
+                if (idx < 0) return 'Não localizei mais esse lançamento para alterar.';
+                const prev = transactions[idx];
+                const oldAmt = Number(prev.amount || 0);
+                const newAmt = act.newAmount !== undefined ? Number(act.newAmount) : oldAmt;
+                const newDate = act.newDate || prev.date;
+                const newDesc = act.newDescription || prev.description;
 
-    <!-- ==================== MODAL: IMPORTAR PLANILHA ==================== -->
-    <div id="importSpreadsheetModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-slate-900">Importar Planilha Excel / CSV</h3>
-                <button type="button" id="btnCloseImportModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
-            <div class="space-y-2.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Mês de Destino</label>
-                    <input type="month" id="importTargetPeriodInput" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Arquivo (.xlsx, .xls, .csv)</label>
-                    <input type="file" id="spreadsheetFileInput" accept=".xlsx,.xls,.csv"
-                        class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700">
-                </div>
-                <div id="importPreviewContainer" class="hidden space-y-1.5 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-                    <p id="importPreviewSummary" class="text-xs font-extrabold text-slate-800"></p>
-                    <div id="importPreviewList" class="space-y-1 max-h-36 overflow-y-auto custom-scroll"></div>
-                </div>
-            </div>
-            <div class="flex gap-2 pt-2">
-                <button type="button" id="btnDownloadSampleSheet"
-                    class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 px-3 rounded-xl">
-                    Modelo
-                </button>
-                <button type="button" id="btnConfirmImportSheet"
-                    class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Importar para o Mês
-                </button>
-            </div>
-        </div>
-    </div>
+                if (prev.status === 'paid' && newAmt !== oldAmt) {
+                    const diff = newAmt - oldAmt;
+                    if (prev.type === 'income') balance += diff;
+                    else balance -= diff;
+                }
 
-    <!-- ==================== MODAL 1: DADOS DO CARTÃO ==================== -->
-    <div id="creditCardModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 id="cardModalTitle" class="text-base font-black text-slate-900">Dados do Cartão de Crédito</h3>
-                    <p class="text-[11px] text-slate-500">Defina o nome, limite, vencimento e situação da fatura</p>
-                </div>
-                <button type="button" id="btnCloseCardModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
+                transactions[idx] = {
+                    ...prev,
+                    description: newDesc,
+                    amount: newAmt,
+                    date: newDate
+                };
+                saveState();
+                renderAll();
+                return `Alteração confirmada! ${newDesc} agora está com valor de ${formatCurrency(newAmt)} e data ${formatDateBr(newDate)}.`;
+            }
 
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Cartão</label>
-                    <input type="text" id="cardNameInput" placeholder="Ex: Nubank, Itaú, Inter, Santander..."
-                        class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-500">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Limite Total (R$)</label>
-                        <input type="number" step="0.01" id="cardLimitInput" placeholder="0,00"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Dia de Vencimento</label>
-                        <input type="number" min="1" max="31" id="cardDueDayInput" placeholder="Ex: 10"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-500">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Situação Geral da Fatura do Cartão</label>
-                    <select id="cardStatusSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold">
-                        <option value="pending">Pendente (Fatura em Aberto)</option>
-                        <option value="paid">Pago (Fatura Quitada)</option>
-                    </select>
-                </div>
-            </div>
+            if (act.type === 'delete_tx') {
+                const idx = transactions.findIndex(t => t.id === act.txId);
+                if (idx < 0) return 'Esse lançamento já foi removido.';
+                const removed = transactions[idx];
+                if (removed.status === 'paid') {
+                    if (removed.type === 'income') balance -= Number(removed.amount || 0);
+                    else balance += Number(removed.amount || 0);
+                }
+                transactions.splice(idx, 1);
+                saveState();
+                renderAll();
+                return `Pronto! Excluí ${removed.description} no valor de ${formatCurrency(removed.amount)}.`;
+            }
 
-            <div class="flex gap-2 pt-1">
-                <button type="button" id="btnCancelCardModal"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnSaveCardModal"
-                    class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar Cartão
-                </button>
-            </div>
-        </div>
-    </div>
+            if (act.type === 'delete_cat') {
+                const cat = getCategoryMeta(act.catId);
+                const ok = deleteCategoryById(act.catId);
+                return ok ? `Categoria ${cat.name} excluída com sucesso.` : 'Não foi possível excluir essa categoria.';
+            }
 
-    <!-- ==================== MODAL 2: ADICIONAR / EDITAR COMPRA NO CARTÃO ==================== -->
-    <div id="cardPurchaseModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 id="cardPurchaseModalTitle" class="text-base font-black text-slate-900">Nova Compra no Cartão</h3>
-                    <p id="cardPurchaseModalSubtitle" class="text-[11px] font-bold text-indigo-600">Cartão</p>
-                </div>
-                <button type="button" id="btnCloseCardPurchaseModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
+            return 'Operação concluída.';
+        }
 
-            <div class="space-y-2.5">
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Loja / Estabelecimento</label>
-                        <input type="text" id="cpStoreInput" placeholder="Ex: Amazon, Mercado Livre..."
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Data da Compra</label>
-                        <input type="date" id="cpDateInput"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    </div>
-                </div>
+        function markTransactionPaidByVoice(tx, method = 'PIX') {
+            const idx = transactions.findIndex(t => t.id === tx.id);
+            if (idx < 0) return 'Não encontrei esse lançamento.';
+            const item = transactions[idx];
+            if (item.status === 'paid') {
+                return `${item.description} de ${formatCurrency(item.amount)} já está marcada como paga.`;
+            }
+            item.status = 'paid';
+            item.paymentMethod = method;
+            if (item.type === 'income') balance += Number(item.amount || 0);
+            else balance -= Number(item.amount || 0);
+            saveState();
+            renderAll();
+            return `Feito! Marquei ${item.description} de ${formatCurrency(item.amount)} como paga via ${method}. Seu saldo atual é ${formatCurrency(balance)}.`;
+        }
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição da Compra</label>
-                    <input type="text" id="cpDescriptionInput" placeholder="Ex: Celular, Geladeira, Roupas, Combustível..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                </div>
+        function isNewQuestionOrTopicShift(text) {
+            const trimmed = String(text || '').trim();
+            const lower = trimmed.toLowerCase();
+            if (!trimmed) return false;
+            if (trimmed.includes('?')) return true;
 
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor da Compra (R$)</label>
-                        <input type="number" step="0.01" id="cpAmountInput" placeholder="0,00"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Quantidade de Parcelas</label>
-                        <input type="text" id="cpInstallmentsInput" placeholder="Ex: 1x, 3x, 10x ou 2/12"
-                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    </div>
-                </div>
-            </div>
+            const questionStarters = /^(qual|quais|quanto|quanta|quantos|quantas|quem|como|onde|por\s+que|porque|quando|o\s+que|me\s+diz|me\s+fala|me\s+conta|você\s+sabe|voce\s+sabe|pode\s+me|consegue\s+me)\b/i;
+            if (questionStarters.test(lower)) return true;
 
-            <div class="flex gap-2 pt-2">
-                <button type="button" id="btnCancelCardPurchaseModal"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnSaveCardPurchaseModal"
-                    class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar Compra
-                </button>
-            </div>
-        </div>
-    </div>
+            const standaloneTopics = /\b(saldo|meu\s+saldo|na\s+conta|seu\s+nome|teu\s+nome|quem\s+é\s+você|quem\s+e\s+voce|resumo|fatura|cartão|cartao|dica|ajuda|oi|olá|ola|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|criar\s+categoria|excluir\s+categoria|lembretes|alterar|excluir|apagar|pagar)\b/i;
+            if (standaloneTopics.test(lower)) return true;
 
-    <!-- ==================== MODAL: NOVO CADASTRO / USUÁRIO ==================== -->
-    <div id="userRegisterModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <h3 id="userModalTitle" class="text-base font-black text-slate-900">Criar Novo Cadastro</h3>
-                <button type="button" id="btnCloseUserModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-            </div>
-            <div class="space-y-2.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo</label>
-                    <input type="text" id="regUserNameInput" placeholder="Digite seu nome"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Senha de Acesso</label>
-                    <input type="password" id="regUserPassInput" placeholder="Crie uma senha"
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-                </div>
-                <div id="regUserRoleWrapper" class="hidden">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Acesso</label>
-                    <select id="regUserRoleSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
-                        <option value="user">Usuário Padrão (Ativo)</option>
-                        <option value="admin">Administrador</option>
-                        <option value="pending">Pendente de Aprovação</option>
-                    </select>
-                </div>
-                <p id="regUserNotice" class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                    Após enviar, seu cadastro ficará pendente até a aprovação do administrador.
-                </p>
-            </div>
-            <div class="flex gap-2 pt-2">
-                <button type="button" id="btnCancelUserModal"
-                    class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">
-                    Cancelar
-                </button>
-                <button type="button" id="btnSubmitUserRegister"
-                    class="flex-1 bg-blue-600 text-white font-extrabold text-xs py-3 rounded-xl">
-                    Salvar
-                </button>
-            </div>
-        </div>
-    </div>
+            return false;
+        }
 
-    <!-- ==================== MODAL: CADASTRO FACIAL / VALIDAÇÃO ==================== -->
-    <div id="facialCameraModal" class="hidden fixed inset-0 bg-slate-950/95 z-50 flex flex-col items-center justify-center p-4 text-white">
-        <div class="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 text-center shadow-2xl">
-            <div class="flex items-center justify-center gap-2">
-                <span class="bg-blue-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full tracking-wider uppercase">Facial</span>
-                <h3 id="facialModalTitle" class="text-base font-black">Cadastro Facial</h3>
-            </div>
-            <p id="facialModalStatus" class="text-xs font-bold text-blue-200">Centralize seu rosto na moldura oval</p>
+        function buildFinancialStateJsonForAI() {
+            const periodTxs = getFilteredTransactionsForPeriod();
+            let paidSum = 0;
+            let pendingSum = 0;
+            let incomeSum = 0;
 
-            <div id="govbrOvalFrame" class="relative w-52 h-64 mx-auto rounded-[50%] overflow-hidden border-4 border-amber-400 shadow-xl bg-slate-950 transition-colors duration-300">
-                <video id="facialVideoEl" autoplay playsinline webkit-playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;"></video>
-                <div class="govbr-scan-beam absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
-                <svg viewBox="0 0 200 250" class="absolute inset-0 w-full h-full pointer-events-none opacity-65">
-                    <ellipse cx="100" cy="125" rx="84" ry="108" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 4"/>
-                </svg>
-                <canvas id="facialCanvasEl" width="128" height="128" class="hidden"></canvas>
-            </div>
+            periodTxs.forEach(t => {
+                const val = Number(t.amount || 0);
+                if (t.type === 'income') incomeSum += val;
+                else if (t.status === 'paid') paidSum += val;
+                else pendingSum += val;
+            });
 
-            <p id="facialModalHint" class="text-[11px] text-slate-400">Mantenha o rosto iluminado e olhe para a câmera</p>
+            return JSON.stringify({
+                usuario: currentUser?.name || 'Usuário',
+                assistenteAtiva: selectedAssistant,
+                periodoSelecionado: selectedPeriod,
+                saldoDisponivel: Number(balance || 0),
+                resumoPeriodo: {
+                    totalEntradas: incomeSum,
+                    totalPago: paidSum,
+                    totalPendente: pendingSum
+                },
+                lancamentosPeriodo: periodTxs.slice(0, 25).map(t => ({
+                    id: t.id,
+                    descricao: t.description,
+                    loja: t.store || '',
+                    valor: Number(t.amount || 0),
+                    data: t.date,
+                    categoria: getCategoryMeta(t.category).name,
+                    tipo: t.type,
+                    status: t.status
+                })),
+                categoriasDisponiveis: allCategories.map(c => ({ id: c.id, nome: c.name })),
+                cartoesCredito: creditCards.map(c => {
+                    const tot = getCardTotals(c);
+                    return {
+                        nome: c.name,
+                        limite: tot.limit,
+                        totalFatura: tot.totalInvoice,
+                        situacao: tot.isPaid ? 'paga' : 'pendente',
+                        disponivel: tot.available
+                    };
+                }),
+                confirmacaoPendente: pendingConfirmationAction ? pendingConfirmationAction.summary : null
+            });
+        }
 
-            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                <div id="facialProgressBar" class="bg-emerald-500 h-full w-0 transition-all duration-200"></div>
-            </div>
+        function getSmartLocalAssistantReply(userQuestion) {
+            const userName = currentUser?.name || 'você';
+            const lower = userQuestion.toLowerCase().trim();
 
-            <button type="button" id="btnCloseFacialModal"
-                class="w-full bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-3 rounded-2xl border border-slate-700">
-                Cancelar
-            </button>
-        </div>
-    </div>
+            if (/^(oi|olá|ola|ei|hey|bom dia|boa tarde|boa noite|e aí|e ai)[\s!?.]*$/i.test(lower)) {
+                return `${getGreetingByHour()}, ${userName}! Eu sou ${selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha'}, como posso te ajudar agora?`;
+            }
+            if (/(como você está|como voce esta|tudo bem|tudo certo|tudo joia|como vai)/i.test(lower)) {
+                return `Tudo ótimo por aqui, ${userName}! E com você? O que você gostaria de consultar ou organizar hoje?`;
+            }
+            if (/(qual\s+(é\s+)?(o\s+)?seu\s+nome|qual\s+teu\s+nome|como\s+você\s+se\s+chama|como\s+voce\s+se\s+chama|quem\s+é\s+você|quem\s+e\s+voce)/i.test(lower)) {
+                return `Meu nome é ${selectedAssistant}, sou ${selectedAssistant === 'Jarvis' ? 'seu assistente financeiro' : 'sua assistente financeira'}. Como posso te auxiliar agora, ${userName}?`;
+            }
+            if (/(quanto\s+(eu\s+)?tenho|saldo|na\s+conta|disponível|disponivel|quanto\s+sobrou)/i.test(lower)) {
+                return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
+            }
+            if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar|o que você faz|o que voce faz)/i.test(lower)) {
+                return `Claro, ${userName}! Posso informar seu saldo, fazer o resumo do mês, incluir, alterar, pagar ou apagar lançamentos, verificar cartões ou dar dicas financeiras. O que você precisa?`;
+            }
+            if (/(obrigad|valeu|agradeço|agradeco)/i.test(lower)) {
+                return `Por nada, ${userName}! Sempre que precisar, é só chamar.`;
+            }
 
-    <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 max-w-xs text-center"></div>
+            if (/(resumo|gastos|contas|quanto gastei|pendente|fatura|cartão|cartao|entrada|salário|salario|dinheiro|economizar|poupar|investir|orçamento|orcamento|parcela|juros|dívida|divida|pagar)/i.test(lower)) {
+                if (/resumo|gastos|contas|pendente|quanto gastei/.test(lower)) {
+                    const periodTxs = getFilteredTransactionsForPeriod();
+                    const pendentes = periodTxs.filter(t => t.type === 'expense' && t.status !== 'paid');
+                    const pagas = periodTxs.filter(t => t.type === 'expense' && t.status === 'paid');
+                    const totalPend = pendentes.reduce((s, t) => s + Number(t.amount || 0), 0);
+                    const totalPagas = pagas.reduce((s, t) => s + Number(t.amount || 0), 0);
+                    return `Em ${selectedPeriod}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} somando ${formatCurrency(totalPend)}.`;
+                }
+                if (/cartão|cartao|fatura|limite/.test(lower)) {
+                    if (creditCards.length === 0) {
+                        return `Você ainda não tem cartões cadastrados, ${userName}. Pode adicionar um no Painel de Gestão financeira.`;
+                    }
+                    const resumoCartoes = creditCards.map(c => {
+                        const t = getCardTotals(c);
+                        return `${c.name} com fatura de ${formatCurrency(t.totalInvoice)} (${t.isPaid ? 'paga' : 'pendente'})`;
+                    }).join(' e ');
+                    return `Seus cartões são: ${resumoCartoes}.`;
+                }
+                if (/economizar|poupar|guardar|dica|investir/.test(lower)) {
+                    return `Separe pelo menos 10% a 15% das suas entradas assim que receber e acompanhe os gastos por categoria no painel para cortar excessos.`;
+                }
+                return `Seu saldo disponível é de ${formatCurrency(balance)}. Se quiser lançar, alterar ou pagar uma conta, pode me falar!`;
+            }
 
-    <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-        import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+            return `Eu sou ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro' : 'uma assistente financeira'} e não fui ${selectedAssistant === 'Jarvis' ? 'programado' : 'programada'} para esse assunto, mas posso te ajudar com suas contas, saldo, cartões e planejamento financeiro.`;
+        }
 
-        // ==================== CONFIGURAÇÃO BANCO DE DADOS ====================
-        const firebaseConfig = {
-            databaseURL: 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com'
-        };
+        async function askCalibratedGeminiOrFallback(userQuestion, wasInterrupted = false) {
+            const userName = currentUser?.name || 'você';
+            const stylePrompts = {
+                friendly: 'Seu tom é natural, acolhedor, leve, educado e fluido.',
+                objective: 'Seu tom é direto ao ponto, elegante e altamente preciso.',
+                consultant: 'Seu tom é de consultor financeiro estratégico: claro, objetivo e prático.'
+            };
 
-        let db = null;
-        try {
-            const app = initializeApp(firebaseConfig);
-            db = getDatabase(app);
-        } catch (e) {
-            console.warn('Cloud offline fallback:', e);
+            const personaDesc = selectedAssistant === 'Jarvis'
+                ? `Você é o Jarvis, assistente financeiro masculino. ${stylePrompts[aiPersonaStyle] || stylePrompts.friendly}`
+                : `Você é a Millynha, assistente financeira feminina. ${stylePrompts[aiPersonaStyle] || stylePrompts.friendly}`;
+
+            const interruptionRule = wasInterrupted
+                ? `\nATENÇÃO: O usuário interrompeu sua fala anterior. Ignore totalmente o assunto anterior e responda APENAS à pergunta atual.`
+                : '';
+
+            const systemInstruction = `${personaDesc}${interruptionRule}
+Você controla o sistema financeiro do usuário ${userName} e deve responder ESTRITAMENTE em JSON válido com este formato:
+{
+  "reply": "frase curta, natural e em português do Brasil sem markdown ou asteriscos (máximo 3 frases)",
+  "action": "none | create_tx | propose_update_tx | propose_delete_tx | pay_tx | create_cat | propose_delete_cat | confirm_pending | cancel_pending",
+  "payload": {},
+  "expectFollowUp": false
+}
+
+Regras obrigatórias:
+1. Se o usuário perguntar seu nome ("qual é o seu nome?", "quem é você?"), responda diretamente que seu nome é ${selectedAssistant} com action="none".
+2. Interações sociais ("oi", "tudo bem?", "obrigado", "pode me ajudar?"): responda com educação e naturalidade com action="none".
+3. Assuntos fora de finanças e cortesia (receitas culinárias, esportes, medicina, história, programação): explique educadamente que você é ${selectedAssistant === 'Jarvis' ? 'um assistente financeiro e não foi programado' : 'uma assistente financeira e não foi programada'} para aquele assunto, com action="none".
+4. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
+5. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" o item encontrado (valor atual -> novo valor/data) e peça confirmação com "expectFollowUp": true.
+6. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos em "reply" e peça confirmação com "expectFollowUp": true.
+7. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
+8. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
+9. Se confirmacaoPendente não for null e o usuário disser "sim/pode/confirmo": use action="confirm_pending". Se disser "não/cancela": use action="cancel_pending".
+10. Nunca revele senhas.
+
+Estado financeiro atual em JSON:
+${buildFinancialStateJsonForAI()}`;
+
+            if (!geminiApiKey) {
+                return {
+                    reply: getSmartLocalAssistantReply(userQuestion),
+                    action: 'none',
+                    payload: {},
+                    expectFollowUp: false
+                };
+            }
+
+            try {
+                if (wasInterrupted && aiConversationHistory.length > 0) {
+                    if (aiConversationHistory[aiConversationHistory.length - 1].role === 'model') {
+                        aiConversationHistory.pop();
+                    }
+                }
+
+                aiConversationHistory.push({ role: 'user', parts: [{ text: userQuestion }] });
+                if (aiConversationHistory.length > 10) {
+                    aiConversationHistory = aiConversationHistory.slice(-10);
+                }
+
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                        contents: aiConversationHistory,
+                        generationConfig: {
+                            temperature: Number.isFinite(aiTemperature) ? aiTemperature : 0.65,
+                            maxOutputTokens: 320,
+                            responseMimeType: 'application/json'
+                        }
+                    })
+                });
+
+                if (resp.ok) {
+                    const data = await resp.json();
+                    const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const parsed = JSON.parse(rawJsonText);
+                    if (parsed && typeof parsed.reply === 'string') {
+                        const cleanReply = parsed.reply.replace(/[*#_`]/g, '').trim();
+                        aiConversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+                        return {
+                            reply: cleanReply,
+                            action: parsed.action || 'none',
+                            payload: parsed.payload || {},
+                            expectFollowUp: Boolean(parsed.expectFollowUp)
+                        };
+                    }
+                }
+            } catch (e) {
+                console.warn('Gemini JSON fallback:', e);
+            }
+
+            return {
+                reply: getSmartLocalAssistantReply(userQuestion),
+                action: 'none',
+                payload: {},
+                expectFollowUp: false
+            };
+        }
+
+        function applyStructuredAiAction(aiResult) {
+            const action = aiResult?.action || 'none';
+            const payload = aiResult?.payload || {};
+
+            if (action === 'confirm_pending') {
+                return executeConfirmedPendingAction();
+            }
+            if (action === 'cancel_pending') {
+                pendingConfirmationAction = null;
+                voiceFlowState = null;
+                return aiResult.reply || 'Tudo bem, operação cancelada.';
+            }
+            if (action === 'create_tx') {
+                const desc = String(payload.description || '').trim();
+                const amt = Number(payload.amount || 0);
+                if (desc && amt > 0) {
+                    const store = String(payload.store || '').trim();
+                    const type = payload.type === 'income' ? 'income' : 'expense';
+                    const status = payload.status === 'paid' ? 'paid' : 'pending';
+                    const date = payload.date || getTodayIso();
+                    const catId = type === 'income' ? 'salario' : classifyCategoryByText(`${desc} ${store}`);
+                    const finalDesc = store ? `${desc} (${store})` : desc;
+                    transactions.unshift({
+                        id: `tx_ai_${Date.now()}`,
+                        description: finalDesc,
+                        store,
+                        amount: amt,
+                        date,
+                        category: catId,
+                        type,
+                        status,
+                        isRecurring: false,
+                        recurringGroupId: '',
+                        paymentMethod: status === 'paid' ? 'Direto' : '',
+                        paymentCode: '',
+                        receiptDataUrl: ''
+                    });
+                    if (status === 'paid') {
+                        if (type === 'income') balance += amt;
+                        else balance -= amt;
+                    }
+                    saveState();
+                    renderAll();
+                }
+                return aiResult.reply;
+            }
+            if (action === 'propose_update_tx') {
+                const target = transactions.find(t => t.id === payload.txId) || findBestMatchingTransaction(payload.newDescription || '');
+                if (!target) {
+                    return 'Não localizei esse lançamento no período atual para alterar.';
+                }
+                const newAmt = payload.newAmount !== undefined && Number(payload.newAmount) > 0
+                    ? Number(payload.newAmount)
+                    : Number(target.amount || 0);
+                const newDate = payload.newDate || target.date;
+                const newDesc = payload.newDescription || target.description;
+                pendingConfirmationAction = {
+                    type: 'update_tx',
+                    txId: target.id,
+                    newDescription: newDesc,
+                    newAmount: newAmt,
+                    newDate,
+                    summary: `Alterar ${target.description} de ${formatCurrency(target.amount)} para ${formatCurrency(newAmt)} (${formatDateBr(newDate)})`
+                };
+                return aiResult.reply || `Encontrei ${target.description} no valor atual de ${formatCurrency(target.amount)}. Deseja confirmar a alteração para ${formatCurrency(newAmt)} na data ${formatDateBr(newDate)}?`;
+            }
+            if (action === 'propose_delete_tx') {
+                const target = transactions.find(t => t.id === payload.txId);
+                if (!target) {
+                    return 'Não localizei esse lançamento para excluir.';
+                }
+                pendingConfirmationAction = {
+                    type: 'delete_tx',
+                    txId: target.id,
+                    summary: `Excluir ${target.description} (${formatCurrency(target.amount)})`
+                };
+                return aiResult.reply || `Confirma a exclusão de ${target.description} no valor de ${formatCurrency(target.amount)}?`;
+            }
+            if (action === 'pay_tx') {
+                const target = transactions.find(t => t.id === payload.txId);
+                if (!target) {
+                    return 'Não encontrei essa conta pendente.';
+                }
+                return markTransactionPaidByVoice(target, payload.paymentMethod || 'PIX');
+            }
+            if (action === 'create_cat' && payload.name) {
+                const created = createCategoryByName(payload.name);
+                return created ? (aiResult.reply || `Categoria ${created.name} criada com sucesso!`) : aiResult.reply;
+            }
+            if (action === 'propose_delete_cat' && payload.catId) {
+                const cat = getCategoryMeta(payload.catId);
+                pendingConfirmationAction = {
+                    type: 'delete_cat',
+                    catId: cat.id,
+                    summary: `Excluir categoria ${cat.name}`
+                };
+                return aiResult.reply || `Confirma a exclusão da categoria ${cat.name}?`;
+            }
+            return aiResult.reply;
+        }
+
+        async function handleVoiceCommand(rawTranscript) {
+            const interruptedFlag = wasPreviousSpeechInterrupted || isAssistantSpeaking;
+            wasPreviousSpeechInterrupted = false;
+            interruptAllSpeech(false);
+
+            const text = String(rawTranscript || '').trim();
+            if (!text) return;
+            const lower = text.toLowerCase();
+
+            const box = document.getElementById('voiceTranscriptBox');
+            if (box) {
+                box.innerHTML = `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-400 italic">${selectedAssistant} processando...</div>`;
+                box.classList.remove('hidden');
+            }
+
+            // Comando universal de parada/cancelamento
+            if (/^(cancelar|parar|encerrar|chega|pode parar|silêncio|silencio|deixa pra lá|deixa pra la)[\s!.]*$/i.test(lower)) {
+                voiceFlowState = null;
+                pendingConfirmationAction = null;
+                speakText('Tudo bem, cancelei aqui. Como posso te ajudar agora?', text, { autoListenAfter: false });
+                return;
+            }
+
+            // 1. Confirmação pendente (Alterar ou Excluir lançamento/categoria)
+            if (pendingConfirmationAction) {
+                if (/^(sim|pode|confirmo|confirmar|isso|exato|ok|beleza|pode sim|com certeza|manda ver)[\s!.]*$/i.test(lower)) {
+                    const confirmMsg = executeConfirmedPendingAction();
+                    speakText(confirmMsg, text, { autoListenAfter: false });
+                    return;
+                }
+                if (/^(não|nao|cancela|cancelar|negativo|errado|não quero|nao quero)[\s!.]*$/i.test(lower)) {
+                    pendingConfirmationAction = null;
+                    speakText('Certo, não fiz nenhuma alteração. O que você deseja fazer agora?', text, { autoListenAfter: false });
+                    return;
+                }
+                // Se o usuário mudou de assunto no meio da confirmação, descarta a pendência e segue para o novo pedido
+                pendingConfirmationAction = null;
+            }
+
+            // 2. Fluxo guiado de criação em etapas (caso tenha faltado descrição, loja ou valor)
+            if (voiceFlowState) {
+                if (isNewQuestionOrTopicShift(text)) {
+                    voiceFlowState = null;
+                } else {
+                    const field = voiceFlowState.awaitingField;
+                    if (field === 'description') {
+                        voiceFlowState.description = text.charAt(0).toUpperCase() + text.slice(1);
+                        finalizeOrPromptTransactionDraft(voiceFlowState, text);
+                        return;
+                    }
+                    if (field === 'store') {
+                        const cleanStore = text.replace(/^(?:na|no|do|da|em|loja|empresa)\s+/i, '').trim();
+                        voiceFlowState.store = /^(nenhuma|nenhum|não|nao|pular|sem\s+loja|não\s+tem|nao\s+tem)$/i.test(cleanStore.toLowerCase())
+                            ? 'nenhuma'
+                            : (cleanStore.charAt(0).toUpperCase() + cleanStore.slice(1));
+                        finalizeOrPromptTransactionDraft(voiceFlowState, text);
+                        return;
+                    }
+                    if (field === 'amount') {
+                        const val = parseSpokenAmount(text);
+                        if (val <= 0) {
+                            speakText('Não peguei o valor. Diga apenas o número, como 150 reais.', text, { autoListenAfter: true });
+                            return;
+                        }
+                        voiceFlowState.amount = val;
+                        finalizeOrPromptTransactionDraft(voiceFlowState, text);
+                        return;
+                    }
+                }
+            }
+
+            // 3. Comandos locais diretos de precisão financeira (funcionam instantaneamente com ou sem chave Gemini)
+            // 3a. Alterar lançamento existente (pede confirmação antes de gravar)
+            if (/^(alterar|mudar|editar|atualizar|corrigir)\s+(?:o\s+|a\s+)?(?:valor\s+(?:do|da|de)\s+|vencimento\s+(?:do|da|de)\s+|data\s+(?:do|da|de)\s+|conta\s+(?:do|da|de)\s+)?(.+)/i.test(lower)) {
+                const target = findBestMatchingTransaction(text);
+                if (target) {
+                    const newVal = parseSpokenAmount(text);
+                    const parsedNewDate = parseSpokenDate(text, true);
+                    const effectiveVal = newVal > 0 ? newVal : Number(target.amount || 0);
+                    const effectiveDate = parsedNewDate || target.date;
+
+                    if (newVal > 0 || parsedNewDate) {
+                        pendingConfirmationAction = {
+                            type: 'update_tx',
+                            txId: target.id,
+                            newDescription: target.description,
+                            newAmount: effectiveVal,
+                            newDate: effectiveDate,
+                            summary: `Alterar ${target.description}`
+                        };
+                        speakText(
+                            `Encontrei ${target.description}, atualmente em ${formatCurrency(target.amount)} com data ${formatDateBr(target.date)}. Posso confirmar a alteração para ${formatCurrency(effectiveVal)} na data ${formatDateBr(effectiveDate)}?`,
+                            text,
+                            { autoListenAfter: true }
+                        );
+                        return;
+                    }
+                }
+            }
+
+            // 3b. Excluir / apagar categoria ou lançamento (pede confirmação antes de remover)
+            const delCatMatch = lower.match(/(?:excluir|apagar|remover|deletar)\s+categoria\s+(.+)/i);
+            if (delCatMatch && delCatMatch[1]) {
+                const foundCat = findBestMatchingCategory(delCatMatch[1]);
+                if (foundCat) {
+                    pendingConfirmationAction = {
+                        type: 'delete_cat',
+                        catId: foundCat.id,
+                        summary: `Excluir categoria ${foundCat.name}`
+                    };
+                    speakText(`Confirma a exclusão da categoria ${foundCat.name}?`, text, { autoListenAfter: true });
+                } else {
+                    speakText(`Não encontrei nenhuma categoria chamada ${delCatMatch[1].trim()}.`, text, { autoListenAfter: false });
+                }
+                return;
+            }
+
+            if (/^(excluir|apagar|remover|deletar)\s+(?:o\s+|a\s+)?(?:conta\s+(?:do|da|de)\s+|lançamento\s+(?:do|da|de)\s+|gasto\s+(?:do|da|de)\s+)?(.+)/i.test(lower)) {
+                const target = findBestMatchingTransaction(text);
+                if (target) {
+                    pendingConfirmationAction = {
+                        type: 'delete_tx',
+                        txId: target.id,
+                        summary: `Excluir ${target.description} (${formatCurrency(target.amount)})`
+                    };
+                    speakText(`Confirma a exclusão de ${target.description} no valor de ${formatCurrency(target.amount)}?`, text, { autoListenAfter: true });
+                    return;
+                }
+            }
+
+            // 3c. Marcar conta como paga
+            if (/^(marcar|pagar|quitar|dar\s+baixa)\s+(.+)/i.test(lower) && /(paga|pago|pagar|quitar|baixa|pix|cartão|cartao|dinheiro)/i.test(lower)) {
+                const target = findBestMatchingTransaction(text);
+                if (target) {
+                    const method = /cartão|cartao/i.test(lower) ? 'Cartão' : (/dinheiro/i.test(lower) ? 'Dinheiro' : 'PIX');
+                    const reply = markTransactionPaidByVoice(target, method);
+                    speakText(reply, text, { autoListenAfter: false });
+                    return;
+                }
+            }
+
+            // 3d. Criar categoria
+            const createCatMatch = lower.match(/(?:criar|nova|adicionar|cadastrar)\s+categoria\s+(.+)/i);
+            if (createCatMatch && createCatMatch[1]) {
+                const catName = createCatMatch[1].trim();
+                const created = createCategoryByName(catName);
+                if (created) {
+                    speakText(`Categoria ${created.name} criada com sucesso!`, text, { autoListenAfter: false });
+                }
+                return;
+            }
+
+            // 3e. Lançar nova conta ou entrada em 1 frase
+            const singlePhraseDraft = extractSinglePhraseTransaction(text);
+            if (singlePhraseDraft) {
+                finalizeOrPromptTransactionDraft(singlePhraseDraft, text);
+                return;
+            }
+
+            // 3f. Saldo e lembretes rápidos
+            if (/^(qual\s+(é\s+)?(o\s+)?meu\s+saldo|meu\s+saldo|saldo\s+disponível|quanto\s+(eu\s+)?tenho(\s+na\s+conta)?)\??$/i.test(lower)) {
+                speakText(`Seu saldo atual disponível é de ${formatCurrency(balance)}.`, text, { autoListenAfter: false });
+                return;
+            }
+
+            if (/^(quais\s+são\s+meus\s+lembretes|lembretes|contas\s+a\s+vencer)\??$/i.test(lower)) {
+                const alerts = getAlertsExactly5DaysBeforeDue();
+                if (alerts.length === 0) {
+                    speakText('Você não tem nenhuma conta vencendo daqui a 5 dias.', text, { autoListenAfter: false });
+                } else {
+                    const summary = alerts.map(a => `${a.title} de ${formatCurrency(a.amount)}`).join(', ');
+                    speakText(`Você tem vencimento em 5 dias para: ${summary}.`, text, { autoListenAfter: false });
+                }
+                return;
+            }
+
+            // 4. Consulta calibrada ao Gemini (JSON estruturado) ou fallback inteligente local
+            const aiResult = await askCalibratedGeminiOrFallback(text, interruptedFlag);
+            const finalSpokenText = applyStructuredAiAction(aiResult);
+            speakText(finalSpokenText, text, { autoListenAfter: Boolean(aiResult.expectFollowUp || pendingConfirmationAction) });
         }
 
         // ==================== CONSTANTES & ESTADO GLOBAL ====================
