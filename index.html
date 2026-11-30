@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -298,6 +299,12 @@
                         </svg>
                     </button>
                 </div>
+
+                <!-- Botão Parar Leitura na Tela Principal de Voz -->
+                <button type="button" id="btnStopVoiceMain"
+                    class="hidden btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-full shadow-md">
+                    ⏹ Parar Fala
+                </button>
 
                 <div class="space-y-1 max-w-xs">
                     <h3 id="voiceStatusTitle" class="text-base font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
@@ -1479,6 +1486,34 @@
                         }, 90);
                     }).catch(() => done({ allowed: true }));
                 });
+            }
+
+            // ==================== DETECÇÃO DE INTENÇÃO NATURAL DE PARAR A FALA ====================
+            function isNaturalStopCommand(rawText) {
+                const clean = String(rawText || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^\w\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (!clean) return false;
+
+                if (/^(parar|para|pare|silencio|calar|cala|chega|basta|stop|ok parar|ok para|pode parar|pode para|ja deu|ta bom|tudo bem obrigado)$/.test(clean)) {
+                    return true;
+                }
+
+                const stopPatterns = [
+                    /\b(pare|parar|para)\s+(de\s+)?(falar|ler|explicar|continuar)\b/,
+                    /\b(nao|não)\s+(quero|preciso)\s+(mais\s+)?(saber|ouvir|escutar)\b/,
+                    /\b(ja|já)\s+(entendi|sei|ouvi|deu|chega|esta\s+bom|ta\s+bom)\b/,
+                    /\b(pode|podemos)\s+(parar|encerrar|interromper)\b/,
+                    /\b(interrompe|interromper|cala\s+a\s+boca|fica\s+quieto|fica\s+quieta)\b/,
+                    /\b(deixa\s+pra\s+la|esquece\s+isso)\b/
+                ];
+
+                return stopPatterns.some(rx => rx.test(clean));
             }
 
             // ==================== INDICADORES ECONÔMICOS & MERCADO FINANCEIRO ====================
@@ -2698,7 +2733,9 @@
                 }
                 const orb = document.getElementById('btnVoiceOrb');
                 const titleEl = document.getElementById('voiceStatusTitle');
+                const stopMainBtn = document.getElementById('btnStopVoiceMain');
                 if (orb) orb.classList.toggle('orb-speaking', isAssistantSpeaking);
+                if (stopMainBtn) stopMainBtn.classList.toggle('hidden', !isAssistantSpeaking);
                 if (titleEl && !isListening) {
                     titleEl.textContent = isAssistantSpeaking ? 'TOQUE OU DIGA "PARAR"' : 'APERTE E FALE';
                 }
@@ -2779,7 +2816,7 @@
                             const utter = new SpeechSynthesisUtterance(sentences[idx]);
                             utter.lang = 'pt-BR';
                             if (chosenVoice) utter.voice = chosenVoice;
-                            utter.pitch = selectedAssistant === 'Jarvis' ? 0.90 : 1.04;
+                            utter.pitch = selectedAssistant === 'Jarvis' ? 0.88 : 1.04;
                             utter.rate = 1.0;
 
                             utter.onstart = () => {
@@ -3359,9 +3396,11 @@
 
             async function askCalibratedGeminiOrFallback(userQuestion, wasInterrupted = false) {
                 const userName = currentUser?.name || 'você';
+                // Mesmo nível de inteligência, empatia, fluidez e domínio financeiro para Jarvis e Millynha;
+                // a única diferença é a identidade masculina (Jarvis) vs feminina (Millynha) e a voz.
                 const personaDesc = selectedAssistant === 'Jarvis'
-                    ? 'Você é o Jarvis, assistente pessoal e financeiro masculino do aplicativo Zyon Finance. Seu tom é espontâneo, educado, cordial, fluido e natural.'
-                    : 'Você é a Millynha, assistente pessoal e financeira feminina do aplicativo Zyon Finance. Seu tom é espontâneo, acolhedor, leve, humano e muito natural.';
+                    ? 'Você é o Jarvis, assistente financeiro masculino do aplicativo Zyon Finance. Seu tom é espontâneo, empático, educado, cordial, fluido e muito natural.'
+                    : 'Você é a Millynha, assistente financeira feminina do aplicativo Zyon Finance. Seu tom é espontâneo, empático, acolhedor, leve, fluido e muito natural.';
 
                 const interruptionRule = wasInterrupted
                     ? '\nATENÇÃO: O usuário interrompeu sua fala anterior. Ignore totalmente o assunto anterior e responda APENAS à pergunta atual.'
@@ -3372,7 +3411,7 @@
 
                 const systemInstruction = `${personaDesc}${interruptionRule}
 Data e hora atual: ${nowStr}.
-Você conversa de forma livre, espontânea e inteligente com ${userName} e controla o sistema Zyon Finance dele.
+Você conversa de forma livre, espontânea, empática e inteligente com ${userName} e controla o sistema Zyon Finance dele.
 Você também possui conhecimento profundo sobre mercado financeiro brasileiro e global, Tesouro Direto (Selic, IPCA+, Prefixado), Taxa Selic, CDI, IPCA, CDBs, LCI/LCA, Fundos Imobiliários, Ações e câmbio.
 Responda ESTRITAMENTE em JSON válido neste formato:
 {
@@ -3471,12 +3510,17 @@ ${buildFinancialStateJsonForAI()}`;
                 if (!text) return;
                 const lower = text.toLowerCase().replace(/[.!?]+$/, '').trim();
 
-                // Comando direto de voz para PARAR qualquer leitura ou fala em andamento
-                if (/^(parar|para|pare|silêncio|silencio|calar|cala|chega|basta)$/i.test(lower)) {
+                // Interrupção natural por voz: "ok, não quero mais saber", "pare de falar", "pode parar", "chega", etc.
+                if (isNaturalStopCommand(text)) {
                     interruptAllSpeech();
                     voiceFlowState = null;
                     pendingConfirmationAction = null;
                     pendingReminderListenPrompt = false;
+                    const box = document.getElementById('voiceTranscriptBox');
+                    if (box) {
+                        box.innerHTML = `<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ${text}</div><div class="text-slate-700"><strong class="text-emerald-700">${selectedAssistant}:</strong> Tudo bem, leitura interrompida.</div>`;
+                        box.classList.remove('hidden');
+                    }
                     showToast('Leitura interrompida.');
                     return;
                 }
@@ -3744,8 +3788,8 @@ ${buildFinancialStateJsonForAI()}`;
                     const transcript = event.results?.[0]?.[0]?.transcript || '';
                     if (!transcript) return;
 
-                    // Comando "parar" sempre interrompe imediatamente
-                    if (/^(parar|para|pare|silêncio|silencio|calar|cala|chega|basta)[.!?]*$/i.test(transcript.trim())) {
+                    // Qualquer frase natural no sentido de parar interrompe imediatamente sem barreira
+                    if (isNaturalStopCommand(transcript)) {
                         handleVoiceCommand(transcript, wasSpeaking);
                         return;
                     }
@@ -4285,16 +4329,6 @@ ${buildFinancialStateJsonForAI()}`;
                                     </div>
                                 </button>
                                 <div class="flex items-center gap-1 flex-shrink-0">
-                                    <button type="button" data-speak-card="${c.id}"
-                                        class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2 py-1 rounded-xl" title="Ouvir fatura">
-                                        🔊 Ouvir
-                                    </button>
-                                    ${isSpeakingThisCard ? `
-                                        <button type="button" data-stop-speak-card="${c.id}"
-                                            class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2 py-1 rounded-xl btn-press" title="Parar leitura">
-                                            ⏹ Parar
-                                        </button>
-                                    ` : ''}
                                     <button type="button" data-edit-card="${c.id}"
                                         class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2 py-1 rounded-xl">
                                         Editar
@@ -4304,6 +4338,18 @@ ${buildFinancialStateJsonForAI()}`;
                                         &times;
                                     </button>
                                 </div>
+                            </div>
+
+                            <!-- Barra de Controles de Voz da Fatura: Ouvir + Parar sempre acessíveis -->
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" data-speak-card="${c.id}"
+                                    class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold py-1.5 px-2.5 rounded-xl btn-press flex items-center justify-center gap-1" title="Ouvir fatura">
+                                    <span>🔊 Ouvir Fatura</span>
+                                </button>
+                                <button type="button" data-stop-speak-card="${c.id}"
+                                    class="${isSpeakingThisCard ? 'bg-rose-600 hover:bg-rose-500 text-white ring-2 ring-rose-300' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200'} text-[11px] font-extrabold py-1.5 px-2.5 rounded-xl btn-press flex items-center justify-center gap-1" title="Parar leitura">
+                                    <span>⏹ Parar</span>
+                                </button>
                             </div>
 
                             <div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">
@@ -4893,6 +4939,11 @@ ${buildFinancialStateJsonForAI()}`;
                     startVoiceListeningOnce();
                 });
 
+                document.getElementById('btnStopVoiceMain')?.addEventListener('click', () => {
+                    interruptAllSpeech();
+                    showToast('Leitura interrompida.');
+                });
+
                 const sendTextQuestion = () => {
                     const inp = document.getElementById('voiceTextQuestionInput');
                     const val = (inp?.value || '').trim();
@@ -4976,7 +5027,7 @@ ${buildFinancialStateJsonForAI()}`;
                     selectedAssistant = 'Jarvis';
                     safeSetItem('af_selected_assistant', 'Jarvis');
                     updateAssistantSelectionUI();
-                    speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Aqui é o Jarvis, pronto para organizar suas finanças e acompanhar o mercado no Zyon Finance.`);
+                    speakText(`${getGreetingByHour()}, ${currentUser?.name || ''}! Aqui é o Jarvis, seu assistente financeiro no Zyon Finance. Como posso lhe auxiliar?`);
                 });
 
                 // Seções Expansíveis / Recolhíveis
@@ -5012,7 +5063,7 @@ ${buildFinancialStateJsonForAI()}`;
                     showToast('Chave salva!');
                 });
                 document.getElementById('btnTestVoiceSample')?.addEventListener('click', () => {
-                    speakText(`${getGreetingByHour()}! A voz fluida e a inteligência da ${selectedAssistant} no Zyon Finance estão prontas para atender.`);
+                    speakText(`${getGreetingByHour()}! A voz fluida e a inteligência ${selectedAssistant === 'Jarvis' ? 'do Jarvis' : 'da Millynha'} no Zyon Finance estão prontas para atender.`);
                 });
                 document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', (e) => {
                     adminSummaryScope = e.target.value;
