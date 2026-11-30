@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -383,7 +384,7 @@
                 </div>
             </section>
 
-            <!-- SEÇÃO ADMINISTRATIVA (EXPANSÍVEL - EXCLUSIVA ADMIN JOABE) -->
+            <!-- SEÇÃO ADMINISTRATIVA (EXPANSÍVEL - EXCLUSIVA ADMIN JOABE; OCULTA PARA USUÁRIOS COMUNS) -->
             <section id="adminJoabeSection" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminJoabeBody" class="w-full flex items-center justify-between gap-2 text-left">
                     <div class="flex items-center gap-2">
@@ -427,7 +428,7 @@
                         <div id="pendingUsersList" class="space-y-2"></div>
                     </div>
 
-                    <!-- Lista de Usuários e Valores -->
+                    <!-- Lista de Usuários e Valores: Card do Joabe aberto por padrão; demais usuários em bloco recolhido -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
@@ -442,7 +443,23 @@
                                 </button>
                             </div>
                         </div>
-                        <div id="adminUsersList" class="space-y-2"></div>
+
+                        <!-- Card financeiro do próprio Joabe (aberto por padrão) -->
+                        <div id="adminJoabeOwnCardContainer" class="space-y-2"></div>
+
+                        <!-- Bloco recolhível dos demais usuários (começa recolhido por padrão) -->
+                        <div id="adminOtherUsersWrapper" class="hidden border border-slate-200 rounded-2xl bg-slate-50/70 p-2.5 space-y-2">
+                            <button type="button" id="btnToggleOtherUsersCollapse" class="w-full flex items-center justify-between gap-2 text-left py-0.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <svg id="otherUsersCollapseArrow" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" style="transform: rotate(-90deg)" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                    <span id="otherUsersCollapseTitle" class="text-xs font-extrabold text-slate-800 truncate">Demais Usuários</span>
+                                </div>
+                                <span id="otherUsersCollapseHint" class="text-[10px] font-bold text-slate-500 flex-shrink-0">Toque para expandir</span>
+                            </button>
+                            <div id="adminOtherUsersList" class="hidden space-y-2 pt-1"></div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -475,7 +492,7 @@
 
             <!-- CATEGORIAS & CONTAS DO PERÍODO -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
-                <div class="space-y-2.5">
+                <div>
                     <button type="button" data-collapse-target="categoriesSectionBody" class="w-full flex items-center justify-between gap-2 text-left">
                         <div class="flex items-center gap-2 min-w-0">
                             <svg data-collapse-arrow="categoriesSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -487,42 +504,33 @@
                             </div>
                         </div>
                     </button>
-
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" id="btnOpenAddAccountInCat"
-                            class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                            + Conta / Entrada
-                        </button>
-                        <button type="button" id="btnOpenNewCategoryModal"
-                            class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                            + Nova Categoria
-                        </button>
-                        <button type="button" id="btnOpenCopyPeriodModal"
-                            class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
-                            Copiar Mês/Ano
-                        </button>
-                    </div>
                 </div>
 
                 <div id="categoriesSectionBody" class="space-y-3 pt-1">
-                    <!-- Filtro Único de Mês / Ano e Importar / Exportar Excel e PDF -->
-                    <div class="space-y-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
-                        <input type="month" id="mgmtPeriodFilter"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500">
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" id="btnOpenImportSpreadsheet"
-                                class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
-                                Importar Excel
-                            </button>
-                            <button type="button" id="btnExportExcel"
-                                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
-                                Exportar Excel
-                            </button>
-                            <button type="button" id="btnExportPdf"
-                                class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
-                                Exportar PDF
-                            </button>
+                    <!-- Seletor de Período no formato capitalizado "Mês/Ano" (ex.: Novembro/2026) -->
+                    <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="mgmtPeriodMonthSelect" aria-label="Mês do período"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-blue-500">
+                                <option value="01">Janeiro</option>
+                                <option value="02">Fevereiro</option>
+                                <option value="03">Março</option>
+                                <option value="04">Abril</option>
+                                <option value="05">Maio</option>
+                                <option value="06">Junho</option>
+                                <option value="07">Julho</option>
+                                <option value="08">Agosto</option>
+                                <option value="09">Setembro</option>
+                                <option value="10">Outubro</option>
+                                <option value="11">Novembro</option>
+                                <option value="12">Dezembro</option>
+                            </select>
+                            <select id="mgmtPeriodYearSelect" aria-label="Ano do período"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-blue-500"></select>
                         </div>
+                        <p class="text-[11px] font-bold text-slate-500 text-center mt-1.5">
+                            Período selecionado: <span id="mgmtFormattedPeriodLabel" class="font-extrabold text-slate-800">Novembro/2026</span>
+                        </p>
                     </div>
 
                     <!-- Alternância Única: Lista Completa vs. Por Categoria -->
@@ -569,6 +577,39 @@
                             <span id="periodTotalSummary" class="text-[11px] font-extrabold text-slate-600"></span>
                         </div>
                         <div id="transactionsListContainer" class="space-y-2 max-h-96 overflow-y-auto custom-scroll pr-1"></div>
+                    </div>
+
+                    <!-- ALTERAÇÃO 2 & 3: Grade de Ações e Importação/Exportação na parte inferior do card -->
+                    <div class="space-y-2 pt-2.5 border-t border-slate-200">
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="btnOpenAddAccountInCat"
+                                class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
+                                + Conta / Entrada
+                            </button>
+                            <button type="button" id="btnOpenNewCategoryModal"
+                                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
+                                + Nova Categoria
+                            </button>
+                            <button type="button" id="btnOpenCopyPeriodModal"
+                                class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl text-center btn-press">
+                                Copiar Mês/Ano
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="btnOpenImportSpreadsheet"
+                                class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
+                                Importar Excel
+                            </button>
+                            <button type="button" id="btnExportExcel"
+                                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
+                                Exportar Excel
+                            </button>
+                            <button type="button" id="btnExportPdf"
+                                class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold py-2 px-1.5 rounded-xl btn-press text-center">
+                                Exportar PDF
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -864,8 +905,24 @@
             </div>
             <div class="space-y-2.5">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Mês de Destino</label>
-                    <input type="month" id="importTargetPeriodInput" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mês/Ano de Destino</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="importTargetMonthSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold bg-white">
+                            <option value="01">Janeiro</option>
+                            <option value="02">Fevereiro</option>
+                            <option value="03">Março</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Maio</option>
+                            <option value="06">Junho</option>
+                            <option value="07">Julho</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Setembro</option>
+                            <option value="10">Outubro</option>
+                            <option value="11">Novembro</option>
+                            <option value="12">Dezembro</option>
+                        </select>
+                        <select id="importTargetYearSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold bg-white"></select>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Arquivo (.xlsx, .xls, .csv)</label>
@@ -1110,6 +1167,21 @@
             { id: 'outros', name: 'Outros Gastos', icon: '📌', keywords: [] }
         ];
 
+        const MONTH_NAMES_CAPITALIZED = {
+            '01': 'Janeiro',
+            '02': 'Fevereiro',
+            '03': 'Março',
+            '04': 'Abril',
+            '05': 'Maio',
+            '06': 'Junho',
+            '07': 'Julho',
+            '08': 'Agosto',
+            '09': 'Setembro',
+            '10': 'Outubro',
+            '11': 'Novembro',
+            '12': 'Dezembro'
+        };
+
         let registeredUsers = loadUsersRegistry();
         let currentUser = null;
         let activeProfileUserId = null;
@@ -1142,6 +1214,7 @@
         let selectedNewCatIcon = '📁';
         let editingCategoryId = null;
         let adminSummaryScope = 'month';
+        let isOtherUsersExpanded = false;
         let importedRowsBuffer = [];
         let adminModalMode = 'self';
         let editingUserId = null;
@@ -1162,6 +1235,46 @@
         let hasGreetedThisSession = false;
         let facialStream = null;
         let deferredPwaPrompt = null;
+
+        // ==================== FORMATAÇÃO MÊS/ANO CAPITALIZADO ("Novembro/2026") ====================
+        function formatPeriodMonthYear(ym) {
+            const parts = String(ym || getCurrentYearMonth()).split('-');
+            if (parts.length !== 2) return ym || '';
+            const monthName = MONTH_NAMES_CAPITALIZED[parts[1]] || parts[1];
+            return `${monthName}/${parts[0]}`;
+        }
+
+        function populateYearSelectOptions() {
+            const currentYear = new Date().getFullYear();
+            const years = [];
+            for (let y = currentYear - 3; y <= currentYear + 6; y++) {
+                years.push(String(y));
+            }
+            ['mgmtPeriodYearSelect', 'importTargetYearSelect'].forEach(selId => {
+                const el = document.getElementById(selId);
+                if (el) {
+                    el.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+                }
+            });
+        }
+
+        function syncPeriodSelectorsUI(ym) {
+            const [yearPart, monthPart] = String(ym || getCurrentYearMonth()).split('-');
+            const mSel = document.getElementById('mgmtPeriodMonthSelect');
+            const ySel = document.getElementById('mgmtPeriodYearSelect');
+            const lbl = document.getElementById('mgmtFormattedPeriodLabel');
+            if (mSel && monthPart) mSel.value = monthPart;
+            if (ySel && yearPart) {
+                if (!Array.from(ySel.options).some(o => o.value === yearPart)) {
+                    const opt = document.createElement('option');
+                    opt.value = yearPart;
+                    opt.textContent = yearPart;
+                    ySel.appendChild(opt);
+                }
+                ySel.value = yearPart;
+            }
+            if (lbl) lbl.textContent = formatPeriodMonthYear(ym);
+        }
 
         // ==================== NORMALIZAÇÃO SEGURA DE VETORES FACIAIS ====================
         function extractVectorArray(record) {
@@ -1712,7 +1825,7 @@
             });
             registeredUsers = Array.from(byId.values());
             localStorage.setItem('af_users_registry', JSON.stringify(registeredUsers));
-            if (currentUser?.role === 'admin') renderAdminJoabeSection();
+            if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
         }
 
         function initCloudSync() {
@@ -1785,7 +1898,7 @@
                         }
                     }
                 });
-                if (currentUser?.role === 'admin') renderAdminJoabeSection();
+                if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') renderAdminJoabeSection();
             });
         }
 
@@ -2042,6 +2155,7 @@
             voiceFlowState = null;
             pendingConfirmationAction = null;
             aiConversationHistory = [];
+            isOtherUsersExpanded = false;
             localStorage.setItem('af_last_user_id', userObj.id);
 
             const err = document.getElementById('loginErrorMsg');
@@ -2053,7 +2167,6 @@
             showScreen('screenVoiceOnly');
             updateAssistantSelectionUI();
 
-            // Carrega dados locais imediatamente sem travar a transição da tela
             loadProfileData(userObj.id);
             setTimeout(() => greetUserOnLogin(userObj), 180);
         }
@@ -2489,7 +2602,6 @@
             }
             try {
                 window.speechSynthesis.cancel();
-                // Pausa de 70ms para evitar bug da fila assíncrona do navegador após cancel()
                 setTimeout(() => {
                     if (turnId !== activeAudioTurnId) return;
                     const utter = new SpeechSynthesisUtterance(text);
@@ -2800,7 +2912,7 @@
 
             return JSON.stringify({
                 usuario: currentUser?.name || 'Usuário',
-                periodoAtivo: selectedPeriod,
+                periodoAtivo: formatPeriodMonthYear(selectedPeriod),
                 saldoDisponivel: Number(balance || 0),
                 lancamentosPeriodo: periodTxs.slice(0, 25),
                 cartoes: cards,
@@ -2967,7 +3079,6 @@
             const lower = userQuestion.toLowerCase().trim();
             const isJarvis = selectedAssistant === 'Jarvis';
 
-            // 1. Saudações e abertura de conversa espontânea
             if (/^(oi|olá|ola|ei|hey|bom dia|boa tarde|boa noite|e aí|e ai|fala|opa)[\s!?.]*$/i.test(lower)) {
                 const greets = isJarvis ? [
                     `${getGreetingByHour()}, ${userName}! Tudo pronto por aqui. Como posso te ajudar hoje?`,
@@ -2979,24 +3090,20 @@
                 return greets[Math.floor(Math.random() * greets.length)];
             }
 
-            // 2. Identidade ("qual é o seu nome?", "quem é você?")
             if (/(qual\s+(é\s+)?(o\s+)?seu\s+nome|qual\s+teu\s+nome|como\s+você\s+se\s+chama|como\s+voce\s+se\s+chama|quem\s+é\s+você|quem\s+e\s+voce|seu\s+nome)/i.test(lower)) {
                 return isJarvis
                     ? `Meu nome é Jarvis! Sou seu assistente pessoal e financeiro, sempre pronto para conversar e deixar suas contas organizadas, ${userName}.`
                     : `Meu nome é Millynha! Sou sua assistente pessoal e financeira, e adoro te ajudar a organizar tudo com leveza, ${userName}.`;
             }
 
-            // 3. Estado pessoal / cortesia ("tudo bem?", "como você está?")
             if (/(como você está|como voce esta|tudo bem|tudo certo|tudo joia|como vai|beleza)/i.test(lower)) {
                 return `Tudo ótimo por aqui, ${userName}! Energia total para conversar com você e cuidar das suas finanças. E com você, tudo tranquilo?`;
             }
 
-            // 4. Conversa leve sobre o dia, clima e tempo ("como está o dia hoje?")
             if (/(como\s+está\s+o\s+dia|como\s+esta\s+o\s+dia|como\s+tá\s+o\s+dia|como\s+ta\s+o\s+dia|previsão\s+do\s+tempo|previsao\s+do\s+tempo|como\s+está\s+o\s+tempo|como\s+esta\s+o\s+tempo|tá\s+sol|ta\s+sol|vai\s+chover|clima)/i.test(lower)) {
                 return `Por aqui o dia está ótimo e bem iluminado — um clima perfeito para deixar tudo em ordem sem estresse! E aí onde você está, o dia também está bonito, ${userName}?`;
             }
 
-            // 5. Hora e data atual
             if (/(que\s+horas\s+são|que\s+horas\s+sao|hora\s+atual|me\s+diz\s+a\s+hora)/i.test(lower)) {
                 const now = new Date();
                 const horaStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -3008,7 +3115,6 @@
                 return `Hoje é ${dataStr}, ${userName}.`;
             }
 
-            // 6. Capacidades e agradecimentos
             if (/(pode me ajudar|me ajuda|preciso de ajuda|consegue me ajudar|o que você faz|o que voce faz|você gosta de ajudar|voce gosta de ajudar)/i.test(lower)) {
                 return `Com certeza, ${userName}! Gosto muito de ajudar. Podemos bater um papo rápido, consultar seu saldo, lançar, alterar ou pagar contas e acompanhar seus cartões. O que você quer fazer?`;
             }
@@ -3016,7 +3122,6 @@
                 return `Imagina, ${userName}! Sempre que precisar conversar ou organizar suas finanças, é só me chamar.`;
             }
 
-            // 7. Consultas e cálculos financeiros
             if (/(quanto\s+(eu\s+)?tenho|saldo|na\s+conta|disponível|disponivel|quanto\s+sobrou)/i.test(lower)) {
                 return `Você tem ${formatCurrency(balance)} disponível na sua conta agora, ${userName}.`;
             }
@@ -3027,7 +3132,7 @@
                     const pagas = periodTxs.filter(t => t.type === 'expense' && t.status === 'paid');
                     const totalPend = pendentes.reduce((s, t) => s + Number(t.amount || 0), 0);
                     const totalPagas = pagas.reduce((s, t) => s + Number(t.amount || 0), 0);
-                    return `Em ${selectedPeriod}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} somando ${formatCurrency(totalPend)}.`;
+                    return `Em ${formatPeriodMonthYear(selectedPeriod)}, seu saldo é de ${formatCurrency(balance)}. Você já pagou ${formatCurrency(totalPagas)} e tem ${pendentes.length} ${pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'} somando ${formatCurrency(totalPend)}.`;
                 }
                 if (/cartão|cartao|fatura|limite/.test(lower)) {
                     if (creditCards.length === 0) {
@@ -3045,7 +3150,6 @@
                 return `Seu saldo disponível é de ${formatCurrency(balance)}. Se quiser lançar, alterar ou pagar uma conta, pode me falar!`;
             }
 
-            // 8. Cálculos matemáticos simples
             const mathMatch = lower.match(/quanto\s+(?:é|e|da|dá)\s+(\d+(?:[.,]\d+)?)\s*([+\-x*\/])\s*(\d+(?:[.,]\d+)?)/i);
             if (mathMatch) {
                 const a = Number(mathMatch[1].replace(',', '.'));
@@ -3059,7 +3163,6 @@
                 return `${a} ${op} ${b} dá ${Number.isInteger(res) ? res : res.toFixed(2).replace('.', ',')}, ${userName}.`;
             }
 
-            // 9. Recusa educada apenas para temas técnicos complexos fora de finanças
             return `Olha ${userName}, como minha especialidade é ser ${isJarvis ? 'seu assistente financeiro' : 'sua assistente financeira'}, eu não domino assuntos técnicos fora dessa área — mas podemos conversar tranquilamente ou organizar suas contas, saldo e cartões!`;
         }
 
@@ -3087,11 +3190,11 @@ Responda ESTRITAMENTE em JSON válido neste formato:
 }
 
 Regras essenciais:
-1. NUNCA recuse perguntas básicas, conversa leve ou bate-papo cotidiano! Se o usuário perguntar seu nome ("Qual é o seu nome?", "Quem é você?"), como está o dia ("Como está o dia hoje?"), que horas são, se está tudo bem, ou fizer comentários leves do dia a dia, responda de forma natural, simpática, espontânea e humana com action="none".
-2. Reserve a recusa educada APENAS para temas técnicos complexos e profundos totalmente fora de finanças (ex.: diagnósticos médicos, defesas jurídicas, tutoriais complexos de programação, debates políticos ou receitas culinárias). Nesses casos, diga de forma leve e simpática que sua especialidade é ajudar nas finanças e no dia a dia.
+1. NUNCA recuse perguntas básicas, conversa leve ou bate-papo cotidiano! Se o usuário perguntar seu nome, como está o dia, que horas são, se está tudo bem, ou fizer comentários leves do dia a dia, responda de forma natural, simpática, espontânea e humana com action="none".
+2. Reserve a recusa educada APENAS para temas técnicos complexos e profundos totalmente fora de finanças.
 3. Varie sempre o vocabulário para nunca parecer um script repetitivo.
 4. Para INCLUIR lançamento ("create_tx"): payload = { "description": string, "store": string, "amount": number, "date": "YYYY-MM-DD", "type": "expense|income", "status": "pending|paid" }. Se faltar descrição ou valor, use action="none", pergunte o dado faltante em "reply" e defina "expectFollowUp": true.
-5. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" o item encontrado (valor atual -> novo valor/data) e peça confirmação com "expectFollowUp": true.
+5. Para ALTERAR lançamento ("propose_update_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "newDescription": string, "newAmount": number, "newDate": "YYYY-MM-DD" }, informe em "reply" o item encontrado e peça confirmação com "expectFollowUp": true.
 6. Para EXCLUIR lançamento ("propose_delete_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string }, informe nome e valor exatos em "reply" e peça confirmação com "expectFollowUp": true.
 7. Para PAGAR conta ("pay_tx"): localize o item em lancamentosPeriodo pelo id, preencha payload = { "txId": string, "paymentMethod": "PIX|Cartão|Dinheiro" }.
 8. Para CRIAR categoria ("create_cat"): payload = { "name": string }. Para EXCLUIR categoria ("propose_delete_cat"): payload = { "catId": string } e peça confirmação.
@@ -3169,7 +3272,6 @@ ${buildFinancialStateJsonForAI()}`;
             if (!text) return;
             const lower = text.toLowerCase();
 
-            // Se interrompeu ou fez nova pergunta direta, descarta fluxos antigos
             if (wasInterrupted || isNewQuestionOrTopicShift(text)) {
                 voiceFlowState = null;
                 if (!/^(sim|confirmo|pode|ok|certo|isso|não|nao|cancela|cancelar)\b/i.test(lower)) {
@@ -3190,7 +3292,6 @@ ${buildFinancialStateJsonForAI()}`;
                 return;
             }
 
-            // 1. Confirmação pendente (alterar ou excluir)
             if (pendingConfirmationAction) {
                 if (/^(sim|confirmo|pode|pode\s+sim|ok|certo|isso|positivo|faça|faca)/i.test(lower)) {
                     const resultMsg = applyPendingConfirmation();
@@ -3204,7 +3305,6 @@ ${buildFinancialStateJsonForAI()}`;
                 }
             }
 
-            // 2. Fluxo guiado de lançamento (perguntando apenas o dado faltante)
             if (voiceFlowState) {
                 if (voiceFlowState.step === 'ask_description') {
                     voiceFlowState.description = text.charAt(0).toUpperCase() + text.slice(1);
@@ -3222,7 +3322,6 @@ ${buildFinancialStateJsonForAI()}`;
                     voiceFlowState.amount = val;
                 }
 
-                // Finaliza lançamento
                 const catId = classifyCategoryByText(`${voiceFlowState.description} ${voiceFlowState.store || ''}`);
                 const catMeta = getCategoryMeta(catId);
                 transactions.unshift({
@@ -3257,7 +3356,6 @@ ${buildFinancialStateJsonForAI()}`;
                 return;
             }
 
-            // 3. Comandos diretos locais de categorias
             const createCatMatch = lower.match(/(?:criar|nova|adicionar|cadastrar)\s+categoria\s+(.+)/i);
             if (createCatMatch && createCatMatch[1]) {
                 const created = createCategoryByName(createCatMatch[1].trim());
@@ -3284,7 +3382,6 @@ ${buildFinancialStateJsonForAI()}`;
                 return;
             }
 
-            // 4. Comandos locais de Pagar, Excluir ou Alterar lançamento
             if (/^(?:pagar|marcar\s+como\s+pago|quitar)\s+(.+)/i.test(lower)) {
                 const target = findBestMatchingTransaction(text);
                 if (target) {
@@ -3333,7 +3430,6 @@ ${buildFinancialStateJsonForAI()}`;
                 }
             }
 
-            // 5. Lançamento em frase única (ou iniciando cadastro guiado se faltar dado)
             const singleTx = parseSingleSentenceTransaction(text);
             if (singleTx) {
                 if (!singleTx.description) {
@@ -3377,7 +3473,6 @@ ${buildFinancialStateJsonForAI()}`;
                 return;
             }
 
-            // 6. IA Conversacional Livre (Gemini JSON Estruturado ou Local Humanizado)
             const aiResult = await askCalibratedGeminiOrFallback(text, wasInterrupted);
             if (!aiResult) return;
 
@@ -3446,21 +3541,21 @@ ${buildFinancialStateJsonForAI()}`;
             const userLabel = document.getElementById('headerUserLabel');
             const pillLabel = document.getElementById('balanceUserPill');
             const mgmtSub = document.getElementById('mgmtProfileSubtitle');
-            const name = currentUser?.name || 'Usuário';
+            const viewedUser = registeredUsers.find(u => u.id === activeProfileUserId) || currentUser;
+            const loggedName = currentUser?.name || 'Usuário';
+            const viewedName = viewedUser?.name || loggedName;
 
-            if (userLabel) userLabel.textContent = `Usuário: ${name}`;
-            if (pillLabel) pillLabel.textContent = `Usuário: ${name}`;
-            if (mgmtSub) mgmtSub.textContent = `Perfil: ${name}`;
+            if (userLabel) userLabel.textContent = `Usuário: ${loggedName}`;
+            if (pillLabel) pillLabel.textContent = `Usuário: ${loggedName}`;
+            if (mgmtSub) mgmtSub.textContent = `Perfil: ${viewedName}`;
 
             const mainBal = document.getElementById('mainBalanceDisplay');
             const mgmtBal = document.getElementById('mgmtBalanceDisplay');
             if (mainBal) mainBal.textContent = formatCurrency(balance);
             if (mgmtBal) mgmtBal.textContent = formatCurrency(balance);
 
-            const periodInput = document.getElementById('mgmtPeriodFilter');
-            if (periodInput && periodInput.value !== selectedPeriod) {
-                periodInput.value = selectedPeriod;
-            }
+            // ALTERAÇÃO 1: Sincroniza seletor capitalizado "Novembro/2026"
+            syncPeriodSelectorsUI(selectedPeriod);
 
             const alerts = getAlertsExactly5DaysBeforeDue();
             const alertPill = document.getElementById('reminderAlertPill');
@@ -3474,9 +3569,10 @@ ${buildFinancialStateJsonForAI()}`;
                 }
             }
 
+            // ALTERAÇÃO 4: Privacidade e recolhimento dos perfis de usuários
             const adminSec = document.getElementById('adminJoabeSection');
             if (adminSec) {
-                if (currentUser?.role === 'admin') {
+                if (currentUser?.role === 'admin' && currentUser?.id === 'joabe') {
                     adminSec.classList.remove('hidden');
                     renderAdminJoabeSection();
                 } else {
@@ -3519,7 +3615,7 @@ ${buildFinancialStateJsonForAI()}`;
             const expBar = document.getElementById('overviewExpenseBar');
             const topCatsEl = document.getElementById('overviewTopCategories');
 
-            if (periodLbl) periodLbl.textContent = `Período ${selectedPeriod} • Entradas vs. Saídas`;
+            if (periodLbl) periodLbl.textContent = `Período ${formatPeriodMonthYear(selectedPeriod)} • Entradas vs. Saídas`;
             if (netPill) {
                 netPill.textContent = `${net >= 0 ? '+' : ''}${formatCurrency(net)}`;
                 netPill.className = net >= 0
@@ -3576,11 +3672,52 @@ ${buildFinancialStateJsonForAI()}`;
             return { balance: bal, paidTotal, pendingTotal };
         }
 
+        function buildAdminUserCardHtml(u) {
+            const summary = getUserCachedSummary(u.id);
+            const isViewing = activeProfileUserId === u.id;
+            return `
+                <div class="border ${isViewing ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200 bg-white'} rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-extrabold text-slate-900">${u.name} ${u.role === 'admin' ? '<span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-full ml-1">Admin</span>' : ''}</p>
+                            <p class="text-[11px] font-bold text-emerald-700">Saldo: ${formatCurrency(summary.balance)}</p>
+                        </div>
+                        ${isViewing ? '<span class="text-[10px] font-extrabold bg-blue-600 text-white px-2 py-0.5 rounded-full">Em exibição</span>' : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">
+                        <div>
+                            <span class="block text-[10px] font-extrabold uppercase text-emerald-700">Pago</span>
+                            <span class="text-xs font-black text-emerald-800">${formatCurrency(summary.paidTotal)}</span>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-extrabold uppercase text-amber-700">Pendente</span>
+                            <span class="text-xs font-black text-amber-800">${formatCurrency(summary.pendingTotal)}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" data-open-user-profile="${u.id}"
+                            class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl">
+                            Abrir / Gerenciar Dados
+                        </button>
+                        <button type="button" data-edit-user="${u.id}"
+                            class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold py-2 px-3 rounded-xl">
+                            Editar
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderAdminJoabeSection() {
             const pendingBox = document.getElementById('pendingUsersContainer');
             const pendingList = document.getElementById('pendingUsersList');
-            const usersList = document.getElementById('adminUsersList');
-            if (!usersList) return;
+            const ownCardContainer = document.getElementById('adminJoabeOwnCardContainer');
+            const otherWrapper = document.getElementById('adminOtherUsersWrapper');
+            const otherList = document.getElementById('adminOtherUsersList');
+            const otherTitle = document.getElementById('otherUsersCollapseTitle');
+            const otherHint = document.getElementById('otherUsersCollapseHint');
+            const otherArrow = document.getElementById('otherUsersCollapseArrow');
+            if (!ownCardContainer || !otherWrapper || !otherList) return;
 
             const pending = registeredUsers.filter(u => u.status === 'pending');
             if (pendingBox && pendingList) {
@@ -3604,41 +3741,29 @@ ${buildFinancialStateJsonForAI()}`;
             }
 
             const activeUsers = registeredUsers.filter(u => u.status !== 'pending');
-            usersList.innerHTML = activeUsers.map(u => {
-                const summary = getUserCachedSummary(u.id);
-                const isViewing = activeProfileUserId === u.id;
-                return `
-                    <div class="border ${isViewing ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200 bg-slate-50'} rounded-2xl p-3 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <p class="text-xs font-extrabold text-slate-900">${u.name} ${u.role === 'admin' ? '<span class="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-full ml-1">Admin</span>' : ''}</p>
-                                <p class="text-[11px] font-bold text-emerald-700">Saldo: ${formatCurrency(summary.balance)}</p>
-                            </div>
-                            ${isViewing ? '<span class="text-[10px] font-extrabold bg-blue-600 text-white px-2 py-0.5 rounded-full">Em exibição</span>' : ''}
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 bg-white border border-slate-200 rounded-xl p-2">
-                            <div>
-                                <span class="block text-[10px] font-extrabold uppercase text-emerald-700">Pago</span>
-                                <span class="text-xs font-black text-emerald-800">${formatCurrency(summary.paidTotal)}</span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-extrabold uppercase text-amber-700">Pendente</span>
-                                <span class="text-xs font-black text-amber-800">${formatCurrency(summary.pendingTotal)}</span>
-                            </div>
-                        </div>
-                        <div class="flex gap-1.5">
-                            <button type="button" data-open-user-profile="${u.id}"
-                                class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl">
-                                Abrir / Gerenciar Dados
-                            </button>
-                            <button type="button" data-edit-user="${u.id}"
-                                class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold py-2 px-3 rounded-xl">
-                                Editar
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            const joabeUser = activeUsers.find(u => u.id === currentUser?.id) || activeUsers.find(u => u.id === 'joabe');
+            const otherUsers = activeUsers.filter(u => u.id !== (joabeUser?.id || 'joabe'));
+
+            // Card do próprio Joabe sempre aberto por padrão
+            ownCardContainer.innerHTML = joabeUser ? buildAdminUserCardHtml(joabeUser) : '';
+
+            // Demais usuários ficam dentro de um bloco recolhível que inicia recolhido por padrão
+            if (otherUsers.length > 0) {
+                otherWrapper.classList.remove('hidden');
+                if (otherTitle) {
+                    otherTitle.textContent = `Demais Usuários (${otherUsers.length})`;
+                }
+                if (otherHint) {
+                    otherHint.textContent = isOtherUsersExpanded ? 'Toque para recolher' : 'Toque para expandir';
+                }
+                if (otherArrow) {
+                    otherArrow.style.transform = isOtherUsersExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+                }
+                otherList.classList.toggle('hidden', !isOtherUsersExpanded);
+                otherList.innerHTML = otherUsers.map(buildAdminUserCardHtml).join('');
+            } else {
+                otherWrapper.classList.add('hidden');
+            }
         }
 
         function getFilteredTransactionsForPeriod() {
@@ -3778,7 +3903,7 @@ ${buildFinancialStateJsonForAI()}`;
             if (categoryViewMode === 'all') {
                 if (listTitle) listTitle.textContent = 'Lista Completa';
                 if (periodTxs.length === 0) {
-                    listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum lançamento neste mês. Toque em "+ Conta / Entrada" para adicionar.</p>`;
+                    listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum lançamento neste mês. Toque em "+ Conta / Entrada" abaixo para adicionar.</p>`;
                     return;
                 }
                 listContainer.innerHTML = periodTxs.map(renderTxCard).join('');
@@ -4335,8 +4460,9 @@ ${buildFinancialStateJsonForAI()}`;
             }
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, `Relatorio_${selectedPeriod}`);
-            XLSX.writeFile(wb, `relatorio_${currentUser?.id || 'perfil'}_${selectedPeriod}.xlsx`);
+            const formattedPeriod = formatPeriodMonthYear(selectedPeriod).replace('/', '_');
+            XLSX.utils.book_append_sheet(wb, ws, formattedPeriod);
+            XLSX.writeFile(wb, `relatorio_${currentUser?.id || 'perfil'}_${formattedPeriod}.xlsx`);
             showToast('Excel exportado!');
         }
 
@@ -4348,14 +4474,15 @@ ${buildFinancialStateJsonForAI()}`;
             }
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
+            const formattedPeriod = formatPeriodMonthYear(selectedPeriod);
             doc.setFontSize(14);
-            doc.text(`Relatório Financeiro - ${currentUser?.name || ''} (${selectedPeriod})`, 14, 16);
+            doc.text(`Relatório Financeiro - ${currentUser?.name || ''} (${formattedPeriod})`, 14, 16);
             doc.autoTable({
                 startY: 22,
                 head: [['Data', 'Descrição', 'Loja', 'Categoria', 'Tipo', 'Situação', 'Valor']],
                 body: rows.map(r => [r.Data, r.Descrição, r.Loja, r.Categoria, r.Tipo, r.Situação, formatCurrency(r.Valor)])
             });
-            doc.save(`relatorio_${currentUser?.id || 'perfil'}_${selectedPeriod}.pdf`);
+            doc.save(`relatorio_${currentUser?.id || 'perfil'}_${formattedPeriod.replace('/', '_')}.pdf`);
             showToast('PDF exportado!');
         }
 
@@ -4404,13 +4531,13 @@ ${buildFinancialStateJsonForAI()}`;
                 document.getElementById('userRegisterModal').classList.remove('hidden');
             });
             document.getElementById('btnOpenMainRegister')?.addEventListener('click', () => {
-                adminModalMode = currentUser?.role === 'admin' ? 'admin_add' : 'self';
+                adminModalMode = (currentUser?.role === 'admin' && currentUser?.id === 'joabe') ? 'admin_add' : 'self';
                 editingUserId = null;
                 document.getElementById('userModalTitle').textContent = 'Novo Cadastro';
                 document.getElementById('regUserNameInput').value = '';
                 document.getElementById('regUserPassInput').value = '';
-                document.getElementById('regUserRoleWrapper').classList.toggle('hidden', currentUser?.role !== 'admin');
-                document.getElementById('regUserNotice').classList.toggle('hidden', currentUser?.role === 'admin');
+                document.getElementById('regUserRoleWrapper').classList.toggle('hidden', !(currentUser?.role === 'admin' && currentUser?.id === 'joabe'));
+                document.getElementById('regUserNotice').classList.toggle('hidden', currentUser?.role === 'admin' && currentUser?.id === 'joabe');
                 document.getElementById('userRegisterModal').classList.remove('hidden');
             });
             document.getElementById('btnCloseUserModal')?.addEventListener('click', () => document.getElementById('userRegisterModal').classList.add('hidden'));
@@ -4479,6 +4606,7 @@ ${buildFinancialStateJsonForAI()}`;
                 voiceFlowState = null;
                 pendingConfirmationAction = null;
                 aiConversationHistory = [];
+                isOtherUsersExpanded = false;
                 showScreen('screenLogin');
             });
             document.getElementById('btnOpenManagement')?.addEventListener('click', () => {
@@ -4575,6 +4703,12 @@ ${buildFinancialStateJsonForAI()}`;
                 });
             });
 
+            // Botão recolher/expandir Demais Usuários (Admin Joabe)
+            document.getElementById('btnToggleOtherUsersCollapse')?.addEventListener('click', () => {
+                isOtherUsersExpanded = !isOtherUsersExpanded;
+                renderAdminJoabeSection();
+            });
+
             // Admin Joabe
             document.getElementById('btnToggleGeminiKey')?.addEventListener('click', () => {
                 const inp = document.getElementById('geminiApiKeyInput');
@@ -4651,14 +4785,17 @@ ${buildFinancialStateJsonForAI()}`;
                 }
             });
 
-            // Categorias, Contas & Período
-            document.getElementById('mgmtPeriodFilter')?.addEventListener('change', (e) => {
-                if (e.target.value) {
-                    selectedPeriod = e.target.value;
-                    ensureRecurringInstancesUpTo(selectedPeriod);
-                    renderAll();
-                }
-            });
+            // Seletor de Período Mês/Ano capitalizado ("Novembro/2026")
+            const handlePeriodDropdownChange = () => {
+                const mVal = document.getElementById('mgmtPeriodMonthSelect')?.value || '01';
+                const yVal = document.getElementById('mgmtPeriodYearSelect')?.value || String(new Date().getFullYear());
+                selectedPeriod = `${yVal}-${mVal}`;
+                ensureRecurringInstancesUpTo(selectedPeriod);
+                renderAll();
+            };
+            document.getElementById('mgmtPeriodMonthSelect')?.addEventListener('change', handlePeriodDropdownChange);
+            document.getElementById('mgmtPeriodYearSelect')?.addEventListener('change', handlePeriodDropdownChange);
+
             document.getElementById('btnExportExcel')?.addEventListener('click', exportToExcel);
             document.getElementById('btnExportPdf')?.addEventListener('click', exportToPdf);
 
@@ -4816,7 +4953,7 @@ ${buildFinancialStateJsonForAI()}`;
             document.getElementById('btnOpenCopyPeriodModal')?.addEventListener('click', () => {
                 const nextYm = getNextYearMonth(selectedPeriod);
                 const curYear = Number(selectedPeriod.split('-')[0]);
-                document.getElementById('copyNextMonthDesc').textContent = `Replicar lançamentos de ${selectedPeriod} para ${nextYm}`;
+                document.getElementById('copyNextMonthDesc').textContent = `Replicar lançamentos de ${formatPeriodMonthYear(selectedPeriod)} para ${formatPeriodMonthYear(nextYm)}`;
                 document.getElementById('copyNextYearDesc').textContent = `Replicar lançamentos de ${curYear} para ${curYear + 1}`;
                 document.getElementById('copyPeriodModal').classList.remove('hidden');
             });
@@ -4843,7 +4980,7 @@ ${buildFinancialStateJsonForAI()}`;
                 saveState();
                 renderAll();
                 document.getElementById('copyPeriodModal').classList.add('hidden');
-                showToast(`Lançamentos copiados para ${nextYm}!`);
+                showToast(`Lançamentos copiados para ${formatPeriodMonthYear(nextYm)}!`);
             });
             document.getElementById('btnCopyToNextYear')?.addEventListener('click', () => {
                 const curYear = selectedPeriod.split('-')[0];
@@ -4874,7 +5011,11 @@ ${buildFinancialStateJsonForAI()}`;
             // Modal Importar Planilha
             document.getElementById('btnOpenImportSpreadsheet')?.addEventListener('click', () => {
                 importedRowsBuffer = [];
-                document.getElementById('importTargetPeriodInput').value = selectedPeriod;
+                const [yPart, mPart] = selectedPeriod.split('-');
+                const impM = document.getElementById('importTargetMonthSelect');
+                const impY = document.getElementById('importTargetYearSelect');
+                if (impM) impM.value = mPart;
+                if (impY) impY.value = yPart;
                 document.getElementById('spreadsheetFileInput').value = '';
                 document.getElementById('importPreviewContainer').classList.add('hidden');
                 document.getElementById('importSpreadsheetModal').classList.remove('hidden');
@@ -4920,7 +5061,9 @@ ${buildFinancialStateJsonForAI()}`;
                     showToast('Selecione uma planilha válida primeiro.');
                     return;
                 }
-                const targetYm = document.getElementById('importTargetPeriodInput').value || selectedPeriod;
+                const mVal = document.getElementById('importTargetMonthSelect')?.value || selectedPeriod.split('-')[1];
+                const yVal = document.getElementById('importTargetYearSelect')?.value || selectedPeriod.split('-')[0];
+                const targetYm = `${yVal}-${mVal}`;
                 importedRowsBuffer.forEach(item => {
                     transactions.unshift({
                         id: `tx_imp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -4942,7 +5085,7 @@ ${buildFinancialStateJsonForAI()}`;
                 saveState();
                 renderAll();
                 document.getElementById('importSpreadsheetModal').classList.add('hidden');
-                showToast(`${importedRowsBuffer.length} lançamentos importados!`);
+                showToast(`${importedRowsBuffer.length} lançamentos importados para ${formatPeriodMonthYear(targetYm)}!`);
             });
 
             // Modal 1: Dados do Cartão
@@ -5019,6 +5162,8 @@ ${buildFinancialStateJsonForAI()}`;
 
         // ==================== INICIALIZAÇÃO ====================
         setupDynamicPwaManifest();
+        populateYearSelectOptions();
+        syncPeriodSelectorsUI(selectedPeriod);
         rebuildCategoriesRegistry();
         updateBiometricLabels();
         refreshGeminiKeyUI();
