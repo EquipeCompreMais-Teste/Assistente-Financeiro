@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -214,9 +215,11 @@
                         var arr = JSON.parse(raw);
                         if (Array.isArray(arr)) {
                             arr.forEach(function (u) {
-                                if (u && u.id) {
-                                    var base = byId[u.id] || {};
-                                    byId[u.id] = Object.assign({}, base, u, {
+                                if (u && (u.id || u.name)) {
+                                    var uid = u.id || ('user_' + String(u.name).trim().toLowerCase().replace(/[^a-z0-9]/g, '_'));
+                                    var base = byId[uid] || {};
+                                    byId[uid] = Object.assign({}, base, u, {
+                                        id: uid,
                                         password: u.password ? String(u.password) : (base.password || ''),
                                         status: u.status || base.status || 'active',
                                         role: u.role || base.role || 'user'
@@ -1848,72 +1851,8 @@
 
             // ==================== SINCRONIZAÇÃO FORÇADA COM O FIREBASE ====================
             async function forceSyncCloudNow(notify) {
-                var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                var badge = document.getElementById('mainCloudSyncBadge');
-                if (badge) badge.textContent = '⏳ Sincronizando...';
-
-                try {
-                    // 1. Sobe os usuários locais deste aparelho (ex: Gabriel criado no celular) para a nuvem
-                    var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
-                    for (var i = 0; i < localUsers.length; i++) {
-                        var u = localUsers[i];
-                        if (!u || !u.id) continue;
-                        if (u.status === 'pending') {
-                            var putPending = await fetch(dbRest + '/pending_users/' + u.id + '.json', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(u)
-                            });
-                            if (!putPending.ok) {
-                                throw new Error('HTTP_' + putPending.status);
-                            }
-                            await fetch(dbRest + '/users_map/' + u.id + '.json', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(u)
-                            }).catch(function () {});
-                        } else if (currentUser && currentUser.id === 'joabe') {
-                            await fetch(dbRest + '/users_map/' + u.id + '.json', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(u)
-                            }).catch(function () {});
-                        }
-                    }
-
-                    // 2. Baixa todos os dados atualizados da nuvem
-                    var rDados = await fetch(dbRest + '.json?t=' + Date.now());
-                    if (!rDados.ok) {
-                        throw new Error('HTTP_' + rDados.status);
-                    }
-                    var dados = await rDados.json();
-                    if (dados && typeof dados === 'object') {
-                        window.__zyonMergeAllUsers(
-                            dados.assistente_config_global && dados.assistente_config_global.users,
-                            dados.pending_users,
-                            dados
-                        );
-                        if (dados.perfis && typeof dados.perfis === 'object') {
-                            Object.assign(allUsersFinancialCache, dados.perfis);
-                        }
-                    }
-                    if (activeProfileUserId) {
-                        await loadProfileData(activeProfileUserId);
-                    } else {
-                        renderAll();
-                    }
-                    if (badge) badge.textContent = '✅ Sincronizado';
-                    if (notify) showToast('Nuvem sincronizada com sucesso!');
-                } catch (err) {
-                    if (badge) badge.textContent = '⚠️ Tentar Novamente';
-                    if (notify) {
-                        var errStr = String(err && err.message || '');
-                        if (errStr.indexOf('401') >= 0 || errStr.indexOf('403') >= 0) {
-                            showToast('Firebase bloqueado! Libere .read e .write em Regras.');
-                        } else {
-                            showToast('Não foi possível conectar ao Firebase. Verifique sua internet.');
-                        }
-                    }
+                if (typeof window.__zyonSyncCloudNow === 'function') {
+                    await window.__zyonSyncCloudNow(!notify);
                 }
             }
 
@@ -5380,30 +5319,51 @@
                     var cloudMap = (combined.users_map && typeof combined.users_map === 'object') ? combined.users_map : {};
                     var cloudPendingMap = (combined.pending_users && typeof combined.pending_users === 'object') ? combined.pending_users : {};
 
-                    // Envia qualquer usuário local (ex: Gabriel no celular) que ainda não esteja no Firebase
-                    for (var i = 0; i < localUsers.length; i++) {
-                        var u = localUsers[i];
-                        if (!u || !u.id || u.id === 'joabe' || u.id === 'anubia') continue;
-                        var existsInCloud = Boolean(cloudMap[u.id] || cloudPendingMap[u.id]);
-                        if (!existsInCloud) {
+                    // Coleta todos os usuários locais (inclusive registros antigos ou por nome) e sobe para o Firebase
+                    var allLocalCandidates = [];
+                    var seenLocalIds = {};
+                    localUsers.forEach(function (u) {
+                        if (u && u.name) {
+                            var safeUid = u.id || ('user_' + String(u.name).toLowerCase().replace(/[^a-z0-9]/g, '_'));
+                            u.id = safeUid;
+                            if (!seenLocalIds[safeUid]) {
+                                seenLocalIds[safeUid] = true;
+                                allLocalCandidates.push(u);
+                            }
+                        }
+                    });
+
+                    for (var i = 0; i < allLocalCandidates.length; i++) {
+                        var u = allLocalCandidates[i];
+                        if (u.id === 'joabe' || u.id === 'anubia') continue;
+                        var cloudSameName = Object.values(cloudMap).concat(Object.values(cloudPendingMap)).find(function (cu) {
+                            return cu && cu.name && u.name && String(cu.name).trim().toLowerCase() === String(u.name).trim().toLowerCase();
+                        });
+                        if (!cloudSameName) {
+                            var userPayload = Object.assign({
+                                status: u.status || 'pending',
+                                role: u.role || 'user',
+                                syncedFromDeviceAt: new Date().toISOString()
+                            }, u);
+
                             if (window.__afCloud && window.__afCloud.ready) {
-                                await window.__afCloud.setPath('dados/users_map/' + u.id, u);
-                                if (u.status === 'pending') {
-                                    await window.__afCloud.setPath('dados/pending_users/' + u.id, u);
+                                await window.__afCloud.setPath('dados/users_map/' + userPayload.id, userPayload);
+                                if (userPayload.status === 'pending') {
+                                    await window.__afCloud.setPath('dados/pending_users/' + userPayload.id, userPayload);
                                 }
                             }
-                            await fetch(dbRest + '/users_map/' + u.id + '.json', {
+                            await fetch(dbRest + '/users_map/' + userPayload.id + '.json', {
                                 method: 'PUT',
-                                body: JSON.stringify(u)
+                                body: JSON.stringify(userPayload)
                             }).catch(function () {});
-                            if (u.status === 'pending') {
-                                await fetch(dbRest + '/pending_users/' + u.id + '.json', {
+                            if (userPayload.status === 'pending') {
+                                await fetch(dbRest + '/pending_users/' + userPayload.id + '.json', {
                                     method: 'PUT',
-                                    body: JSON.stringify(u)
+                                    body: JSON.stringify(userPayload)
                                 }).catch(function () {});
                             }
-                            cloudMap[u.id] = u;
-                            if (u.status === 'pending') cloudPendingMap[u.id] = u;
+                            cloudMap[userPayload.id] = userPayload;
+                            if (userPayload.status === 'pending') cloudPendingMap[userPayload.id] = userPayload;
                         }
                     }
 
