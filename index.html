@@ -1821,42 +1821,42 @@
                     document.head.appendChild(appleIcon);
 
                     var manifest = {
+                        id: './zyon-finance-pwa',
                         name: 'Zyon Finance — Assistente Financeiro',
                         short_name: 'Zyon Finance',
-                        start_url: window.location.href,
+                        description: 'Assistente Financeiro Inteligente por Voz',
+                        start_url: window.location.origin && window.location.origin !== 'null'
+                            ? window.location.pathname || './'
+                            : './',
+                        scope: './',
                         display: 'standalone',
+                        orientation: 'portrait',
                         background_color: '#020c06',
                         theme_color: '#020c06',
                         icons: [
-                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
                         ]
                     };
 
+                    var manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
                     var link = document.createElement('link');
                     link.rel = 'manifest';
-                    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                    link.href = URL.createObjectURL(manifestBlob);
                     document.head.appendChild(link);
+
+                    if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+                        var swCode = "self.addEventListener('install', function(e){ self.skipWaiting(); });" +
+                                     "self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });" +
+                                     "self.addEventListener('fetch', function(e){ e.respondWith(fetch(e.request).catch(function(){ return new Response('Offline'); })); });";
+                        var swBlob = new Blob([swCode], { type: 'application/javascript' });
+                        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function () {});
+                    }
                 } catch (e) {}
             }
 
-            // ==================== MOTOR DE VOZ NATURAL & FLUIDA (MILLYNHA & JARVIS) ====================
-            function prepareTextForNaturalSpeech(rawText) {
-                var clean = String(rawText || '')
-                    .replace(/[*#_`~•]/g, ' ')
-                    .replace(/R\$\s*(\d{1,3}(?:\.\d{3})*),(\d{2})/gi, function (_, reais, cents) {
-                        var rNum = parseInt(reais.replace(/\./g, ''), 10) || 0;
-                        var cNum = parseInt(cents, 10) || 0;
-                        var rStr = rNum === 1 ? '1 real' : (rNum + ' reais');
-                        return cNum > 0 ? (rStr + ' e ' + cNum + ' centavos') : rStr;
-                    })
-                    .replace(/a\.a\./gi, 'ao ano')
-                    .replace(/Est\./gi, 'estimativa')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-                return clean;
-            }
-
+            // Desbloqueia contexto de áudio e Web Speech API no gesto do usuário
             function unlockAudioEngine() {
                 try {
                     var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1864,15 +1864,37 @@
                         if (!activeAudioContext) activeAudioContext = new AudioCtx();
                         if (activeAudioContext.state === 'suspended') activeAudioContext.resume().catch(function () {});
                     }
+                    var audioEl = document.getElementById('assistantVoiceAudioPlayer');
+                    if (audioEl && !audioEl.dataset.unlocked) {
+                        audioEl.dataset.unlocked = '1';
+                        audioEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+                        audioEl.play().then(function () { audioEl.pause(); }).catch(function () {});
+                    }
                     if ('speechSynthesis' in window) {
-                        window.speechSynthesis.getVoices();
-                        var silent = new SpeechSynthesisUtterance(' ');
-                        silent.lang = 'pt-BR';
-                        silent.volume = 0.01;
-                        window.speechSynthesis.speak(silent);
+                        window.speechSynthesis.resume();
+                        var silentUtter = new SpeechSynthesisUtterance('');
+                        silentUtter.volume = 0;
+                        window.speechSynthesis.speak(silentUtter);
                     }
                 } catch (e) {}
             }
+
+            // Suaviza valores monetários e pontuação para fala natural e fluida
+            function prepareTextForNaturalSpeech(raw) {
+                return String(raw || '')
+                    .replace(/R\$\s*(\d{1,3}(?:\.\d{3})*),(\d{2})/g, function (_, ints, cents) {
+                        var cleanInt = ints.replace(/\./g, '');
+                        var cNum = Number(cents);
+                        return cNum > 0 ? (cleanInt + ' reais e ' + cNum + ' centavos') : (cleanInt + ' reais');
+                    })
+                    .replace(/R\$\s*(\d+)/g, '$1 reais')
+                    .replace(/\ba\.a\./gi, 'ao ano')
+                    .replace(/\bEst\./gi, 'estimativa')
+                    .replace(/[*#_`•|]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+
             window.__zyonUnlockAudio = unlockAudioEngine;
 
             if ('speechSynthesis' in window) {
@@ -4265,9 +4287,21 @@
                 });
 
                 document.getElementById('btnInstallPwa')?.addEventListener('click', async function () {
-                    if (!deferredPwaPrompt) return;
+                    var isInIframe = false;
+                    try { isInIframe = window.self !== window.top; } catch (err) { isInIframe = true; }
+                    if (isInIframe || window.location.protocol !== 'https:') {
+                        showToast('Abra o link publicado em HTTPS direto no Chrome do Android para criar o ícone na tela inicial.');
+                        return;
+                    }
+                    if (!deferredPwaPrompt) {
+                        showToast('No Chrome, toque nos 3 pontinhos (⋮) e selecione "Adicionar à tela inicial".');
+                        return;
+                    }
                     deferredPwaPrompt.prompt();
-                    await deferredPwaPrompt.userChoice;
+                    var choice = await deferredPwaPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast('Zyon Finance instalado! Verifique a tela inicial ou gaveta de apps.');
+                    }
                     deferredPwaPrompt = null;
                     document.getElementById('btnInstallPwa').classList.add('hidden');
                 });
