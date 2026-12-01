@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#020c06">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-apAp-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Zyon Finance">
     <title>Zyon Finance — Assistente Financeiro</title>
@@ -4803,6 +4803,15 @@
                             var uPass = (document.getElementById('regUserPassInput').value || '').trim();
                             if (!uName || !uPass) { showToast('Preencha nome e senha.'); return; }
                             registeredUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                            var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                            var restPut = function (subPath, payload) {
+                                return fetch(dbRestBase + '/' + subPath + '.json', {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(payload)
+                                }).catch(function () {});
+                            };
+
                             if (editingUserId) {
                                 var ui = registeredUsers.findIndex(function (u) { return u.id === editingUserId; });
                                 if (ui >= 0) {
@@ -4811,6 +4820,15 @@
                                     registeredUsers[ui].password = uPass;
                                     registeredUsers[ui].role = rv === 'admin' ? 'admin' : 'user';
                                     registeredUsers[ui].status = rv === 'pending' ? 'pending' : 'active';
+                                    window.__afCloud.setPath('dados/users_map/' + registeredUsers[ui].id, registeredUsers[ui]);
+                                    restPut('users_map/' + registeredUsers[ui].id, registeredUsers[ui]);
+                                    if (registeredUsers[ui].status === 'pending') {
+                                        window.__afCloud.setPath('dados/pending_users/' + registeredUsers[ui].id, registeredUsers[ui]);
+                                        restPut('pending_users/' + registeredUsers[ui].id, registeredUsers[ui]);
+                                    } else {
+                                        window.__afCloud.setPath('dados/pending_users/' + registeredUsers[ui].id, null);
+                                        restPut('pending_users/' + registeredUsers[ui].id, null);
+                                    }
                                 }
                             } else {
                                 var isAdm = adminModalMode === 'admin_add';
@@ -4818,18 +4836,23 @@
                                 var newUserRec = {
                                     id: 'user_' + Date.now(), name: uName, password: uPass,
                                     role: rv2 === 'admin' ? 'admin' : 'user',
-                                    status: isAdm ? (rv2 === 'pending' ? 'pending' : 'active') : 'pending'
+                                    status: isAdm ? (rv2 === 'pending' ? 'pending' : 'active') : 'pending',
+                                    createdAt: new Date().toISOString()
                                 };
                                 registeredUsers.push(newUserRec);
+                                window.__afCloud.setPath('dados/users_map/' + newUserRec.id, newUserRec);
+                                restPut('users_map/' + newUserRec.id, newUserRec);
                                 if (newUserRec.status === 'pending') {
                                     window.__afCloud.setPath('dados/pending_users/' + newUserRec.id, newUserRec);
+                                    restPut('pending_users/' + newUserRec.id, newUserRec);
                                 }
                             }
                             safeSet('af_users_registry', JSON.stringify(registeredUsers));
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
+                            restPut('assistente_config_global/users', registeredUsers);
                             document.getElementById('userRegisterModal').classList.add('hidden');
                             renderAll();
-                            showToast(adminModalMode === 'self' ? 'Cadastro enviado! Aguarde aprovação.' : 'Usuário salvo!');
+                            showToast(adminModalMode === 'self' ? 'Cadastro enviado para aprovação na nuvem!' : 'Usuário salvo!');
                         }
                         return;
                     }
@@ -5079,6 +5102,10 @@
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                             window.__afCloud.setPath('dados/users_map/' + ua.id, ua);
                             window.__afCloud.setPath('dados/pending_users/' + appUid, null);
+                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + ua.id + '.json', {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ua)
+                            }).catch(function () {});
+                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + appUid + '.json', { method: 'DELETE' }).catch(function () {});
                             renderAll(); showToast('Cadastro de ' + ua.name + ' aprovado!');
                         }
                         return;
@@ -5090,6 +5117,8 @@
                         window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                         window.__afCloud.setPath('dados/users_map/' + rejUid, null);
                         window.__afCloud.setPath('dados/pending_users/' + rejUid, null);
+                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
+                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
                         renderAll(); showToast('Solicitação cancelada.');
                         return;
                     }
@@ -5215,6 +5244,20 @@
                 window.__afCloud.watchPath('dados/pending_users', function (pMap) {
                     mergeCloudUsersList(null, pMap, null);
                 });
+
+                // Atualização periódica garantida no painel do Administrador (Joabe)
+                setInterval(function () {
+                    if (!currentUser || currentUser.id !== 'joabe') return;
+                    var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                    Promise.all([
+                        fetch(dbRest + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                        fetch(dbRest + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    ]).then(function (res) {
+                        if (res[0] || res[1]) {
+                            mergeCloudUsersList(null, res[0], { users_map: res[1] });
+                        }
+                    });
+                }, 4000);
 
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
             };
