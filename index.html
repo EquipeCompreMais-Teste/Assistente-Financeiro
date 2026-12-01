@@ -146,7 +146,7 @@
                 </p>
                 <div class="flex gap-2">
                     <div class="relative flex-1">
-                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha" autocomplete="current-password"
+                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"
                             class="w-full bg-[#020d08]/90 border border-emerald-500/30 rounded-2xl pl-4 pr-11 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
                         <button type="button" id="btnToggleLoginPassword"
                             class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white p-1.5 cursor-pointer" aria-label="Mostrar ou ocultar senha">
@@ -229,39 +229,19 @@
                 return Object.keys(byId).map(function (k) { return byId[k]; });
             };
 
-            window.__zyonImmediateLogin = function () {
-                var inp = document.getElementById('loginPasswordInput');
-                var errEl = document.getElementById('loginErrorMsg');
-                var typed = inp ? String(inp.value || '').trim() : '';
+            function findUserByPassword(usersList, typed) {
+                for (var i = 0; i < usersList.length; i++) {
+                    if (String(usersList[i].password || '').trim() === typed) {
+                        return usersList[i];
+                    }
+                }
+                return null;
+            }
 
-                if (!typed) {
+            function finishLoginMatch(matched, inp, errEl) {
+                if (matched.status === 'pending') {
                     if (errEl) {
-                        errEl.textContent = 'Digite sua senha para entrar.';
-                        errEl.classList.remove('hidden');
-                    }
-                    return;
-                }
-
-                var users = window.__zyonGetCoreUsers();
-                var matched = null;
-                for (var i = 0; i < users.length; i++) {
-                    if (String(users[i].password || '').trim() === typed) {
-                        matched = users[i];
-                        break;
-                    }
-                }
-                if (!matched) {
-                    for (var j = 0; j < CORE_DEFAULT_USERS.length; j++) {
-                        if (CORE_DEFAULT_USERS[j].password === typed) {
-                            matched = Object.assign({}, CORE_DEFAULT_USERS[j]);
-                            break;
-                        }
-                    }
-                }
-
-                if (!matched) {
-                    if (errEl) {
-                        errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
+                        errEl.textContent = 'Seu cadastro aguarda aprovação do administrador.';
                         errEl.classList.remove('hidden');
                     }
                     return;
@@ -288,6 +268,77 @@
                     if (sLogin) sLogin.classList.add('hidden');
                     if (sVoice) sVoice.classList.remove('hidden');
                 }
+            }
+
+            window.__zyonImmediateLogin = function () {
+                var inp = document.getElementById('loginPasswordInput');
+                var errEl = document.getElementById('loginErrorMsg');
+                var btnLogin = document.getElementById('btnPasswordLogin');
+                var typed = inp ? String(inp.value || '').trim() : '';
+
+                if (!typed) {
+                    if (errEl) {
+                        errEl.textContent = 'Digite sua senha para entrar.';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                var users = window.__zyonGetCoreUsers();
+                var matched = findUserByPassword(users, typed) || findUserByPassword(CORE_DEFAULT_USERS, typed);
+
+                if (matched) {
+                    finishLoginMatch(matched, inp, errEl);
+                    return;
+                }
+
+                // Se não encontrou no cache local do celular, busca direto no Firebase antes de recusar
+                if (errEl) {
+                    errEl.textContent = 'Verificando acesso na nuvem...';
+                    errEl.classList.remove('hidden');
+                }
+                if (btnLogin) btnLogin.disabled = true;
+
+                var dbBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                Promise.all([
+                    fetch(dbBase + '/assistente_config_global/users.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(dbBase + '/pending_users.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                ]).then(function (res) {
+                    if (btnLogin) btnLogin.disabled = false;
+                    var cloudUsers = res[0];
+                    var cloudPending = res[1];
+
+                    if (typeof window.__zyonMergeAllUsers === 'function') {
+                        window.__zyonMergeAllUsers(cloudUsers, cloudPending, null);
+                    } else {
+                        var byId = {};
+                        window.__zyonGetCoreUsers().forEach(function (u) { byId[u.id] = u; });
+                        var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
+                        arr.forEach(function (u) { if (u && u.id) byId[u.id] = u; });
+                        if (cloudPending && typeof cloudPending === 'object') {
+                            Object.keys(cloudPending).forEach(function (k) {
+                                var pu = cloudPending[k];
+                                if (pu && typeof pu === 'object') byId[pu.id || k] = Object.assign({ id: k, status: 'pending' }, pu);
+                            });
+                        }
+                        try { window.localStorage.setItem('af_users_registry', JSON.stringify(Object.values(byId))); } catch (e) {}
+                    }
+
+                    var refreshedUsers = window.__zyonGetCoreUsers();
+                    var cloudMatched = findUserByPassword(refreshedUsers, typed);
+                    if (cloudMatched) {
+                        finishLoginMatch(cloudMatched, inp, errEl);
+                    } else if (errEl) {
+                        errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
+                        errEl.classList.remove('hidden');
+                    }
+                }).catch(function () {
+                    if (btnLogin) btnLogin.disabled = false;
+                    if (errEl) {
+                        errEl.textContent = 'Senha incorreta ou sem conexão. Tente novamente.';
+                        errEl.classList.remove('hidden');
+                    }
+                });
             };
 
             var btnEye = document.getElementById('btnToggleLoginPassword');
@@ -1453,7 +1504,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Senha de Acesso</label>
-                    <input type="text" id="regUserPassInput" placeholder="Crie uma senha" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                    <input type="text" id="regUserPassInput" placeholder="Crie uma senha" autocapitalize="off" autocorrect="off" spellcheck="false" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
                 </div>
                 <div id="regUserRoleWrapper" class="hidden">
                     <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Acesso</label>
