@@ -5277,35 +5277,13 @@
                 }
             };
 
-            window.__zyonSyncCloudNow = async function () {
-                showToast('Sincronizando com o Firebase...');
+            window.__zyonSyncCloudNow = async function (silent) {
+                if (!silent) showToast('Sincronizando com o Firebase...');
                 var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                 var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
 
                 try {
-                    // 1. Sobe os usuários locais via SDK WebSocket (sem bloqueio CORS) + REST simples
-                    for (var i = 0; i < localUsers.length; i++) {
-                        var u = localUsers[i];
-                        if (!u || !u.id) continue;
-                        if (window.__afCloud && window.__afCloud.ready) {
-                            await window.__afCloud.setPath('dados/users_map/' + u.id, u);
-                            if (u.status === 'pending') {
-                                await window.__afCloud.setPath('dados/pending_users/' + u.id, u);
-                            }
-                        }
-                        if (u.status === 'pending') {
-                            fetch(dbRest + '/pending_users/' + u.id + '.json', {
-                                method: 'PUT',
-                                body: JSON.stringify(u)
-                            }).catch(function () {});
-                            fetch(dbRest + '/users_map/' + u.id + '.json', {
-                                method: 'PUT',
-                                body: JSON.stringify(u)
-                            }).catch(function () {});
-                        }
-                    }
-
-                    // 2. Lê os dados atualizados via SDK WebSocket e REST GET simples (sem headers extras)
+                    // 1. Lê primeiro o estado atual da nuvem para não sobrescrever aprovações do Admin
                     var sdkDados = (window.__afCloud && window.__afCloud.ready)
                         ? await window.__afCloud.getPath('dados').catch(function () { return null; })
                         : null;
@@ -5314,7 +5292,7 @@
                     var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
                     if (restResp) {
                         if (restResp.status === 401 || restResp.status === 403) {
-                            showToast('Firebase bloqueado (401/403): publique ".read": true e ".write": true em Regras.');
+                            if (!silent) showToast('Firebase bloqueado (401/403): publique ".read": true e ".write": true em Regras.');
                             return;
                         }
                         if (restResp.ok) {
@@ -5323,21 +5301,40 @@
                     }
 
                     var combined = Object.assign({}, sdkDados || {}, restDados || {});
-                    if (!sdkDados && !restDados) {
-                        if (window.__afCloud && window.__afCloud.ready) {
-                            window.__zyonMergeAllUsers(null, null, null);
-                            renderAll();
-                            showToast('Conectado ao Firebase (aguardando novos dados do celular).');
-                            return;
+                    var cloudMap = (combined.users_map && typeof combined.users_map === 'object') ? combined.users_map : {};
+                    var cloudPendingMap = (combined.pending_users && typeof combined.pending_users === 'object') ? combined.pending_users : {};
+
+                    // 2. Qualquer usuário local (ex: Gabriel no celular) que ainda não existe na nuvem é enviado automaticamente
+                    for (var i = 0; i < localUsers.length; i++) {
+                        var u = localUsers[i];
+                        if (!u || !u.id || u.id === 'joabe' || u.id === 'anubia') continue;
+                        var existsInCloud = Boolean(cloudMap[u.id] || cloudPendingMap[u.id]);
+                        if (!existsInCloud) {
+                            if (window.__afCloud && window.__afCloud.ready) {
+                                await window.__afCloud.setPath('dados/users_map/' + u.id, u);
+                                if (u.status === 'pending') {
+                                    await window.__afCloud.setPath('dados/pending_users/' + u.id, u);
+                                }
+                            }
+                            await fetch(dbRest + '/users_map/' + u.id + '.json', {
+                                method: 'PUT',
+                                body: JSON.stringify(u)
+                            }).catch(function () {});
+                            if (u.status === 'pending') {
+                                await fetch(dbRest + '/pending_users/' + u.id + '.json', {
+                                    method: 'PUT',
+                                    body: JSON.stringify(u)
+                                }).catch(function () {});
+                            }
+                            cloudMap[u.id] = u;
+                            if (u.status === 'pending') cloudPendingMap[u.id] = u;
                         }
-                        showToast('Aguardando conexão com o servidor Firebase. Tente novamente em 3 segundos.');
-                        return;
                     }
 
                     window.__zyonMergeAllUsers(
                         combined.assistente_config_global && combined.assistente_config_global.users,
-                        combined.pending_users,
-                        combined
+                        cloudPendingMap,
+                        Object.assign({}, combined, { users_map: cloudMap })
                     );
 
                     if (combined.perfis && typeof combined.perfis === 'object') {
@@ -5349,12 +5346,14 @@
                     }
 
                     renderAll();
-                    var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
-                    showToast(pCount > 0
-                        ? ('Sincronizado! ' + pCount + ' cadastro(s) aguardando aprovação.')
-                        : 'Sincronizado com sucesso! Total de ' + registeredUsers.length + ' usuário(s).');
+                    if (!silent) {
+                        var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
+                        showToast(pCount > 0
+                            ? ('Sincronizado! ' + pCount + ' cadastro(s) aguardando aprovação.')
+                            : 'Sincronizado! ' + registeredUsers.length + ' usuário(s) ativos.');
+                    }
                 } catch (err) {
-                    showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'tente novamente.'));
+                    if (!silent) showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'tente novamente.'));
                 }
             };
 
@@ -5362,6 +5361,9 @@
                 var mergeCloudUsersList = function (cUsers, pUsersObj, fullDadosObj) {
                     window.__zyonMergeAllUsers(cUsers, pUsersObj, fullDadosObj);
                 };
+
+                // Sincroniza bidirecionalmente assim que o Firebase conecta
+                window.__zyonSyncCloudNow(true);
 
                 window.__afCloud.getPath('dados').then(function (dados) {
                     if (!dados) return;
@@ -5404,17 +5406,9 @@
                     mergeCloudUsersList(null, pMap, null);
                 });
 
+                // Sincronização automática silenciosa a cada 4 segundos em qualquer dispositivo (celular e computador)
                 setInterval(function () {
-                    if (!currentUser || currentUser.id !== 'joabe') return;
-                    var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                    Promise.all([
-                        fetch(dbRest + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                        fetch(dbRest + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-                    ]).then(function (res) {
-                        if (res[0] || res[1]) {
-                            mergeCloudUsersList(null, res[0], { users_map: res[1] });
-                        }
-                    });
+                    window.__zyonSyncCloudNow(true);
                 }, 4000);
 
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
