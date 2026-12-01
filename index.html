@@ -1016,6 +1016,11 @@
                             </div>
                         </div>
 
+                        <div id="pendingUsersContainer" class="hidden space-y-2">
+                            <h4 class="text-xs font-extrabold text-amber-700 uppercase">🔔 Cadastros Aguardando Aprovação</h4>
+                            <div id="pendingUsersList" class="space-y-2"></div>
+                        </div>
+
                         <div id="adminJoabeOwnCardContainer" class="space-y-2"></div>
 
                         <div id="adminOtherUsersWrapper" class="hidden border border-slate-200 rounded-2xl bg-slate-50/70 p-2.5 space-y-2">
@@ -1637,6 +1642,7 @@
             var activeGeminiAbortController = null;
             var activeAudioContext = null;
             var speechWatchdogTimer = null;
+            var bargeInRec = null;
             var lastSpokenAssistantText = '';
             var voiceFlowState = null;
             var pendingConfirmationAction = null;
@@ -1892,14 +1898,81 @@
                 var titleEl = document.getElementById('voiceStatusTitle');
                 if (titleEl && !isListening) {
                     titleEl.textContent = isAssistantSpeaking
-                        ? 'TOQUE OU DIGA "PARAR"'
+                        ? 'TOQUE OU DIGA "OK OBRIGADO" / "PARAR"'
                         : (wakeWordEnabled ? ('APERTE OU DIGA "OLÁ ' + selectedAssistant.toUpperCase() + '"') : 'APERTE E FALE');
+                }
+                if (isAssistantSpeaking) {
+                    startBargeInListener();
+                } else {
+                    stopBargeInListener();
+                }
+            }
+
+            function isStopOrFarewellPhrase(rawStr) {
+                var norm = String(rawStr || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^\w\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                if (!norm) return false;
+                return /\b(parar|para|pare|silencio|cala|chega|basta|stop|obrigado|obrigada|valeu|tchau|ate mais|era so isso|ja deu|ta bom|tudo bem obrigado|ok obrigado|ok obrigada)\b/.test(norm);
+            }
+
+            function stopBargeInListener() {
+                if (bargeInRec) {
+                    try { bargeInRec.onend = null; bargeInRec.stop(); } catch (e) {}
+                    bargeInRec = null;
+                }
+            }
+
+            function startBargeInListener() {
+                if (bargeInRec || isListening || !isAssistantSpeaking) return;
+                var voiceScreen = document.getElementById('screenVoiceOnly');
+                if (!voiceScreen || voiceScreen.classList.contains('hidden')) return;
+                var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRec) return;
+
+                try {
+                    var rec = new SpeechRec();
+                    rec.lang = 'pt-BR';
+                    rec.continuous = true;
+                    rec.interimResults = true;
+                    bargeInRec = rec;
+
+                    rec.onresult = function (ev) {
+                        if (!isAssistantSpeaking) return;
+                        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+                            var said = String(ev.results[i][0].transcript || '').trim();
+                            if (said && isStopOrFarewellPhrase(said)) {
+                                stopBargeInListener();
+                                interruptAllSpeech();
+                                voiceFlowState = null;
+                                pendingConfirmationAction = null;
+                                showToast('Fala interrompida (' + said + ').');
+                                setTimeout(startWakeWordStandby, 900);
+                                return;
+                            }
+                        }
+                    };
+
+                    rec.onend = function () {
+                        bargeInRec = null;
+                    };
+                    rec.onerror = function () {
+                        bargeInRec = null;
+                    };
+                    rec.start();
+                } catch (e) {
+                    bargeInRec = null;
                 }
             }
 
             function interruptAllSpeech() {
                 activeAudioTurnId++;
                 clearTimeout(speechWatchdogTimer);
+                stopBargeInListener();
                 if (activeTtsAbortController) {
                     try { activeTtsAbortController.abort(); } catch (e) {}
                     activeTtsAbortController = null;
@@ -2658,18 +2731,26 @@
                 var lower = text.toLowerCase().replace(/[.!?]+$/, '').trim();
                 var userName = (currentUser && currentUser.name) || 'você';
 
-                // Finalizar conversa educadamente ("Obrigado", "Tchau", "Parar")
-                if (/^(parar|para|pare|silencio|cala|chega|basta|stop|obrigado|obrigada|muito obrigado|muito obrigada|tchau|at[eé] mais|ate mais|era s[oó] isso|era so isso)$/i.test(lower)) {
+                // Finalizar ou interromper conversa educadamente ("OK obrigado", "Obrigado", "Tchau", "Parar", "Valeu")
+                if (isStopOrFarewellPhrase(lower)) {
                     interruptAllSpeech();
                     voiceFlowState = null;
                     pendingConfirmationAction = null;
-                    var isFarewell = /obrigad|tchau|at[eé] mais|ate mais|era s[oó] isso|era so isso/i.test(lower);
+                    var isFarewell = /obrigad|valeu|tchau|at[eé] mais|ate mais|era s[oó] isso|era so isso/i.test(lower);
                     if (isFarewell) {
-                        speakText('Por nada, ' + userName + '! Sempre que precisar, é só dizer "Olá ' + selectedAssistant + '" ou tocar no microfone.', text, false);
+                        var boxEl = document.getElementById('voiceTranscriptBox');
+                        var contentEl = document.getElementById('voiceTranscriptContent');
+                        var byeMsg = 'Por nada, ' + userName + '! Até logo.';
+                        if (boxEl && contentEl) {
+                            contentEl.innerHTML = '<div class="mb-1.5 pb-1.5 border-b border-slate-100 text-slate-500"><strong>Você:</strong> ' + text + '</div>' +
+                                '<div class="text-slate-800"><strong class="text-emerald-700">' + selectedAssistant + ':</strong> ' + byeMsg + '</div>';
+                            boxEl.classList.remove('hidden');
+                        }
+                        showToast(byeMsg);
                     } else {
-                        showToast('Conversa encerrada.');
+                        showToast('Fala interrompida.');
                     }
-                    setTimeout(startWakeWordStandby, 1200);
+                    setTimeout(startWakeWordStandby, 1000);
                     return;
                 }
 
@@ -3321,9 +3402,18 @@
                     var tot = getCardTotals(c);
                     if (!tot.isPaid && tot.totalInvoice > 0) {
                         var dueDay = Number(c.dueDay || 10);
-                        var due = new Date(today.getFullYear(), today.getMonth(), dueDay);
-                        due.setHours(0, 0, 0, 0);
-                        var diff = Math.round((due - today) / 86400000);
+                        var dueThisMonth = new Date(today.getFullYear(), today.getMonth(), dueDay);
+                        dueThisMonth.setHours(0, 0, 0, 0);
+                        var diff = Math.round((dueThisMonth - today) / 86400000);
+                        if (diff < -5) {
+                            var dueNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, dueDay);
+                            dueNextMonth.setHours(0, 0, 0, 0);
+                            var diffNext = Math.round((dueNextMonth - today) / 86400000);
+                            if (diffNext >= 0 && diffNext <= 5) {
+                                alerts.push({ title: 'Fatura Cartão ' + c.name, amount: tot.totalInvoice, overdue: false, days: diffNext });
+                                return;
+                            }
+                        }
                         if (diff <= 5) {
                             alerts.push({ title: 'Fatura Cartão ' + c.name, amount: tot.totalInvoice, overdue: diff < 0, days: diff });
                         }
@@ -3386,9 +3476,14 @@
                     if (alerts.length > 0) {
                         pill.classList.remove('hidden');
                         var hasOverdue = alerts.some(function (a) { return a.overdue; });
-                        pillTxt.textContent = hasOverdue
-                            ? ('Atenção: ' + alerts.length + ' pendência(s) vencida(s) ou próxima(s)')
-                            : ('Lembrete: ' + alerts.length + ' vencimento(s) nos próximos 5 dias');
+                        var exact5 = alerts.filter(function (a) { return a.days === 5; });
+                        if (hasOverdue) {
+                            pillTxt.textContent = 'Atenção: ' + alerts.length + ' conta(s) ou cartão vencido(s)/próximo(s)';
+                        } else if (exact5.length > 0) {
+                            pillTxt.textContent = 'Lembrete (5 dias): ' + alerts.length + ' conta(s)/cartão vencem em até 5 dias';
+                        } else {
+                            pillTxt.textContent = 'Lembrete: ' + alerts.length + ' conta(s)/cartão vencem em até 5 dias';
+                        }
                     } else {
                         pill.classList.add('hidden');
                     }
@@ -3806,16 +3901,20 @@
                 var pendingList = document.getElementById('pendingUsersList');
                 if (!ownBox || !otherWrap || !otherList) return;
 
+                registeredUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
                 var pending = registeredUsers.filter(function (u) { return u.status === 'pending'; });
                 if (pendingBox && pendingList) {
                     if (pending.length > 0) {
                         pendingBox.classList.remove('hidden');
                         pendingList.innerHTML = pending.map(function (u) {
                             return '<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2">' +
-                                '<div><p class="text-xs font-extrabold text-slate-900">' + u.name + '</p><p class="text-[11px] text-amber-800">Aguardando aprovação</p></div>' +
-                                '<div class="flex gap-1.5">' +
-                                    '<button type="button" data-approve-user="' + u.id + '" class="bg-emerald-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">Aprovar</button>' +
-                                    '<button type="button" data-reject-user="' + u.id + '" class="bg-rose-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">Recusar</button>' +
+                                '<div class="min-w-0">' +
+                                    '<p class="text-xs font-extrabold text-slate-900 truncate">' + u.name + '</p>' +
+                                    '<p class="text-[11px] text-amber-800 font-semibold">Solicitação de acesso pendente</p>' +
+                                '</div>' +
+                                '<div class="flex gap-1.5 flex-shrink-0">' +
+                                    '<button type="button" data-approve-user="' + u.id + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">Aprovar</button>' +
+                                    '<button type="button" data-reject-user="' + u.id + '" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">Cancelar</button>' +
                                 '</div>' +
                             '</div>';
                         }).join('');
@@ -4170,10 +4269,12 @@
                 document.getElementById('reminderAlertPill')?.addEventListener('click', function () {
                     var alerts = getDueAndUpcomingAlerts();
                     if (alerts.length === 0) return;
+                    unlockAudioEngine();
                     var msg = alerts.map(function (a) {
-                        return a.title + ' de ' + formatRawCurrency(a.amount) + (a.overdue ? ' (já vencida)' : ' (vence em ' + a.days + ' dias)');
+                        var prazo = a.overdue ? 'já vencida' : (a.days === 0 ? 'vence hoje' : ('vence em ' + a.days + (a.days === 1 ? ' dia' : ' dias')));
+                        return a.title + ' de ' + formatRawCurrency(a.amount) + ' (' + prazo + ')';
                     }).join('; ');
-                    speakText('Atenção aos seus vencimentos: ' + msg + '.', '', false);
+                    speakText('Lembrete financeiro: você tem ' + msg + '.', '', false);
                 });
 
                 document.addEventListener('click', function (e) {
@@ -4571,6 +4672,7 @@
                             var uName = (document.getElementById('regUserNameInput').value || '').trim();
                             var uPass = (document.getElementById('regUserPassInput').value || '').trim();
                             if (!uName || !uPass) { showToast('Preencha nome e senha.'); return; }
+                            registeredUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
                             if (editingUserId) {
                                 var ui = registeredUsers.findIndex(function (u) { return u.id === editingUserId; });
                                 if (ui >= 0) {
@@ -4583,11 +4685,15 @@
                             } else {
                                 var isAdm = adminModalMode === 'admin_add';
                                 var rv2 = isAdm ? document.getElementById('regUserRoleSelect').value : 'pending';
-                                registeredUsers.push({
+                                var newUserRec = {
                                     id: 'user_' + Date.now(), name: uName, password: uPass,
                                     role: rv2 === 'admin' ? 'admin' : 'user',
                                     status: isAdm ? (rv2 === 'pending' ? 'pending' : 'active') : 'pending'
-                                });
+                                };
+                                registeredUsers.push(newUserRec);
+                                if (newUserRec.status === 'pending') {
+                                    window.__afCloud.setPath('dados/pending_users/' + newUserRec.id, newUserRec);
+                                }
                             }
                             safeSet('af_users_registry', JSON.stringify(registeredUsers));
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
@@ -4841,8 +4947,18 @@
                             ua.status = 'active';
                             safeSet('af_users_registry', JSON.stringify(registeredUsers));
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
-                            renderAll(); showToast('Cadastro aprovado!');
+                            window.__afCloud.setPath('dados/pending_users/' + appUid, null);
+                            renderAll(); showToast('Cadastro de ' + ua.name + ' aprovado!');
                         }
+                        return;
+                    }
+                    var rejUid = target.closest('[data-reject-user]')?.getAttribute('data-reject-user');
+                    if (rejUid) {
+                        registeredUsers = registeredUsers.filter(function (u) { return u.id !== rejUid; });
+                        safeSet('af_users_registry', JSON.stringify(registeredUsers));
+                        window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
+                        window.__afCloud.setPath('dados/pending_users/' + rejUid, null);
+                        renderAll(); showToast('Solicitação cancelada.');
                         return;
                     }
                     var rejUid = target.closest('[data-reject-user]')?.getAttribute('data-reject-user');
@@ -4885,6 +5001,25 @@
             });
 
             window.__afOnCloudReady = function () {
+                var mergeCloudUsersList = function (cUsers, pUsersObj) {
+                    var byId = new Map(DEFAULT_USERS.map(function (u) { return [u.id, Object.assign({}, u)]; }));
+                    registeredUsers.forEach(function (u) { byId.set(u.id, Object.assign({}, u)); });
+                    var arr = Array.isArray(cUsers) ? cUsers : (cUsers && typeof cUsers === 'object' ? Object.values(cUsers) : []);
+                    arr.forEach(function (u) {
+                        if (u && u.id) byId.set(u.id, Object.assign({}, byId.get(u.id) || {}, u));
+                    });
+                    if (pUsersObj && typeof pUsersObj === 'object') {
+                        Object.values(pUsersObj).forEach(function (pu) {
+                            if (pu && pu.id && !byId.has(pu.id)) {
+                                byId.set(pu.id, Object.assign({}, pu, { status: 'pending' }));
+                            }
+                        });
+                    }
+                    registeredUsers = Array.from(byId.values());
+                    safeSet('af_users_registry', JSON.stringify(registeredUsers));
+                    if (currentUser && currentUser.id === 'joabe') renderAdminJoabeSection();
+                };
+
                 window.__afCloud.getPath('dados').then(function (dados) {
                     if (!dados) return;
                     var k = dados.assistente_config_global && dados.assistente_config_global.geminiApiKey;
@@ -4894,15 +5029,7 @@
                         var inp = document.getElementById('geminiApiKeyInput');
                         if (inp) inp.value = geminiApiKey;
                     }
-                    var cUsers = dados.assistente_config_global && dados.assistente_config_global.users;
-                    if (Array.isArray(cUsers) && cUsers.length > 0) {
-                        var byId = new Map(DEFAULT_USERS.map(function (u) { return [u.id, Object.assign({}, u)]; }));
-                        registeredUsers.forEach(function (u) { byId.set(u.id, Object.assign({}, u)); });
-                        cUsers.forEach(function (u) { if (u && u.id) byId.set(u.id, Object.assign({}, byId.get(u.id) || {}, u)); });
-                        registeredUsers = Array.from(byId.values());
-                        safeSet('af_users_registry', JSON.stringify(registeredUsers));
-                        if (currentUser && currentUser.id === 'joabe') renderAdminJoabeSection();
-                    }
+                    mergeCloudUsersList(dados.assistente_config_global && dados.assistente_config_global.users, dados.pending_users);
                     if (dados.facial_profiles && typeof dados.facial_profiles === 'object') {
                         Object.assign(facialProfilesMap, dados.facial_profiles);
                         safeSet('af_facial_profiles', JSON.stringify(facialProfilesMap));
@@ -4916,6 +5043,13 @@
                         if (currentUser && currentUser.id === 'joabe') renderAdminJoabeSection();
                     }
                 }).catch(function () {});
+
+                window.__afCloud.watchPath('dados/assistente_config_global/users', function (uList) {
+                    mergeCloudUsersList(uList, null);
+                });
+                window.__afCloud.watchPath('dados/pending_users', function (pMap) {
+                    mergeCloudUsersList(null, pMap);
+                });
 
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
             };
