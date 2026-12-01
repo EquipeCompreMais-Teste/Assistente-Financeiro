@@ -996,11 +996,6 @@
                         </div>
                     </div>
 
-                    <div id="pendingUsersContainer" class="hidden space-y-2">
-                        <h4 class="text-xs font-extrabold text-amber-700 uppercase">Cadastros Aguardando Aprovação</h4>
-                        <div id="pendingUsersList" class="space-y-2"></div>
-                    </div>
-
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
@@ -2488,6 +2483,17 @@
                 updateAssistantSelectionUI();
                 updateWakeWordUI();
                 loadProfileData(userObj.id);
+                if (userObj.id === 'joabe' && window.__afCloud && window.__afCloud.ready) {
+                    Promise.all([
+                        window.__afCloud.getPath('dados/assistente_config_global/users'),
+                        window.__afCloud.getPath('dados/pending_users'),
+                        window.__afCloud.getPath('dados')
+                    ]).then(function (res) {
+                        if (typeof window.__zyonMergeAllUsers === 'function') {
+                            window.__zyonMergeAllUsers(res[0], res[1], res[2]);
+                        }
+                    }).catch(function () {});
+                }
                 if (!silentRestore) greetUserOnLogin(userObj);
                 if (wakeWordEnabled) setTimeout(startWakeWordStandby, 2500);
             };
@@ -4961,14 +4967,6 @@
                         renderAll(); showToast('Solicitação cancelada.');
                         return;
                     }
-                    var rejUid = target.closest('[data-reject-user]')?.getAttribute('data-reject-user');
-                    if (rejUid) {
-                        registeredUsers = registeredUsers.filter(function (u) { return u.id !== rejUid; });
-                        safeSet('af_users_registry', JSON.stringify(registeredUsers));
-                        window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
-                        renderAll(); showToast('Cadastro recusado.');
-                        return;
-                    }
                     var openProfUid = target.closest('[data-open-user-profile]')?.getAttribute('data-open-user-profile');
                     if (openProfUid) {
                         loadProfileData(openProfUid);
@@ -5000,24 +4998,56 @@
                 document.getElementById('btnInstallPwa')?.classList.remove('hidden');
             });
 
-            window.__afOnCloudReady = function () {
-                var mergeCloudUsersList = function (cUsers, pUsersObj) {
-                    var byId = new Map(DEFAULT_USERS.map(function (u) { return [u.id, Object.assign({}, u)]; }));
-                    registeredUsers.forEach(function (u) { byId.set(u.id, Object.assign({}, u)); });
-                    var arr = Array.isArray(cUsers) ? cUsers : (cUsers && typeof cUsers === 'object' ? Object.values(cUsers) : []);
-                    arr.forEach(function (u) {
-                        if (u && u.id) byId.set(u.id, Object.assign({}, byId.get(u.id) || {}, u));
+            window.__zyonMergeAllUsers = function (cUsers, pUsersObj, fullDadosObj) {
+                var byId = new Map(DEFAULT_USERS.map(function (u) { return [u.id, Object.assign({}, u)]; }));
+                registeredUsers.forEach(function (u) { byId.set(u.id, Object.assign({}, u)); });
+
+                var absorbUser = function (u, forcePending) {
+                    if (!u || typeof u !== 'object') return;
+                    var uid = u.id || (u.name ? ('user_' + String(u.name).toLowerCase().replace(/[^a-z0-9]/g, '')) : '');
+                    if (!uid) return;
+                    var existing = byId.get(uid) || {};
+                    byId.set(uid, Object.assign({}, existing, u, {
+                        id: uid,
+                        name: u.name || existing.name || uid,
+                        password: u.password ? String(u.password) : (existing.password || ''),
+                        status: forcePending ? 'pending' : (u.status || existing.status || 'active'),
+                        role: u.role || existing.role || 'user'
+                    }));
+                };
+
+                var arr = Array.isArray(cUsers) ? cUsers : (cUsers && typeof cUsers === 'object' ? Object.values(cUsers) : []);
+                arr.forEach(function (u) { absorbUser(u, false); });
+
+                if (pUsersObj && typeof pUsersObj === 'object') {
+                    Object.keys(pUsersObj).forEach(function (k) {
+                        var pu = pUsersObj[k];
+                        if (pu && typeof pu === 'object') {
+                            absorbUser(Object.assign({ id: k }, pu), !byId.has(pu.id || k));
+                        }
                     });
-                    if (pUsersObj && typeof pUsersObj === 'object') {
-                        Object.values(pUsersObj).forEach(function (pu) {
-                            if (pu && pu.id && !byId.has(pu.id)) {
-                                byId.set(pu.id, Object.assign({}, pu, { status: 'pending' }));
-                            }
-                        });
-                    }
-                    registeredUsers = Array.from(byId.values());
-                    safeSet('af_users_registry', JSON.stringify(registeredUsers));
-                    if (currentUser && currentUser.id === 'joabe') renderAdminJoabeSection();
+                }
+
+                if (fullDadosObj && typeof fullDadosObj === 'object') {
+                    ['users', 'usuarios', 'cadastros_pendentes'].forEach(function (altKey) {
+                        var altNode = fullDadosObj[altKey];
+                        if (altNode && typeof altNode === 'object') {
+                            var altArr = Array.isArray(altNode) ? altNode : Object.values(altNode);
+                            altArr.forEach(function (u) { absorbUser(u, altKey === 'cadastros_pendentes'); });
+                        }
+                    });
+                }
+
+                registeredUsers = Array.from(byId.values());
+                safeSet('af_users_registry', JSON.stringify(registeredUsers));
+                if (currentUser && currentUser.id === 'joabe') {
+                    renderAdminJoabeSection();
+                }
+            };
+
+            window.__afOnCloudReady = function () {
+                var mergeCloudUsersList = function (cUsers, pUsersObj, fullDadosObj) {
+                    window.__zyonMergeAllUsers(cUsers, pUsersObj, fullDadosObj);
                 };
 
                 window.__afCloud.getPath('dados').then(function (dados) {
@@ -5029,7 +5059,7 @@
                         var inp = document.getElementById('geminiApiKeyInput');
                         if (inp) inp.value = geminiApiKey;
                     }
-                    mergeCloudUsersList(dados.assistente_config_global && dados.assistente_config_global.users, dados.pending_users);
+                    mergeCloudUsersList(dados.assistente_config_global && dados.assistente_config_global.users, dados.pending_users, dados);
                     if (dados.facial_profiles && typeof dados.facial_profiles === 'object') {
                         Object.assign(facialProfilesMap, dados.facial_profiles);
                         safeSet('af_facial_profiles', JSON.stringify(facialProfilesMap));
@@ -5045,10 +5075,10 @@
                 }).catch(function () {});
 
                 window.__afCloud.watchPath('dados/assistente_config_global/users', function (uList) {
-                    mergeCloudUsersList(uList, null);
+                    mergeCloudUsersList(uList, null, null);
                 });
                 window.__afCloud.watchPath('dados/pending_users', function (pMap) {
-                    mergeCloudUsersList(null, pMap);
+                    mergeCloudUsersList(null, pMap, null);
                 });
 
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
