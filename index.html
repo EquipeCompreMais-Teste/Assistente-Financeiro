@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1093,6 +1094,10 @@
                                     class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                     🔄 Sincronizar
                                 </button>
+                                <button type="button" data-action="open-transfer-code"
+                                    class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-extrabold px-2 py-1.5 rounded-xl cursor-pointer" title="Transferir cadastro entre celular e PC">
+                                    📲 Código
+                                </button>
                                 <select id="adminSummaryScopeSelect" class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-1 text-[11px] font-bold text-slate-800">
                                     <option value="month">Mês Atual</option>
                                     <option value="all">Todos os Meses</option>
@@ -1103,6 +1108,10 @@
                                 </button>
                             </div>
                         </div>
+
+                        <p id="cloudDiagStatusLine" class="text-[10px] font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                            Nuvem Firebase: verificando...
+                        </p>
 
                         <div id="pendingUsersContainer" class="hidden space-y-2">
                             <h4 class="text-xs font-extrabold text-amber-700 uppercase">🔔 Cadastros Aguardando Aprovação</h4>
@@ -1564,6 +1573,31 @@
                 <button type="button" data-close-modal="userRegisterModal" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
                 <button type="button" id="btnDeleteUserInModal" data-action="delete-editing-user" class="hidden bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs px-3.5 py-3 rounded-xl">Excluir</button>
                 <button type="button" data-action="submit-user-register" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: TRANSFERÊNCIA DIRETA CELULAR <-> PC ==================== -->
+    <div id="transferCodeModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-slate-900">Sincronizar Celular &harr; Computador</h3>
+                <button type="button" data-close-modal="transferCodeModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Se o celular abriu um arquivo local ou cache antigo, copie o código no celular e cole aqui no computador (e envie para o Firebase):
+            </p>
+            <textarea id="transferCodeTextarea" rows="4" placeholder="Cole aqui o código de usuários..."
+                class="w-full border border-slate-300 rounded-xl p-2.5 text-[11px] font-mono text-slate-800 focus:outline-none focus:border-emerald-600"></textarea>
+            <div class="flex gap-2">
+                <button type="button" data-action="copy-transfer-code"
+                    class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-2.5 rounded-xl cursor-pointer">
+                    Copiar deste Aparelho
+                </button>
+                <button type="button" data-action="import-transfer-code"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 rounded-xl cursor-pointer">
+                    Importar &amp; Subir Nuvem
+                </button>
             </div>
         </div>
     </div>
@@ -4505,7 +4539,48 @@
 
                     var action = target.closest('[data-action]')?.getAttribute('data-action');
                     if (action) {
-                        if (action === 'sync-cloud-now') { window.__zyonSyncCloudNow(); }
+                        if (action === 'sync-cloud-now') { window.__zyonSyncCloudNow(false); }
+                        else if (action === 'open-transfer-code') {
+                            var curList = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                            var taCode = document.getElementById('transferCodeTextarea');
+                            if (taCode) taCode.value = JSON.stringify(curList);
+                            document.getElementById('transferCodeModal')?.classList.remove('hidden');
+                        }
+                        else if (action === 'copy-transfer-code') {
+                            var taCopy = document.getElementById('transferCodeTextarea');
+                            if (taCopy) {
+                                taCopy.select();
+                                try { document.execCommand('copy'); } catch (err) {}
+                                showToast('Código dos usuários copiado!');
+                            }
+                        }
+                        else if (action === 'import-transfer-code') {
+                            var taImp = document.getElementById('transferCodeTextarea');
+                            try {
+                                var parsedArr = JSON.parse((taImp && taImp.value || '').trim());
+                                if (!Array.isArray(parsedArr)) throw new Error('invalid');
+                                window.__zyonMergeAllUsers(parsedArr, null, null);
+                                var dbRestImp = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                                registeredUsers.forEach(function (u) {
+                                    if (u && u.id) {
+                                        if (window.__afCloud && window.__afCloud.ready) {
+                                            window.__afCloud.setPath('dados/users_map/' + u.id, u);
+                                            if (u.status === 'pending') window.__afCloud.setPath('dados/pending_users/' + u.id, u);
+                                        }
+                                        fetch(dbRestImp + '/users_map/' + u.id + '.json', { method: 'PUT', body: JSON.stringify(u) }).catch(function () {});
+                                    }
+                                });
+                                if (window.__afCloud && window.__afCloud.ready) {
+                                    window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
+                                }
+                                fetch(dbRestImp + '/assistente_config_global/users.json', { method: 'PUT', body: JSON.stringify(registeredUsers) }).catch(function () {});
+                                document.getElementById('transferCodeModal')?.classList.add('hidden');
+                                renderAll();
+                                showToast('Usuários importados e enviados para o Firebase!');
+                            } catch (err) {
+                                showToast('Código inválido. Cole exatamente o texto copiado.');
+                            }
+                        }
                         else if (action === 'open-unified-receipt') openUnifiedReceiptModal(null);
                         else if (action === 'save-unified-receipt') saveUnifiedReceiptFromModal();
                         else if (action === 'receipts-view-list') { receiptsViewMode = 'list'; renderOverviewAndReceipts(); }
@@ -5281,30 +5356,32 @@
                 if (!silent) showToast('Sincronizando com o Firebase...');
                 var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                 var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                var diagEl = document.getElementById('cloudDiagStatusLine');
 
                 try {
-                    // 1. Lê primeiro o estado atual da nuvem para não sobrescrever aprovações do Admin
                     var sdkDados = (window.__afCloud && window.__afCloud.ready)
                         ? await window.__afCloud.getPath('dados').catch(function () { return null; })
                         : null;
 
                     var restDados = null;
+                    var restErrorStatus = 0;
                     var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
                     if (restResp) {
-                        if (restResp.status === 401 || restResp.status === 403) {
-                            if (!silent) showToast('Firebase bloqueado (401/403): publique ".read": true e ".write": true em Regras.');
-                            return;
-                        }
-                        if (restResp.ok) {
-                            restDados = await restResp.json().catch(function () { return null; });
-                        }
+                        if (!restResp.ok) restErrorStatus = restResp.status;
+                        else restDados = await restResp.json().catch(function () { return null; });
+                    }
+
+                    if (!sdkDados && !restDados && (restErrorStatus === 401 || restErrorStatus === 403)) {
+                        if (diagEl) diagEl.textContent = '⚠️ Firebase bloqueado (' + restErrorStatus + '): libere ".read": true e ".write": true em Regras.';
+                        if (!silent) showToast('Firebase bloqueado (' + restErrorStatus + '): publique ".read": true e ".write": true em Regras.');
+                        return;
                     }
 
                     var combined = Object.assign({}, sdkDados || {}, restDados || {});
                     var cloudMap = (combined.users_map && typeof combined.users_map === 'object') ? combined.users_map : {};
                     var cloudPendingMap = (combined.pending_users && typeof combined.pending_users === 'object') ? combined.pending_users : {};
 
-                    // 2. Qualquer usuário local (ex: Gabriel no celular) que ainda não existe na nuvem é enviado automaticamente
+                    // Envia qualquer usuário local (ex: Gabriel no celular) que ainda não esteja no Firebase
                     for (var i = 0; i < localUsers.length; i++) {
                         var u = localUsers[i];
                         if (!u || !u.id || u.id === 'joabe' || u.id === 'anubia') continue;
@@ -5345,14 +5422,20 @@
                         saveState(true);
                     }
 
+                    var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
+                    var cloudNames = registeredUsers.map(function (u) { return u.name + (u.status === 'pending' ? ' (Pendente)' : ''); }).join(', ');
+                    if (diagEl) {
+                        diagEl.textContent = '✅ Firebase conectado • Perfis na nuvem: ' + cloudNames;
+                    }
+
                     renderAll();
                     if (!silent) {
-                        var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
                         showToast(pCount > 0
                             ? ('Sincronizado! ' + pCount + ' cadastro(s) aguardando aprovação.')
-                            : 'Sincronizado! ' + registeredUsers.length + ' usuário(s) ativos.');
+                            : 'Sincronizado! Perfis: ' + cloudNames);
                     }
                 } catch (err) {
+                    if (diagEl) diagEl.textContent = '⚠️ Falha de conexão ao ler o Firebase.';
                     if (!silent) showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'tente novamente.'));
                 }
             };
