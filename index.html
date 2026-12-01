@@ -511,8 +511,8 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                     <p id="mainTotalBalanceDisplay" class="text-2xl font-black tracking-tight text-emerald-400">R$ 0,00</p>
-                    <button type="button" data-action="sync-cloud-now" id="mainCloudSyncBadge"
-                        class="btn-press text-[10px] font-bold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/40 px-2.5 py-0.5 rounded-full cursor-pointer">
+                    <button type="button" data-action="sync-cloud-now"
+                        class="btn-press text-[10px] font-extrabold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 px-2.5 py-1 rounded-full cursor-pointer">
                         🔄 Sincronizar
                     </button>
                 </div>
@@ -1090,9 +1090,13 @@
                             <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" data-action="sync-cloud-now"
-                                    class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer" title="Sincronizar com Firebase">
+                                    class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                     🔄 Sincronizar
                                 </button>
+                                <select id="adminSummaryScopeSelect" class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-1 text-[11px] font-bold text-slate-800">
+                                    <option value="month">Mês Atual</option>
+                                    <option value="all">Todos os Meses</option>
+                                </select>
                                 <button type="button" data-action="admin-add-user"
                                     class="bg-[#06281a] hover:bg-[#0a3b27] text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                     + Usuário
@@ -4832,6 +4836,9 @@
                             document.getElementById('btnDeleteUserInModal')?.classList.add('hidden');
                             document.getElementById('userRegisterModal').classList.remove('hidden');
                         }
+                        else if (action === 'sync-cloud-now') {
+                            window.__zyonSyncCloudNow();
+                        }
                         else if (action === 'delete-editing-user') {
                             if (!editingUserId || editingUserId === 'joabe') return;
                             registeredUsers = registeredUsers.filter(function (u) { return u.id !== editingUserId; });
@@ -5270,6 +5277,85 @@
                 safeSet('af_users_registry', JSON.stringify(registeredUsers));
                 if (currentUser && currentUser.id === 'joabe') {
                     renderAdminJoabeSection();
+                }
+            };
+
+            window.__zyonSyncCloudNow = async function () {
+                showToast('Sincronizando com o Firebase...');
+                var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+
+                try {
+                    // 1. Sobe os usuários locais (inclusive cadastros pendentes criados no celular)
+                    var mapPayload = {};
+                    var pendingPayload = {};
+                    localUsers.forEach(function (u) {
+                        if (!u || !u.id) return;
+                        mapPayload[u.id] = u;
+                        if (u.status === 'pending') pendingPayload[u.id] = u;
+                        if (window.__afCloud && window.__afCloud.ready) {
+                            window.__afCloud.setPath('dados/users_map/' + u.id, u);
+                            if (u.status === 'pending') window.__afCloud.setPath('dados/pending_users/' + u.id, u);
+                        }
+                    });
+
+                    await Promise.all([
+                        fetch(dbRest + '/users_map.json', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(mapPayload)
+                        }).catch(function () { return null; }),
+                        Object.keys(pendingPayload).length > 0
+                            ? fetch(dbRest + '/pending_users.json', {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(pendingPayload)
+                            }).catch(function () { return null; })
+                            : Promise.resolve(null)
+                    ]);
+
+                    // 2. Lê os dados atualizados da nuvem (REST + SDK)
+                    var sdkDados = (window.__afCloud && window.__afCloud.ready)
+                        ? await window.__afCloud.getPath('dados').catch(function () { return null; })
+                        : null;
+
+                    var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
+                    var restDados = null;
+                    if (restResp) {
+                        if (restResp.status === 401 || restResp.status === 403) {
+                            showToast('Firebase bloqueado (401/403): publique ".read": true e ".write": true em Regras.');
+                            return;
+                        }
+                        if (restResp.ok) restDados = await restResp.json();
+                    }
+
+                    var combined = Object.assign({}, sdkDados || {}, restDados || {});
+                    if (!sdkDados && !restDados) {
+                        showToast('Não foi possível conectar ao Firebase. Verifique internet ou regras.');
+                        return;
+                    }
+
+                    window.__zyonMergeAllUsers(
+                        combined.assistente_config_global && combined.assistente_config_global.users,
+                        combined.pending_users,
+                        combined
+                    );
+
+                    if (combined.perfis && typeof combined.perfis === 'object') {
+                        Object.assign(allUsersFinancialCache, combined.perfis);
+                    }
+                    if (activeProfileUserId && combined.perfis && combined.perfis[activeProfileUserId]) {
+                        applyProfilePayload(combined.perfis[activeProfileUserId], true);
+                        saveState(true);
+                    }
+
+                    renderAll();
+                    var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
+                    showToast(pCount > 0
+                        ? ('Sincronizado! ' + pCount + ' cadastro(s) aguardando aprovação.')
+                        : 'Sincronizado com sucesso! Total de ' + registeredUsers.length + ' usuário(s).');
+                } catch (err) {
+                    showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'verifique a conexão.'));
                 }
             };
 
