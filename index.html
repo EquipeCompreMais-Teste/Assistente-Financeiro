@@ -287,45 +287,60 @@
                 var users = window.__zyonGetCoreUsers();
                 var matched = findUserByPassword(users, typed) || findUserByPassword(CORE_DEFAULT_USERS, typed);
 
-                if (matched) {
+                if (matched && matched.status !== 'pending') {
                     finishLoginMatch(matched, inp, errEl);
                     return;
                 }
 
-                // Se não encontrou no cache local do celular, busca direto no Firebase antes de recusar
+                // Se não encontrou no cache local OU ainda está 'pending' no celular, consulta o Firebase antes de responder
                 if (errEl) {
-                    errEl.textContent = 'Verificando acesso na nuvem...';
+                    errEl.textContent = 'Verificando aprovação na nuvem...';
                     errEl.classList.remove('hidden');
                 }
                 if (btnLogin) btnLogin.disabled = true;
 
                 var dbBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                 Promise.all([
-                    fetch(dbBase + '/assistente_config_global/users.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/pending_users.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(dbBase + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
                 ]).then(function (res) {
                     if (btnLogin) btnLogin.disabled = false;
                     var cloudUsers = res[0];
                     var cloudPending = res[1];
 
-                    if (typeof window.__zyonMergeAllUsers === 'function') {
-                        window.__zyonMergeAllUsers(cloudUsers, cloudPending, null);
-                    } else {
-                        var byId = {};
-                        window.__zyonGetCoreUsers().forEach(function (u) { byId[u.id] = u; });
-                        var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
-                        arr.forEach(function (u) { if (u && u.id) byId[u.id] = u; });
-                        if (cloudPending && typeof cloudPending === 'object') {
-                            Object.keys(cloudPending).forEach(function (k) {
-                                var pu = cloudPending[k];
-                                if (pu && typeof pu === 'object') byId[pu.id || k] = Object.assign({ id: k, status: 'pending' }, pu);
+                    var byId = {};
+                    window.__zyonGetCoreUsers().forEach(function (u) { byId[u.id] = u; });
+
+                    // Aplica primeiro a lista oficial do administrador (sobrescreve status 'pending' antigo do celular)
+                    var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
+                    arr.forEach(function (u) {
+                        if (u && u.id) {
+                            byId[u.id] = Object.assign({}, byId[u.id] || {}, u, {
+                                status: u.status || 'active'
                             });
                         }
-                        try { window.localStorage.setItem('af_users_registry', JSON.stringify(Object.values(byId))); } catch (e) {}
+                    });
+
+                    // Só considera pendente se ainda existir em pending_users E não estiver ativo em cloudUsers
+                    if (cloudPending && typeof cloudPending === 'object') {
+                        Object.keys(cloudPending).forEach(function (k) {
+                            var pu = cloudPending[k];
+                            if (pu && typeof pu === 'object') {
+                                var pid = pu.id || k;
+                                if (!byId[pid] || byId[pid].status === 'pending') {
+                                    byId[pid] = Object.assign({ id: pid, status: 'pending' }, pu);
+                                }
+                            }
+                        });
                     }
 
-                    var refreshedUsers = window.__zyonGetCoreUsers();
-                    var cloudMatched = findUserByPassword(refreshedUsers, typed);
+                    var mergedArr = Object.values(byId);
+                    try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
+                    if (typeof window.__zyonMergeAllUsers === 'function') {
+                        window.__zyonMergeAllUsers(cloudUsers, cloudPending, null);
+                    }
+
+                    var cloudMatched = findUserByPassword(mergedArr, typed);
                     if (cloudMatched) {
                         finishLoginMatch(cloudMatched, inp, errEl);
                     } else if (errEl) {
@@ -334,7 +349,9 @@
                     }
                 }).catch(function () {
                     if (btnLogin) btnLogin.disabled = false;
-                    if (errEl) {
+                    if (matched) {
+                        finishLoginMatch(matched, inp, errEl);
+                    } else if (errEl) {
                         errEl.textContent = 'Senha incorreta ou sem conexão. Tente novamente.';
                         errEl.classList.remove('hidden');
                     }
