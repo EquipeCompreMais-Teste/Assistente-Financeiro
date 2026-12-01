@@ -4505,7 +4505,7 @@
 
                     var action = target.closest('[data-action]')?.getAttribute('data-action');
                     if (action) {
-                        if (action === 'sync-cloud-now') { forceSyncCloudNow(true); }
+                        if (action === 'sync-cloud-now') { window.__zyonSyncCloudNow(); }
                         else if (action === 'open-unified-receipt') openUnifiedReceiptModal(null);
                         else if (action === 'save-unified-receipt') saveUnifiedReceiptFromModal();
                         else if (action === 'receipts-view-list') { receiptsViewMode = 'list'; renderOverviewAndReceipts(); }
@@ -4835,9 +4835,6 @@
                             document.getElementById('regUserNotice').classList.add('hidden');
                             document.getElementById('btnDeleteUserInModal')?.classList.add('hidden');
                             document.getElementById('userRegisterModal').classList.remove('hidden');
-                        }
-                        else if (action === 'sync-cloud-now') {
-                            window.__zyonSyncCloudNow();
                         }
                         else if (action === 'delete-editing-user') {
                             if (!editingUserId || editingUserId === 'joabe') return;
@@ -5286,52 +5283,54 @@
                 var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
 
                 try {
-                    // 1. Sobe os usuários locais (inclusive cadastros pendentes criados no celular)
-                    var mapPayload = {};
-                    var pendingPayload = {};
-                    localUsers.forEach(function (u) {
-                        if (!u || !u.id) return;
-                        mapPayload[u.id] = u;
-                        if (u.status === 'pending') pendingPayload[u.id] = u;
+                    // 1. Sobe os usuários locais via SDK WebSocket (sem bloqueio CORS) + REST simples
+                    for (var i = 0; i < localUsers.length; i++) {
+                        var u = localUsers[i];
+                        if (!u || !u.id) continue;
                         if (window.__afCloud && window.__afCloud.ready) {
-                            window.__afCloud.setPath('dados/users_map/' + u.id, u);
-                            if (u.status === 'pending') window.__afCloud.setPath('dados/pending_users/' + u.id, u);
+                            await window.__afCloud.setPath('dados/users_map/' + u.id, u);
+                            if (u.status === 'pending') {
+                                await window.__afCloud.setPath('dados/pending_users/' + u.id, u);
+                            }
                         }
-                    });
+                        if (u.status === 'pending') {
+                            fetch(dbRest + '/pending_users/' + u.id + '.json', {
+                                method: 'PUT',
+                                body: JSON.stringify(u)
+                            }).catch(function () {});
+                            fetch(dbRest + '/users_map/' + u.id + '.json', {
+                                method: 'PUT',
+                                body: JSON.stringify(u)
+                            }).catch(function () {});
+                        }
+                    }
 
-                    await Promise.all([
-                        fetch(dbRest + '/users_map.json', {
-                            method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(mapPayload)
-                        }).catch(function () { return null; }),
-                        Object.keys(pendingPayload).length > 0
-                            ? fetch(dbRest + '/pending_users.json', {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(pendingPayload)
-                            }).catch(function () { return null; })
-                            : Promise.resolve(null)
-                    ]);
-
-                    // 2. Lê os dados atualizados da nuvem (REST + SDK)
+                    // 2. Lê os dados atualizados via SDK WebSocket e REST GET simples (sem headers extras)
                     var sdkDados = (window.__afCloud && window.__afCloud.ready)
                         ? await window.__afCloud.getPath('dados').catch(function () { return null; })
                         : null;
 
-                    var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
                     var restDados = null;
+                    var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
                     if (restResp) {
                         if (restResp.status === 401 || restResp.status === 403) {
                             showToast('Firebase bloqueado (401/403): publique ".read": true e ".write": true em Regras.');
                             return;
                         }
-                        if (restResp.ok) restDados = await restResp.json();
+                        if (restResp.ok) {
+                            restDados = await restResp.json().catch(function () { return null; });
+                        }
                     }
 
                     var combined = Object.assign({}, sdkDados || {}, restDados || {});
                     if (!sdkDados && !restDados) {
-                        showToast('Não foi possível conectar ao Firebase. Verifique internet ou regras.');
+                        if (window.__afCloud && window.__afCloud.ready) {
+                            window.__zyonMergeAllUsers(null, null, null);
+                            renderAll();
+                            showToast('Conectado ao Firebase (aguardando novos dados do celular).');
+                            return;
+                        }
+                        showToast('Aguardando conexão com o servidor Firebase. Tente novamente em 3 segundos.');
                         return;
                     }
 
@@ -5355,7 +5354,7 @@
                         ? ('Sincronizado! ' + pCount + ' cadastro(s) aguardando aprovação.')
                         : 'Sincronizado com sucesso! Total de ' + registeredUsers.length + ' usuário(s).');
                 } catch (err) {
-                    showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'verifique a conexão.'));
+                    showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'tente novamente.'));
                 }
             };
 
