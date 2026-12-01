@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -304,35 +305,76 @@
                 if (btnLogin) btnLogin.disabled = true;
 
                 var dbBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                fetch(dbBase + '.json?t=' + Date.now())
-                    .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (dados) {
-                        if (btnLogin) btnLogin.disabled = false;
-                        if (dados && typeof window.__zyonMergeAllUsers === 'function') {
-                            window.__zyonMergeAllUsers(
-                                dados.assistente_config_global && dados.assistente_config_global.users,
-                                dados.pending_users,
-                                dados
-                            );
-                        }
-                        var updatedList = window.__zyonGetCoreUsers();
-                        var cloudMatched = findUserByPassword(updatedList, typed);
-                        if (cloudMatched) {
-                            finishLoginMatch(cloudMatched, inp, errEl);
-                        } else if (errEl) {
-                            errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
-                            errEl.classList.remove('hidden');
-                        }
-                    })
-                    .catch(function () {
-                        if (btnLogin) btnLogin.disabled = false;
-                        if (matched) {
-                            finishLoginMatch(matched, inp, errEl);
-                        } else if (errEl) {
-                            errEl.textContent = 'Senha incorreta ou sem conexão. Tente novamente.';
-                            errEl.classList.remove('hidden');
+                Promise.all([
+                    fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(dbBase + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                ]).then(function (res) {
+                    if (btnLogin) btnLogin.disabled = false;
+                    var cloudUsers = res[0];
+                    var cloudUsersMap = res[1];
+                    var cloudPending = res[2];
+
+                    var byId = {};
+                    window.__zyonGetCoreUsers().forEach(function (u) { byId[u.id] = u; });
+
+                    var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
+                    arr.forEach(function (u) {
+                        if (u && u.id) {
+                            byId[u.id] = Object.assign({}, byId[u.id] || {}, u, {
+                                password: u.password !== undefined ? String(u.password).trim() : (byId[u.id] ? byId[u.id].password : ''),
+                                status: u.status || 'active'
+                            });
                         }
                     });
+
+                    if (cloudUsersMap && typeof cloudUsersMap === 'object') {
+                        Object.keys(cloudUsersMap).forEach(function (uid) {
+                            var mu = cloudUsersMap[uid];
+                            if (mu && typeof mu === 'object') {
+                                byId[uid] = Object.assign({}, byId[uid] || {}, mu, {
+                                    id: uid,
+                                    password: mu.password !== undefined ? String(mu.password).trim() : (byId[uid] ? byId[uid].password : ''),
+                                    status: mu.status || 'active'
+                                });
+                            }
+                        });
+                    }
+
+                    if (cloudPending && typeof cloudPending === 'object') {
+                        Object.keys(cloudPending).forEach(function (k) {
+                            var pu = cloudPending[k];
+                            if (pu && typeof pu === 'object') {
+                                var pid = pu.id || k;
+                                if (!byId[pid] || byId[pid].status === 'pending') {
+                                    byId[pid] = Object.assign({ id: pid, status: 'pending' }, pu);
+                                }
+                            }
+                        });
+                    }
+
+                    var mergedArr = Object.values(byId);
+                    try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
+                    if (typeof window.__zyonMergeAllUsers === 'function') {
+                        window.__zyonMergeAllUsers(cloudUsers, cloudPending, { users_map: cloudUsersMap });
+                    }
+
+                    var cloudMatched = findUserByPassword(mergedArr, typed);
+                    if (cloudMatched) {
+                        finishLoginMatch(cloudMatched, inp, errEl);
+                    } else if (errEl) {
+                        errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
+                        errEl.classList.remove('hidden');
+                    }
+                }).catch(function () {
+                    if (btnLogin) btnLogin.disabled = false;
+                    if (matched) {
+                        finishLoginMatch(matched, inp, errEl);
+                    } else if (errEl) {
+                        errEl.textContent = 'Senha incorreta ou sem conexão. Tente novamente.';
+                        errEl.classList.remove('hidden');
+                    }
+                });
             };
 
             var btnEye = document.getElementById('btnToggleLoginPassword');
@@ -369,6 +411,7 @@
                 });
             }
 
+            // Chuva digital Matrix na tela de login e no logo $
             try {
                 var bgCanvas = document.getElementById('matrixRainCanvas');
                 if (bgCanvas) {
@@ -469,7 +512,10 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                     <p id="mainTotalBalanceDisplay" class="text-2xl font-black tracking-tight text-emerald-400">R$ 0,00</p>
-                    <span class="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/40 px-2 py-0.5 rounded-full">Sincronizado</span>
+                    <button type="button" data-action="sync-cloud-now" id="mainCloudSyncBadge"
+                        class="btn-press text-[10px] font-bold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/40 px-2.5 py-0.5 rounded-full cursor-pointer">
+                        🔄 Sincronizar
+                    </button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-500/20">
@@ -496,7 +542,7 @@
             <button type="button" id="btnOpenManagement"
                 class="flex-shrink-0 btn-press w-full bg-blue-600 hover:bg-blue-500 border border-blue-400/30 rounded-2xl py-3 px-4 shadow-sm text-center cursor-pointer">
                 <span class="block text-sm font-extrabold text-white">Painel de Gestão financeira</span>
-                <span id="mgmtBtnSubLabel" class="block text-xs font-semibold text-blue-100 mt-0.5">(Clique aqui para ver os detalhes)</span>
+                <span id="mgmtBtnSubNote" class="block text-xs font-semibold text-blue-100 mt-0.5">(Clique aqui para ver os detalhes)</span>
             </button>
 
             <!-- Botões Novo Cadastro e Compartilhar -->
@@ -723,7 +769,7 @@
                         <div id="overviewTopCategories" class="space-y-1 pt-0.5"></div>
                     </div>
 
-                    <!-- Lista Recolhível de Recebimentos Cadastrados no Período (Lista Completa ou Por Categoria) -->
+                    <!-- Lista Recolhível de Recebimentos Cadastrados no Período -->
                     <div class="bg-[#020d08]/85 border border-emerald-500/25 rounded-2xl p-3 space-y-2">
                         <button type="button" data-collapse-target="receiptsHistoryBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div class="flex items-center gap-2 min-w-0">
@@ -1006,16 +1052,15 @@
             <!-- 6º BLOCO RECOLHÍVEL: PAINEL GERENCIÁVEL DO ADMINISTRADOR (EXCLUSIVO JOABE) -->
             <section id="adminJoabeSection" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminJoabeBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-2">
                         <svg data-collapse-arrow="adminJoabeBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                         </svg>
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900">6. Painel Gerenciável do Administrador</h3>
-                            <p class="text-[11px] text-slate-500">Gerenciar usuários, aprovações e chave IA</p>
+                            <p class="text-[11px] text-slate-500">Gerenciar usuários e chave IA</p>
                         </div>
                     </div>
-                    <span id="adminPendingCountBadge" class="hidden text-[10px] font-black bg-amber-500 text-white px-2.5 py-0.5 rounded-full flex-shrink-0">1 pendente</span>
                 </button>
 
                 <div id="adminJoabeBody" class="space-y-3.5 pt-1">
@@ -1042,17 +1087,13 @@
                     </div>
 
                     <div class="space-y-2">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold text-slate-800">Usuários &amp; Dados Financeiros</h4>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" data-action="sync-admin-now"
-                                    class="bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[10px] font-extrabold px-2 py-1.5 rounded-xl cursor-pointer" title="Buscar novos cadastros na nuvem">
-                                    🔄 Atualizar
+                                <button type="button" data-action="sync-cloud-now"
+                                    class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer" title="Sincronizar com Firebase">
+                                    🔄 Sincronizar
                                 </button>
-                                <select id="adminSummaryScopeSelect" class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-1 text-[11px] font-bold text-slate-800">
-                                    <option value="month">Mês Atual</option>
-                                    <option value="all">Todos os Meses</option>
-                                </select>
                                 <button type="button" data-action="admin-add-user"
                                     class="bg-[#06281a] hover:bg-[#0a3b27] text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                     + Usuário
@@ -1060,11 +1101,8 @@
                             </div>
                         </div>
 
-                        <div id="pendingUsersContainer" class="hidden space-y-2 bg-amber-50/70 border border-amber-300 rounded-2xl p-2.5">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-extrabold text-amber-800 uppercase">🔔 Cadastros Aguardando Aprovação</h4>
-                                <span id="pendingUsersCountText" class="text-[10px] font-black text-amber-800"></span>
-                            </div>
+                        <div id="pendingUsersContainer" class="hidden space-y-2">
+                            <h4 class="text-xs font-extrabold text-amber-700 uppercase">🔔 Cadastros Aguardando Aprovação</h4>
                             <div id="pendingUsersList" class="space-y-2"></div>
                         </div>
 
@@ -1516,13 +1554,13 @@
                     </select>
                 </div>
                 <p id="regUserNotice" class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                    Após enviar, seu cadastro ficará pendente até a aprovação do administrador (Joabe).
+                    Após enviar, seu cadastro ficará pendente até a aprovação do administrador.
                 </p>
             </div>
             <div class="flex gap-2 pt-2">
                 <button type="button" data-close-modal="userRegisterModal" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
                 <button type="button" id="btnDeleteUserInModal" data-action="delete-editing-user" class="hidden bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs px-3.5 py-3 rounded-xl">Excluir</button>
-                <button type="button" id="btnSubmitUserRegister" data-action="submit-user-register" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">Salvar</button>
+                <button type="button" data-action="submit-user-register" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">Salvar</button>
             </div>
         </div>
     </div>
@@ -1579,8 +1617,6 @@
     <script>
         (function () {
             'use strict';
-
-            var DB_REST_BASE = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
 
             var memStore = {};
             function safeGet(k, fb) {
@@ -1704,18 +1740,8 @@
 
             window.__afCloud = {
                 ready: false,
-                setPath: function (path, val) {
-                    return fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/' + path + '.json', {
-                        method: val === null ? 'DELETE' : 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: val === null ? undefined : JSON.stringify(val)
-                    }).catch(function () {});
-                },
-                getPath: function (path) {
-                    return fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/' + path + '.json?t=' + Date.now())
-                        .then(function (r) { return r.ok ? r.json() : null; })
-                        .catch(function () { return null; });
-                },
+                setPath: function () { return Promise.resolve(); },
+                getPath: function () { return Promise.resolve(null); },
                 watchPath: function () {}
             };
 
@@ -1783,6 +1809,77 @@
             function getSafeSalaryBalance() { return Math.max(0, Number(salaryBalance || 0)); }
             function getSafeSalesBalance() { return Math.max(0, Number(salesBalance || 0)); }
             function getTotalAvailableBalance() { return getSafeSalaryBalance() + getSafeSalesBalance(); }
+
+            // ==================== SINCRONIZAÇÃO FORÇADA COM O FIREBASE ====================
+            async function forceSyncCloudNow(notify) {
+                var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var badge = document.getElementById('mainCloudSyncBadge');
+                if (badge) badge.textContent = '⏳ Sincronizando...';
+
+                try {
+                    // 1. Sobe os usuários locais deste aparelho (ex: Gabriel criado no celular) para a nuvem
+                    var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                    for (var i = 0; i < localUsers.length; i++) {
+                        var u = localUsers[i];
+                        if (!u || !u.id) continue;
+                        if (u.status === 'pending') {
+                            var putPending = await fetch(dbRest + '/pending_users/' + u.id + '.json', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(u)
+                            });
+                            if (!putPending.ok) {
+                                throw new Error('HTTP_' + putPending.status);
+                            }
+                            await fetch(dbRest + '/users_map/' + u.id + '.json', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(u)
+                            }).catch(function () {});
+                        } else if (currentUser && currentUser.id === 'joabe') {
+                            await fetch(dbRest + '/users_map/' + u.id + '.json', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(u)
+                            }).catch(function () {});
+                        }
+                    }
+
+                    // 2. Baixa todos os dados atualizados da nuvem
+                    var rDados = await fetch(dbRest + '.json?t=' + Date.now());
+                    if (!rDados.ok) {
+                        throw new Error('HTTP_' + rDados.status);
+                    }
+                    var dados = await rDados.json();
+                    if (dados && typeof dados === 'object') {
+                        window.__zyonMergeAllUsers(
+                            dados.assistente_config_global && dados.assistente_config_global.users,
+                            dados.pending_users,
+                            dados
+                        );
+                        if (dados.perfis && typeof dados.perfis === 'object') {
+                            Object.assign(allUsersFinancialCache, dados.perfis);
+                        }
+                    }
+                    if (activeProfileUserId) {
+                        await loadProfileData(activeProfileUserId);
+                    } else {
+                        renderAll();
+                    }
+                    if (badge) badge.textContent = '✅ Sincronizado';
+                    if (notify) showToast('Nuvem sincronizada com sucesso!');
+                } catch (err) {
+                    if (badge) badge.textContent = '⚠️ Tentar Novamente';
+                    if (notify) {
+                        var errStr = String(err && err.message || '');
+                        if (errStr.indexOf('401') >= 0 || errStr.indexOf('403') >= 0) {
+                            showToast('Firebase bloqueado! Libere .read e .write em Regras.');
+                        } else {
+                            showToast('Não foi possível conectar ao Firebase. Verifique sua internet.');
+                        }
+                    }
+                }
+            }
 
             function rebuildCategoriesRegistry() {
                 var map = new Map();
@@ -1920,7 +2017,7 @@
                 } catch (e) {}
             }
 
-            // ==================== ÁUDIO & VOZ NATURAL (MILLYNHA / JARVIS) ====================
+            // Desbloqueia contexto de áudio e Web Speech API no gesto do usuário
             function unlockAudioEngine() {
                 try {
                     var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -2329,7 +2426,7 @@
                 }
             }
 
-            // ==================== PERSISTÊNCIA & SINCRONIZAÇÃO DE USUÁRIOS/PENDENTES ====================
+            // ==================== PERSISTÊNCIA & BLINDAGEM SILENCIOSA ====================
             function normalizeCreditCards(cardsInput) {
                 if (!cardsInput) return [];
                 var rawArr = Array.isArray(cardsInput) ? cardsInput : (typeof cardsInput === 'object' ? Object.values(cardsInput) : []);
@@ -2459,7 +2556,7 @@
                 safeSet('af_profile_' + activeProfileUserId, JSON.stringify(stateObj));
                 allUsersFinancialCache[activeProfileUserId] = stateObj;
 
-                if (!skipCloud) {
+                if (!skipCloud && window.__afCloud.ready) {
                     window.__afCloud.setPath('dados/perfis/' + activeProfileUserId, stateObj);
                     if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() > 0) {
                         window.__afCloud.setPath('dados/backups_perfis/' + activeProfileUserId, stateObj);
@@ -2482,141 +2579,25 @@
                 if (localObj) applyProfilePayload(localObj, false);
                 renderAll();
 
-                try {
-                    var results = await Promise.all([
-                        window.__afCloud.getPath('dados/perfis/' + userId),
-                        window.__afCloud.getPath('dados/backups_perfis/' + userId),
-                        window.__afCloud.getPath('dados/cartoes'),
-                        window.__afCloud.getPath('dados/creditCards')
-                    ]);
-                    if (results[0]) applyProfilePayload(results[0], true);
-                    if (results[1]) applyProfilePayload(results[1], true);
-                    if (userId === 'joabe') {
-                        if (results[2]) creditCards = mergeCreditCards(creditCards, results[2]);
-                        if (results[3]) creditCards = mergeCreditCards(creditCards, results[3]);
-                    }
-                    saveState(true);
-                    renderAll();
-                } catch (e) {}
-            }
-
-            // ==================== VARREDURA COMPLETA DE USUÁRIOS PENDENTES NO FIREBASE ====================
-            window.__zyonMergeAllUsers = function (cUsers, pUsersObj, fullDadosObj) {
-                var byId = new Map();
-                var baseList = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
-                baseList.forEach(function (u) {
-                    if (u && u.id) byId.set(u.id, Object.assign({}, u));
-                });
-
-                var absorbUser = function (u, forcePending) {
-                    if (!u || typeof u !== 'object') return;
-                    var uid = u.id || u.userId || (u.name ? ('user_' + String(u.name).toLowerCase().replace(/\s+/g, '_')) : '');
-                    if (!uid) return;
-                    var prev = byId.get(uid) || {};
-                    var nextStatus = forcePending ? 'pending' : (u.status || prev.status || 'active');
-                    byId.set(uid, Object.assign({}, prev, u, {
-                        id: uid,
-                        name: u.name || u.nome || prev.name || uid,
-                        password: u.password !== undefined ? String(u.password).trim() : (u.senha !== undefined ? String(u.senha).trim() : (prev.password || '')),
-                        status: nextStatus,
-                        role: u.role || prev.role || 'user'
-                    }));
-                };
-
-                if (cUsers) {
-                    var cArr = Array.isArray(cUsers) ? cUsers : Object.values(cUsers);
-                    cArr.forEach(function (u) { absorbUser(u, false); });
-                }
-
-                if (fullDadosObj && typeof fullDadosObj === 'object') {
-                    ['users', 'usuarios', 'users_map'].forEach(function (altKey) {
-                        var altNode = fullDadosObj[altKey];
-                        if (altNode && typeof altNode === 'object') {
-                            Object.keys(altNode).forEach(function (k) {
-                                var item = altNode[k];
-                                if (item && typeof item === 'object') {
-                                    absorbUser(Object.assign({ id: item.id || k }, item), false);
-                                }
-                            });
+                if (window.__afCloud.ready) {
+                    try {
+                        var results = await Promise.all([
+                            window.__afCloud.getPath('dados/perfis/' + userId),
+                            window.__afCloud.getPath('dados/backups_perfis/' + userId),
+                            window.__afCloud.getPath('dados/cartoes'),
+                            window.__afCloud.getPath('dados/creditCards')
+                        ]);
+                        if (results[0]) applyProfilePayload(results[0], true);
+                        if (results[1]) applyProfilePayload(results[1], true);
+                        if (userId === 'joabe') {
+                            if (results[2]) creditCards = mergeCreditCards(creditCards, results[2]);
+                            if (results[3]) creditCards = mergeCreditCards(creditCards, results[3]);
                         }
-                    });
-                    ['pending_users', 'cadastros_pendentes', 'solicitacoes'].forEach(function (pendKey) {
-                        var pendNode = fullDadosObj[pendKey];
-                        if (pendNode && typeof pendNode === 'object') {
-                            Object.keys(pendNode).forEach(function (k) {
-                                var pu = pendNode[k];
-                                if (pu && typeof pu === 'object') {
-                                    absorbUser(Object.assign({ id: pu.id || k }, pu), true);
-                                }
-                            });
-                        }
-                    });
-                }
-
-                if (pUsersObj && typeof pUsersObj === 'object') {
-                    Object.keys(pUsersObj).forEach(function (k) {
-                        var pu = pUsersObj[k];
-                        if (pu && typeof pu === 'object') {
-                            absorbUser(Object.assign({ id: pu.id || k }, pu), true);
-                        }
-                    });
-                }
-
-                registeredUsers = Array.from(byId.values());
-                safeSet('af_users_registry', JSON.stringify(registeredUsers));
-
-                if (currentUser && currentUser.id === 'joabe') {
-                    renderAdminJoabeSection();
-                    updatePendingCountIndicator();
-                }
-            };
-
-            function updatePendingCountIndicator() {
-                var pending = registeredUsers.filter(function (u) { return u.status === 'pending'; });
-                var badge = document.getElementById('adminPendingCountBadge');
-                var subLbl = document.getElementById('mgmtBtnSubLabel');
-                if (badge) {
-                    if (pending.length > 0) {
-                        badge.textContent = pending.length + (pending.length === 1 ? ' pendente' : ' pendentes');
-                        badge.classList.remove('hidden');
-                        var adminBody = document.getElementById('adminJoabeBody');
-                        if (adminBody && adminBody.classList.contains('hidden')) {
-                            adminBody.classList.remove('hidden');
-                        }
-                    } else {
-                        badge.classList.add('hidden');
-                    }
-                }
-                if (subLbl && currentUser && currentUser.id === 'joabe') {
-                    subLbl.textContent = pending.length > 0
-                        ? ('🔔 ' + pending.length + ' cadastro(s) aguardando sua aprovação!')
-                        : '(Clique aqui para ver os detalhes)';
+                        saveState(true);
+                        renderAll();
+                    } catch (e) {}
                 }
             }
-
-            window.__zyonSyncAdminQueueNow = function (notifyUser) {
-                return fetch(DB_REST_BASE + '.json?t=' + Date.now())
-                    .then(function (r) {
-                        if (!r.ok) throw new Error('HTTP ' + r.status);
-                        return r.json();
-                    })
-                    .then(function (dados) {
-                        if (dados && typeof dados === 'object') {
-                            window.__zyonMergeAllUsers(
-                                dados.assistente_config_global && dados.assistente_config_global.users,
-                                dados.pending_users,
-                                dados
-                            );
-                        }
-                        if (notifyUser) {
-                            var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
-                            showToast(pCount > 0 ? (pCount + ' cadastro(s) pendente(s) encontrado(s)!') : 'Nenhuma nova solicitação pendente no momento.');
-                        }
-                    })
-                    .catch(function () {
-                        if (notifyUser) showToast('Não foi possível consultar a nuvem agora.');
-                    });
-            };
 
             // ==================== SAUDAÇÃO VARIADA, CURTA & OBJETIVA NO LOGIN ====================
             function greetUserOnLogin(userObj) {
@@ -2678,7 +2659,7 @@
                 updateWakeWordUI();
                 loadProfileData(userObj.id);
                 if (userObj.id === 'joabe') {
-                    window.__zyonSyncAdminQueueNow(false);
+                    forceSyncCloudNow(false);
                 }
                 if (!silentRestore) greetUserOnLogin(userObj);
                 if (wakeWordEnabled) setTimeout(startWakeWordStandby, 2500);
@@ -3672,7 +3653,6 @@
                     if (currentUser && currentUser.role === 'admin' && currentUser.id === 'joabe') {
                         adminSec.classList.remove('hidden');
                         renderAdminJoabeSection();
-                        updatePendingCountIndicator();
                     } else {
                         adminSec.classList.add('hidden');
                     }
@@ -4078,17 +4058,21 @@
                 var otherList = document.getElementById('adminOtherUsersList');
                 var pendingBox = document.getElementById('pendingUsersContainer');
                 var pendingList = document.getElementById('pendingUsersList');
-                var pendingCountText = document.getElementById('pendingUsersCountText');
+                var mgmtNote = document.getElementById('mgmtBtnSubNote');
                 if (!ownBox || !otherWrap || !otherList) return;
 
                 registeredUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
                 var pending = registeredUsers.filter(function (u) { return u.status === 'pending'; });
+                if (mgmtNote) {
+                    mgmtNote.textContent = pending.length > 0
+                        ? ('🔔 ' + pending.length + ' cadastro(s) aguardando aprovação!')
+                        : '(Clique aqui para ver os detalhes)';
+                }
                 if (pendingBox && pendingList) {
                     if (pending.length > 0) {
                         pendingBox.classList.remove('hidden');
-                        if (pendingCountText) pendingCountText.textContent = pending.length + ' aguardando';
                         pendingList.innerHTML = pending.map(function (u) {
-                            return '<div class="bg-white border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">' +
+                            return '<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2">' +
                                 '<div class="min-w-0">' +
                                     '<p class="text-xs font-extrabold text-slate-900 truncate">' + u.name + '</p>' +
                                     '<p class="text-[11px] text-amber-800 font-semibold">Solicitação de acesso pendente</p>' +
@@ -4360,9 +4344,7 @@
                     stopWakeWordStandby();
                     showScreen('screenManagement');
                     renderAll();
-                    if (currentUser && currentUser.id === 'joabe') {
-                        window.__zyonSyncAdminQueueNow(false);
-                    }
+                    forceSyncCloudNow(false);
                 });
                 document.getElementById('btnBackToVoice')?.addEventListener('click', function () {
                     showScreen('screenVoiceOnly');
@@ -4490,9 +4472,6 @@
                             var hidden = body.classList.toggle('hidden');
                             if (arrow) arrow.style.transform = hidden ? 'rotate(-90deg)' : 'rotate(0deg)';
                         }
-                        if (collapseTarget === 'adminJoabeBody' && currentUser && currentUser.id === 'joabe') {
-                            window.__zyonSyncAdminQueueNow(false);
-                        }
                         return;
                     }
 
@@ -4523,9 +4502,7 @@
 
                     var action = target.closest('[data-action]')?.getAttribute('data-action');
                     if (action) {
-                        if (action === 'sync-admin-now') {
-                            window.__zyonSyncAdminQueueNow(true);
-                        }
+                        if (action === 'sync-cloud-now') { forceSyncCloudNow(true); }
                         else if (action === 'open-unified-receipt') openUnifiedReceiptModal(null);
                         else if (action === 'save-unified-receipt') saveUnifiedReceiptFromModal();
                         else if (action === 'receipts-view-list') { receiptsViewMode = 'list'; renderOverviewAndReceipts(); }
@@ -4861,8 +4838,6 @@
                             registeredUsers = registeredUsers.filter(function (u) { return u.id !== editingUserId; });
                             safeSet('af_users_registry', JSON.stringify(registeredUsers));
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
-                            window.__afCloud.setPath('dados/users_map/' + editingUserId, null);
-                            window.__afCloud.setPath('dados/pending_users/' + editingUserId, null);
                             if (activeProfileUserId === editingUserId) loadProfileData('joabe');
                             document.getElementById('userRegisterModal').classList.add('hidden');
                             renderAll();
@@ -4876,15 +4851,13 @@
                             var uName = (document.getElementById('regUserNameInput').value || '').trim();
                             var uPass = (document.getElementById('regUserPassInput').value || '').trim();
                             if (!uName || !uPass) { showToast('Preencha nome e senha.'); return; }
-                            var saveBtn = document.getElementById('btnSubmitUserRegister');
-                            if (saveBtn) saveBtn.disabled = true;
-
                             registeredUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                            var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                             var restPut = function (subPath, payload) {
-                                return fetch(DB_REST_BASE + '/' + subPath + '.json', {
-                                    method: payload === null ? 'DELETE' : 'PUT',
+                                return fetch(dbRestBase + '/' + subPath + '.json', {
+                                    method: 'PUT',
                                     headers: { 'Content-Type': 'application/json' },
-                                    body: payload === null ? undefined : JSON.stringify(payload)
+                                    body: JSON.stringify(payload)
                                 });
                             };
 
@@ -4903,56 +4876,50 @@
                                         restPut('pending_users/' + registeredUsers[ui].id, registeredUsers[ui]).catch(function () {});
                                     } else {
                                         window.__afCloud.setPath('dados/pending_users/' + registeredUsers[ui].id, null);
-                                        restPut('pending_users/' + registeredUsers[ui].id, null).catch(function () {});
+                                        fetch(dbRestBase + '/pending_users/' + registeredUsers[ui].id + '.json', { method: 'DELETE' }).catch(function () {});
                                     }
                                 }
                                 safeSet('af_users_registry', JSON.stringify(registeredUsers));
                                 window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                                 restPut('assistente_config_global/users', registeredUsers).catch(function () {});
-                                if (saveBtn) saveBtn.disabled = false;
                                 document.getElementById('userRegisterModal').classList.add('hidden');
                                 renderAll();
                                 showToast('Usuário salvo!');
                             } else {
                                 var isAdm = adminModalMode === 'admin_add';
                                 var rv2 = isAdm ? document.getElementById('regUserRoleSelect').value : 'pending';
-                                var cleanSlug = uName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'usuario';
                                 var newUserRec = {
-                                    id: 'user_' + cleanSlug + '_' + Date.now(),
-                                    name: uName,
-                                    password: uPass,
+                                    id: 'user_' + Date.now(), name: uName, password: uPass,
                                     role: rv2 === 'admin' ? 'admin' : 'user',
                                     status: isAdm ? (rv2 === 'pending' ? 'pending' : 'active') : 'pending',
                                     createdAt: new Date().toISOString()
                                 };
                                 registeredUsers.push(newUserRec);
                                 safeSet('af_users_registry', JSON.stringify(registeredUsers));
-
-                                var writes = [
-                                    restPut('users_map/' + newUserRec.id, newUserRec)
-                                ];
+                                window.__afCloud.setPath('dados/users_map/' + newUserRec.id, newUserRec);
                                 if (newUserRec.status === 'pending') {
-                                    writes.push(restPut('pending_users/' + newUserRec.id, newUserRec));
+                                    window.__afCloud.setPath('dados/pending_users/' + newUserRec.id, newUserRec);
                                 }
                                 if (isAdm) {
-                                    writes.push(restPut('assistente_config_global/users', registeredUsers));
+                                    window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
+                                    restPut('assistente_config_global/users', registeredUsers).catch(function () {});
                                 }
+                                document.getElementById('userRegisterModal').classList.add('hidden');
+                                renderAll();
 
-                                Promise.all(writes).then(function (responses) {
-                                    if (saveBtn) saveBtn.disabled = false;
-                                    var allOk = responses.every(function (r) { return r && r.ok; });
-                                    document.getElementById('userRegisterModal').classList.add('hidden');
-                                    renderAll();
-                                    if (!allOk) {
-                                        showToast('Atenção: verifique a conexão ou regras do Firebase ao enviar.');
-                                    } else {
-                                        showToast(isAdm ? 'Usuário salvo na nuvem!' : 'Cadastro enviado para o painel do Joabe!');
+                                restPut('users_map/' + newUserRec.id, newUserRec).then(function (r) {
+                                    if (!r || !r.ok) {
+                                        showToast('Salvo localmente. Atenção: Firebase bloqueou escrita (verifique Regras).');
+                                        return;
                                     }
+                                    if (newUserRec.status === 'pending') {
+                                        return restPut('pending_users/' + newUserRec.id, newUserRec).then(function () {
+                                            showToast('Cadastro enviado para aprovação do Joabe!');
+                                        });
+                                    }
+                                    showToast('Usuário salvo na nuvem!');
                                 }).catch(function () {
-                                    if (saveBtn) saveBtn.disabled = false;
-                                    document.getElementById('userRegisterModal').classList.add('hidden');
-                                    renderAll();
-                                    showToast('Sem conexão com a nuvem no momento. Tente novamente.');
+                                    showToast('Salvo no aparelho. Toque em Sincronizar quando tiver internet.');
                                 });
                             }
                         }
@@ -5204,6 +5171,13 @@
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                             window.__afCloud.setPath('dados/users_map/' + ua.id, ua);
                             window.__afCloud.setPath('dados/pending_users/' + appUid, null);
+                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/assistente_config_global/users.json', {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(registeredUsers)
+                            }).catch(function () {});
+                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + ua.id + '.json', {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ua)
+                            }).catch(function () {});
+                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + appUid + '.json', { method: 'DELETE' }).catch(function () {});
                             renderAll(); showToast('Cadastro de ' + ua.name + ' aprovado!');
                         }
                         return;
@@ -5215,6 +5189,11 @@
                         window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                         window.__afCloud.setPath('dados/users_map/' + rejUid, null);
                         window.__afCloud.setPath('dados/pending_users/' + rejUid, null);
+                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/assistente_config_global/users.json', {
+                            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(registeredUsers)
+                        }).catch(function () {});
+                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
+                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
                         renderAll(); showToast('Solicitação cancelada.');
                         return;
                     }
@@ -5242,6 +5221,58 @@
                     }
                 });
             }
+
+            window.__zyonMergeAllUsers = function (cUsers, pUsersObj, fullDadosObj) {
+                var byId = new Map();
+                var baseList = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                baseList.forEach(function (u) {
+                    if (u && u.id) byId.set(u.id, Object.assign({}, u));
+                });
+
+                var absorbUser = function (u, forcePending) {
+                    if (!u || typeof u !== 'object' || !u.id) return;
+                    var prev = byId.get(u.id) || {};
+                    var nextStatus = forcePending ? 'pending' : (u.status || prev.status || 'active');
+                    byId.set(u.id, Object.assign({}, prev, u, {
+                        password: u.password !== undefined ? String(u.password).trim() : (prev.password || ''),
+                        status: nextStatus,
+                        role: u.role || prev.role || 'user'
+                    }));
+                };
+
+                if (cUsers) {
+                    var cArr = Array.isArray(cUsers) ? cUsers : Object.values(cUsers);
+                    cArr.forEach(function (u) { absorbUser(u, false); });
+                }
+
+                if (fullDadosObj && typeof fullDadosObj === 'object') {
+                    ['users', 'usuarios', 'users_map', 'cadastros_pendentes'].forEach(function (altKey) {
+                        var altNode = fullDadosObj[altKey];
+                        if (altNode && typeof altNode === 'object') {
+                            var altArr = Array.isArray(altNode) ? altNode : Object.values(altNode);
+                            altArr.forEach(function (u) { absorbUser(u, altKey === 'cadastros_pendentes'); });
+                        }
+                    });
+                }
+
+                if (pUsersObj && typeof pUsersObj === 'object') {
+                    Object.keys(pUsersObj).forEach(function (k) {
+                        var pu = pUsersObj[k];
+                        if (pu && typeof pu === 'object') {
+                            var pid = pu.id || k;
+                            if (!byId.has(pid) || byId.get(pid).status === 'pending') {
+                                absorbUser(Object.assign({ id: pid }, pu), true);
+                            }
+                        }
+                    });
+                }
+
+                registeredUsers = Array.from(byId.values());
+                safeSet('af_users_registry', JSON.stringify(registeredUsers));
+                if (currentUser && currentUser.id === 'joabe') {
+                    renderAdminJoabeSection();
+                }
+            };
 
             window.__afOnCloudReady = function () {
                 var mergeCloudUsersList = function (cUsers, pUsersObj, fullDadosObj) {
@@ -5289,21 +5320,21 @@
                     mergeCloudUsersList(null, pMap, null);
                 });
 
+                setInterval(function () {
+                    if (!currentUser || currentUser.id !== 'joabe') return;
+                    var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                    Promise.all([
+                        fetch(dbRest + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                        fetch(dbRest + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    ]).then(function (res) {
+                        if (res[0] || res[1]) {
+                            mergeCloudUsersList(null, res[0], { users_map: res[1] });
+                        }
+                    });
+                }, 4000);
+
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
             };
-
-            // Sincronização independente a cada 3,5 segundos para a fila do Administrador (Joabe)
-            setInterval(function () {
-                if (currentUser && currentUser.id === 'joabe') {
-                    window.__zyonSyncAdminQueueNow(false);
-                }
-            }, 3500);
-
-            window.addEventListener('beforeinstallprompt', function (e) {
-                e.preventDefault();
-                deferredPwaPrompt = e;
-                document.getElementById('btnInstallPwa')?.classList.remove('hidden');
-            });
 
             setupDynamicPwaManifest();
             applyFontScaleUI();
@@ -5312,7 +5343,6 @@
             bindEvents();
             fetchLiveMarketIndicators(false);
 
-            // Restauração automática de sessão ativa
             var activeSessId = '';
             try { activeSessId = window.sessionStorage.getItem('af_active_session_user_id') || ''; } catch (e) {}
             if (!activeSessId) activeSessId = safeGet('af_active_session_user_id', '');
