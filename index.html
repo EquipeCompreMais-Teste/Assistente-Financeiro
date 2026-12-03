@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2887,9 +2888,197 @@
                 if (/\b(proximo\s+mes|mes\s+que\s+vem|mes\s+seguinte)\b/.test(norm)) {
                     return getNextYearMonth(currentYm);
                 }
-                if (/\b(este\s+mes|esse\s+mes|mes\s+atual|hoje|agora)\b/.test(norm)) {
+                if (/\b(este\s+mes|esse\s+mes|mes\s+atual)\b/.test(norm)) {
                     return currentYm;
                 }
+
+                var monthMap = [
+                    { re: /\bjaneiro\b/, m: '01' },
+                    { re: /\bfevereiro\b/, m: '02' },
+                    { re: /\bmarco\b/, m: '03' },
+                    { re: /\babril\b/, m: '04' },
+                    { re: /\bmaio\b/, m: '05' },
+                    { re: /\bjunho\b/, m: '06' },
+                    { re: /\bjulho\b/, m: '07' },
+                    { re: /\bagosto\b/, m: '08' },
+                    { re: /\bsetembro\b/, m: '09' },
+                    { re: /\boutubro\b/, m: '10' },
+                    { re: /\bnovembro\b/, m: '11' },
+                    { re: /\bdezembro\b/, m: '12' }
+                ];
+                var yearMatch = norm.match(/\b(20\d{2})\b/);
+                var targetYear = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
+                for (var i = 0; i < monthMap.length; i++) {
+                    if (monthMap[i].re.test(norm)) {
+                        return targetYear + '-' + monthMap[i].m;
+                    }
+                }
+                return null;
+            }
+
+            function extractDateRangeFromText(rawText) {
+                var norm = String(rawText || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/\bprimeiro\b/g, '1')
+                    .replace(/\b1o\b/g, '1')
+                    .replace(/\b1º\b/g, '1');
+
+                var now = new Date();
+                var defaultYear = now.getFullYear();
+                var defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+
+                if (/\bhoje\b/.test(norm)) {
+                    var tIso = getTodayIso();
+                    return { startIso: tIso, endIso: tIso, label: 'hoje (' + formatDateBr(tIso) + ')', ym: tIso.slice(0, 7) };
+                }
+                if (/\bamanha\b/.test(norm)) {
+                    var dTom = new Date(now.getTime() + 86400000);
+                    var tomIso = dTom.getFullYear() + '-' + String(dTom.getMonth() + 1).padStart(2, '0') + '-' + String(dTom.getDate()).padStart(2, '0');
+                    return { startIso: tomIso, endIso: tomIso, label: 'amanhã (' + formatDateBr(tomIso) + ')', ym: tomIso.slice(0, 7) };
+                }
+
+                var monthWords = {
+                    janeiro: '01', fevereiro: '02', marco: '03', abril: '04',
+                    maio: '05', junho: '06', julho: '07', agosto: '08',
+                    setembro: '09', outubro: '10', novembro: '11', dezembro: '12'
+                };
+
+                var parseSingleDateToken = function (tokenStr, fallbackMonth, fallbackYear) {
+                    var s = String(tokenStr || '').trim();
+                    var slashM = s.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/);
+                    if (slashM) {
+                        var dd = String(Math.min(31, Math.max(1, Number(slashM[1])))).padStart(2, '0');
+                        var mm = String(Math.min(12, Math.max(1, Number(slashM[2])))).padStart(2, '0');
+                        var yy = slashM[3] ? (slashM[3].length === 2 ? '20' + slashM[3] : slashM[3]) : String(fallbackYear);
+                        return { iso: yy + '-' + mm + '-' + dd, month: mm, year: yy };
+                    }
+                    var extM = s.match(/(?:dia\s*)?(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/);
+                    if (extM && monthWords[extM[2]]) {
+                        var dd2 = String(Math.min(31, Math.max(1, Number(extM[1])))).padStart(2, '0');
+                        var mm2 = monthWords[extM[2]];
+                        var yy2 = extM[3] || String(fallbackYear);
+                        return { iso: yy2 + '-' + mm2 + '-' + dd2, month: mm2, year: yy2 };
+                    }
+                    var dayOnlyM = s.match(/(?:dia\s*)?(\d{1,2})\b/);
+                    if (dayOnlyM) {
+                        var dd3 = String(Math.min(31, Math.max(1, Number(dayOnlyM[1])))).padStart(2, '0');
+                        return { iso: fallbackYear + '-' + fallbackMonth + '-' + dd3, month: fallbackMonth, year: String(fallbackYear) };
+                    }
+                    return null;
+                };
+
+                var rangeSplit = norm.match(/(?:de|do|entre)?\s*(.+?)\s+(?:ate|a|ao)\s+(?:o\s+)?(.+)/);
+                if (rangeSplit) {
+                    var secondParsed = parseSingleDateToken(rangeSplit[2], defaultMonth, defaultYear);
+                    var firstParsed = parseSingleDateToken(
+                        rangeSplit[1],
+                        secondParsed ? secondParsed.month : defaultMonth,
+                        secondParsed ? secondParsed.year : defaultYear
+                    );
+                    if (firstParsed && secondParsed) {
+                        var sIso = firstParsed.iso <= secondParsed.iso ? firstParsed.iso : secondParsed.iso;
+                        var eIso = firstParsed.iso <= secondParsed.iso ? secondParsed.iso : firstParsed.iso;
+                        return {
+                            startIso: sIso,
+                            endIso: eIso,
+                            label: 'de ' + formatDateBr(sIso) + ' até ' + formatDateBr(eIso),
+                            ym: sIso.slice(0, 7)
+                        };
+                    }
+                }
+
+                var singleDate = parseSingleDateToken(norm, defaultMonth, defaultYear);
+                if (singleDate && (/\//.test(norm) || /\bdia\s*\d{1,2}\b/.test(norm) || /\d{1,2}\s+de\s+[a-z]+/.test(norm))) {
+                    return {
+                        startIso: singleDate.iso,
+                        endIso: singleDate.iso,
+                        label: 'do dia ' + formatDateBr(singleDate.iso),
+                        ym: singleDate.iso.slice(0, 7)
+                    };
+                }
+
+                var wholeMonth = extractRequestedPeriodFromText(norm);
+                if (wholeMonth) {
+                    return {
+                        startIso: wholeMonth + '-01',
+                        endIso: wholeMonth + '-31',
+                        label: 'de ' + formatPeriodMonthYear(wholeMonth),
+                        ym: wholeMonth
+                    };
+                }
+
+                return null;
+            }
+
+            function readBillsForDateRange(rangeObj, filterMode, userPromptText) {
+                var userName = (currentUser && currentUser.name) || 'você';
+                selectedPeriod = rangeObj.ym;
+                renderAll();
+
+                var wantsOnlyPaid = filterMode === 'paid';
+                var wantsOnlyToPay = filterMode === 'to_pay';
+
+                var matchedBills = transactions.filter(function (t) {
+                    if (t.type !== 'expense') return false;
+                    var d = (t.date || '').slice(0, 10);
+                    if (!d || d < rangeObj.startIso || d > rangeObj.endIso) return false;
+                    if (wantsOnlyPaid) return t.status === 'paid';
+                    if (wantsOnlyToPay) return t.status !== 'paid';
+                    return true;
+                });
+
+                var matchedCards = creditCards.filter(function (c) {
+                    var inv = (Array.isArray(c.purchases) ? c.purchases : []).reduce(function (s, p) {
+                        return s + getPurchaseMonthlyImpactForPeriod(p, rangeObj.ym);
+                    }, 0);
+                    if (inv <= 0) return false;
+                    var dueDayStr = String(Math.min(31, Math.max(1, Number(c.dueDay || 10)))).padStart(2, '0');
+                    var cardDueIso = rangeObj.ym + '-' + dueDayStr;
+                    if (cardDueIso < rangeObj.startIso || cardDueIso > rangeObj.endIso) return false;
+                    if (wantsOnlyPaid) return c.status === 'paid';
+                    if (wantsOnlyToPay) return c.status !== 'paid';
+                    return true;
+                });
+
+                if (matchedBills.length === 0 && matchedCards.length === 0) {
+                    var emptyKind = wantsOnlyPaid ? 'nenhuma conta paga' : (wantsOnlyToPay ? 'nenhuma conta a pagar' : 'nenhuma conta cadastrada');
+                    speakText('No período ' + rangeObj.label + ', você não tem ' + emptyKind + ', ' + userName + '.', userPromptText, false);
+                    return;
+                }
+
+                var byCat = new Map();
+                matchedBills.forEach(function (b) {
+                    var meta = getCategoryMeta(b.category);
+                    if (!byCat.has(meta.name)) byCat.set(meta.name, []);
+                    byCat.get(meta.name).push(b);
+                });
+
+                var speechParts = [];
+                var totalSum = 0;
+                byCat.forEach(function (items, catName) {
+                    var catTxt = items.map(function (it) {
+                        var val = Number(it.amount || 0);
+                        totalSum += val;
+                        var stWord = it.status === 'paid' ? 'Pago' : 'A Pagar';
+                        return it.description + ' de ' + formatRawCurrency(val) + ' no dia ' + formatDateBr(it.date) + ' (' + stWord + ')';
+                    }).join(', ');
+                    speechParts.push('na categoria ' + catName + ': ' + catTxt);
+                });
+
+                matchedCards.forEach(function (c) {
+                    var invAmt = (Array.isArray(c.purchases) ? c.purchases : []).reduce(function (s, p) {
+                        return s + getPurchaseMonthlyImpactForPeriod(p, rangeObj.ym);
+                    }, 0);
+                    totalSum += invAmt;
+                    var cStWord = c.status === 'paid' ? 'Pago' : 'A Pagar';
+                    speechParts.push('fatura do cartão ' + c.name + ' de ' + formatRawCurrency(invAmt) + ' no dia ' + (c.dueDay || 10) + ' (' + cStWord + ')');
+                });
+
+                var introKind = wantsOnlyPaid ? 'contas pagas' : (wantsOnlyToPay ? 'contas a pagar' : 'contas');
+                speakText('As suas ' + introKind + ' ' + rangeObj.label + ' são: ' + speechParts.join('; ') + '. O total soma ' + formatRawCurrency(totalSum) + '.', userPromptText, false);
+            }
 
                 var monthMap = [
                     { re: /\bjaneiro\b/, m: '01' },
@@ -3047,16 +3236,16 @@
                                 description: voiceFlowState.description,
                                 amount: voiceFlowState.amount,
                                 installments: voiceFlowState.installments || '1x',
-                                purchaseDate: voiceFlowState.purchaseDate || getTodayIso()
-                            });
-                            saveState(false);
-                            renderAll();
-                            var doneMsg = 'Pronto, ' + userName + '! Cadastrei ' + voiceFlowState.description + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + ' em ' + (voiceFlowState.installments || '1x') + ' no cartão ' + targetCard.name + '.';
-                            voiceFlowState = null;
-                            speakText(doneMsg, text, false);
+                    if (voiceFlowState && voiceFlowState.kind === 'query_bills') {
+                        var parsedRange = extractDateRangeFromText(text);
+                        if (!parsedRange) {
+                            speakText('Não entendi a data. Pode me dizer o dia ou o período? Por exemplo: dia 10 de dezembro, ou de 1º a 10 de dezembro.', text, true);
                             return;
                         }
+                        var qMode = voiceFlowState.filterMode || 'all';
                         voiceFlowState = null;
+                        readBillsForDateRange(parsedRange, qMode, text);
+                        return;
                     }
 
                     if (voiceFlowState && voiceFlowState.kind === 'receipt') {
@@ -3189,23 +3378,23 @@
                             isRecurring: false
                         });
                         if (txStatusFinal === 'paid') {
-                            salaryBalance = Math.max(0, getSafeSalaryBalance() - voiceFlowState.amount);
-                        }
+                // 1. LEITURA INTERATIVA DE CONTAS POR DATA EXATA, INTERVALO OU PERÍODO SOLICITADO
+                var parsedDateRange = extractDateRangeFromText(lower);
+                var isAskingBills = /\b(quais\s+(?:s[aã]o\s+)?(?:as\s+)?minhas\s+contas|quais\s+contas|minhas\s+contas|saber\s+(?:das\s+|sobre\s+as\s+)?(?:minhas\s+)?contas|ver\s+(?:as\s+)?(?:minhas\s+)?contas|contas\s+(?:de|em|do|da|a\s+pagar|pagas|vencendo|pendentes|para\s+esse\s+m[eê]s|desse\s+m[eê]s|deste\s+m[eê]s)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
+                var isCreateCmdEarly = /\b(cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*|nova|novo)\b/i.test(lower);
 
-                        selectedPeriod = txDateFinal.slice(0, 7);
-                        saveState(false);
-                        renderAll();
-                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
-                        voiceFlowState = null;
-                        speakText(okMsg, text, false);
+                if (!isCreateCmdEarly && (isAskingBills || (parsedDateRange && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura|vencimento)\b/i.test(lower)))) {
+                    var wantsOnlyPaid = /\b(paguei|pagas|pagos|quitadas)\b/i.test(lower) && !/\b(a\s+pagar|falta|tenho\s+para\s+pagar)\b/i.test(lower);
+                    var wantsOnlyToPay = /\b(a\s+pagar|tenho\s+para\s+pagar|falta\s+pagar|vencendo|em\s+aberto)\b/i.test(lower);
+                    var fMode = wantsOnlyPaid ? 'paid' : (wantsOnlyToPay ? 'to_pay' : 'all');
+
+                    if (!parsedDateRange) {
+                        voiceFlowState = { kind: 'query_bills', filterMode: fMode };
+                        speakText('Qual a data ou período que você quer saber, ' + userName + '? Por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro ou o mês inteiro.', text, true);
                         return;
                     }
-                }
 
-                if (/\b(aumentar|maior|grande|grandona)\b.*\b(letra|fonte|texto)\b|\b(letra|fonte)\b.*\b(maior|grande)\b/i.test(lower)) {
-                    var nextScale = fontScaleLevel === 'normal' ? 'md' : 'lg';
-                    setFontScale(nextScale);
-                    speakText('Pronto, ' + userName + '! Aumentei o tamanho das letras para facilitar a sua leitura.', text, false);
+                    readBillsForDateRange(parsedDateRange, fMode, text);
                     return;
                 }
                 if (/\b(diminuir|normal|padr[aã]o|pequena)\b.*\b(letra|fonte|texto)\b|\b(letra|fonte)\b.*\b(normal|padr[aã]o|menor)\b/i.test(lower)) {
