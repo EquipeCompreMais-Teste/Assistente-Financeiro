@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -535,6 +536,10 @@
                     </button>
                 </div>
 
+                <div id="mainAccumulatedNotice" class="bg-emerald-950/70 border border-emerald-500/25 rounded-xl px-2.5 py-1.5 text-[10px] text-emerald-200 font-semibold leading-snug">
+                    Saldo positivo acumula automaticamente na virada do mês.
+                </div>
+
                 <div class="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-500/20">
                     <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-2xl p-2.5 min-w-0">
                         <span class="block text-[10px] font-bold uppercase text-slate-400">Renda Principal</span>
@@ -703,6 +708,33 @@
                 </button>
 
                 <div id="overviewConsolidatedBody" class="space-y-3 pt-1">
+                    <!-- Filtro de Período (Mês / Ano) direto no topo de Saldos & Recebimentos -->
+                    <div class="bg-[#020d08]/85 border border-emerald-500/25 rounded-2xl p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase text-emerald-300">Período dos Saldos &amp; Recebimentos:</span>
+                            <span id="topFormattedPeriodBadge" class="text-[10px] font-black text-white bg-emerald-600/30 px-2 py-0.5 rounded-full">Dezembro/2026</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="topPeriodMonthSelect" aria-label="Mês do período no topo"
+                                class="w-full bg-[#061f14] border border-emerald-500/30 rounded-xl px-3 py-2 text-xs font-extrabold text-white focus:outline-none focus:border-emerald-400">
+                                <option value="01">Janeiro</option>
+                                <option value="02">Fevereiro</option>
+                                <option value="03">Março</option>
+                                <option value="04">Abril</option>
+                                <option value="05">Maio</option>
+                                <option value="06">Junho</option>
+                                <option value="07">Julho</option>
+                                <option value="08">Agosto</option>
+                                <option value="09">Setembro</option>
+                                <option value="10">Outubro</option>
+                                <option value="11">Novembro</option>
+                                <option value="12">Dezembro</option>
+                            </select>
+                            <select id="topPeriodYearSelect" aria-label="Ano do período no topo"
+                                class="w-full bg-[#061f14] border border-emerald-500/30 rounded-xl px-3 py-2 text-xs font-extrabold text-white focus:outline-none focus:border-emerald-400"></select>
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
@@ -712,6 +744,18 @@
                                     👁️
                                 </button>
                             </div>
+                            <p id="mgmtTotalBalanceDisplay" class="text-2xl font-black text-emerald-400 truncate">R$ 0,00</p>
+                        </div>
+                        <button type="button" data-action="open-edit-balance"
+                            class="btn-press bg-[#06281a] hover:bg-[#0a3b27] border border-emerald-400/35 text-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer flex-shrink-0">
+                            Ajustar Saldos
+                        </button>
+                    </div>
+
+                    <!-- Indicador de Saldo Acumulado + Recebimentos do Mês -->
+                    <div id="mgmtAccumulatedInfoBox" class="bg-emerald-950/70 border border-emerald-500/25 rounded-2xl p-2.5 text-[11px] text-emerald-100 leading-relaxed">
+                        Sim! Seu saldo positivo acumula automaticamente na virada do mês.
+                    </div>
                             <p id="mgmtTotalBalanceDisplay" class="text-2xl font-black text-emerald-400 truncate">R$ 0,00</p>
                         </div>
                         <button type="button" data-action="open-edit-balance"
@@ -3981,9 +4025,26 @@
                 var pParts = selectedPeriod.split('-');
                 var mSel = document.getElementById('mgmtPeriodMonthSelect');
                 var ySel = document.getElementById('mgmtPeriodYearSelect');
+                var topMSel = document.getElementById('topPeriodMonthSelect');
+                var topYSel = document.getElementById('topPeriodYearSelect');
                 if (mSel && pParts[1]) mSel.value = pParts[1];
                 if (ySel && pParts[0]) ySel.value = pParts[0];
+                if (topMSel && pParts[1]) topMSel.value = pParts[1];
+                if (topYSel && pParts[0]) topYSel.value = pParts[0];
                 document.getElementById('mgmtFormattedPeriodLabel').textContent = formatPeriodMonthYear(selectedPeriod);
+                var topBadge = document.getElementById('topFormattedPeriodBadge');
+                if (topBadge) topBadge.textContent = formatPeriodMonthYear(selectedPeriod);
+
+                var monthReceiptsSum = bd.salarioSum + bd.sodexoSum + bd.secondarySum;
+                var totalPosLeft = getTotalAvailableBalance();
+                var mainAccEl = document.getElementById('mainAccumulatedNotice');
+                if (mainAccEl) {
+                    mainAccEl.textContent = 'Recebido em ' + formatPeriodMonthYear(selectedPeriod) + ': ' + formatCurrency(monthReceiptsSum) + ' • Saldo positivo acumulado: ' + formatCurrency(totalPosLeft);
+                }
+                var mgmtAccEl = document.getElementById('mgmtAccumulatedInfoBox');
+                if (mgmtAccEl) {
+                    mgmtAccEl.innerHTML = '✅ <strong>Saldo positivo acumulado:</strong> ' + formatCurrency(totalPosLeft) + ' (o saldo positivo que sobra de um mês acumula automaticamente para o próximo).<br>📥 <strong>Recebimentos em ' + formatPeriodMonthYear(selectedPeriod) + ':</strong> ' + formatCurrency(monthReceiptsSum) + '.';
+                }
 
                 var alerts = getDueAndUpcomingAlerts();
                 var pill = document.getElementById('reminderAlertPill');
@@ -4633,12 +4694,12 @@
             // ==================== EVENTOS UNIFICADOS ====================
             function bindEvents() {
                 var ySel = document.getElementById('mgmtPeriodYearSelect');
-                if (ySel) {
-                    var cy = new Date().getFullYear();
-                    var opts = '';
-                    for (var y = cy - 2; y <= cy + 5; y++) opts += '<option value="' + y + '">' + y + '</option>';
-                    ySel.innerHTML = opts;
-                }
+                var topYSel = document.getElementById('topPeriodYearSelect');
+                var cy = new Date().getFullYear();
+                var opts = '';
+                for (var y = cy - 2; y <= cy + 5; y++) opts += '<option value="' + y + '">' + y + '</option>';
+                if (ySel) ySel.innerHTML = opts;
+                if (topYSel) topYSel.innerHTML = opts;
 
                 document.getElementById('btnBiometricFingerprint')?.addEventListener('click', handleFingerprintLogin);
                 document.getElementById('btnBiometricFace')?.addEventListener('click', function () { startFacialCameraFlow('login'); });
@@ -4730,18 +4791,18 @@
 
                 document.getElementById('urNatureInput')?.addEventListener('input', syncUnifiedReceiptFields);
 
-                var onPeriodChange = function () {
-                    var m = document.getElementById('mgmtPeriodMonthSelect').value || '01';
-                    var y = document.getElementById('mgmtPeriodYearSelect').value || String(new Date().getFullYear());
+                var onPeriodChange = function (source) {
+                    var mEl = source === 'top' ? document.getElementById('topPeriodMonthSelect') : document.getElementById('mgmtPeriodMonthSelect');
+                    var yEl = source === 'top' ? document.getElementById('topPeriodYearSelect') : document.getElementById('mgmtPeriodYearSelect');
+                    var m = (mEl && mEl.value) || '01';
+                    var y = (yEl && yEl.value) || String(new Date().getFullYear());
                     selectedPeriod = y + '-' + m;
                     renderAll();
                 };
-                document.getElementById('mgmtPeriodMonthSelect')?.addEventListener('change', onPeriodChange);
-                document.getElementById('mgmtPeriodYearSelect')?.addEventListener('change', onPeriodChange);
-
-                document.getElementById('txSearchInput')?.addEventListener('input', function (e) {
-                    txSearchQuery = String(e.target.value || '').trim();
-                    renderCategoriesAndTransactions();
+                document.getElementById('mgmtPeriodMonthSelect')?.addEventListener('change', function () { onPeriodChange('bottom'); });
+                document.getElementById('mgmtPeriodYearSelect')?.addEventListener('change', function () { onPeriodChange('bottom'); });
+                document.getElementById('topPeriodMonthSelect')?.addEventListener('change', function () { onPeriodChange('top'); });
+                document.getElementById('topPeriodYearSelect')?.addEventListener('change', function () { onPeriodChange('top'); });
                 });
 
                 document.getElementById('adminSummaryScopeSelect')?.addEventListener('change', function (e) {
@@ -5887,4 +5948,4 @@
         }
     </script>
 </body>
-</htm
+</html>
