@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,7 +10,40 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Zyon Finance">
     <title>Zyon Finance — Assistente Financeiro</title>
-    <link rel="manifest" href="./manifest.json">
+    <script>
+        (function () {
+            try {
+                var svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23020c06'/%3E%3Crect x='14' y='14' width='484' height='484' rx='86' fill='none' stroke='%2310b981' stroke-width='18'/%3E%3Ctext x='256' y='345' font-family='Arial,sans-serif' font-weight='900' font-size='320' fill='%23ffffff' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E";
+                var manifestObj = {
+                    name: "Zyon Finance",
+                    short_name: "Zyon Finance",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#020c06",
+                    theme_color: "#020c06",
+                    icons: [
+                        { src: svgIcon, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+                        { src: svgIcon, sizes: "512x512", type: "image/svg+xml", purpose: "any" }
+                    ]
+                };
+                var mLink = document.createElement('link');
+                mLink.rel = 'manifest';
+                mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+                document.head.appendChild(mLink);
+
+                var iLink = document.createElement('link');
+                iLink.rel = 'icon';
+                iLink.type = 'image/svg+xml';
+                iLink.href = svgIcon;
+                document.head.appendChild(iLink);
+
+                var aLink = document.createElement('link');
+                aLink.rel = 'apple-touch-icon';
+                aLink.href = svgIcon;
+                document.head.appendChild(aLink);
+            } catch (e) {}
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -188,8 +222,8 @@
             </div>
 
             <button type="button" id="btnInstallPwa"
-                class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg cursor-pointer">
-                📲 Instalar Zyon Finance no Celular
+                class="hidden w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg cursor-pointer">
+                Instalar Zyon Finance no Celular
             </button>
         </div>
 
@@ -481,10 +515,6 @@
             </div>
 
             <div class="flex items-center gap-1.5 flex-shrink-0">
-                <button type="button" id="btnInstallPwaHeader"
-                    class="btn-press bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/50 text-white text-[11px] font-extrabold px-2.5 py-2 rounded-xl cursor-pointer" title="Instalar Aplicativo no Celular">
-                    📲 Instalar
-                </button>
                 <button type="button" data-action="cycle-font-size" id="btnFontSizeMain"
                     class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-white text-[11px] font-extrabold px-2.5 py-2 rounded-xl cursor-pointer" title="Tamanho da letra">
                     A
@@ -1967,89 +1997,16 @@
             // ==================== ÍCONE PWA COM CIFRÃO ($) E FUNDO MATRIX ====================
             function setupDynamicPwaManifest() {
                 try {
-                    var makeMatrixIcon = function (size) {
-                        var canvas = document.createElement('canvas');
-                        canvas.width = size;
-                        canvas.height = size;
-                        var ctx = canvas.getContext('2d');
-
-                        ctx.fillStyle = '#020c06';
-                        ctx.fillRect(0, 0, size, size);
-
-                        var rad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.56);
-                        rad.addColorStop(0, 'rgba(16, 185, 129, 0.34)');
-                        rad.addColorStop(0.65, 'rgba(6, 78, 59, 0.16)');
-                        rad.addColorStop(1, 'rgba(2, 12, 6, 0)');
-                        ctx.fillStyle = rad;
-                        ctx.fillRect(0, 0, size, size);
-
-                        var mChars = '01$R$%+-=0123456789';
-                        var step = Math.max(11, Math.round(size * 0.068));
-                        ctx.font = '700 ' + Math.round(step * 0.85) + 'px monospace';
-                        ctx.textAlign = 'center';
-                        for (var x = step * 0.6; x < size - step * 0.3; x += step) {
-                            var trailLen = 5 + Math.floor((x * 7) % 7);
-                            var headY = ((x * 13) % (size * 0.85)) + size * 0.15;
-                            for (var t = 0; t < trailLen; t++) {
-                                var cy = headY - t * step;
-                                if (cy < step * 0.5 || cy > size - step * 0.3) continue;
-                                var ch = mChars[Math.floor((x + cy + t) % mChars.length)];
-                                var alpha = Math.max(0.14, 0.82 - t * 0.11);
-                                ctx.fillStyle = t === 0 ? 'rgba(167, 243, 208, 0.92)' : ('rgba(16, 185, 129, ' + alpha.toFixed(2) + ')');
-                                ctx.fillText(ch, x, cy);
-                            }
-                        }
-
-                        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
-                        ctx.lineWidth = Math.max(3, Math.round(size * 0.02));
-                        ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, size - ctx.lineWidth, size - ctx.lineWidth);
-
-                        ctx.save();
-                        ctx.shadowColor = 'rgba(16, 185, 129, 0.95)';
-                        ctx.shadowBlur = Math.round(size * 0.09);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.font = '900 ' + Math.round(size * 0.60) + 'px Inter, Arial, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('$', size / 2, size * 0.53);
-                        ctx.restore();
-
-                        return canvas.toDataURL('image/png');
-                    };
-
-                    var icon192 = makeMatrixIcon(192);
-
-                    var fav = document.createElement('link');
-                    fav.rel = 'icon';
-                    fav.type = 'image/png';
-                    fav.href = icon192;
-                    document.head.appendChild(fav);
-
-                    var appleIcon = document.createElement('link');
-                    appleIcon.rel = 'apple-touch-icon';
-                    appleIcon.href = icon192;
-                    document.head.appendChild(appleIcon);
-
-                    if ((window.location.protocol === 'https:' || window.location.hostname === 'localhost') && 'serviceWorker' in navigator) {
-                        navigator.serviceWorker.register('./sw.js').catch(function () {});
-                    }
-
                     window.addEventListener('beforeinstallprompt', function (ev) {
                         ev.preventDefault();
                         deferredPwaPrompt = ev;
+                        document.getElementById('btnInstallPwa')?.classList.remove('hidden');
                     });
 
                     window.addEventListener('appinstalled', function () {
                         deferredPwaPrompt = null;
                         document.getElementById('btnInstallPwa')?.classList.add('hidden');
-                        document.getElementById('btnInstallPwaHeader')?.classList.add('hidden');
                     });
-
-                    var isAlreadyStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-                    if (isAlreadyStandalone) {
-                        document.getElementById('btnInstallPwa')?.classList.add('hidden');
-                        document.getElementById('btnInstallPwaHeader')?.classList.add('hidden');
-                    }
                 } catch (e) {}
             }
 
@@ -4633,35 +4590,16 @@
                 });
 
                 var handleInstallClick = async function () {
-                    var isInIframe = false;
-                    try { isInIframe = window.self !== window.top; } catch (err) { isInIframe = true; }
-                    var ua = navigator.userAgent || '';
-                    var isInAppBrowser = /Instagram|FBAN|FBAV|WhatsApp|WebView|wv\)/i.test(ua);
-                    var isIos = /iPad|iPhone|iPod/.test(ua);
-
-                    if (isInIframe || isInAppBrowser) {
-                        showToast('Toque nos 3 pontinhos (⋮) e selecione "Abrir no Chrome" (ou Safari no iPhone) antes de instalar.');
-                        return;
+                    if (!deferredPwaPrompt) return;
+                    deferredPwaPrompt.prompt();
+                    var choice = await deferredPwaPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast('Zyon Finance instalado na tela inicial!');
                     }
-                    if (deferredPwaPrompt) {
-                        deferredPwaPrompt.prompt();
-                        var choice = await deferredPwaPrompt.userChoice;
-                        if (choice && choice.outcome === 'accepted') {
-                            showToast('Zyon Finance instalado! Verifique a tela inicial ou gaveta de apps.');
-                        }
-                        deferredPwaPrompt = null;
-                        document.getElementById('btnInstallPwa')?.classList.add('hidden');
-                        document.getElementById('btnInstallPwaHeader')?.classList.add('hidden');
-                        return;
-                    }
-                    if (isIos) {
-                        showToast('No Safari do iPhone: toque em Compartilhar (⬆️) e depois em "Adicionar à Tela de Início".');
-                    } else {
-                        showToast('No Chrome: toque nos 3 pontinhos (⋮) -> "Adicionar à tela inicial" -> "Criar atalho".');
-                    }
+                    deferredPwaPrompt = null;
+                    document.getElementById('btnInstallPwa')?.classList.add('hidden');
                 };
                 document.getElementById('btnInstallPwa')?.addEventListener('click', handleInstallClick);
-                document.getElementById('btnInstallPwaHeader')?.addEventListener('click', handleInstallClick);
 
                 document.getElementById('reminderAlertPill')?.addEventListener('click', function () {
                     var alerts = getDueAndUpcomingAlerts();
