@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,40 +10,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Zyon Finance">
     <title>Zyon Finance — Assistente Financeiro</title>
-    <script>
-        (function () {
-            try {
-                var svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23020c06'/%3E%3Crect x='14' y='14' width='484' height='484' rx='86' fill='none' stroke='%2310b981' stroke-width='18'/%3E%3Ctext x='256' y='345' font-family='Arial,sans-serif' font-weight='900' font-size='320' fill='%23ffffff' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E";
-                var manifestObj = {
-                    name: "Zyon Finance",
-                    short_name: "Zyon Finance",
-                    start_url: window.location.href,
-                    display: "standalone",
-                    background_color: "#020c06",
-                    theme_color: "#020c06",
-                    icons: [
-                        { src: svgIcon, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
-                        { src: svgIcon, sizes: "512x512", type: "image/svg+xml", purpose: "any" }
-                    ]
-                };
-                var mLink = document.createElement('link');
-                mLink.rel = 'manifest';
-                mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-                document.head.appendChild(mLink);
-
-                var iLink = document.createElement('link');
-                iLink.rel = 'icon';
-                iLink.type = 'image/svg+xml';
-                iLink.href = svgIcon;
-                document.head.appendChild(iLink);
-
-                var aLink = document.createElement('link');
-                aLink.rel = 'apple-touch-icon';
-                aLink.href = svgIcon;
-                document.head.appendChild(aLink);
-            } catch (e) {}
-        })();
-    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -670,7 +637,7 @@
 
                 <!-- Campo de Pergunta Rápida -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Quais contas tenho em dezembro? ou Cadastre..."
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Quais as minhas contas? ou Dia 10 de dezembro"
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">
@@ -682,9 +649,9 @@
                 <div class="space-y-1 w-full">
                     <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Sugestões rápidas</p>
                     <div class="flex flex-wrap justify-center gap-1.5">
-                        <button type="button" data-voice-prompt="Quais contas tenho este mês?"
+                        <button type="button" data-voice-prompt="Quais as minhas contas?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
-                            "Contas do mês"
+                            "Quais as minhas contas?"
                         </button>
                         <button type="button" data-voice-prompt="Resumo das minhas finanças neste mês"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
@@ -1187,7 +1154,7 @@
         </main>
     </div>
 
-    <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO (NATUREZA LIVRE DEFINIDA PELO USUÁRIO) ==================== -->
+    <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO ==================== -->
     <div id="unifiedReceiptModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between">
@@ -1996,16 +1963,89 @@
             // ==================== ÍCONE PWA COM CIFRÃO ($) E FUNDO MATRIX ====================
             function setupDynamicPwaManifest() {
                 try {
-                    window.addEventListener('beforeinstallprompt', function (ev) {
-                        ev.preventDefault();
-                        deferredPwaPrompt = ev;
-                        document.getElementById('btnInstallPwa')?.classList.remove('hidden');
-                    });
+                    var makeMatrixIcon = function (size) {
+                        var canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        var ctx = canvas.getContext('2d');
 
-                    window.addEventListener('appinstalled', function () {
-                        deferredPwaPrompt = null;
-                        document.getElementById('btnInstallPwa')?.classList.add('hidden');
-                    });
+                        ctx.fillStyle = '#020c06';
+                        ctx.fillRect(0, 0, size, size);
+
+                        var rad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.56);
+                        rad.addColorStop(0, 'rgba(16, 185, 129, 0.34)');
+                        rad.addColorStop(0.65, 'rgba(6, 78, 59, 0.16)');
+                        rad.addColorStop(1, 'rgba(2, 12, 6, 0)');
+                        ctx.fillStyle = rad;
+                        ctx.fillRect(0, 0, size, size);
+
+                        var mChars = '01$R$%+-=0123456789';
+                        var step = Math.max(11, Math.round(size * 0.068));
+                        ctx.font = '700 ' + Math.round(step * 0.85) + 'px monospace';
+                        ctx.textAlign = 'center';
+                        for (var x = step * 0.6; x < size - step * 0.3; x += step) {
+                            var trailLen = 5 + Math.floor((x * 7) % 7);
+                            var headY = ((x * 13) % (size * 0.85)) + size * 0.15;
+                            for (var t = 0; t < trailLen; t++) {
+                                var cy = headY - t * step;
+                                if (cy < step * 0.5 || cy > size - step * 0.3) continue;
+                                var ch = mChars[Math.floor((x + cy + t) % mChars.length)];
+                                var alpha = Math.max(0.14, 0.82 - t * 0.11);
+                                ctx.fillStyle = t === 0 ? 'rgba(167, 243, 208, 0.92)' : ('rgba(16, 185, 129, ' + alpha.toFixed(2) + ')');
+                                ctx.fillText(ch, x, cy);
+                            }
+                        }
+
+                        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+                        ctx.lineWidth = Math.max(3, Math.round(size * 0.02));
+                        ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, size - ctx.lineWidth, size - ctx.lineWidth);
+
+                        ctx.save();
+                        ctx.shadowColor = 'rgba(16, 185, 129, 0.95)';
+                        ctx.shadowBlur = Math.round(size * 0.09);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '900 ' + Math.round(size * 0.60) + 'px Inter, Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('$', size / 2, size * 0.53);
+                        ctx.restore();
+
+                        return canvas.toDataURL('image/png');
+                    };
+
+                    var icon192 = makeMatrixIcon(192);
+                    var fav = document.createElement('link');
+                    fav.rel = 'icon';
+                    fav.type = 'image/png';
+                    fav.href = icon192;
+                    document.head.appendChild(fav);
+
+                    var appleIcon = document.createElement('link');
+                    appleIcon.rel = 'apple-touch-icon';
+                    appleIcon.href = icon192;
+                    document.head.appendChild(appleIcon);
+
+                    var svgIconData = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23020c06'/%3E%3Crect x='12' y='12' width='488' height='488' rx='88' fill='none' stroke='%2310b981' stroke-width='16'/%3E%3Ctext x='256' y='345' font-family='Arial,sans-serif' font-weight='900' font-size='320' fill='%23ffffff' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E";
+                    var manifest = {
+                        id: './zyon-finance-pwa',
+                        name: 'Zyon Finance — Assistente Financeiro',
+                        short_name: 'Zyon Finance',
+                        description: 'Assistente Financeiro Inteligente por Voz',
+                        start_url: window.location.href.split('#')[0],
+                        display: 'standalone',
+                        orientation: 'portrait',
+                        background_color: '#020c06',
+                        theme_color: '#020c06',
+                        icons: [
+                            { src: svgIconData, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+                            { src: svgIconData, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+                        ]
+                    };
+
+                    var link = document.createElement('link');
+                    link.rel = 'manifest';
+                    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                    document.head.appendChild(link);
                 } catch (e) {}
             }
 
@@ -2852,7 +2892,7 @@
                 }
             }
 
-            // ==================== PARSER DE VOZ, PERÍODOS E FLUXOS INTERATIVOS ====================
+            // ==================== PARSER DE VOZ, PERÍODOS, DATAS E FLUXOS INTERATIVOS ====================
             function parseSpokenAmount(text) {
                 var cleaned = String(text || '').replace(/r\$\s*/gi, '').replace(/(\d)\.(\d{3})/g, '$1$2').replace(',', '.');
                 var m = cleaned.match(/(\d+(?:\.\d+)?)/);
@@ -2887,7 +2927,7 @@
                 if (/\b(proximo\s+mes|mes\s+que\s+vem|mes\s+seguinte)\b/.test(norm)) {
                     return getNextYearMonth(currentYm);
                 }
-                if (/\b(este\s+mes|esse\s+mes|mes\s+atual)\b/.test(norm)) {
+                if (/\b(este\s+mes|esse\s+mes|mes\s+atual|mes\s+inteiro|todo\s+o\s+mes)\b/.test(norm)) {
                     return currentYm;
                 }
 
@@ -2916,88 +2956,91 @@
             }
 
             function extractDateRangeFromText(rawText) {
-                var norm = String(rawText || '')
-                    .toLowerCase()
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
+                var norm = String(rawText || '').toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
                     .replace(/\bprimeiro\b/g, '1')
                     .replace(/\b1o\b/g, '1')
                     .replace(/\b1º\b/g, '1');
 
                 var now = new Date();
-                var defaultYear = now.getFullYear();
-                var defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+                var curYear = now.getFullYear();
+                var curMonth = String(now.getMonth() + 1).padStart(2, '0');
+                var todayIso = getTodayIso();
 
                 if (/\bhoje\b/.test(norm)) {
-                    var tIso = getTodayIso();
-                    return { startIso: tIso, endIso: tIso, label: 'hoje (' + formatDateBr(tIso) + ')', ym: tIso.slice(0, 7) };
+                    return { startIso: todayIso, endIso: todayIso, label: 'de hoje (' + formatDateBr(todayIso) + ')', ym: todayIso.slice(0, 7) };
                 }
                 if (/\bamanha\b/.test(norm)) {
                     var dTom = new Date(now.getTime() + 86400000);
                     var tomIso = dTom.getFullYear() + '-' + String(dTom.getMonth() + 1).padStart(2, '0') + '-' + String(dTom.getDate()).padStart(2, '0');
-                    return { startIso: tomIso, endIso: tomIso, label: 'amanhã (' + formatDateBr(tomIso) + ')', ym: tomIso.slice(0, 7) };
+                    return { startIso: tomIso, endIso: tomIso, label: 'de amanhã (' + formatDateBr(tomIso) + ')', ym: tomIso.slice(0, 7) };
                 }
 
-                var monthWords = {
-                    janeiro: '01', fevereiro: '02', marco: '03', abril: '04',
-                    maio: '05', junho: '06', julho: '07', agosto: '08',
-                    setembro: '09', outubro: '10', novembro: '11', dezembro: '12'
+                var monthNamesMap = {
+                    'janeiro': '01', 'fevereiro': '02', 'marco': '03', 'abril': '04',
+                    'maio': '05', 'junho': '06', 'julho': '07', 'agosto': '08',
+                    'setembro': '09', 'outubro': '10', 'novembro': '11', 'dezembro': '12'
                 };
+                var monthRegexPart = '(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
 
-                var parseSingleDateToken = function (tokenStr, fallbackMonth, fallbackYear) {
-                    var s = String(tokenStr || '').trim();
-                    var slashM = s.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/);
-                    if (slashM) {
-                        var dd = String(Math.min(31, Math.max(1, Number(slashM[1])))).padStart(2, '0');
-                        var mm = String(Math.min(12, Math.max(1, Number(slashM[2])))).padStart(2, '0');
-                        var yy = slashM[3] ? (slashM[3].length === 2 ? '20' + slashM[3] : slashM[3]) : String(fallbackYear);
-                        return { iso: yy + '-' + mm + '-' + dd, month: mm, year: yy };
-                    }
-                    var extM = s.match(/(?:dia\s*)?(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/);
-                    if (extM && monthWords[extM[2]]) {
-                        var dd2 = String(Math.min(31, Math.max(1, Number(extM[1])))).padStart(2, '0');
-                        var mm2 = monthWords[extM[2]];
-                        var yy2 = extM[3] || String(fallbackYear);
-                        return { iso: yy2 + '-' + mm2 + '-' + dd2, month: mm2, year: yy2 };
-                    }
-                    var dayOnlyM = s.match(/(?:dia\s*)?(\d{1,2})\b/);
-                    if (dayOnlyM) {
-                        var dd3 = String(Math.min(31, Math.max(1, Number(dayOnlyM[1])))).padStart(2, '0');
-                        return { iso: fallbackYear + '-' + fallbackMonth + '-' + dd3, month: fallbackMonth, year: String(fallbackYear) };
-                    }
-                    return null;
-                };
-
-                var rangeSplit = norm.match(/(?:de|do|entre)?\s*(.+?)\s+(?:ate|a|ao)\s+(?:o\s+)?(.+)/);
-                if (rangeSplit) {
-                    var secondParsed = parseSingleDateToken(rangeSplit[2], defaultMonth, defaultYear);
-                    var firstParsed = parseSingleDateToken(
-                        rangeSplit[1],
-                        secondParsed ? secondParsed.month : defaultMonth,
-                        secondParsed ? secondParsed.year : defaultYear
-                    );
-                    if (firstParsed && secondParsed) {
-                        var sIso = firstParsed.iso <= secondParsed.iso ? firstParsed.iso : secondParsed.iso;
-                        var eIso = firstParsed.iso <= secondParsed.iso ? secondParsed.iso : firstParsed.iso;
-                        return {
-                            startIso: sIso,
-                            endIso: eIso,
-                            label: 'de ' + formatDateBr(sIso) + ' até ' + formatDateBr(eIso),
-                            ym: sIso.slice(0, 7)
-                        };
-                    }
+                // 1. Intervalo numérico: 01/12/2026 até 10/12/2026 ou 01/12 a 10/12
+                var numRange = norm.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*(?:ate|a|-|ao)\s*(?:o\s+dia\s+|dia\s+)?(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?)?/);
+                if (numRange) {
+                    var d1 = String(Math.min(31, Number(numRange[1]))).padStart(2, '0');
+                    var m1 = String(Math.min(12, Number(numRange[2]))).padStart(2, '0');
+                    var y1 = numRange[3] ? (numRange[3].length === 2 ? '20' + numRange[3] : numRange[3]) : String(curYear);
+                    var d2 = String(Math.min(31, Number(numRange[4]))).padStart(2, '0');
+                    var m2 = numRange[5] ? String(Math.min(12, Number(numRange[5]))).padStart(2, '0') : m1;
+                    var y2 = numRange[6] ? (numRange[6].length === 2 ? '20' + numRange[6] : numRange[6]) : y1;
+                    var sIso = y1 + '-' + m1 + '-' + d1;
+                    var eIso = y2 + '-' + m2 + '-' + d2;
+                    return { startIso: sIso, endIso: eIso, label: 'de ' + formatDateBr(sIso) + ' até ' + formatDateBr(eIso), ym: y1 + '-' + m1 };
                 }
 
-                var singleDate = parseSingleDateToken(norm, defaultMonth, defaultYear);
-                if (singleDate && (/\//.test(norm) || /\bdia\s*\d{1,2}\b/.test(norm) || /\d{1,2}\s+de\s+[a-z]+/.test(norm))) {
-                    return {
-                        startIso: singleDate.iso,
-                        endIso: singleDate.iso,
-                        label: 'do dia ' + formatDateBr(singleDate.iso),
-                        ym: singleDate.iso.slice(0, 7)
-                    };
+                // 2. Intervalo por extenso: "de 1 de dezembro até o dia 10 de dezembro" ou "do dia 1 ao dia 10 de dezembro"
+                var textRange = norm.match(new RegExp('(?:de|do\\s+dia|dia)?\\s*(\\d{1,2})(?:\\s*de\\s*' + monthRegexPart + '(?:\\s*de\\s*(20\\d{2}))?)?\\s*(?:ate|a|ao)\\s*(?:o\\s+dia|dia)?\\s*(\\d{1,2})(?:\\s*de\\s*' + monthRegexPart + '(?:\\s*de\\s*(20\\d{2}))?)?'));
+                if (textRange && (textRange[2] || textRange[5])) {
+                    var td1 = String(Math.min(31, Number(textRange[1]))).padStart(2, '0');
+                    var td2 = String(Math.min(31, Number(textRange[4]))).padStart(2, '0');
+                    var tm2 = textRange[5] ? monthNamesMap[textRange[5]] : monthNamesMap[textRange[2]];
+                    var tm1 = textRange[2] ? monthNamesMap[textRange[2]] : tm2;
+                    var ty1 = textRange[3] || textRange[6] || String(curYear);
+                    var ty2 = textRange[6] || ty1;
+                    var tsIso = ty1 + '-' + tm1 + '-' + td1;
+                    var teIso = ty2 + '-' + tm2 + '-' + td2;
+                    return { startIso: tsIso, endIso: teIso, label: 'de ' + formatDateBr(tsIso) + ' até ' + formatDateBr(teIso), ym: ty1 + '-' + tm1 };
                 }
 
+                // 3. Data única numérica: 10/12/2026 ou 10/12
+                var singleNum = norm.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+                if (singleNum) {
+                    var sd = String(Math.min(31, Number(singleNum[1]))).padStart(2, '0');
+                    var sm = String(Math.min(12, Number(singleNum[2]))).padStart(2, '0');
+                    var sy = singleNum[3] ? (singleNum[3].length === 2 ? '20' + singleNum[3] : singleNum[3]) : String(curYear);
+                    var exactIso = sy + '-' + sm + '-' + sd;
+                    return { startIso: exactIso, endIso: exactIso, label: 'do dia ' + formatDateBr(exactIso), ym: sy + '-' + sm };
+                }
+
+                // 4. Data única por extenso: "dia 10 de dezembro" ou "10 de dezembro de 2026"
+                var singleText = norm.match(new RegExp('(?:dia\\s+)?(\\d{1,2})\\s*de\\s*' + monthRegexPart + '(?:\\s*de\\s*(20\\d{2}))?'));
+                if (singleText) {
+                    var std = String(Math.min(31, Number(singleText[1]))).padStart(2, '0');
+                    var stm = monthNamesMap[singleText[2]];
+                    var sty = singleText[3] || String(curYear);
+                    var exactTextIso = sty + '-' + stm + '-' + std;
+                    return { startIso: exactTextIso, endIso: exactTextIso, label: 'do dia ' + formatDateBr(exactTextIso), ym: sty + '-' + stm };
+                }
+
+                // 5. Apenas dia no mês selecionado/atual: "dia 10"
+                var onlyDay = norm.match(/\bdia\s+(\d{1,2})\b/);
+                if (onlyDay) {
+                    var baseYm = selectedPeriod || (curYear + '-' + curMonth);
+                    var od = String(Math.min(31, Number(onlyDay[1]))).padStart(2, '0');
+                    var odIso = baseYm + '-' + od;
+                    return { startIso: odIso, endIso: odIso, label: 'do dia ' + formatDateBr(odIso), ym: baseYm };
+                }
+
+                // 6. Mês inteiro explícito: "dezembro", "este mês", "mês passado", "próximo mês"
                 var wholeMonth = extractRequestedPeriodFromText(norm);
                 if (wholeMonth) {
                     return {
@@ -3037,7 +3080,7 @@
                     var cardDueIso = rangeObj.ym + '-' + dueDayStr;
                     if (cardDueIso < rangeObj.startIso || cardDueIso > rangeObj.endIso) return false;
                     if (wantsOnlyPaid) return c.status === 'paid';
-                    if (wantsOnlyToPay) return c.status !== 'paid';
+                    if (wantsOnlyToPay) return c.status === 'paid' ? false : true;
                     return true;
                 });
 
@@ -3077,30 +3120,6 @@
 
                 var introKind = wantsOnlyPaid ? 'contas pagas' : (wantsOnlyToPay ? 'contas a pagar' : 'contas');
                 speakText('As suas ' + introKind + ' ' + rangeObj.label + ' são: ' + speechParts.join('; ') + '. O total soma ' + formatRawCurrency(totalSum) + '.', userPromptText, false);
-            }
-
-                var monthMap = [
-                    { re: /\bjaneiro\b/, m: '01' },
-                    { re: /\bfevereiro\b/, m: '02' },
-                    { re: /\bmarco\b/, m: '03' },
-                    { re: /\babril\b/, m: '04' },
-                    { re: /\bmaio\b/, m: '05' },
-                    { re: /\bjunho\b/, m: '06' },
-                    { re: /\bjulho\b/, m: '07' },
-                    { re: /\bagosto\b/, m: '08' },
-                    { re: /\bsetembro\b/, m: '09' },
-                    { re: /\boutubro\b/, m: '10' },
-                    { re: /\bnovembro\b/, m: '11' },
-                    { re: /\bdezembro\b/, m: '12' }
-                ];
-                var yearMatch = norm.match(/\b(20\d{2})\b/);
-                var targetYear = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
-                for (var i = 0; i < monthMap.length; i++) {
-                    if (monthMap[i].re.test(norm)) {
-                        return targetYear + '-' + monthMap[i].m;
-                    }
-                }
-                return null;
             }
 
             function findCardBySpokenText(lowerText) {
@@ -3173,10 +3192,23 @@
                     }
                 }
 
+                // FLUXO ATIVO POR VOZ (CONSULTA DE DATAS + CONTAS COM CATEGORIA + RECEBIMENTOS COM NATUREZA)
                 if (voiceFlowState) {
                     if (lower === 'cancelar' || lower === 'cancela') {
                         voiceFlowState = null;
-                        speakText('Tudo certo, ' + userName + ', cancelei esse lançamento. Como mais posso ajudar?', text, false);
+                        speakText('Tudo certo, ' + userName + ', cancelei esse comando. Como mais posso ajudar?', text, false);
+                        return;
+                    }
+
+                    if (voiceFlowState.kind === 'query_bills') {
+                        var rangeAns = extractDateRangeFromText(lower);
+                        if (!rangeAns) {
+                            speakText('Não entendi a data ou período. Pode dizer, por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro ou mês inteiro?', text, true);
+                            return;
+                        }
+                        var fModeStored = voiceFlowState.filterMode || 'all';
+                        voiceFlowState = null;
+                        readBillsForDateRange(rangeAns, fModeStored, text);
                         return;
                     }
 
@@ -3235,18 +3267,19 @@
                                 description: voiceFlowState.description,
                                 amount: voiceFlowState.amount,
                                 installments: voiceFlowState.installments || '1x',
-                    if (voiceFlowState && voiceFlowState.kind === 'query_bills') {
-                        var parsedRange = extractDateRangeFromText(text);
-                        if (!parsedRange) {
-                            speakText('Não entendi a data. Pode me dizer o dia ou o período? Por exemplo: dia 10 de dezembro, ou de 1º a 10 de dezembro.', text, true);
+                                purchaseDate: voiceFlowState.purchaseDate || getTodayIso()
+                            });
+                            saveState(false);
+                            renderAll();
+                            var doneMsg = 'Pronto, ' + userName + '! Cadastrei ' + voiceFlowState.description + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + ' em ' + (voiceFlowState.installments || '1x') + ' no cartão ' + targetCard.name + '.';
+                            voiceFlowState = null;
+                            speakText(doneMsg, text, false);
                             return;
                         }
-                        var qMode = voiceFlowState.filterMode || 'all';
                         voiceFlowState = null;
-                        readBillsForDateRange(parsedRange, qMode, text);
-                        return;
                     }
 
+                    // FLUXO DE RECEBIMENTO DEFINIDO PELO USUÁRIO (PERGUNTA A NATUREZA)
                     if (voiceFlowState && voiceFlowState.kind === 'receipt') {
                         if (voiceFlowState.step === 'ask_receipt_nature') {
                             var cleanNat = text.replace(/^(?:a\s+natureza\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+)/i, '').trim();
@@ -3298,6 +3331,7 @@
                         return;
                     }
 
+                    // FLUXO DE CONTA / DESPESA COM PERGUNTA OBRIGATÓRIA DE CATEGORIA
                     if (voiceFlowState && voiceFlowState.kind === 'transaction') {
                         if (voiceFlowState.step === 'ask_nature') {
                             var isInc = /\b(recebimento|entrada|sal[aá]rio|venda|vendas|sodexo)\b/i.test(lower);
@@ -3377,23 +3411,23 @@
                             isRecurring: false
                         });
                         if (txStatusFinal === 'paid') {
-                // 1. LEITURA INTERATIVA DE CONTAS POR DATA EXATA, INTERVALO OU PERÍODO SOLICITADO
-                var parsedDateRange = extractDateRangeFromText(lower);
-                var isAskingBills = /\b(quais\s+(?:s[aã]o\s+)?(?:as\s+)?minhas\s+contas|quais\s+contas|minhas\s+contas|saber\s+(?:das\s+|sobre\s+as\s+)?(?:minhas\s+)?contas|ver\s+(?:as\s+)?(?:minhas\s+)?contas|contas\s+(?:de|em|do|da|a\s+pagar|pagas|vencendo|pendentes|para\s+esse\s+m[eê]s|desse\s+m[eê]s|deste\s+m[eê]s)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
-                var isCreateCmdEarly = /\b(cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*|nova|novo)\b/i.test(lower);
+                            salaryBalance = Math.max(0, getSafeSalaryBalance() - voiceFlowState.amount);
+                        }
 
-                if (!isCreateCmdEarly && (isAskingBills || (parsedDateRange && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura|vencimento)\b/i.test(lower)))) {
-                    var wantsOnlyPaid = /\b(paguei|pagas|pagos|quitadas)\b/i.test(lower) && !/\b(a\s+pagar|falta|tenho\s+para\s+pagar)\b/i.test(lower);
-                    var wantsOnlyToPay = /\b(a\s+pagar|tenho\s+para\s+pagar|falta\s+pagar|vencendo|em\s+aberto)\b/i.test(lower);
-                    var fMode = wantsOnlyPaid ? 'paid' : (wantsOnlyToPay ? 'to_pay' : 'all');
-
-                    if (!parsedDateRange) {
-                        voiceFlowState = { kind: 'query_bills', filterMode: fMode };
-                        speakText('Qual a data ou período que você quer saber, ' + userName + '? Por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro ou o mês inteiro.', text, true);
+                        selectedPeriod = txDateFinal.slice(0, 7);
+                        saveState(false);
+                        renderAll();
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
+                        voiceFlowState = null;
+                        speakText(okMsg, text, false);
                         return;
                     }
+                }
 
-                    readBillsForDateRange(parsedDateRange, fMode, text);
+                if (/\b(aumentar|maior|grande|grandona)\b.*\b(letra|fonte|texto)\b|\b(letra|fonte)\b.*\b(maior|grande)\b/i.test(lower)) {
+                    var nextScale = fontScaleLevel === 'normal' ? 'md' : 'lg';
+                    setFontScale(nextScale);
+                    speakText('Pronto, ' + userName + '! Aumentei o tamanho das letras para facilitar a sua leitura.', text, false);
                     return;
                 }
                 if (/\b(diminuir|normal|padr[aã]o|pequena)\b.*\b(letra|fonte|texto)\b|\b(letra|fonte)\b.*\b(normal|padr[aã]o|menor)\b/i.test(lower)) {
@@ -3415,74 +3449,27 @@
                     return;
                 }
 
-                var requestedYm = extractRequestedPeriodFromText(lower);
-                var asksAboutBills = /\b(quais\s+contas|minhas\s+contas|contas\s+(?:de|em|do|da|a\s+pagar|pagas|vencendo|pendentes)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
+                // 1. LEITURA INTERATIVA DE CONTAS POR DATA EXATA, INTERVALO OU PERÍODO SOLICITADO
+                var parsedDateRange = extractDateRangeFromText(lower);
+                var isAskingBills = /\b(quais\s+(?:s[aã]o\s+)?(?:as\s+)?minhas\s+contas|quais\s+contas|minhas\s+contas|saber\s+(?:das\s+|sobre\s+as\s+)?(?:minhas\s+)?contas|ver\s+(?:as\s+)?(?:minhas\s+)?contas|contas\s+(?:de|em|do|da|a\s+pagar|pagas|vencendo|pendentes|para\s+esse\s+m[eê]s|desse\s+m[eê]s|deste\s+m[eê]s)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
+                var isCreateCmdEarly = /\b(cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*|nova|novo)\b/i.test(lower);
 
-                if (asksAboutBills || (requestedYm && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura)\b/i.test(lower))) {
-                    var targetPeriod = requestedYm || selectedPeriod;
-                    selectedPeriod = targetPeriod;
-                    renderAll();
-
-                    var periodLabelSpeech = formatPeriodMonthYear(targetPeriod);
+                if (!isCreateCmdEarly && (isAskingBills || (parsedDateRange && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura|vencimento)\b/i.test(lower)))) {
                     var wantsOnlyPaid = /\b(paguei|pagas|pagos|quitadas)\b/i.test(lower) && !/\b(a\s+pagar|falta|tenho\s+para\s+pagar)\b/i.test(lower);
                     var wantsOnlyToPay = /\b(a\s+pagar|tenho\s+para\s+pagar|falta\s+pagar|vencendo|em\s+aberto)\b/i.test(lower);
+                    var fMode = wantsOnlyPaid ? 'paid' : (wantsOnlyToPay ? 'to_pay' : 'all');
 
-                    var periodBills = transactions.filter(function (t) {
-                        if (t.type !== 'expense') return false;
-                        if ((t.date || '').indexOf(targetPeriod) !== 0) return false;
-                        if (wantsOnlyPaid) return t.status === 'paid';
-                        if (wantsOnlyToPay) return t.status !== 'paid';
-                        return true;
-                    });
-
-                    var periodCards = creditCards.filter(function (c) {
-                        var inv = (Array.isArray(c.purchases) ? c.purchases : []).reduce(function (s, p) {
-                            return s + getPurchaseMonthlyImpactForPeriod(p, targetPeriod);
-                        }, 0);
-                        if (inv <= 0) return false;
-                        if (wantsOnlyPaid) return c.status === 'paid';
-                        if (wantsOnlyToPay) return c.status !== 'paid';
-                        return true;
-                    });
-
-                    if (periodBills.length === 0 && periodCards.length === 0) {
-                        var emptyKind = wantsOnlyPaid ? 'nenhuma conta paga' : (wantsOnlyToPay ? 'nenhuma conta a pagar' : 'nenhuma conta cadastrada');
-                        speakText('Em ' + periodLabelSpeech + ', você não tem ' + emptyKind + ', ' + userName + '.', text, false);
+                    if (!parsedDateRange) {
+                        voiceFlowState = { kind: 'query_bills', filterMode: fMode };
+                        speakText('Qual a data ou período que você quer saber, ' + userName + '? Por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro ou o mês inteiro.', text, true);
                         return;
                     }
 
-                    var byCat = new Map();
-                    periodBills.forEach(function (b) {
-                        var meta = getCategoryMeta(b.category);
-                        if (!byCat.has(meta.name)) byCat.set(meta.name, []);
-                        byCat.get(meta.name).push(b);
-                    });
-
-                    var speechParts = [];
-                    var totalPeriodSum = 0;
-                    byCat.forEach(function (items, catName) {
-                        var catItemsTxt = items.map(function (it) {
-                            var val = Number(it.amount || 0);
-                            totalPeriodSum += val;
-                            var stWord = it.status === 'paid' ? 'Pago' : 'A Pagar';
-                            return it.description + ' de ' + formatRawCurrency(val) + ' (' + stWord + ')';
-                        }).join(', ');
-                        speechParts.push('na categoria ' + catName + ': ' + catItemsTxt);
-                    });
-
-                    periodCards.forEach(function (c) {
-                        var invAmt = (Array.isArray(c.purchases) ? c.purchases : []).reduce(function (s, p) {
-                            return s + getPurchaseMonthlyImpactForPeriod(p, targetPeriod);
-                        }, 0);
-                        totalPeriodSum += invAmt;
-                        var cStWord = c.status === 'paid' ? 'Pago' : 'A Pagar';
-                        speechParts.push('fatura do cartão ' + c.name + ' de ' + formatRawCurrency(invAmt) + ' (' + cStWord + ')');
-                    });
-
-                    var introKind = wantsOnlyPaid ? 'contas pagas' : (wantsOnlyToPay ? 'contas a pagar' : 'contas cadastradas');
-                    speakText('Em ' + periodLabelSpeech + ', suas ' + introKind + ' são: ' + speechParts.join('; ') + '. O total desse período soma ' + formatRawCurrency(totalPeriodSum) + '.', text, false);
+                    readBillsForDateRange(parsedDateRange, fMode, text);
                     return;
                 }
+
+                var requestedYm = extractRequestedPeriodFromText(lower);
 
                 if (/\b(paguei|pagar|quitar|dar\s+baixa)\b/i.test(lower) && !/\b(cadastr|lan[çc]|nova\s+conta)\b/i.test(lower)) {
                     var matchedCardPay = creditCards.find(function (c) { return lower.indexOf(c.name.toLowerCase()) >= 0; });
@@ -3628,6 +3615,7 @@
                     return;
                 }
 
+                // 4. CADASTRO DE RECEBIMENTO POR VOZ: IA SEMPRE PERGUNTA A NATUREZA DO RECEBIMENTO AO USUÁRIO
                 if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu)\b/i.test(lower)) {
                     var amtR = parseSpokenAmount(text);
                     var dtR = parseSpokenDate(text);
@@ -3643,6 +3631,7 @@
                     return;
                 }
 
+                // 2. CADASTRO DE NOVA CONTA POR VOZ: IA SEMPRE PERGUNTA EM QUAL CATEGORIA O USUÁRIO DESEJA CADASTRAR
                 if (isCreateCmd) {
                     var amtT = parseSpokenAmount(text);
                     var hasExplicitDt = /\b(hoje|amanh[aã]|dia\s*\d{1,2}|\d{1,2}\s*(?:\/|de)\s*\d{1,2})\b/i.test(lower);
@@ -3724,6 +3713,7 @@
                     return;
                 }
 
+                // 5. RESPOSTA COMPLETA SOBRE SALDO / TOTAL GERAL (QUANTO TEM, QUANTO GASTOU E QUANTO SOBROU)
                 if (/saldo|quanto\s+tenho|dispon[ií]vel|sobrou|gastei|total\s+geral/i.test(lower)) {
                     var totComp = getCompleteTotalSummary(selectedPeriod);
                     speakText(userName + ', no seu Total Geral em ' + formatPeriodMonthYear(selectedPeriod) + ': você tem ' + formatRawCurrency(totComp.totalHas) + ', gastou ' + formatRawCurrency(totComp.totalSpent) + ' e sobrou ' + formatRawCurrency(totComp.totalLeft) + ' disponíveis.', text, false);
@@ -3745,7 +3735,7 @@
                     return;
                 }
                 if (/o\s+que\s+voc[eê]\s+faz|ajuda|como\s+funciona|projeto|zyon/i.test(lower)) {
-                    speakText('Eu sou ' + (selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha') + ', seu assistente completo no Zyon Finance! Posso ler suas contas de qualquer mês, cadastrar contas escolhendo ou criando categorias na hora, registrar seus recebimentos, gerenciar cartões e informar quanto você tem, gastou e sobrou.', text, false);
+                    speakText('Eu sou ' + (selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha') + ', seu assistente completo no Zyon Finance! Posso ler suas contas de qualquer data ou período, cadastrar contas escolhendo ou criando categorias na hora, registrar seus recebimentos, gerenciar cartões e informar quanto você tem, gastou e sobrou.', text, false);
                     return;
                 }
 
@@ -3781,7 +3771,7 @@
                     return;
                 }
 
-                speakText('Não peguei todos os detalhes dessa vez, ' + userName + ', mas estou aqui com você! Você quer consultar suas contas de algum mês, cadastrar uma nova conta ou lançar um recebimento?', text, true);
+                speakText('Não peguei todos os detalhes dessa vez, ' + userName + ', mas estou aqui com você! Você quer consultar suas contas de alguma data, cadastrar uma nova conta ou lançar um recebimento?', text, true);
             }
 
             function startVoiceListeningOnce() {
@@ -4293,7 +4283,7 @@
                 }).join('');
             }
 
-            // 6. LISTA ÚNICA AGRUPADA POR CATEGORIA & 3. SITUAÇÃO APENAS "A PAGAR" OU "PAGO"
+            // LISTA ÚNICA AGRUPADA POR CATEGORIA & SITUAÇÃO APENAS "A PAGAR" OU "PAGO"
             function renderCategoriesAndTransactions() {
                 document.querySelectorAll('.tx-status-pill').forEach(function (btn) {
                     var fVal = btn.getAttribute('data-tx-status-filter');
@@ -4736,7 +4726,7 @@
                     selectedAssistant = 'Jarvis';
                     safeSet('af_selected_assistant', 'Jarvis');
                     updateAssistantSelectionUI();
-                    speakText(getGreetingByHour() + ', ' + ((currentUser && currentUser.name) || '') + '! Eu sou o Jarvis, seu assistente financeiro no Zyon Finance.', '', false);
+                    speakText(getGreetingByHour() + ', ' + ((currentUser && currentUser.name) || '') + '! Eu sou o Jarvis, seu assistente financeira no Zyon Finance.', '', false);
                 });
 
                 document.getElementById('urNatureInput')?.addEventListener('input', syncUnifiedReceiptFields);
@@ -4776,17 +4766,25 @@
                     document.getElementById(id)?.addEventListener('click', shareFn);
                 });
 
-                var handleInstallClick = async function () {
-                    if (!deferredPwaPrompt) return;
+                window.addEventListener('beforeinstallprompt', function (ev) {
+                    ev.preventDefault();
+                    deferredPwaPrompt = ev;
+                    document.getElementById('btnInstallPwa')?.classList.remove('hidden');
+                });
+
+                document.getElementById('btnInstallPwa')?.addEventListener('click', async function () {
+                    if (!deferredPwaPrompt) {
+                        showToast('No Chrome, toque nos 3 pontinhos (⋮) e selecione "Adicionar à tela inicial".');
+                        return;
+                    }
                     deferredPwaPrompt.prompt();
                     var choice = await deferredPwaPrompt.userChoice;
                     if (choice && choice.outcome === 'accepted') {
-                        showToast('Zyon Finance instalado na tela inicial!');
+                        showToast('Zyon Finance instalado! Verifique a tela inicial.');
                     }
                     deferredPwaPrompt = null;
-                    document.getElementById('btnInstallPwa')?.classList.add('hidden');
-                };
-                document.getElementById('btnInstallPwa')?.addEventListener('click', handleInstallClick);
+                    document.getElementById('btnInstallPwa').classList.add('hidden');
+                });
 
                 document.getElementById('reminderAlertPill')?.addEventListener('click', function () {
                     var alerts = getDueAndUpcomingAlerts();
@@ -5890,4 +5888,4 @@
         }
     </script>
 </body>
-</html>
+</htm
