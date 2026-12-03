@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -535,10 +536,6 @@
                     </button>
                 </div>
 
-                <div id="mainAccumulatedNotice" class="bg-emerald-950/70 border border-emerald-500/25 rounded-xl px-2.5 py-1.5 text-[10px] text-emerald-200 font-semibold leading-snug">
-                    Saldo positivo acumula automaticamente na virada do mês.
-                </div>
-
                 <div class="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-500/20">
                     <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-2xl p-2.5 min-w-0">
                         <span class="block text-[10px] font-bold uppercase text-slate-400">Renda Principal</span>
@@ -749,11 +746,6 @@
                             class="btn-press bg-[#06281a] hover:bg-[#0a3b27] border border-emerald-400/35 text-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer flex-shrink-0">
                             Ajustar Saldos
                         </button>
-                    </div>
-
-                    <!-- Indicador de Saldo Acumulado + Recebimentos do Mês -->
-                    <div id="mgmtAccumulatedInfoBox" class="bg-emerald-950/70 border border-emerald-500/25 rounded-2xl p-2.5 text-[11px] text-emerald-100 leading-relaxed">
-                        Sim! Seu saldo positivo acumula automaticamente na virada do mês.
                     </div>
 
                     <!-- Quadro Completo: Quanto Tem | Quanto Gastou | Quanto Sobrou -->
@@ -1253,6 +1245,19 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Qtd. Parcelas (ex: 1 ou 3)</label>
+                        <input type="number" min="1" max="120" id="urInstallmentsInput" placeholder="1 (única) ou ex: 3"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-emerald-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
+                        <input type="text" id="urNoteInput" placeholder="Algum detalhe extra..."
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Situação do Recebimento</label>
                     <select id="urStatusSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
@@ -1379,6 +1384,18 @@
                             <option value="pending">A Pagar</option>
                             <option value="paid">Pago</option>
                         </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Qtd. Parcelas (ex: 1 ou 3)</label>
+                        <input type="number" min="1" max="120" id="txInstallmentsInput" placeholder="1 (única) ou ex: 3"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
+                        <input type="text" id="txNoteInput" placeholder="Algum detalhe extra..."
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
                     </div>
                 </div>
                 <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
@@ -3317,18 +3334,21 @@
                     // FLUXO DE RECEBIMENTO DEFINIDO PELO USUÁRIO (PERGUNTA A NATUREZA)
                     if (voiceFlowState && voiceFlowState.kind === 'receipt') {
                         if (voiceFlowState.step === 'ask_receipt_nature') {
-                            var cleanNat = text.replace(/^(?:a\s+natureza\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+)/i, '').trim();
-                            if (!cleanNat) {
-                                speakText('Qual é a natureza desse recebimento? Por exemplo: Salário, Vendas, Comissão ou Aluguel.', text, true);
+                            var cleanNat = text.replace(/^(?:a\s+natureza\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+|um\s+|uma\s+|recebimento\s+de\s+|recebimento\s+)/i, '').trim();
+                            if (!cleanNat || /^(recebimento|entrada)$/i.test(cleanNat)) {
+                                speakText('Qual é o tipo ou natureza desse recebimento? Por exemplo: Salário, Vendas, Comissão ou Aluguel.', text, true);
                                 return;
                             }
                             voiceFlowState.incomeSource = cleanNat.charAt(0).toUpperCase() + cleanNat.slice(1);
                             if (!voiceFlowState.description) voiceFlowState.description = voiceFlowState.incomeSource;
                             if (!voiceFlowState.amount || voiceFlowState.amount <= 0) {
                                 voiceFlowState.step = 'ask_receipt_amount';
-                                speakText('Perfeito, natureza ' + voiceFlowState.incomeSource + '. Qual é o valor do recebimento?', text, true);
+                                speakText('Perfeito, ' + voiceFlowState.incomeSource + '. Qual é o valor do recebimento?', text, true);
                                 return;
                             }
+                            voiceFlowState.step = 'ask_receipt_note';
+                            speakText('Deseja adicionar alguma observação nesse recebimento? Se não quiser, diga não.', text, true);
+                            return;
                         } else if (voiceFlowState.step === 'ask_receipt_amount') {
                             var valRec = parseSpokenAmount(text);
                             if (valRec <= 0) {
@@ -3336,6 +3356,12 @@
                                 return;
                             }
                             voiceFlowState.amount = valRec;
+                            voiceFlowState.step = 'ask_receipt_note';
+                            speakText('Anotado, ' + formatRawCurrency(valRec) + '. Deseja adicionar alguma observação nesse recebimento? Se não quiser, diga não.', text, true);
+                            return;
+                        } else if (voiceFlowState.step === 'ask_receipt_note') {
+                            var isNoNoteR = /^(n[aã]o|nao|sem\s+observa[cç][aã]o|nenhuma|nada|pular)$/i.test(lower);
+                            voiceFlowState.note = isNoNoteR ? '' : text.trim();
                         }
 
                         var isSalesNat = /venda/i.test(voiceFlowState.incomeSource) && isJoabeProfileActive();
@@ -3346,6 +3372,7 @@
                             id: 'tx_rec_v_' + Date.now(),
                             description: voiceFlowState.description || voiceFlowState.incomeSource,
                             store: '',
+                            note: voiceFlowState.note || '',
                             amount: voiceFlowState.amount,
                             date: rDate,
                             category: rType === 'sale' ? 'vendas' : 'salario',
@@ -3360,24 +3387,24 @@
                         selectedPeriod = rDate.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var recDone = 'Pronto, ' + userName + '! Cadastrei o recebimento de ' + voiceFlowState.incomeSource + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + '.';
+                        var recDone = 'Pronto, ' + userName + '! Cadastrei o recebimento de ' + voiceFlowState.incomeSource + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + (voiceFlowState.note ? (' com observação "' + voiceFlowState.note + '"') : '') + '.';
                         voiceFlowState = null;
                         speakText(recDone, text, false);
                         return;
                     }
 
-                    // FLUXO DE CONTA / DESPESA COM PERGUNTA OBRIGATÓRIA DE CATEGORIA
+                    // FLUXO DE CONTA / DESPESA COM PERGUNTA OBRIGATÓRIA DO TIPO DE CONTA, CATEGORIA E OBSERVAÇÃO OPCIONAL
                     if (voiceFlowState && voiceFlowState.kind === 'transaction') {
                         if (voiceFlowState.step === 'ask_nature') {
                             var isInc = /\b(recebimento|entrada|sal[aá]rio|venda|vendas|sodexo)\b/i.test(lower);
                             if (isInc) {
                                 voiceFlowState.kind = 'receipt';
                                 voiceFlowState.step = 'ask_receipt_nature';
-                                speakText('Com certeza! Qual é a natureza desse recebimento?', text, true);
+                                speakText('Com certeza! Qual é o tipo ou natureza desse recebimento?', text, true);
                                 return;
                             }
-                            var stripped = text.replace(/^(?:é\s+|um\s+|uma\s+|conta\s+de\s+|conta\s+)/i, '').trim();
-                            if (stripped && stripped.length > 1 && !/^(conta|despesa)$/i.test(stripped)) {
+                            var stripped = text.replace(/^(?:é\s+|um\s+|uma\s+|conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+|tipo\s+)/i, '').trim();
+                            if (stripped && stripped.length > 1 && !/^(conta|contas|despesa|despesas|nova\s+conta|novo\s+recebimento)$/i.test(stripped)) {
                                 voiceFlowState.description = stripped.charAt(0).toUpperCase() + stripped.slice(1);
                                 if (!voiceFlowState.amount || voiceFlowState.amount <= 0) {
                                     voiceFlowState.step = 'ask_amount';
@@ -3388,11 +3415,16 @@
                                 }
                             } else {
                                 voiceFlowState.step = 'ask_description';
-                                speakText('Entendi! Qual é o nome ou descrição dessa conta?', text, true);
+                                speakText('Qual é o tipo de conta que você deseja cadastrar? Por exemplo: Luz, Água, Internet ou Farmácia.', text, true);
                             }
                             return;
                         } else if (voiceFlowState.step === 'ask_description') {
-                            voiceFlowState.description = text.charAt(0).toUpperCase() + text.slice(1);
+                            var cleanDescSpoken = text.replace(/^(?:conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+|é\s+)/i, '').trim();
+                            if (!cleanDescSpoken || /^(conta|contas|despesa|despesas)$/i.test(cleanDescSpoken)) {
+                                speakText('Me diga qual é o tipo ou nome da conta, por exemplo: Energia, Internet, Mercado ou Remédio.', text, true);
+                                return;
+                            }
+                            voiceFlowState.description = cleanDescSpoken.charAt(0).toUpperCase() + cleanDescSpoken.slice(1);
                             if (!voiceFlowState.amount || voiceFlowState.amount <= 0) {
                                 voiceFlowState.step = 'ask_amount';
                                 speakText('Certo, ' + voiceFlowState.description + '. Qual é o valor?', text, true);
@@ -3425,8 +3457,17 @@
                                 speakText('Categoria ' + catObj.name + ' selecionada. Qual é a data de vencimento? Pode dizer hoje, amanhã ou o dia do mês.', text, true);
                                 return;
                             }
+                            voiceFlowState.step = 'ask_note';
+                            speakText('Deseja cadastrar alguma observação nessa conta? Se não quiser, diga não.', text, true);
+                            return;
                         } else if (voiceFlowState.step === 'ask_date') {
                             voiceFlowState.date = parseSpokenDate(text, selectedPeriod);
+                            voiceFlowState.step = 'ask_note';
+                            speakText('Deseja cadastrar alguma observação nessa conta? Se não quiser, diga não.', text, true);
+                            return;
+                        } else if (voiceFlowState.step === 'ask_note') {
+                            var isNoNoteT = /^(n[aã]o|nao|sem\s+observa[cç][aã]o|nenhuma|nada|pular)$/i.test(lower);
+                            voiceFlowState.note = isNoNoteT ? '' : text.trim();
                         }
 
                         var finalCat = voiceFlowState.categoryId ? getCategoryMeta(voiceFlowState.categoryId) : findOrCreateCategoryByName('Outros Gastos');
@@ -3437,6 +3478,7 @@
                             id: 'tx_v_' + Date.now(),
                             description: voiceFlowState.description,
                             store: '',
+                            note: voiceFlowState.note || '',
                             amount: voiceFlowState.amount,
                             date: txDateFinal,
                             category: finalCat.id,
@@ -3452,7 +3494,7 @@
                         selectedPeriod = txDateFinal.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ')' + (voiceFlowState.note ? (' com observação "' + voiceFlowState.note + '"') : '') + '.';
                         voiceFlowState = null;
                         speakText(okMsg, text, false);
                         return;
@@ -3645,12 +3687,7 @@
                         purchaseDate: parseSpokenDate(text)
                     });
                     saveState(false);
-                    renderAll();
-                    speakText('Pronto, ' + userName + '! Cadastrei ' + descCard + ' de ' + formatRawCurrency(amtCard) + ' no cartão ' + mentionedCard.name + '.', text, false);
-                    return;
-                }
-
-                // 4. CADASTRO DE RECEBIMENTO POR VOZ: IA SEMPRE PERGUNTA A NATUREZA DO RECEBIMENTO AO USUÁRIO
+                // 4. CADASTRO DE RECEBIMENTO POR VOZ: IA SEMPRE PERGUNTA O TIPO / NATUREZA DO RECEBIMENTO AO USUÁRIO
                 if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu)\b/i.test(lower)) {
                     var amtR = parseSpokenAmount(text);
                     var dtR = parseSpokenDate(text);
@@ -3658,15 +3695,16 @@
                         kind: 'receipt',
                         incomeSource: '',
                         description: '',
+                        note: '',
                         amount: amtR,
                         date: dtR,
                         step: 'ask_receipt_nature'
                     };
-                    speakText('Com certeza, ' + userName + '! Qual é a natureza desse recebimento?', text, true);
+                    speakText('Com certeza, ' + userName + '! Qual é o tipo ou natureza desse recebimento?', text, true);
                     return;
                 }
 
-                // 2. CADASTRO DE NOVA CONTA POR VOZ: IA SEMPRE PERGUNTA EM QUAL CATEGORIA O USUÁRIO DESEJA CADASTRAR
+                // 2. CADASTRO DE NOVA CONTA POR VOZ: IA PERGUNTA O TIPO DE CONTA QUANDO NÃO ESPECIFICADO
                 if (isCreateCmd) {
                     var amtT = parseSpokenAmount(text);
                     var hasExplicitDt = /\b(hoje|amanh[aã]|dia\s*\d{1,2}|\d{1,2}\s*(?:\/|de)\s*\d{1,2})\b/i.test(lower);
@@ -3675,14 +3713,14 @@
                     var catExplicitMatch = text.match(/\b(?:na\s+categoria|categoria)\s+([A-Za-zÀ-ÿ0-9\s]{2,30}?)(?=\s+(?:no\s+valor|valor|de|dia|hoje|$))/i);
 
                     var descT = text
-                        .replace(/^(?:por favor\s+)?(?:millynha|jarvis)?[\s,]*(?:cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*)\s*(?:uma\s+|um\s+)?(?:conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+)?/i, '')
+                        .replace(/^(?:por favor\s+)?(?:millynha|jarvis)?[\s,]*(?:cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*)\s*(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(?:conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+)?/i, '')
                         .replace(/\b(?:na\s+categoria|categoria)\s+[A-Za-zÀ-ÿ0-9\s]{2,30}/gi, '')
                         .replace(/\b(?:no\s+valor\s+de|valor\s+de|de)\s*r?\$?\s*\d+(?:[.,]\d+)?\s*(?:reais|real)?/gi, '')
                         .replace(/\b(?:dia|hoje|amanh[aã])\s*\d*/gi, '')
                         .replace(/\b(?:a\s+pagar|pago|paga|paguei)\b/gi, '')
                         .trim();
 
-                    if (catExplicitMatch && catExplicitMatch[1] && descT && amtT > 0) {
+                    if (catExplicitMatch && catExplicitMatch[1] && descT && !/^(conta|contas|despesa|despesas|nova|novo)$/i.test(descT) && amtT > 0) {
                         var directCat = findOrCreateCategoryByName(catExplicitMatch[1].trim());
                         var cleanDescDirect = descT.charAt(0).toUpperCase() + descT.slice(1);
                         var stDirect = isPaidMentioned ? 'paid' : 'pending';
@@ -3690,6 +3728,7 @@
                             id: 'tx_s_' + Date.now(),
                             description: cleanDescDirect,
                             store: '',
+                            note: '',
                             amount: amtT,
                             date: dtT,
                             category: directCat.id,
@@ -3706,17 +3745,18 @@
                         return;
                     }
 
-                    if (!descT || /^(conta|despesa)$/i.test(descT)) {
+                    if (!descT || /^(conta|contas|despesa|despesas|nova|novo)$/i.test(descT)) {
                         voiceFlowState = {
                             kind: 'transaction',
                             status: isPaidMentioned ? 'paid' : 'pending',
                             description: '',
+                            note: '',
                             amount: amtT,
                             date: dtT,
                             hasExplicitDate: hasExplicitDt,
-                            step: 'ask_nature'
+                            step: 'ask_description'
                         };
-                        speakText('Com certeza! Qual é o nome ou descrição da conta que você deseja cadastrar?', text, true);
+                        speakText('Qual é o tipo de conta que você deseja cadastrar? Por exemplo: Luz, Água, Internet ou Farmácia.', text, true);
                         return;
                     }
 
@@ -3726,6 +3766,7 @@
                             kind: 'transaction',
                             status: isPaidMentioned ? 'paid' : 'pending',
                             description: formattedDesc,
+                            note: '',
                             amount: 0,
                             date: dtT,
                             hasExplicitDate: hasExplicitDt,
@@ -3739,6 +3780,7 @@
                         kind: 'transaction',
                         status: isPaidMentioned ? 'paid' : 'pending',
                         description: formattedDesc,
+                        note: '',
                         amount: amtT,
                         date: dtT,
                         hasExplicitDate: hasExplicitDt,
@@ -4027,17 +4069,6 @@
                 var topBadge = document.getElementById('topFormattedPeriodBadge');
                 if (topBadge) topBadge.textContent = formatPeriodMonthYear(selectedPeriod);
 
-                var monthReceiptsSum = bd.salarioSum + bd.sodexoSum + bd.secondarySum;
-                var totalPosLeft = getTotalAvailableBalance();
-                var mainAccEl = document.getElementById('mainAccumulatedNotice');
-                if (mainAccEl) {
-                    mainAccEl.textContent = 'Recebido em ' + formatPeriodMonthYear(selectedPeriod) + ': ' + formatCurrency(monthReceiptsSum) + ' • Saldo positivo acumulado: ' + formatCurrency(totalPosLeft);
-                }
-                var mgmtAccEl = document.getElementById('mgmtAccumulatedInfoBox');
-                if (mgmtAccEl) {
-                    mgmtAccEl.innerHTML = '✅ <strong>Saldo positivo acumulado:</strong> ' + formatCurrency(totalPosLeft) + ' (o saldo positivo que sobra de um mês acumula automaticamente para o próximo).<br>📥 <strong>Recebimentos em ' + formatPeriodMonthYear(selectedPeriod) + ':</strong> ' + formatCurrency(monthReceiptsSum) + '.';
-                }
-
                 var alerts = getDueAndUpcomingAlerts();
                 var pill = document.getElementById('reminderAlertPill');
                 var pillTxt = document.getElementById('reminderAlertText');
@@ -4163,9 +4194,11 @@
                             '<div class="flex flex-wrap items-center gap-1">' +
                                 '<span class="text-[10px] font-black bg-emerald-600/30 text-emerald-200 px-1.5 py-0.5 rounded-md">' + natureBadge + '</span>' +
                                 '<span class="text-xs font-extrabold text-white break-words">' + r.description + '</span>' +
+                                (r.installmentLabel ? '<span class="text-[9px] font-extrabold bg-blue-500/25 text-blue-200 px-1.5 py-0.5 rounded-full">' + r.installmentLabel + '</span>' : '') +
                                 stBadge +
                             '</div>' +
                             '<p class="text-[10px] text-slate-400 mt-0.5">' + (r.store ? r.store + ' • ' : '') + formatDateBr(r.date) + ' • <strong class="text-emerald-300">' + formatCurrency(r.amount) + '</strong></p>' +
+                            (r.note ? '<p class="text-[10px] text-emerald-200/80 mt-0.5 italic">Obs.: ' + r.note + '</p>' : '') +
                         '</div>' +
                         '<div class="flex items-center gap-1 flex-shrink-0">' +
                             '<button type="button" data-edit-receipt="' + r.id + '" class="bg-white/10 hover:bg-white/20 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Editar</button>' +
@@ -4434,11 +4467,12 @@
                             '<div class="flex items-start justify-between gap-2">' +
                                 '<div class="min-w-0 flex-1">' +
                                     '<p class="text-xs font-extrabold text-slate-900 break-words">' +
-                                        t.description + ' - <span class="' + (isIncome ? 'text-emerald-700' : 'text-slate-900') + '">' + formatCurrency(t.amount) + '</span>' +
+                                        t.description + (t.installmentLabel ? (' <span class="text-[10px] font-black text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-md">(' + t.installmentLabel + ')</span>') : '') + ' - <span class="' + (isIncome ? 'text-emerald-700' : 'text-slate-900') + '">' + formatCurrency(t.amount) + '</span>' +
                                     '</p>' +
                                     '<p class="text-[10px] text-slate-500 mt-0.5">' +
                                         (t.store ? (t.store + ' • ') : '') + 'Venc.: ' + formatDateBr(t.date) +
                                     '</p>' +
+                                    (t.note ? '<p class="text-[10px] text-slate-600 mt-0.5 italic">Obs.: ' + t.note + '</p>' : '') +
                                 '</div>' +
                                 '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full flex-shrink-0 ' + stCls + '">' + stLabel + '</span>' +
                             '</div>' +
@@ -4562,6 +4596,8 @@
                     }
                     document.getElementById('urAmountInput').value = receiptToEdit.amount || '';
                     document.getElementById('urDateInput').value = receiptToEdit.date || getTodayIso();
+                    document.getElementById('urInstallmentsInput').value = receiptToEdit.totalInstallments || 1;
+                    document.getElementById('urNoteInput').value = receiptToEdit.note || '';
                     document.getElementById('urStatusSelect').value = receiptToEdit.status === 'pending' ? 'pending' : 'paid';
                     document.getElementById('urRecurringCheckbox').checked = Boolean(receiptToEdit.isRecurring);
                 } else {
@@ -4572,11 +4608,23 @@
                     document.getElementById('urSaleProductInput').value = '';
                     document.getElementById('urAmountInput').value = '';
                     document.getElementById('urDateInput').value = getTodayIso();
+                    document.getElementById('urInstallmentsInput').value = '1';
+                    document.getElementById('urNoteInput').value = '';
                     document.getElementById('urStatusSelect').value = 'paid';
                     document.getElementById('urRecurringCheckbox').checked = false;
                     syncUnifiedReceiptFields();
                 }
                 document.getElementById('unifiedReceiptModal').classList.remove('hidden');
+            }
+
+            function addMonthsKeepingDay(baseIso, offsetMonths) {
+                var parts = String(baseIso || getTodayIso()).split('-').map(Number);
+                if (parts.length !== 3) return getTodayIso();
+                var y = parts[0], m = parts[1] - 1 + offsetMonths, d = parts[2];
+                var targetFirst = new Date(y, m, 1);
+                var maxDay = new Date(targetFirst.getFullYear(), targetFirst.getMonth() + 1, 0).getDate();
+                var safeDay = Math.min(d, maxDay);
+                return targetFirst.getFullYear() + '-' + String(targetFirst.getMonth() + 1).padStart(2, '0') + '-' + String(safeDay).padStart(2, '0');
             }
 
             function saveUnifiedReceiptFromModal() {
@@ -4589,6 +4637,8 @@
                 var isSales = /^vendas?$/i.test(finalNature);
                 var amount = Number(document.getElementById('urAmountInput').value || 0);
                 var date = document.getElementById('urDateInput').value || getTodayIso();
+                var instCount = Math.min(120, Math.max(1, parseInt(document.getElementById('urInstallmentsInput').value || '1', 10) || 1));
+                var noteTxt = (document.getElementById('urNoteInput').value || '').trim();
                 var status = document.getElementById('urStatusSelect').value === 'pending' ? 'pending' : 'paid';
                 var isRec = document.getElementById('urRecurringCheckbox').checked;
 
@@ -4619,7 +4669,7 @@
                             else salaryBalance = Math.max(0, getSafeSalaryBalance() - Number(prev.amount || 0));
                         }
                         transactions[idx] = Object.assign({}, prev, {
-                            description: description, store: store, amount: amount, date: date,
+                            description: description, store: store, note: noteTxt, amount: amount, date: date,
                             category: catId, type: txType, incomeSource: finalNature, status: status, isRecurring: isRec
                         });
                         if (status === 'paid') {
@@ -4629,16 +4679,26 @@
                     }
                     showToast('Recebimento atualizado!');
                 } else {
-                    transactions.unshift({
-                        id: 'tx_rec_' + Date.now(),
-                        description: description, store: store, amount: amount, date: date,
-                        category: catId, type: txType, incomeSource: finalNature, status: status, isRecurring: isRec
-                    });
-                    if (status === 'paid') {
-                        if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
-                        else salaryBalance = getSafeSalaryBalance() + amount;
+                    var groupId = 'grp_rec_' + Date.now();
+                    for (var pIdx = 0; pIdx < instCount; pIdx++) {
+                        var pDate = addMonthsKeepingDay(date, pIdx);
+                        var pStatus = (pIdx === 0) ? status : 'pending';
+                        var instLbl = instCount > 1 ? ((pIdx + 1) + '/' + instCount) : '';
+                        transactions.unshift({
+                            id: 'tx_rec_' + Date.now() + '_' + pIdx,
+                            installmentGroupId: instCount > 1 ? groupId : '',
+                            installmentIndex: pIdx + 1,
+                            totalInstallments: instCount,
+                            installmentLabel: instLbl,
+                            description: description, store: store, note: noteTxt, amount: amount, date: pDate,
+                            category: catId, type: txType, incomeSource: finalNature, status: pStatus, isRecurring: isRec
+                        });
+                        if (pStatus === 'paid') {
+                            if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
+                            else salaryBalance = getSafeSalaryBalance() + amount;
+                        }
                     }
-                    showToast('Recebimento salvo!');
+                    showToast(instCount > 1 ? ('Recebimento parcelado (' + instCount + 'x) salvo!') : 'Recebimento salvo!');
                 }
 
                 selectedPeriod = date.slice(0, 7);
@@ -5138,8 +5198,55 @@
                             document.getElementById('txDateInput').value = selectedPeriod + '-10';
                             document.getElementById('txCategorySelect').value = allCategories[0].id;
                             document.getElementById('txStatusSelect').value = 'pending';
+                            document.getElementById('txInstallmentsInput').value = '1';
+                            document.getElementById('txNoteInput').value = '';
                             document.getElementById('txRecurringCheckbox').checked = false;
                             document.getElementById('transactionModal').classList.remove('hidden');
+                        }
+                        else if (action === 'save-transaction') {
+                            var tDesc = (document.getElementById('txDescriptionInput').value || '').trim();
+                            var tStore = (document.getElementById('txStoreInput').value || '').trim();
+                            var tAmt = Number(document.getElementById('txAmountInput').value || 0);
+                            var tDate = document.getElementById('txDateInput').value || getTodayIso();
+                            var tCat = document.getElementById('txCategorySelect').value || 'outros';
+                            var tSt = document.getElementById('txStatusSelect').value === 'paid' ? 'paid' : 'pending';
+                            var tInstCount = Math.min(120, Math.max(1, parseInt(document.getElementById('txInstallmentsInput').value || '1', 10) || 1));
+                            var tNote = (document.getElementById('txNoteInput').value || '').trim();
+                            var tRec = document.getElementById('txRecurringCheckbox').checked;
+                            if (!tDesc || tAmt <= 0) { showToast('Informe descrição e valor.'); return; }
+                            if (editingTransactionId) {
+                                var ti = transactions.findIndex(function (t) { return t.id === editingTransactionId; });
+                                if (ti >= 0) {
+                                    var prevTx = transactions[ti];
+                                    if (prevTx.status === 'paid' && tSt !== 'paid') {
+                                        salaryBalance = getSafeSalaryBalance() + Number(prevTx.amount || 0);
+                                    } else if (prevTx.status !== 'paid' && tSt === 'paid') {
+                                        salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
+                                    }
+                                    transactions[ti] = Object.assign({}, prevTx, { description: tDesc, store: tStore, note: tNote, amount: tAmt, date: tDate, category: tCat, status: tSt, isRecurring: tRec });
+                                }
+                            } else {
+                                var txGrpId = 'grp_tx_' + Date.now();
+                                for (var kIdx = 0; kIdx < tInstCount; kIdx++) {
+                                    var kDate = addMonthsKeepingDay(tDate, kIdx);
+                                    var kStatus = (kIdx === 0) ? tSt : 'pending';
+                                    var kLabel = tInstCount > 1 ? ((kIdx + 1) + '/' + tInstCount) : '';
+                                    transactions.unshift({
+                                        id: 'tx_' + Date.now() + '_' + kIdx,
+                                        installmentGroupId: tInstCount > 1 ? txGrpId : '',
+                                        installmentIndex: kIdx + 1,
+                                        totalInstallments: tInstCount,
+                                        installmentLabel: kLabel,
+                                        description: tDesc, store: tStore, note: tNote, amount: tAmt, date: kDate,
+                                        category: tCat, type: 'expense', status: kStatus, isRecurring: tRec
+                                    });
+                                    if (kStatus === 'paid') salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
+                                }
+                            }
+                            selectedPeriod = tDate.slice(0, 7);
+                            saveState(false); renderAll();
+                            document.getElementById('transactionModal').classList.add('hidden');
+                            showToast(tInstCount > 1 && !editingTransactionId ? ('Conta parcelada (' + tInstCount + 'x) salva!') : 'Conta salva!');
                         }
                         else if (action === 'save-transaction') {
                             var tDesc = (document.getElementById('txDescriptionInput').value || '').trim();
@@ -5598,6 +5705,8 @@
                                 document.getElementById('txDateInput').value = txE.date;
                                 document.getElementById('txCategorySelect').value = txE.category || 'outros';
                                 document.getElementById('txStatusSelect').value = txE.status === 'paid' ? 'paid' : 'pending';
+                                document.getElementById('txInstallmentsInput').value = txE.totalInstallments || 1;
+                                document.getElementById('txNoteInput').value = txE.note || '';
                                 document.getElementById('txRecurringCheckbox').checked = Boolean(txE.isRecurring);
                                 document.getElementById('transactionModal').classList.remove('hidden');
                             }
