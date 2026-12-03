@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,6 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Zyon Finance">
     <title>Zyon Finance — Assistente Financeiro</title>
+    <link rel="manifest" href="./manifest.json">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -2017,7 +2019,6 @@
                     };
 
                     var icon192 = makeMatrixIcon(192);
-                    var icon512 = makeMatrixIcon(512);
 
                     var fav = document.createElement('link');
                     fav.rel = 'icon';
@@ -2030,30 +2031,9 @@
                     appleIcon.href = icon192;
                     document.head.appendChild(appleIcon);
 
-                    var manifest = {
-                        id: './zyon-finance-pwa',
-                        name: 'Zyon Finance — Assistente Financeiro',
-                        short_name: 'Zyon Finance',
-                        description: 'Assistente Financeiro Inteligente por Voz',
-                        start_url: window.location.href.split('#')[0],
-                        scope: './',
-                        display: 'standalone',
-                        orientation: 'portrait',
-                        background_color: '#020c06',
-                        theme_color: '#020c06',
-                        icons: [
-                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-                        ]
-                    };
-
-                    var manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-                    var link = document.createElement('link');
-                    link.rel = 'manifest';
-                    link.href = manifestDataUrl;
-                    document.head.appendChild(link);
+                    if ((window.location.protocol === 'https:' || window.location.hostname === 'localhost') && 'serviceWorker' in navigator) {
+                        navigator.serviceWorker.register('./sw.js').catch(function () {});
+                    }
 
                     window.addEventListener('beforeinstallprompt', function (ev) {
                         ev.preventDefault();
@@ -3050,7 +3030,6 @@
                     }
                 }
 
-                // FLUXO ATIVO POR VOZ (CONTAS COM PERGUNTA DE CATEGORIA + RECEBIMENTOS COM PERGUNTA DE NATUREZA)
                 if (voiceFlowState) {
                     if (lower === 'cancelar' || lower === 'cancela') {
                         voiceFlowState = null;
@@ -3125,7 +3104,6 @@
                         voiceFlowState = null;
                     }
 
-                    // FLUXO DE RECEBIMENTO DEFINIDO PELO USUÁRIO (PERGUNTA A NATUREZA)
                     if (voiceFlowState && voiceFlowState.kind === 'receipt') {
                         if (voiceFlowState.step === 'ask_receipt_nature') {
                             var cleanNat = text.replace(/^(?:a\s+natureza\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+)/i, '').trim();
@@ -3177,7 +3155,6 @@
                         return;
                     }
 
-                    // FLUXO DE CONTA / DESPESA COM PERGUNTA OBRIGATÓRIA DE CATEGORIA
                     if (voiceFlowState && voiceFlowState.kind === 'transaction') {
                         if (voiceFlowState.step === 'ask_nature') {
                             var isInc = /\b(recebimento|entrada|sal[aá]rio|venda|vendas|sodexo)\b/i.test(lower);
@@ -3295,7 +3272,6 @@
                     return;
                 }
 
-                // 1. LEITURA DE CONTAS POR PERÍODO SOLICITADO
                 var requestedYm = extractRequestedPeriodFromText(lower);
                 var asksAboutBills = /\b(quais\s+contas|minhas\s+contas|contas\s+(?:de|em|do|da|a\s+pagar|pagas|vencendo|pendentes)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
 
@@ -3509,7 +3485,6 @@
                     return;
                 }
 
-                // 4. CADASTRO DE RECEBIMENTO POR VOZ: IA SEMPRE PERGUNTA A NATUREZA DO RECEBIMENTO AO USUÁRIO
                 if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu)\b/i.test(lower)) {
                     var amtR = parseSpokenAmount(text);
                     var dtR = parseSpokenDate(text);
@@ -3525,7 +3500,6 @@
                     return;
                 }
 
-                // 2. CADASTRO DE NOVA CONTA POR VOZ: IA SEMPRE PERGUNTA EM QUAL CATEGORIA O USUÁRIO DESEJA CADASTRAR
                 if (isCreateCmd) {
                     var amtT = parseSpokenAmount(text);
                     var hasExplicitDt = /\b(hoje|amanh[aã]|dia\s*\d{1,2}|\d{1,2}\s*(?:\/|de)\s*\d{1,2})\b/i.test(lower);
@@ -3607,7 +3581,6 @@
                     return;
                 }
 
-                // 5. RESPOSTA COMPLETA SOBRE SALDO / TOTAL GERAL (QUANTO TEM, QUANTO GASTOU E QUANTO SOBROU)
                 if (/saldo|quanto\s+tenho|dispon[ií]vel|sobrou|gastei|total\s+geral/i.test(lower)) {
                     var totComp = getCompleteTotalSummary(selectedPeriod);
                     speakText(userName + ', no seu Total Geral em ' + formatPeriodMonthYear(selectedPeriod) + ': você tem ' + formatRawCurrency(totComp.totalHas) + ', gastou ' + formatRawCurrency(totComp.totalSpent) + ' e sobrou ' + formatRawCurrency(totComp.totalLeft) + ' disponíveis.', text, false);
@@ -4685,7 +4658,7 @@
                     if (isIos) {
                         showToast('No Safari do iPhone: toque em Compartilhar (⬆️) e depois em "Adicionar à Tela de Início".');
                     } else {
-                        showToast('No Chrome: toque nos 3 pontinhos (⋮) no canto superior e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+                        showToast('No Chrome: toque nos 3 pontinhos (⋮) -> "Adicionar à tela inicial" -> "Criar atalho".');
                     }
                 };
                 document.getElementById('btnInstallPwa')?.addEventListener('click', handleInstallClick);
