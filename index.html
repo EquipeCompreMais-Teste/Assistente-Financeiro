@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -187,8 +188,8 @@
             </div>
 
             <button type="button" id="btnInstallPwa"
-                class="hidden w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg cursor-pointer">
-                Instalar Zyon Finance no Celular
+                class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-2xl shadow-lg cursor-pointer">
+                📲 Instalar Zyon Finance no Celular
             </button>
         </div>
 
@@ -480,6 +481,10 @@
             </div>
 
             <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" id="btnInstallPwaHeader"
+                    class="btn-press bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/50 text-white text-[11px] font-extrabold px-2.5 py-2 rounded-xl cursor-pointer" title="Instalar Aplicativo no Celular">
+                    📲 Instalar
+                </button>
                 <button type="button" data-action="cycle-font-size" id="btnFontSizeMain"
                     class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-white text-[11px] font-extrabold px-2.5 py-2 rounded-xl cursor-pointer" title="Tamanho da letra">
                     A
@@ -2031,9 +2036,7 @@
                         name: 'Zyon Finance — Assistente Financeiro',
                         short_name: 'Zyon Finance',
                         description: 'Assistente Financeiro Inteligente por Voz',
-                        start_url: window.location.origin && window.location.origin !== 'null'
-                            ? window.location.pathname || './'
-                            : './',
+                        start_url: window.location.href.split('#')[0],
                         scope: './',
                         display: 'standalone',
                         orientation: 'portrait',
@@ -2042,22 +2045,32 @@
                         icons: [
                             { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
                             { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
                         ]
                     };
 
-                    var manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    var manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
                     var link = document.createElement('link');
                     link.rel = 'manifest';
-                    link.href = URL.createObjectURL(manifestBlob);
+                    link.href = manifestDataUrl;
                     document.head.appendChild(link);
 
-                    if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
-                        var swCode = "self.addEventListener('install', function(e){ self.skipWaiting(); });" +
-                                     "self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });" +
-                                     "self.addEventListener('fetch', function(e){ e.respondWith(fetch(e.request).catch(function(){ return new Response('Offline'); })); });";
-                        var swBlob = new Blob([swCode], { type: 'application/javascript' });
-                        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function () {});
+                    window.addEventListener('beforeinstallprompt', function (ev) {
+                        ev.preventDefault();
+                        deferredPwaPrompt = ev;
+                    });
+
+                    window.addEventListener('appinstalled', function () {
+                        deferredPwaPrompt = null;
+                        document.getElementById('btnInstallPwa')?.classList.add('hidden');
+                        document.getElementById('btnInstallPwaHeader')?.classList.add('hidden');
+                    });
+
+                    var isAlreadyStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                    if (isAlreadyStandalone) {
+                        document.getElementById('btnInstallPwa')?.classList.add('hidden');
+                        document.getElementById('btnInstallPwaHeader')?.classList.add('hidden');
                     }
                 } catch (e) {}
             }
@@ -3283,7 +3296,7 @@
                     return;
                 }
 
-                // 1. LEITURA DE CONTAS POR PERÍODO SOLICITADO (EX: "QUAIS CONTAS TENHO EM DEZEMBRO", "O QUE PAGUEI EM JANEIRO", "CONTAS DO MÊS PASSADO")
+                // 1. LEITURA DE CONTAS POR PERÍODO SOLICITADO
                 var requestedYm = extractRequestedPeriodFromText(lower);
                 var asksAboutBills = /\b(quais\s+contas|minhas\s+contas|contas\s+(?:de|em|do|da|a\s+pagar|pagas|vencendo|pendentes)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
 
@@ -3320,7 +3333,6 @@
                         return;
                     }
 
-                    // Agrupa por categoria para leitura organizada
                     var byCat = new Map();
                     periodBills.forEach(function (b) {
                         var meta = getCategoryMeta(b.category);
@@ -3583,7 +3595,6 @@
                         return;
                     }
 
-                    // Já possui descrição e valor -> pergunta obrigatoriamente a categoria
                     voiceFlowState = {
                         kind: 'transaction',
                         status: isPaidMentioned ? 'paid' : 'pending',
@@ -3843,7 +3854,6 @@
                 var breakTxt = 'Entradas: ' + formatCurrency(bd.salarioSum) + ' • Extras: ' + formatCurrency(bd.sodexoSum);
                 var estTxt = 'Est. ' + formatPeriodMonthYear(selectedPeriod) + ': ' + formatCurrency(bd.secondarySum);
 
-                // Total Geral Completo: Quanto Tem | Quanto Gastou | Quanto Sobrou
                 document.getElementById('mainTotalHasDisplay').textContent = formatCurrency(totComp.totalHas);
                 document.getElementById('mainTotalSpentDisplay').textContent = formatCurrency(totComp.totalSpent);
                 document.getElementById('mainTotalBalanceDisplay').textContent = formatCurrency(totComp.totalLeft);
@@ -4098,7 +4108,6 @@
                     var purchases = Array.isArray(c.purchases) ? c.purchases : [];
                     var isSpeakingCard = isAssistantSpeaking && speakingContextCardId === c.id;
 
-                    // Situação exclusivamente "A Pagar" ou "Pago"
                     var badgeHtml = st.code === 'paid'
                         ? '<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full">Pago</span>'
                         : '<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">A Pagar</span>';
@@ -4244,7 +4253,6 @@
                     return;
                 }
 
-                // Agrupamento único por categoria, exibindo os itens um abaixo do outro
                 var groupsMap = new Map();
                 visible.forEach(function (t) {
                     var cid = t.category || 'outros';
@@ -4400,7 +4408,6 @@
                     document.getElementById('urStatusSelect').value = receiptToEdit.status === 'pending' ? 'pending' : 'paid';
                     document.getElementById('urRecurringCheckbox').checked = Boolean(receiptToEdit.isRecurring);
                 } else {
-                    // Inicia vazio para o usuário definir livremente a natureza sem nenhum valor pré-definido
                     natInp.value = '';
                     document.getElementById('urPayerInput').value = '';
                     document.getElementById('urDescriptionInput').value = '';
@@ -4614,7 +4621,7 @@
                     selectedAssistant = 'Jarvis';
                     safeSet('af_selected_assistant', 'Jarvis');
                     updateAssistantSelectionUI();
-                    speakText(getGreetingByHour() + ', ' + ((currentUser && currentUser.name) || '') + '! Eu sou o Jarvis, seu assistente financeira no Zyon Finance.', '', false);
+                    speakText(getGreetingByHour() + ', ' + ((currentUser && currentUser.name) || '') + '! Eu sou o Jarvis, seu assistente financeiro no Zyon Finance.', '', false);
                 });
 
                 document.getElementById('urNatureInput')?.addEventListener('input', syncUnifiedReceiptFields);
@@ -4654,25 +4661,36 @@
                     document.getElementById(id)?.addEventListener('click', shareFn);
                 });
 
-                document.getElementById('btnInstallPwa')?.addEventListener('click', async function () {
+                var handleInstallClick = async function () {
                     var isInIframe = false;
                     try { isInIframe = window.self !== window.top; } catch (err) { isInIframe = true; }
-                    if (isInIframe || window.location.protocol !== 'https:') {
-                        showToast('Abra o link publicado em HTTPS direto no Chrome do Android para criar o ícone na tela inicial.');
+                    var ua = navigator.userAgent || '';
+                    var isInAppBrowser = /Instagram|FBAN|FBAV|WhatsApp|WebView|wv\)/i.test(ua);
+                    var isIos = /iPad|iPhone|iPod/.test(ua);
+
+                    if (isInIframe || isInAppBrowser) {
+                        showToast('Toque nos 3 pontinhos (⋮) e selecione "Abrir no Chrome" (ou Safari no iPhone) antes de instalar.');
                         return;
                     }
-                    if (!deferredPwaPrompt) {
-                        showToast('No Chrome, toque nos 3 pontinhos (⋮) e selecione "Adicionar à tela inicial".');
+                    if (deferredPwaPrompt) {
+                        deferredPwaPrompt.prompt();
+                        var choice = await deferredPwaPrompt.userChoice;
+                        if (choice && choice.outcome === 'accepted') {
+                            showToast('Zyon Finance instalado! Verifique a tela inicial ou gaveta de apps.');
+                        }
+                        deferredPwaPrompt = null;
+                        document.getElementById('btnInstallPwa')?.classList.add('hidden');
+                        document.getElementById('btnInstallPwaHeader')?.classList.add('hidden');
                         return;
                     }
-                    deferredPwaPrompt.prompt();
-                    var choice = await deferredPwaPrompt.userChoice;
-                    if (choice && choice.outcome === 'accepted') {
-                        showToast('Zyon Finance instalado! Verifique a tela inicial ou gaveta de apps.');
+                    if (isIos) {
+                        showToast('No Safari do iPhone: toque em Compartilhar (⬆️) e depois em "Adicionar à Tela de Início".');
+                    } else {
+                        showToast('No Chrome: toque nos 3 pontinhos (⋮) no canto superior e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
                     }
-                    deferredPwaPrompt = null;
-                    document.getElementById('btnInstallPwa').classList.add('hidden');
-                });
+                };
+                document.getElementById('btnInstallPwa')?.addEventListener('click', handleInstallClick);
+                document.getElementById('btnInstallPwaHeader')?.addEventListener('click', handleInstallClick);
 
                 document.getElementById('reminderAlertPill')?.addEventListener('click', function () {
                     var alerts = getDueAndUpcomingAlerts();
