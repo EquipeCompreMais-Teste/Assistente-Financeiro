@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1218,7 +1219,7 @@
         </main>
     </div>
 
-    <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO (VENDA COM QTD VEZES x VALOR + ENTRADA OPCIONAL + MÊS DE INÍCIO DAS PARCELAS) ==================== -->
+    <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO (VENDA SEM DUPLICAÇÃO DE ENTRADA + DATA EXATA DA 1ª PARCELA) ==================== -->
     <div id="unifiedReceiptModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between">
@@ -1292,7 +1293,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="block text-xs font-bold text-amber-950 mb-1">Cliente</label>
-                            <input type="text" id="urSaleClientInput" placeholder="Nome do cliente"
+                            <input type="text" id="urSaleClientInput" placeholder="Ex: Nayara, Josafá..."
                                 class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600">
                         </div>
                         <div>
@@ -1303,35 +1304,67 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-amber-950 mb-1">Produto / Descrição da Venda</label>
-                        <input type="text" id="urSaleProductInput" placeholder="Produto ou serviço vendido"
+                        <input type="text" id="urSaleProductInput" placeholder="Ex: Máquina de lavar Electrolux 15 kg"
                             class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600">
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs font-bold text-amber-950 mb-1">Quantas vezes foi a venda?</label>
-                            <input type="number" min="1" max="60" id="urSaleTimesInput" value="1" placeholder="Ex: 1, 5, 10"
-                                class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900">
+                    <!-- Entrada (Opcional - Somada 1 única vez) -->
+                    <div class="pt-1 border-t border-amber-200/80 space-y-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-emerald-950 mb-1">Entrada (R$) — Opcional</label>
+                                <input type="number" step="0.01" min="0" id="urSaleDownPaymentInput" placeholder="0,00 (1x única)"
+                                    class="w-full bg-white border border-emerald-300 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-950">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-emerald-950 mb-1">Data da Entrada</label>
+                                <input type="date" id="urSaleDownPaymentDateInput"
+                                    class="w-full bg-white border border-emerald-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800">
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-amber-950 mb-1">Valor de cada parcela (R$)</label>
-                            <input type="number" step="0.01" min="0" id="urSaleInstallmentValInput" placeholder="0,00"
-                                class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900">
+                        <div id="urSaleDownPaymentStatusWrapper" class="hidden">
+                            <label class="block text-[11px] font-bold text-emerald-950 mb-1">Situação da Entrada</label>
+                            <select id="urSaleDownPaymentStatusSelect" class="w-full bg-white border border-emerald-300 rounded-xl px-2.5 py-2 text-xs font-extrabold text-emerald-950">
+                                <option value="paid">Já foi dada (Soma 1x agora no Total em Caixa)</option>
+                                <option value="pending">Será dada na data acima (A Receber)</option>
+                            </select>
                         </div>
                     </div>
 
-                    <div class="bg-white border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between">
-                        <span class="text-[11px] font-extrabold text-slate-600">Soma Total da Venda:</span>
-                        <span id="urSaleComputedTotalDisplay" class="text-sm font-black text-emerald-700">R$ 0,00</span>
+                    <!-- Parcelas da Venda -->
+                    <div class="pt-1 border-t border-amber-200/80 space-y-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-amber-950 mb-1">Quantas parcelas?</label>
+                                <input type="number" min="1" max="60" id="urSaleTimesInput" value="1" placeholder="Ex: 5"
+                                    class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-950 mb-1">Valor de cada parcela (R$)</label>
+                                <input type="number" step="0.01" min="0" id="urSaleInstallmentValInput" placeholder="Ex: 395,00"
+                                    class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900">
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-amber-300 rounded-xl px-3 py-2 space-y-0.5">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-bold text-slate-600">Total das Parcelas:</span>
+                                <span id="urSaleParcelsOnlyTotalDisplay" class="font-extrabold text-slate-800">R$ 0,00</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold text-slate-700">Total Geral da Venda (Entrada + Parcelas):</span>
+                                <span id="urSaleComputedTotalDisplay" class="text-sm font-black text-emerald-700">R$ 0,00</span>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Cartão Utilizado (opcional) -->
                     <div class="pt-1 border-t border-amber-200/80 space-y-2">
                         <div>
-                            <label class="block text-xs font-bold text-amber-950 mb-1">Utilizou um cartão para essa venda?</label>
+                            <label class="block text-xs font-bold text-amber-950 mb-1">Utilizou um cartão para essas parcelas?</label>
                             <select id="urSaleUsedCardSelect" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-900">
                                 <option value="no">Não (Venda direta / Dinheiro / Pix)</option>
-                                <option value="yes">Sim — Lançar dívida no Cartão</option>
+                                <option value="yes">Sim — Lançar parcelas no Cartão</option>
                             </select>
                         </div>
 
@@ -1341,42 +1374,17 @@
                                 <select id="urSaleCardIdSelect" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white"></select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">1ª Parcela no Cartão começa em:</label>
-                                <select id="urSaleCardStartOffsetSelect" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
-                                    <option value="next_month">Mês Seguinte (ex: Entrada agora, 1/N no próximo mês)</option>
-                                    <option value="same_month">Mesmo Mês da Venda</option>
-                                </select>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Data da 1ª Parcela no Cartão (ex: 10/12 ou 10/01)</label>
+                                <input type="date" id="urSaleCardFirstDateInput"
+                                    class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white text-slate-900">
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- Entrada (Opcional) -->
-                    <div class="pt-1 border-t border-amber-200/80 space-y-2">
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-bold text-emerald-950 mb-1">Houve entrada? Valor (R$)</label>
-                                <input type="number" step="0.01" min="0" id="urSaleDownPaymentInput" placeholder="0,00 (opcional)"
-                                    class="w-full bg-white border border-emerald-300 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-950">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-emerald-950 mb-1">Quando foi / será dada?</label>
-                                <input type="date" id="urSaleDownPaymentDateInput"
-                                    class="w-full bg-white border border-emerald-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800">
-                            </div>
-                        </div>
-                        <div id="urSaleDownPaymentStatusWrapper" class="hidden">
-                            <label class="block text-[11px] font-bold text-emerald-950 mb-1">Situação da Entrada</label>
-                            <select id="urSaleDownPaymentStatusSelect" class="w-full bg-white border border-emerald-300 rounded-xl px-2.5 py-2 text-xs font-extrabold text-emerald-950">
-                                <option value="paid">Já foi dada (Soma agora no Total em Caixa)</option>
-                                <option value="pending">Será dada na data acima (A Receber)</option>
-                            </select>
                         </div>
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
-                    <input type="text" id="urObservationInput" placeholder="Ex: Referente a projeto, bônus, detalhes..."
+                    <input type="text" id="urObservationInput" placeholder="Ex: Entrada dia 30, 1ª parcela dia 10/01..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
                 </div>
             </div>
@@ -1647,7 +1655,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Loja / Cliente</label>
-                        <input type="text" id="cpStoreInput" placeholder="Ex: Amazon, Josafá, Inaiara..."
+                        <input type="text" id="cpStoreInput" placeholder="Ex: Amazon, Josafá, Nayara..."
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
                     </div>
                     <div>
@@ -1657,7 +1665,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Descrição da Compra</label>
-                    <input type="text" id="cpDescriptionInput" placeholder="Ex: Celular, Roupas, Venda parcelada..."
+                    <input type="text" id="cpDescriptionInput" placeholder="Ex: Celular, Máquina de lavar, Venda..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -1915,8 +1923,8 @@
             var activePurchaseCardId = null;
             var editingPurchaseId = null;
             var collapsedCardIds = new Set();
-            var cardInvoiceTabMap = {}; // cardId -> 'to_pay' | 'paid'
-            var expandedPaidCardIds = new Set(); // Faturas pagas ocultas por padrão
+            var cardInvoiceTabMap = {};
+            var expandedPaidCardIds = new Set();
             var lastSpokenCardTipsText = '';
             var payingTransactionId = null;
             var payingCardIdForInvoice = null;
@@ -2076,8 +2084,6 @@
                 }, 0);
                 var totalSpent = periodSpentSum + cardsSpentSum;
                 var monthRemaining = receivedInMonth - totalSpent;
-
-                // Total em Caixa no Momento retrata exatamente a situação matemática (inclusive negativo)
                 var cashInHandNow = getTotalAvailableBalance();
 
                 var prevCarryover = 0;
@@ -2587,8 +2593,6 @@
                         var pDate = p.purchaseDate || p.date || p.data || getTodayIso();
                         var count = parseInstallmentsCount(p.installments || p.parcelas || '1x');
 
-                        // Se estava marcada como 'paid' no formato antigo, migra apenas o mês inicial para paidMonths
-                        // mantendo todas as parcelas futuras em aberto (A Pagar) nos meses seguintes!
                         if ((p.status === 'paid' || p.status === 'pago' || p.status === 'paga') && paidMonthsArr.length === 0) {
                             paidMonthsArr.push(pDate.slice(0, 7));
                         }
@@ -2607,7 +2611,6 @@
                         };
                     });
 
-                    // Nunca trava o cartão inteiro como 'paid' se existirem compras parceladas com parcelas futuras
                     var hasMultiInstallment = purchases.some(function (p) { return parseInstallmentsCount(p.installments) > 1; });
 
                     return {
@@ -2631,9 +2634,9 @@
                     else {
                         var prev = map.get(k);
                         var pMap = new Map();
-                        (prev.purchases || []).forEach(function (p) { pMap.set(p.id || (p.description + '_' + p.amount), p); });
+                        (prev.purchases || []).forEach(function (p) { pMap.set(p.id || (p.store + '_' + p.description + '_' + p.amount + '_' + p.purchaseDate), p); });
                         (c.purchases || []).forEach(function (p) {
-                            var pk = p.id || (p.description + '_' + p.amount);
+                            var pk = p.id || (p.store + '_' + p.description + '_' + p.amount + '_' + p.purchaseDate);
                             if (!pMap.has(pk)) pMap.set(pk, p);
                             else {
                                 var ep = pMap.get(pk);
@@ -2670,10 +2673,10 @@
                 var rawTxs = Array.isArray(payload.transactions) ? payload.transactions : (payload.transactions && typeof payload.transactions === 'object' ? Object.values(payload.transactions) : []);
                 if (mergeMode) {
                     var txMap = new Map();
-                    transactions.forEach(function (t) { txMap.set(t.id || (t.description + '_' + t.amount + '_' + t.date), t); });
+                    transactions.forEach(function (t) { txMap.set(t.id || ((t.store || '') + '_' + t.description + '_' + t.amount + '_' + t.date), t); });
                     rawTxs.forEach(function (t) {
                         if (t && t.description) {
-                            var k = t.id || (t.description + '_' + t.amount + '_' + t.date);
+                            var k = t.id || ((t.store || '') + '_' + t.description + '_' + t.amount + '_' + t.date);
                             if (!txMap.has(k)) txMap.set(k, t);
                         }
                     });
@@ -3388,7 +3391,6 @@
                     }
                 }
 
-                // FLUXOS INTERATIVOS ATIVOS POR VOZ
                 if (voiceFlowState) {
                     if (lower === 'cancelar' || lower === 'cancela') {
                         voiceFlowState = null;
@@ -3477,7 +3479,6 @@
                         voiceFlowState = null;
                     }
 
-                    // FLUXO DE RECEBIMENTO
                     if (voiceFlowState && voiceFlowState.kind === 'receipt') {
                         if (voiceFlowState.step === 'ask_receipt_nature') {
                             var cleanNat = text.replace(/^(?:a\s+natureza\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+|um\s+|uma\s+|recebimento\s+de\s+|recebimento\s+)/i, '').trim();
@@ -3544,7 +3545,6 @@
                         return;
                     }
 
-                    // FLUXO DE CONTA / DESPESA
                     if (voiceFlowState && voiceFlowState.kind === 'transaction') {
                         if (voiceFlowState.step === 'ask_nature') {
                             var isInc = /\b(recebimento|entrada|sal[aá]rio|venda|vendas|sodexo)\b/i.test(lower);
@@ -4032,7 +4032,6 @@
                 return m ? Math.max(1, Number(m[1])) : 1;
             }
 
-            // Retorna o número da parcela (1 até count) no período ym, ou 0 se fora do intervalo
             function getPurchaseInstallmentNumberForPeriod(p, ym) {
                 var count = parseInstallmentsCount(p.installments);
                 var pYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
@@ -4053,9 +4052,8 @@
                 var totalAmt = Number(p.amount || 0);
                 var count = parseInstallmentsCount(p.installments);
                 if (!ym || ym.indexOf('all') >= 0) {
-                    // Em "Todos os meses", soma o valor restante ainda não pago
                     var paidCount = Array.isArray(p.paidMonths) ? p.paidMonths.length : 0;
-                    if (count <= 1) return p.status === 'paid' ? totalAmt : totalAmt;
+                    if (count <= 1) return totalAmt;
                     var remCount = Math.max(0, count - paidCount);
                     return remCount > 0 ? ((totalAmt / count) * remCount) : totalAmt;
                 }
@@ -4123,7 +4121,6 @@
                 var amtToPay = totals.openInvoice;
                 if (amtToPay <= 0) return 0;
 
-                // Desconta exatamente do saldo em caixa (permitindo ficar negativo se gastou mais do que tinha)
                 deductFromBalances(amtToPay, sourcePref || 'total');
 
                 var purchases = Array.isArray(card.purchases) ? card.purchases : [];
@@ -4137,13 +4134,11 @@
                         if (count <= 1) {
                             p.status = 'paid';
                         } else {
-                            // Mantém 'pending' para que as parcelas dos meses futuros continuem em aberto!
                             p.status = p.paidMonths.length >= count ? 'paid' : 'pending';
                         }
                     }
                 });
 
-                // Mantém card.status como 'pending' se ainda houver qualquer parcela futura em aberto
                 var hasAnyFutureOpen = purchases.some(function (p) {
                     var cnt = parseInstallmentsCount(p.installments);
                     var paidCnt = Array.isArray(p.paidMonths) ? p.paidMonths.length : 0;
@@ -4159,7 +4154,6 @@
                     paidDate: getTodayIso()
                 });
 
-                // Mantém a aba em Faturas a Pagar e a fatura paga oculta por padrão
                 cardInvoiceTabMap[card.id] = 'to_pay';
                 expandedPaidCardIds.delete(card.id);
                 return amtToPay;
@@ -4216,7 +4210,7 @@
                         var supSum = superfluousList.reduce(function (s, x) { return s + x.amount; }, 0);
                         var names = superfluousList.slice(0, 3).map(function (x) { return x.label + ' (' + formatRawCurrency(x.amount) + ')'; }).join(', ');
                         tips.push({
-                            badge: 'Cortar / Redir',
+                            badge: 'Cortar / Reduzir',
                             badgeCls: 'bg-rose-100 text-rose-800',
                             title: 'Gastos não essenciais detectados (' + formatRawCurrency(supSum) + ')',
                             desc: 'Identificamos compras como ' + names + '. Reduzir ou pausar esses gastos no próximo mês pode gerar uma economia imediata de até ' + formatRawCurrency(supSum) + '.'
@@ -4413,7 +4407,6 @@
                 var periodLabel = formatPeriodMonthYear(selectedPeriod);
                 var isNegativeCash = totComp.cashInHandNow < 0;
 
-                // Tela Inicial: Total em Caixa no Momento (Destaca em vermelho se negativo)
                 var mainCashEl = document.getElementById('mainCashNowDisplay');
                 var mainCashBox = document.getElementById('mainCashNowBox');
                 var mainCashLbl = document.getElementById('mainCashNowLabel');
@@ -4446,7 +4439,6 @@
                 mainMonthRemEl.className = 'block text-xs sm:text-sm font-black truncate mt-0.5 ' + (totComp.monthRemaining < 0 ? 'text-rose-400' : 'text-white');
                 document.getElementById('mainTotalPeriodTag').textContent = 'Período: ' + periodLabel;
 
-                // Painel de Gestão: Total em Caixa no Momento (Matemática real, inclusive negativo)
                 var mgmtCashEl = document.getElementById('mgmtTotalBalanceDisplay');
                 var mgmtCashBox = document.getElementById('mgmtCashNowBox');
                 var mgmtCashLbl = document.getElementById('mgmtCashNowLabel');
@@ -4482,7 +4474,6 @@
                 mgmtMonthRemEl.textContent = formatCurrency(totComp.monthRemaining);
                 mgmtMonthRemEl.className = 'block text-xs sm:text-sm font-black truncate mt-0.5 ' + (totComp.monthRemaining < 0 ? 'text-rose-400' : 'text-white');
 
-                // Sincroniza seletores de Mês/Ano no topo e na seção de Contas
                 var pParts = selectedPeriod.split('-');
                 ['mgmtPeriodMonthSelect', 'topPeriodMonthSelect'].forEach(function (id) {
                     var el = document.getElementById(id);
@@ -4717,7 +4708,7 @@
                 }).join('');
             }
 
-            // ==================== RENDERIZAÇÃO DE CARTÕES (PARCELAS FUTURAS EM ABERTO + FATURAS PAGAS OCULTAS) ====================
+            // ==================== RENDERIZAÇÃO DE CARTÕES ====================
             function renderCreditCardsList() {
                 var container = document.getElementById('creditCardsListContainer');
                 if (!container) return;
@@ -4777,7 +4768,7 @@
                                         instBadge +
                                         pStBadge +
                                     '</div>' +
-                                    '<p class="text-[11px] text-slate-500 mt-0.5">' + (p.store ? 'Cliente/Loja: <strong>' + p.store + '</strong> • ' : '') + 'Início: ' + formatDateBr(p.purchaseDate) + '</p>' +
+                                    '<p class="text-[11px] text-slate-500 mt-0.5">' + (p.store ? 'Cliente/Loja: <strong>' + p.store + '</strong> • ' : '') + '1ª Parcela: ' + formatDateBr(p.purchaseDate) + '</p>' +
                                 '</div>' +
                                 '<div class="text-right flex-shrink-0">' +
                                     '<span class="block text-xs font-black text-slate-900">' + formatCurrency(monthlySlice) + '</span>' +
@@ -5085,7 +5076,7 @@
                 }
             }
 
-            // ==================== MODAL UNIFICADO DE RECEBIMENTOS ====================
+            // ==================== MODAL UNIFICADO DE RECEBIMENTOS (VENDA SEM DUPLICAÇÃO DE ENTRADA) ====================
             function populateSaleCardOptions() {
                 var sel = document.getElementById('urSaleCardIdSelect');
                 if (!sel) return;
@@ -5099,18 +5090,23 @@
             }
 
             function updateComputedSaleTotalUI() {
+                var dpAmt = Math.max(0, Number(document.getElementById('urSaleDownPaymentInput')?.value || 0));
                 var times = Math.max(1, Number(document.getElementById('urSaleTimesInput')?.value || 1));
                 var partVal = Math.max(0, Number(document.getElementById('urSaleInstallmentValInput')?.value || 0));
-                var totalSale = times * partVal;
+                var parcelsOnlyTotal = times * partVal;
+                var totalSale = dpAmt + parcelsOnlyTotal;
+                var pDisp = document.getElementById('urSaleParcelsOnlyTotalDisplay');
                 var disp = document.getElementById('urSaleComputedTotalDisplay');
+                if (pDisp) pDisp.textContent = formatRawCurrency(parcelsOnlyTotal);
                 if (disp) disp.textContent = formatRawCurrency(totalSale);
-                return totalSale;
+                return { downPayment: dpAmt, parcelsOnlyTotal: parcelsOnlyTotal, totalSale: totalSale };
             }
 
             function syncSaleDownPaymentVisibility() {
                 var dpAmt = Math.max(0, Number(document.getElementById('urSaleDownPaymentInput')?.value || 0));
                 var wrap = document.getElementById('urSaleDownPaymentStatusWrapper');
                 if (wrap) wrap.classList.toggle('hidden', dpAmt <= 0);
+                updateComputedSaleTotalUI();
             }
 
             function syncSaleCardDetailsVisibility() {
@@ -5142,17 +5138,20 @@
                     natInp.value = src;
                     if (/^vendas?$/i.test(src)) {
                         document.getElementById('urSaleClientInput').value = receiptToEdit.store || '';
-                        document.getElementById('urSaleDateInput').value = receiptToEdit.date || getTodayIso();
-                        document.getElementById('urSaleProductInput').value = receiptToEdit.description || '';
+                        document.getElementById('urSaleDateInput').value = receiptToEdit.saleDate || receiptToEdit.date || getTodayIso();
+                        document.getElementById('urSaleProductInput').value = String(receiptToEdit.description || '').replace(/\s*\(Entrada.*\)$/, '').trim();
                         var savedTimes = Math.max(1, Number(receiptToEdit.saleTimes || receiptToEdit.installmentTotal || 1));
-                        var fullVal = Number(receiptToEdit.fullSaleAmount || receiptToEdit.amount || 0);
+                        var parcelsTotalSaved = receiptToEdit.parcelsTotalAmount !== undefined
+                            ? Number(receiptToEdit.parcelsTotalAmount)
+                            : Math.max(0, Number(receiptToEdit.fullSaleAmount || receiptToEdit.amount || 0) - Number(receiptToEdit.downPaymentAmount || 0));
                         document.getElementById('urSaleTimesInput').value = savedTimes;
-                        document.getElementById('urSaleInstallmentValInput').value = savedTimes > 0 ? (fullVal / savedTimes).toFixed(2) : fullVal;
+                        document.getElementById('urSaleInstallmentValInput').value = savedTimes > 0 ? (parcelsTotalSaved / savedTimes).toFixed(2) : parcelsTotalSaved;
                         document.getElementById('urSaleUsedCardSelect').value = receiptToEdit.usedCardId ? 'yes' : 'no';
                         populateSaleCardOptions();
                         if (receiptToEdit.usedCardId) {
                             document.getElementById('urSaleCardIdSelect').value = receiptToEdit.usedCardId;
                         }
+                        document.getElementById('urSaleCardFirstDateInput').value = receiptToEdit.cardFirstDate || addMonthsToIsoDate(receiptToEdit.date || getTodayIso(), 1);
                         document.getElementById('urSaleDownPaymentInput').value = receiptToEdit.downPaymentAmount || '';
                         document.getElementById('urSaleDownPaymentDateInput').value = receiptToEdit.downPaymentDate || receiptToEdit.date || getTodayIso();
                         document.getElementById('urSaleDownPaymentStatusSelect').value = receiptToEdit.status === 'pending' ? 'pending' : 'paid';
@@ -5184,6 +5183,7 @@
                     document.getElementById('urSaleInstallmentValInput').value = '';
                     document.getElementById('urSaleUsedCardSelect').value = 'no';
                     populateSaleCardOptions();
+                    document.getElementById('urSaleCardFirstDateInput').value = addMonthsToIsoDate(getTodayIso(), 1);
                     document.getElementById('urSaleDownPaymentInput').value = '';
                     document.getElementById('urSaleDownPaymentDateInput').value = getTodayIso();
                     document.getElementById('urSaleDownPaymentStatusSelect').value = 'paid';
@@ -5211,24 +5211,20 @@
 
                     var saleTimes = Math.min(60, Math.max(1, Number(document.getElementById('urSaleTimesInput').value || 1)));
                     var installmentVal = Math.max(0, Number(document.getElementById('urSaleInstallmentValInput').value || 0));
-                    var totalSaleAmount = Number((saleTimes * installmentVal).toFixed(2));
+                    var parcelsTotalAmount = Number((saleTimes * installmentVal).toFixed(2));
+                    var downPayment = Math.max(0, Number(document.getElementById('urSaleDownPaymentInput').value || 0));
+                    var totalSaleAmount = Number((downPayment + parcelsTotalAmount).toFixed(2));
 
                     if (totalSaleAmount <= 0) {
-                        showToast('Informe quantas vezes e o valor de cada parcela da venda.');
+                        showToast('Informe o valor da entrada ou as parcelas da venda.');
                         return;
                     }
 
                     var usedCard = document.getElementById('urSaleUsedCardSelect').value === 'yes';
                     var selectedCardId = document.getElementById('urSaleCardIdSelect').value || '';
-                    var startOffset = document.getElementById('urSaleCardStartOffsetSelect')?.value || 'next_month';
-                    var downPayment = Math.max(0, Number(document.getElementById('urSaleDownPaymentInput').value || 0));
+                    var cardFirstDate = document.getElementById('urSaleCardFirstDateInput')?.value || addMonthsToIsoDate(saleDate, 1);
                     var downPaymentDate = document.getElementById('urSaleDownPaymentDateInput').value || saleDate;
                     var downPaymentStatus = document.getElementById('urSaleDownPaymentStatusSelect').value === 'pending' ? 'pending' : 'paid';
-
-                    if (downPayment > totalSaleAmount) {
-                        showToast('O valor de entrada não pode ser maior que a soma total da venda.');
-                        return;
-                    }
 
                     var targetCard = null;
                     if (usedCard) {
@@ -5243,12 +5239,13 @@
                         }
                     }
 
+                    // Se estiver editando um recebimento existente, estorna o valor anterior antes de gravar o novo (evitando qualquer duplicação)
                     if (editingReceiptId) {
                         var oldIdx = transactions.findIndex(function (t) { return t.id === editingReceiptId; });
                         if (oldIdx >= 0) {
                             var oldRec = transactions[oldIdx];
                             if (oldRec.status === 'paid') {
-                                var oldCredited = oldRec.usedCardId ? Number(oldRec.downPaymentAmount || 0) : Number(oldRec.amount || 0);
+                                var oldCredited = Number(oldRec.amount || 0);
                                 if (oldRec.type === 'sale') salesBalance = getSafeSalesBalance() - oldCredited;
                                 else salaryBalance = getSafeSalaryBalance() - oldCredited;
                             }
@@ -5262,22 +5259,20 @@
                         }
                     }
 
-                    // Caso 1: Venda COM Cartão
+                    // Caso 1: Venda COM Cartão (Entrada somada 1 única vez no Caixa + Parcelas exatas lançadas no Cartão)
                     if (usedCard && targetCard) {
-                        var cardDebtAmount = Number((totalSaleAmount - downPayment).toFixed(2));
                         var linkedPurchaseId = 'cp_sale_' + Date.now();
                         var cardInstStr = saleTimes + 'x';
-                        var firstInstallmentDate = startOffset === 'next_month' ? addMonthsToIsoDate(saleDate, 1) : saleDate;
 
-                        if (cardDebtAmount > 0) {
+                        if (parcelsTotalAmount > 0) {
                             targetCard.purchases = Array.isArray(targetCard.purchases) ? targetCard.purchases : [];
                             targetCard.purchases.unshift({
                                 id: linkedPurchaseId,
                                 store: clientName || 'Cliente Venda',
-                                description: 'Venda: ' + description + (downPayment > 0 ? (' (Entrada: ' + formatRawCurrency(downPayment) + ')') : ''),
-                                amount: cardDebtAmount,
+                                description: description + (downPayment > 0 ? (' (Entrada: ' + formatRawCurrency(downPayment) + ')') : ''),
+                                amount: parcelsTotalAmount,
                                 installments: cardInstStr,
-                                purchaseDate: firstInstallmentDate,
+                                purchaseDate: cardFirstDate,
                                 paidMonths: [],
                                 status: 'pending'
                             });
@@ -5288,24 +5283,28 @@
                             salesBalance = getSafeSalesBalance() + downPayment;
                         }
 
-                        var obsParts = ['Cartão: ' + targetCard.name + ' (' + cardInstStr + ' a partir de ' + formatPeriodMonthYear(firstInstallmentDate.slice(0, 7)) + ')'];
+                        var obsParts = ['Cartão ' + targetCard.name + ': ' + saleTimes + 'x de ' + formatRawCurrency(installmentVal) + ' (1ª em ' + formatDateBr(cardFirstDate) + ')'];
                         if (downPayment > 0) {
-                            obsParts.push('Entrada: ' + formatRawCurrency(downPayment) + ' em ' + formatDateBr(downPaymentDate) + ' (' + (downPaymentStatus === 'paid' ? 'Recebida' : 'A Receber') + ')');
+                            obsParts.push('Entrada única: ' + formatRawCurrency(downPayment) + ' em ' + formatDateBr(downPaymentDate));
                         }
                         if (observation) obsParts.push(observation);
 
+                        // Registra 1 único lançamento consolidado para essa venda (sem duplicar entrada!)
                         transactions.unshift({
                             id: editingReceiptId || ('tx_rec_card_' + Date.now()),
-                            description: description + (downPayment > 0 ? (' • Entrada: ' + formatRawCurrency(downPayment)) : (' • Cartão ' + targetCard.name)),
+                            description: description + (downPayment > 0 ? (' (Entrada ' + formatRawCurrency(downPayment) + ' + ' + cardInstStr + ' no ' + targetCard.name + ')') : (' (' + cardInstStr + ' no ' + targetCard.name + ')')),
                             store: clientName,
-                            amount: downPayment > 0 ? downPayment : totalSaleAmount,
+                            amount: downPayment,
                             fullSaleAmount: totalSaleAmount,
+                            parcelsTotalAmount: parcelsTotalAmount,
                             saleTimes: saleTimes,
                             downPaymentAmount: downPayment,
                             downPaymentDate: downPaymentDate,
+                            saleDate: saleDate,
+                            cardFirstDate: cardFirstDate,
                             usedCardId: targetCard.id,
                             cardInstallments: cardInstStr,
-                            linkedCardPurchaseId: cardDebtAmount > 0 ? linkedPurchaseId : '',
+                            linkedCardPurchaseId: parcelsTotalAmount > 0 ? linkedPurchaseId : '',
                             date: downPayment > 0 ? downPaymentDate : saleDate,
                             category: 'vendas',
                             type: 'sale',
@@ -5316,31 +5315,30 @@
                         });
 
                         selectedPeriod = (downPayment > 0 ? downPaymentDate : saleDate).slice(0, 7);
-                        selectedCardMonth = firstInstallmentDate.slice(5, 7);
-                        selectedCardYear = firstInstallmentDate.slice(0, 4);
+                        selectedCardMonth = cardFirstDate.slice(5, 7);
+                        selectedCardYear = cardFirstDate.slice(0, 4);
                         saveState(false);
                         renderAll();
                         document.getElementById('unifiedReceiptModal').classList.add('hidden');
-                        showToast(downPayment > 0
-                            ? ('Venda salva! Entrada de ' + formatRawCurrency(downPayment) + ' e ' + saleTimes + ' parcelas no cartão ' + targetCard.name + ' iniciando em ' + formatPeriodMonthYear(firstInstallmentDate.slice(0, 7)) + '.')
-                            : ('Venda de ' + formatRawCurrency(totalSaleAmount) + ' (' + cardInstStr + ') lançada no cartão ' + targetCard.name + '.'));
+                        showToast('Venda de ' + (clientName || description) + ' salva! Entrada de ' + formatRawCurrency(downPayment) + ' + ' + saleTimes + 'x de ' + formatRawCurrency(installmentVal) + ' no cartão ' + targetCard.name + ' a partir de ' + formatDateBr(cardFirstDate) + '.');
                         return;
                     }
 
                     // Caso 2: Venda SEM Cartão
-                    var remainingSaleAfterDown = Number((totalSaleAmount - downPayment).toFixed(2));
                     if (downPayment > 0) {
-                        var dpObs = ['Entrada da venda (' + formatRawCurrency(totalSaleAmount) + ')'];
+                        var dpObs = ['Entrada única da venda (Total: ' + formatRawCurrency(totalSaleAmount) + ')'];
                         if (observation) dpObs.push(observation);
                         transactions.unshift({
-                            id: 'tx_sale_dp_' + Date.now(),
+                            id: editingReceiptId || ('tx_sale_dp_' + Date.now()),
                             description: description + ' (Entrada)',
                             store: clientName,
                             amount: downPayment,
                             fullSaleAmount: totalSaleAmount,
+                            parcelsTotalAmount: parcelsTotalAmount,
                             saleTimes: saleTimes,
                             downPaymentAmount: downPayment,
                             downPaymentDate: downPaymentDate,
+                            saleDate: saleDate,
                             date: downPaymentDate,
                             category: 'vendas',
                             type: 'sale',
@@ -5354,13 +5352,12 @@
                         }
                     }
 
-                    if (remainingSaleAfterDown > 0) {
-                        var perParcelVal = Number((remainingSaleAfterDown / saleTimes).toFixed(2));
+                    if (parcelsTotalAmount > 0) {
                         createInstallmentTransactions({
-                            id: 'tx_sale_' + Date.now(),
+                            id: (!downPayment && editingReceiptId) ? editingReceiptId : ('tx_sale_' + Date.now()),
                             description: description,
                             store: clientName,
-                            amount: perParcelVal,
+                            amount: installmentVal,
                             date: saleDate,
                             category: 'vendas',
                             type: 'sale',
@@ -5371,15 +5368,15 @@
                         }, saleTimes);
 
                         if (downPayment <= 0) {
-                            salesBalance = getSafeSalesBalance() + perParcelVal;
+                            salesBalance = getSafeSalesBalance() + installmentVal;
                         }
                     }
 
-                    selectedPeriod = saleDate.slice(0, 7);
+                    selectedPeriod = (downPayment > 0 ? downPaymentDate : saleDate).slice(0, 7);
                     saveState(false);
                     renderAll();
                     document.getElementById('unifiedReceiptModal').classList.add('hidden');
-                    showToast('Venda cadastrada (' + saleTimes + 'x de ' + formatRawCurrency(installmentVal) + ' = ' + formatRawCurrency(totalSaleAmount) + ')!');
+                    showToast('Venda de ' + (clientName || description) + ' cadastrada com sucesso!');
                     return;
                 }
 
@@ -5580,7 +5577,7 @@
                     selectedAssistant = 'Jarvis';
                     safeSet('af_selected_assistant', 'Jarvis');
                     updateAssistantSelectionUI();
-                    speakText(getGreetingByHour() + ', ' + ((currentUser && currentUser.name) || '') + '! Eu sou o Jarvis, seu assistente financeiro no Zyon Finance.', '', false);
+                    speakText(getGreetingByHour() + ', ' + ((currentUser && currentUser.name) || '') + '! Eu sou o Jarvis, seu assistente financeira no Zyon Finance.', '', false);
                 });
 
                 document.getElementById('urNatureInput')?.addEventListener('input', syncUnifiedReceiptFields);
@@ -6231,7 +6228,7 @@
                         var dObj = transactions.find(function (t) { return t.id === delRecId; });
                         if (dObj) {
                             if (dObj.status === 'paid') {
-                                var credAmt = dObj.usedCardId ? Number(dObj.downPaymentAmount || 0) : Number(dObj.amount || 0);
+                                var credAmt = Number(dObj.amount || 0);
                                 if (dObj.type === 'sale') salesBalance = getSafeSalesBalance() - credAmt;
                                 else salaryBalance = getSafeSalaryBalance() - credAmt;
                             }
