@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1020,18 +1021,20 @@
                     </div>
 
                     <!-- Resumo Consolidado -->
-                    <div class="grid grid-cols-3 gap-1.5 bg-slate-900 text-white rounded-2xl p-2.5 text-center">
-                        <div class="min-w-0">
-                            <span id="salesTotalSoldLabel" class="block text-[9px] font-extrabold uppercase text-amber-300">Qtd. / Total</span>
-                            <span id="salesTotalSoldDisplay" class="text-xs font-black text-white truncate block mt-0.5">R$ 0,00</span>
+                    <div class="bg-slate-900 text-white rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-700">
+                            <span id="salesTotalSoldLabel" class="text-[11px] font-extrabold uppercase text-amber-300">Qtd. / Total Vendido</span>
+                            <span id="salesTotalSoldDisplay" class="text-sm font-black text-white text-right">R$ 0,00</span>
                         </div>
-                        <div class="border-x border-slate-700 min-w-0 px-1">
-                            <span class="block text-[9px] font-extrabold uppercase text-emerald-300">Recebido / Entrada</span>
-                            <span id="salesTotalReceivedDisplay" class="text-xs font-black text-emerald-400 truncate block mt-0.5">R$ 0,00</span>
-                        </div>
-                        <div class="min-w-0">
-                            <span id="salesTotalPendingLabel" class="block text-[9px] font-extrabold uppercase text-blue-300">No Cartão / Futuro</span>
-                            <span id="salesTotalPendingDisplay" class="text-xs font-black text-blue-300 truncate block mt-0.5">R$ 0,00</span>
+                        <div class="grid grid-cols-2 gap-2 pt-0.5">
+                            <div>
+                                <span class="block text-[10px] font-extrabold uppercase text-emerald-300">Recebido / Entrada</span>
+                                <span id="salesTotalReceivedDisplay" class="text-xs sm:text-sm font-black text-emerald-400 block mt-0.5 break-words">R$ 0,00</span>
+                            </div>
+                            <div class="border-l border-slate-700 pl-2.5">
+                                <span id="salesTotalPendingLabel" class="block text-[10px] font-extrabold uppercase text-blue-300">Parcelado Cartão</span>
+                                <span id="salesTotalPendingDisplay" class="text-xs sm:text-sm font-black text-blue-300 block mt-0.5 break-words">R$ 0,00</span>
+                            </div>
                         </div>
                     </div>
 
@@ -1045,8 +1048,8 @@
                             class="sales-status-pill py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 text-center cursor-pointer">No Cartão</button>
                     </div>
 
-                    <!-- Lista Limpa (Descrição + Valor + Botão Detalhes) -->
-                    <div id="salesTrackingListContainer" class="space-y-2.5 max-h-96 overflow-y-auto custom-scroll pr-0.5"></div>
+                    <!-- Lista Completa e Legível sem Cortes -->
+                    <div id="salesTrackingListContainer" class="space-y-3"></div>
 
                     <!-- Botões de Exportação Excel e PDF -->
                     <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-200">
@@ -5327,11 +5330,17 @@
                     var titleWithClient = r.product + (r.client && r.client !== '-' ? (' — ' + r.client) : '');
 
                     var quickSubInfo = r.isCardSale
-                        ? ('💳 Cartão ' + r.cardName + ' (' + r.installmentsCount + 'x)')
+                        ? ('💳 Cartão ' + r.cardName + ' (' + r.installmentsCount + 'x de ' + formatCurrency(r.installmentUnitValue) + ')')
                         : ('💰 ' + (r.natureLabel || 'À vista / Pix') + ' • ' + formatDateBr(r.date));
 
-                    var actionBtns = '<div class="flex items-center gap-1.5 ml-auto">' +
-                        '<button type="button" data-toggle-sale-history="' + r.id + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">' +
+                    var entryQuickLine = r.isCardSale
+                        ? (r.downPaymentAmount > 0
+                            ? ('Entrada: ' + formatCurrency(r.downPaymentAmount) + (r.downPaymentDate ? (' em ' + formatDateBr(r.downPaymentDate)) : '') + ' (' + r.downPaymentStatusLabel + ') • 1ª parc.: ' + formatDateBr(r.firstInstallmentDate))
+                            : ('Sem entrada • 1ª parc.: ' + formatDateBr(r.firstInstallmentDate)))
+                        : '';
+
+                    var actionBtns = '<div class="flex items-center gap-1.5 flex-shrink-0">' +
+                        '<button type="button" data-toggle-sale-history="' + r.id + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">' +
                             (isDetailOpen ? 'Ocultar' : 'Detalhes') +
                         '</button>' +
                     '</div>';
@@ -5347,7 +5356,7 @@
                     }
 
                     var collapsibleDetailsHtml = isDetailOpen
-                        ? '<div class="mt-2 pt-2 border-t border-slate-100 bg-slate-50/95 rounded-xl p-2.5 space-y-1.5 text-[11px] text-slate-700">' +
+                        ? '<div class="mt-2 pt-2 border-t border-slate-100 bg-slate-50/95 rounded-xl p-3 space-y-1.5 text-[11px] text-slate-700 break-words">' +
                             (r.client && r.client !== '-' ? '<p><strong>Cliente / Origem:</strong> ' + r.client + '</p>' : '') +
                             '<p><strong>Data:</strong> ' + formatDateBr(r.date) + '</p>' +
                             '<p><strong>Forma de Pagamento:</strong> ' + (r.isCardSale ? ('Cartão ' + r.cardName) : (r.natureLabel || 'À vista / Pix')) + '</p>' +
@@ -5360,248 +5369,19 @@
                           '</div>'
                         : '';
 
-                    return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5 shadow-2xs">' +
-                        '<div class="flex items-start justify-between gap-2">' +
-                            '<p class="text-xs font-extrabold text-slate-900 leading-snug flex-1 min-w-0">' + titleWithClient + '</p>' +
+                    return '<div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2 shadow-2xs">' +
+                        '<div class="flex items-start justify-between gap-2.5">' +
+                            '<p class="text-xs font-extrabold text-slate-900 leading-snug break-words flex-1">' + titleWithClient + '</p>' +
                             '<span class="text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap flex-shrink-0">' + formatCurrency(r.totalAmount) + '</span>' +
                         '</div>' +
-                        '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
-                            '<span class="text-[10px] font-bold text-slate-500">' + quickSubInfo + '</span>' +
+                        '<div class="flex items-end justify-between gap-2">' +
+                            '<div class="space-y-0.5 flex-1 min-w-0">' +
+                                '<p class="text-[11px] font-bold text-slate-600 leading-snug break-words">' + quickSubInfo + '</p>' +
+                                (entryQuickLine ? '<p class="text-[10px] font-semibold text-slate-500 leading-snug break-words">' + entryQuickLine + '</p>' : '') +
+                            '</div>' +
                             actionBtns +
                         '</div>' +
                         collapsibleDetailsHtml +
-                    '</div>';
-                }).join('');
-            }
-
-            // ==================== CONSOLIDAÇÃO DE VENDAS POR MÊS (SEM DUPLICAÇÃO) ====================
-            function getSalesRecordsForPeriod(filterYm) {
-                var records = [];
-                var consumedEntryTxIds = new Set();
-
-                // 1. Vendas parceladas lançadas nos Cartões de Crédito (consolidadas em 1 único registro por venda)
-                creditCards.forEach(function (c) {
-                    (Array.isArray(c.purchases) ? c.purchases : []).forEach(function (p) {
-                        var hasClientOrSaleOrigin = Boolean(
-                            String(p.id || '').indexOf('cp_sale_') === 0 ||
-                            Number(p.downPaymentAmount || 0) > 0 ||
-                            Number(p.fullSaleAmount || 0) > Number(p.amount || 0) ||
-                            (p.store && String(p.store).trim().length > 0 && !/(amazon|mercado livre|shopee|shein|magalu|casas bahia|carrefour|extra|atacad[aã]o|ifood|uber|drogasil|raia|pacheco|enel|vivo|claro|tim)/i.test(p.store))
-                        );
-                        if (!hasClientOrSaleOrigin) return;
-
-                        var dpInfo = resolvePurchaseDownPaymentInfo(p);
-                        if (p.store) {
-                            var stNorm = String(p.store).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-                            if (stNorm.length >= 3) {
-                                transactions.forEach(function (t) {
-                                    if (t.type !== 'sale' && t.type !== 'income') return;
-                                    var hay = ((t.description || '') + ' ' + (t.store || '') + ' ' + (t.incomeSource || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                                    if (hay.indexOf(stNorm) >= 0 && /entrada/i.test(hay)) {
-                                        consumedEntryTxIds.add(t.id);
-                                    }
-                                });
-                            }
-                        }
-
-                        var count = parseInstallmentsCount(p.installments);
-                        var totalCardAmt = Number(p.amount || 0);
-                        var sliceVal = totalCardAmt / count;
-                        var firstInstDate = p.purchaseDate || getTodayIso();
-                        var firstInstYm = firstInstDate.slice(0, 7);
-                        var saleDate = dpInfo.date || firstInstDate;
-                        var saleYm = saleDate.slice(0, 7);
-
-                        if (filterYm !== 'all' && saleYm !== filterYm && firstInstYm !== filterYm) {
-                            return;
-                        }
-
-                        var fullTotal = Math.max(Number(p.fullSaleAmount || 0), totalCardAmt + dpInfo.amount);
-                        var paidMonthsCnt = Array.isArray(p.paidMonths) ? p.paidMonths.length : 0;
-                        var isAllPaid = paidMonthsCnt >= count || p.status === 'paid';
-                        var receivedNowAmt = (dpInfo.amount > 0 && dpInfo.status !== 'pending' ? dpInfo.amount : 0) + (sliceVal * Math.min(count, paidMonthsCnt));
-                        var remainingCardAmt = Math.max(0, totalCardAmt - (sliceVal * Math.min(count, paidMonthsCnt)));
-
-                        var narrative = 'Produto "' + (p.description || 'Venda') + '"' +
-                            (p.store ? (' vendido para ' + p.store) : '') +
-                            ' no valor total de ' + formatRawCurrency(fullTotal) +
-                            ' via Cartão ' + c.name + ', parcelado em ' + count + 'x de ' + formatRawCurrency(sliceVal) + '. ' +
-                            (dpInfo.amount > 0
-                                ? ('Entrada de ' + formatRawCurrency(dpInfo.amount) + (dpInfo.date ? (' no dia ' + formatDateBr(dpInfo.date)) : '') + ' (' + dpInfo.statusLabel + '). ')
-                                : 'Sem entrada. ') +
-                            'A 1ª parcela será paga no dia ' + formatDateBr(firstInstDate) + ' (' + formatPeriodMonthYear(firstInstYm) + ').';
-
-                        records.push({
-                            id: p.id,
-                            sourceKind: 'card',
-                            cardObj: c,
-                            purchaseObj: p,
-                            client: p.store || '-',
-                            product: p.description || 'Venda no Cartão',
-                            date: saleDate,
-                            firstInstallmentDate: firstInstDate,
-                            periodYm: saleYm,
-                            totalAmount: fullTotal,
-                            receivedAmount: receivedNowAmt,
-                            cardPendingAmount: remainingCardAmt,
-                            downPaymentAmount: dpInfo.amount,
-                            downPaymentDate: dpInfo.date,
-                            downPaymentStatusLabel: dpInfo.statusLabel,
-                            isCardSale: true,
-                            isFullyPaid: isAllPaid,
-                            cardName: c.name,
-                            installmentsCount: count,
-                            installmentUnitValue: sliceVal,
-                            narrativeText: narrative,
-                            observation: p.observation || ''
-                        });
-                    });
-                });
-
-                // 2. Vendas diretas (À vista, Pix, Dinheiro ou parcelado direto sem cartão)
-                transactions.forEach(function (t) {
-                    if (consumedEntryTxIds.has(t.id)) return;
-                    var isSaleItem = t.type === 'sale' || t.category === 'vendas' || /venda/i.test(t.incomeSource || '');
-                    if (!isSaleItem) return;
-                    var itemYm = (t.date || '').slice(0, 7);
-                    if (filterYm !== 'all' && itemYm !== filterYm) return;
-
-                    var amt = Number(t.amount || 0);
-                    var isPaid = t.status === 'paid';
-                    var cntDirect = Math.max(1, Number(t.installmentTotal || 1));
-                    var narrativeDirect = 'Produto "' + (t.description || 'Venda') + '"' +
-                        (t.store ? (' vendido para ' + t.store) : '') +
-                        ' no valor de ' + formatRawCurrency(amt) +
-                        ' (' + (isPaid ? 'Recebido à vista / Pix no dia ' + formatDateBr(t.date) : 'A receber em ' + formatDateBr(t.date)) + ')' +
-                        (cntDirect > 1 ? (' • Parcela ' + (t.installmentIndex || 1) + '/' + cntDirect) : '') + '.';
-
-                    records.push({
-                        id: t.id,
-                        sourceKind: 'tx',
-                        txObj: t,
-                        client: t.store || '-',
-                        product: t.description || 'Venda',
-                        date: t.date || getTodayIso(),
-                        firstInstallmentDate: t.date || getTodayIso(),
-                        periodYm: itemYm,
-                        totalAmount: amt,
-                        receivedAmount: isPaid ? amt : 0,
-                        cardPendingAmount: isPaid ? 0 : amt,
-                        downPaymentAmount: 0,
-                        downPaymentDate: '',
-                        downPaymentStatusLabel: '',
-                        isCardSale: false,
-                        isFullyPaid: isPaid,
-                        cardName: '',
-                        installmentsCount: cntDirect,
-                        installmentUnitValue: amt,
-                        narrativeText: narrativeDirect,
-                        observation: t.observation || ''
-                    });
-                });
-
-                records.sort(function (a, b) {
-                    return String(b.date || '').localeCompare(String(a.date || ''));
-                });
-                return records;
-            }
-
-            function renderSalesTrackingSection() {
-                var sMonthEl = document.getElementById('salesPeriodMonthSelect');
-                var sYearEl = document.getElementById('salesPeriodYearSelect');
-                if (sMonthEl) sMonthEl.value = salesPeriodMonth;
-                if (sYearEl) sYearEl.value = salesPeriodYear;
-
-                var filterYm = getSalesFilterPeriodYm();
-                var lblEl = document.getElementById('salesPeriodFormattedLabel');
-                if (lblEl) {
-                    lblEl.textContent = filterYm === 'all'
-                        ? ('Período: Todos os Meses (' + salesPeriodYear + ')')
-                        : ('Período: ' + formatPeriodMonthYear(filterYm));
-                }
-
-                document.querySelectorAll('.sales-status-pill').forEach(function (btn) {
-                    var fVal = btn.getAttribute('data-sales-status-filter');
-                    btn.className = fVal === salesStatusFilter
-                        ? 'sales-status-pill py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-amber-600 text-white text-center cursor-pointer'
-                        : 'sales-status-pill py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 text-center cursor-pointer';
-                });
-
-                var allSalesInPeriod = getSalesRecordsForPeriod(filterYm);
-                var totalSold = allSalesInPeriod.reduce(function (s, r) { return s + r.totalAmount; }, 0);
-                var totalReceived = allSalesInPeriod.reduce(function (s, r) { return s + r.receivedAmount; }, 0);
-                var totalCardPending = allSalesInPeriod.reduce(function (s, r) { return s + r.cardPendingAmount; }, 0);
-
-                document.getElementById('salesTotalSoldDisplay').textContent = allSalesInPeriod.length + ' (' + formatCurrency(totalSold) + ')';
-                document.getElementById('salesTotalReceivedDisplay').textContent = formatCurrency(totalReceived);
-                document.getElementById('salesTotalPendingDisplay').textContent = formatCurrency(totalCardPending);
-
-                var visibleSales = allSalesInPeriod.filter(function (r) {
-                    if (salesStatusFilter === 'received') return !r.isCardSale || r.isFullyPaid;
-                    if (salesStatusFilter === 'card_pending') return r.isCardSale;
-                    return true;
-                });
-
-                var listEl = document.getElementById('salesTrackingListContainer');
-                if (visibleSales.length === 0) {
-                    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Nenhuma venda registrada neste filtro. Toque em "+ Nova Venda" para cadastrar.</p>';
-                    return;
-                }
-
-                listEl.innerHTML = visibleSales.map(function (r) {
-                    var paymentTypeBadge = r.isCardSale
-                        ? '<span class="text-[10px] font-extrabold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full">💳 Cartão ' + r.cardName + ' (' + r.installmentsCount + 'x de ' + formatCurrency(r.installmentUnitValue) + ')</span>'
-                        : '<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full">💰 À vista / Pix / Direto</span>';
-
-                    var entryBadge = r.downPaymentAmount > 0
-                        ? '<span class="text-[10px] font-extrabold bg-emerald-50 border border-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">Entrada: ' + formatCurrency(r.downPaymentAmount) + (r.downPaymentDate ? (' em ' + formatDateBr(r.downPaymentDate)) : '') + ' (' + r.downPaymentStatusLabel + ')</span>'
-                        : '<span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Sem entrada</span>';
-
-                    var isHistOpen = expandedSaleHistoryIds.has(r.id);
-
-                    var actionBtns = '<div class="flex items-center gap-1">' +
-                        '<button type="button" data-toggle-sale-history="' + r.id + '" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">' +
-                            (isHistOpen ? 'Ocultar Histórico' : '📜 Histórico') +
-                        '</button>';
-
-                    if (r.sourceKind === 'tx' && r.txObj) {
-                        actionBtns += (!r.isFullyPaid ? '<button type="button" data-receive-tx="' + r.txObj.id + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Receber</button>' : '') +
-                            '<button type="button" data-edit-receipt="' + r.txObj.id + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Editar</button>' +
-                            '<button type="button" data-delete-receipt="' + r.txObj.id + '" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">&times;</button>';
-                    } else if (r.sourceKind === 'card' && r.cardObj && r.purchaseObj) {
-                        var detKey = r.cardObj.id + '|' + r.purchaseObj.id;
-                        actionBtns += '<button type="button" data-edit-purchase="' + detKey + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Editar</button>';
-                    }
-                    actionBtns += '</div>';
-
-                    var structuredDetailsHtml = '<div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-700 bg-white border border-slate-200/80 rounded-xl p-2">' +
-                        '<p class="truncate"><strong>Cliente:</strong> ' + (r.client || '-') + '</p>' +
-                        '<p class="truncate"><strong>Data:</strong> ' + formatDateBr(r.date) + '</p>' +
-                        '<p class="truncate"><strong>Pagamento:</strong> ' + (r.isCardSale ? ('Cartão ' + r.cardName) : 'À vista / Pix') + '</p>' +
-                        '<p class="truncate"><strong>Parcelas:</strong> ' + (r.isCardSale ? (r.installmentsCount + 'x de ' + formatCurrency(r.installmentUnitValue)) : (r.installmentsCount > 1 ? r.installmentsCount + 'x' : '1x (À vista)')) + '</p>' +
-                        '<p class="col-span-2 truncate"><strong>Entrada:</strong> ' + (r.downPaymentAmount > 0 ? (formatCurrency(r.downPaymentAmount) + (r.downPaymentDate ? (' em ' + formatDateBr(r.downPaymentDate)) : '') + ' (' + r.downPaymentStatusLabel + ')') : 'Sem entrada') + '</p>' +
-                        (r.isCardSale ? '<p class="col-span-2 truncate text-blue-900"><strong>1ª Parcela no Cartão:</strong> ' + formatDateBr(r.firstInstallmentDate) + ' (' + formatPeriodMonthYear(r.firstInstallmentDate.slice(0, 7)) + ')</p>' : '') +
-                    '</div>';
-
-                    var collapsibleHistoryHtml = isHistOpen
-                        ? '<div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-950 leading-relaxed">' +
-                            '<strong class="block text-[10px] uppercase tracking-wider text-amber-800 mb-0.5">Histórico da Venda</strong>' +
-                            r.narrativeText +
-                          '</div>'
-                        : '';
-
-                    return '<div class="border border-slate-200 bg-slate-50/80 rounded-2xl p-3 space-y-2">' +
-                        '<div class="flex items-start justify-between gap-2">' +
-                            '<p class="text-xs font-black text-slate-900 leading-snug flex-1 min-w-0">' + r.product + '</p>' +
-                            '<span class="text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap flex-shrink-0">' + formatCurrency(r.totalAmount) + '</span>' +
-                        '</div>' +
-                        structuredDetailsHtml +
-                        '<div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">' +
-                            '<div class="flex flex-wrap items-center gap-1">' + paymentTypeBadge + entryBadge + '</div>' +
-                            actionBtns +
-                        '</div>' +
-                        collapsibleHistoryHtml +
-                        (r.observation ? '<p class="text-[10px] text-slate-600 italic">Obs: ' + r.observation + '</p>' : '') +
                     '</div>';
                 }).join('');
             }
