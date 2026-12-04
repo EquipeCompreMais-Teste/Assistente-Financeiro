@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -696,8 +697,121 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-white truncate">1. Visão Geral &amp; Saldos Consolidados</h3>
-                            <p id="overviewPeriodLabel" class="text-[11px] text-emerald-300/90 truncate">Saldos, resumo e recebimentos do período</p>
+                            <p id="overviewPeriodLabel" class="text-[11px] text-emerald-300/90 truncate">Período selecionado</p>
                         </div>
+                    </div>
+                    <span id="topFormattedPeriodBadge" class="text-[11px] font-black px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex-shrink-0">Dezembro/2026</span>
+                </button>
+
+                <div id="overviewConsolidatedBody" class="space-y-3 pt-1">
+                    <!-- Filtro de Período (Mês / Ano) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="topPeriodMonthSelect" aria-label="Mês do período no topo"
+                            class="w-full bg-[#061f14] border border-emerald-500/30 rounded-xl px-3 py-2 text-xs font-extrabold text-white focus:outline-none focus:border-emerald-400">
+                            <option value="01">Janeiro</option>
+                            <option value="02">Fevereiro</option>
+                            <option value="03">Março</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Maio</option>
+                            <option value="06">Junho</option>
+                            <option value="07">Julho</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Setembro</option>
+                            <option value="10">Outubro</option>
+                            <option value="11">Novembro</option>
+                            <option value="12">Dezembro</option>
+                        </select>
+                        <select id="topPeriodYearSelect" aria-label="Ano do período no topo"
+                            class="w-full bg-[#061f14] border border-emerald-500/30 rounded-xl px-3 py-2 text-xs font-extrabold text-white focus:outline-none focus:border-emerald-400"></select>
+                    </div>
+
+                    <!-- Quadro Único: Quanto Tem | Quanto Gastou | Quanto Sobrou -->
+                    <div class="bg-[#020d08]/85 border border-emerald-500/20 rounded-2xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Geral</span>
+                                <button type="button" data-action="toggle-privacy"
+                                    class="btn-press bg-white/10 hover:bg-white/20 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold cursor-pointer">
+                                    👁️
+                                </button>
+                            </div>
+                            <button type="button" data-action="open-edit-balance"
+                                class="btn-press bg-[#06281a] hover:bg-[#0a3b27] border border-emerald-400/35 text-emerald-200 text-[11px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                                Ajustar Saldos
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                            <div class="min-w-0">
+                                <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Tem</span>
+                                <span id="mgmtTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
+                            </div>
+                            <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
+                                <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Gastou</span>
+                                <span id="mgmtTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
+                            </div>
+                            <div class="min-w-0 pl-0.5">
+                                <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Sobrou</span>
+                                <span id="mgmtTotalLeftDisplay" class="block text-xs sm:text-sm font-black text-white truncate mt-0.5">R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span id="mgmtTotalBalanceDisplay" class="hidden">R$ 0,00</span>
+                        <span id="overviewNetPill" class="hidden">R$ 0,00</span>
+                    </div>
+
+                    <!-- Carteiras Disponíveis (Sem repetição) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-[#020d08]/80 border border-emerald-500/25 rounded-2xl p-2.5 min-w-0">
+                            <span class="block text-[10px] font-extrabold uppercase text-slate-400">Renda Principal</span>
+                            <span id="mgmtSalaryBalanceDisplay" class="block text-sm font-black text-white mt-0.5 truncate">R$ 0,00</span>
+                            <span id="mgmtSalaryBreakdownDisplay" class="block text-[9px] text-emerald-300/90 mt-0.5 leading-tight break-words">Entradas: R$ 0,00</span>
+                        </div>
+                        <div class="bg-[#020d08]/80 border border-amber-500/30 rounded-2xl p-2.5 min-w-0">
+                            <span id="mgmtSecondaryCardTitle" class="block text-[10px] font-extrabold uppercase text-amber-300 truncate">Saldo de Vendas</span>
+                            <span id="mgmtSalesBalanceDisplay" class="block text-sm font-black text-amber-300 mt-0.5 truncate">R$ 0,00</span>
+                            <span id="mgmtSalesEstimateDisplay" class="block text-[9px] text-slate-400 mt-0.5 leading-tight truncate">Est. mês: R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <!-- Ações Rápidas -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-action="open-unified-receipt"
+                            class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
+                            + Novo Recebimento
+                        </button>
+                        <button type="button" data-action="share-executive-summary"
+                            class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
+                            📤 Compartilhar Resumo
+                        </button>
+                    </div>
+
+                    <!-- Fluxo do Período & Evolução -->
+                    <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-2xl p-3 space-y-2.5">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap justify-between gap-1 text-[11px] font-extrabold">
+                                <span class="text-emerald-300">Entradas: <span id="overviewIncomeVal">R$ 0,00</span></span>
+                                <span class="text-rose-300">Saídas: <span id="overviewExpenseVal">R$ 0,00</span></span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden flex border border-emerald-500/20">
+                                <div id="overviewIncomeBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
+                                <div id="overviewExpenseBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
+                            </div>
+                            <p id="overviewFutureNote" class="text-[10px] text-slate-300"></p>
+                        </div>
+
+                        <div class="pt-1.5 border-t border-emerald-500/15 space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px] font-bold text-slate-300">
+                                <span>Evolução Últimos 3 Meses</span>
+                                <span class="text-emerald-300">Entradas vs. Saídas</span>
+                            </div>
+                            <div id="threeMonthSvgChartContainer" class="w-full"></div>
+                        </div>
+
+                        <span id="overviewExplicitSalaryVal" class="hidden">R$ 0,00</span>
+                        <span id="overviewExplicitSodexoVal" class="hidden">R$ 0,00</span>
+                        <span id="overviewSecondaryColTitle" class="hidden">Vendas</span>
+                        <span id="overviewSalesVal" class="hidden">R$ 0,00</span>
+                    </div>
                     </div>
                     <span id="overviewNetPill" class="text-xs font-black px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex-shrink-0">R$ 0,00</span>
                 </button>
@@ -3366,27 +3480,40 @@
                         var isSalesNat = /venda/i.test(voiceFlowState.incomeSource) && isJoabeProfileActive();
                         var rType = isSalesNat ? 'sale' : 'income';
                         var rDate = voiceFlowState.date || getTodayIso();
+                        var rInstCount = Math.min(120, Math.max(1, Number(voiceFlowState.installmentsCount || 1)));
+                        var rGrpId = 'grp_rec_v_' + Date.now();
 
-                        transactions.unshift({
-                            id: 'tx_rec_v_' + Date.now(),
-                            description: voiceFlowState.description || voiceFlowState.incomeSource,
-                            store: '',
-                            note: voiceFlowState.note || '',
-                            amount: voiceFlowState.amount,
-                            date: rDate,
-                            category: rType === 'sale' ? 'vendas' : 'salario',
-                            type: rType,
-                            incomeSource: voiceFlowState.incomeSource,
-                            status: 'paid',
-                            isRecurring: false
-                        });
-                        if (rType === 'sale') salesBalance = getSafeSalesBalance() + voiceFlowState.amount;
-                        else salaryBalance = getSafeSalaryBalance() + voiceFlowState.amount;
+                        for (var rIdx = 0; rIdx < rInstCount; rIdx++) {
+                            var rDateIter = addMonthsKeepingDay(rDate, rIdx);
+                            var rStIter = (rIdx === 0) ? 'paid' : 'pending';
+                            var rLblIter = rInstCount > 1 ? ((rIdx + 1) + '/' + rInstCount) : '';
+                            transactions.unshift({
+                                id: 'tx_rec_v_' + Date.now() + '_' + rIdx,
+                                installmentGroupId: rInstCount > 1 ? rGrpId : '',
+                                installmentIndex: rIdx + 1,
+                                totalInstallments: rInstCount,
+                                installmentLabel: rLblIter,
+                                description: voiceFlowState.description || voiceFlowState.incomeSource,
+                                store: '',
+                                note: voiceFlowState.note || '',
+                                amount: voiceFlowState.amount,
+                                date: rDateIter,
+                                category: rType === 'sale' ? 'vendas' : 'salario',
+                                type: rType,
+                                incomeSource: voiceFlowState.incomeSource,
+                                status: rStIter,
+                                isRecurring: false
+                            });
+                            if (rStIter === 'paid') {
+                                if (rType === 'sale') salesBalance = getSafeSalesBalance() + voiceFlowState.amount;
+                                else salaryBalance = getSafeSalaryBalance() + voiceFlowState.amount;
+                            }
+                        }
 
                         selectedPeriod = rDate.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var recDone = 'Pronto, ' + userName + '! Cadastrei o recebimento de ' + voiceFlowState.incomeSource + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + (voiceFlowState.note ? (' com observação "' + voiceFlowState.note + '"') : '') + '.';
+                        var recDone = 'Pronto, ' + userName + '! Cadastrei o recebimento de ' + voiceFlowState.incomeSource + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + (rInstCount > 1 ? (' em ' + rInstCount + ' parcelas') : '') + (voiceFlowState.note ? (' com observação "' + voiceFlowState.note + '"') : '') + '.';
                         voiceFlowState = null;
                         speakText(recDone, text, false);
                         return;
@@ -3472,28 +3599,39 @@
                         var finalCat = voiceFlowState.categoryId ? getCategoryMeta(voiceFlowState.categoryId) : findOrCreateCategoryByName('Outros Gastos');
                         var txDateFinal = voiceFlowState.date || getTodayIso();
                         var txStatusFinal = voiceFlowState.status === 'paid' ? 'paid' : 'pending';
+                        var txInstCount = Math.min(120, Math.max(1, Number(voiceFlowState.installmentsCount || 1)));
+                        var txGrpIdV = 'grp_tx_v_' + Date.now();
 
-                        transactions.unshift({
-                            id: 'tx_v_' + Date.now(),
-                            description: voiceFlowState.description,
-                            store: '',
-                            note: voiceFlowState.note || '',
-                            amount: voiceFlowState.amount,
-                            date: txDateFinal,
-                            category: finalCat.id,
-                            type: 'expense',
-                            incomeSource: '',
-                            status: txStatusFinal,
-                            isRecurring: false
-                        });
-                        if (txStatusFinal === 'paid') {
-                            salaryBalance = Math.max(0, getSafeSalaryBalance() - voiceFlowState.amount);
+                        for (var tIdx = 0; tIdx < txInstCount; tIdx++) {
+                            var txDateIter = addMonthsKeepingDay(txDateFinal, tIdx);
+                            var txStIter = (tIdx === 0) ? txStatusFinal : 'pending';
+                            var txLblIter = txInstCount > 1 ? ((tIdx + 1) + '/' + txInstCount) : '';
+                            transactions.unshift({
+                                id: 'tx_v_' + Date.now() + '_' + tIdx,
+                                installmentGroupId: txInstCount > 1 ? txGrpIdV : '',
+                                installmentIndex: tIdx + 1,
+                                totalInstallments: txInstCount,
+                                installmentLabel: txLblIter,
+                                description: voiceFlowState.description,
+                                store: '',
+                                note: voiceFlowState.note || '',
+                                amount: voiceFlowState.amount,
+                                date: txDateIter,
+                                category: finalCat.id,
+                                type: 'expense',
+                                incomeSource: '',
+                                status: txStIter,
+                                isRecurring: false
+                            });
+                            if (txStIter === 'paid') {
+                                salaryBalance = Math.max(0, getSafeSalaryBalance() - voiceFlowState.amount);
+                            }
                         }
 
                         selectedPeriod = txDateFinal.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ')' + (voiceFlowState.note ? (' com observação "' + voiceFlowState.note + '"') : '') + '.';
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + (txInstCount > 1 ? (' em ' + txInstCount + ' parcelas') : '') + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ')' + (voiceFlowState.note ? (' com observação "' + voiceFlowState.note + '"') : '') + '.';
                         voiceFlowState = null;
                         speakText(okMsg, text, false);
                         return;
@@ -3690,6 +3828,7 @@
                 if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu)\b/i.test(lower)) {
                     var amtR = parseSpokenAmount(text);
                     var dtR = parseSpokenDate(text);
+                    var parcRecM = lower.match(/(\d{1,3})\s*(?:x|vezes|parcelas?)/i);
                     voiceFlowState = {
                         kind: 'receipt',
                         incomeSource: '',
@@ -3697,6 +3836,7 @@
                         note: '',
                         amount: amtR,
                         date: dtR,
+                        installmentsCount: parcRecM ? Math.max(1, Number(parcRecM[1])) : 1,
                         step: 'ask_receipt_nature'
                     };
                     speakText('Com certeza, ' + userName + '! Qual é o tipo ou natureza desse recebimento?', text, true);
@@ -3709,12 +3849,15 @@
                     var hasExplicitDt = /\b(hoje|amanh[aã]|dia\s*\d{1,2}|\d{1,2}\s*(?:\/|de)\s*\d{1,2})\b/i.test(lower);
                     var dtT = parseSpokenDate(text, selectedPeriod);
                     var isPaidMentioned = /\b(pago|paga|paguei|quitada|quitado)\b/i.test(lower);
-                    var catExplicitMatch = text.match(/\b(?:na\s+categoria|categoria)\s+([A-Za-zÀ-ÿ0-9\s]{2,30}?)(?=\s+(?:no\s+valor|valor|de|dia|hoje|$))/i);
+                    var parcTxM = lower.match(/(\d{1,3})\s*(?:x|vezes|parcelas?)/i);
+                    var spokenInstCount = parcTxM ? Math.max(1, Number(parcTxM[1])) : 1;
+                    var catExplicitMatch = text.match(/\b(?:na\s+categoria|categoria)\s+([A-Za-zÀ-ÿ0-9\s]{2,30}?)(?=\s+(?:no\s+valor|valor|de|dia|hoje|em\s+\d|$))/i);
 
                     var descT = text
                         .replace(/^(?:por favor\s+)?(?:millynha|jarvis)?[\s,]*(?:cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*)\s*(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(?:conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+)?/i, '')
                         .replace(/\b(?:na\s+categoria|categoria)\s+[A-Za-zÀ-ÿ0-9\s]{2,30}/gi, '')
                         .replace(/\b(?:no\s+valor\s+de|valor\s+de|de)\s*r?\$?\s*\d+(?:[.,]\d+)?\s*(?:reais|real)?/gi, '')
+                        .replace(/\b(?:em\s+)?\d{1,3}\s*(?:x|vezes|parcelas?)\b/gi, '')
                         .replace(/\b(?:dia|hoje|amanh[aã])\s*\d*/gi, '')
                         .replace(/\b(?:a\s+pagar|pago|paga|paguei)\b/gi, '')
                         .trim();
@@ -3723,24 +3866,34 @@
                         var directCat = findOrCreateCategoryByName(catExplicitMatch[1].trim());
                         var cleanDescDirect = descT.charAt(0).toUpperCase() + descT.slice(1);
                         var stDirect = isPaidMentioned ? 'paid' : 'pending';
-                        transactions.unshift({
-                            id: 'tx_s_' + Date.now(),
-                            description: cleanDescDirect,
-                            store: '',
-                            note: '',
-                            amount: amtT,
-                            date: dtT,
-                            category: directCat.id,
-                            type: 'expense',
-                            incomeSource: '',
-                            status: stDirect,
-                            isRecurring: false
-                        });
-                        if (stDirect === 'paid') salaryBalance = Math.max(0, getSafeSalaryBalance() - amtT);
+                        var dGrpId = 'grp_tx_s_' + Date.now();
+                        for (var sIdx = 0; sIdx < spokenInstCount; sIdx++) {
+                            var sDateIter = addMonthsKeepingDay(dtT, sIdx);
+                            var sStIter = (sIdx === 0) ? stDirect : 'pending';
+                            var sLblIter = spokenInstCount > 1 ? ((sIdx + 1) + '/' + spokenInstCount) : '';
+                            transactions.unshift({
+                                id: 'tx_s_' + Date.now() + '_' + sIdx,
+                                installmentGroupId: spokenInstCount > 1 ? dGrpId : '',
+                                installmentIndex: sIdx + 1,
+                                totalInstallments: spokenInstCount,
+                                installmentLabel: sLblIter,
+                                description: cleanDescDirect,
+                                store: '',
+                                note: '',
+                                amount: amtT,
+                                date: sDateIter,
+                                category: directCat.id,
+                                type: 'expense',
+                                incomeSource: '',
+                                status: sStIter,
+                                isRecurring: false
+                            });
+                            if (sStIter === 'paid') salaryBalance = Math.max(0, getSafeSalaryBalance() - amtT);
+                        }
                         selectedPeriod = dtT.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        speakText('Pronto, ' + userName + '! Cadastrei "' + cleanDescDirect + '" de ' + formatRawCurrency(amtT) + ' na categoria ' + directCat.name + ' (' + (stDirect === 'paid' ? 'Pago' : 'A Pagar') + ').', text, false);
+                        speakText('Pronto, ' + userName + '! Cadastrei "' + cleanDescDirect + '" de ' + formatRawCurrency(amtT) + (spokenInstCount > 1 ? (' em ' + spokenInstCount + ' parcelas') : '') + ' na categoria ' + directCat.name + ' (' + (stDirect === 'paid' ? 'Pago' : 'A Pagar') + ').', text, false);
                         return;
                     }
 
@@ -3752,6 +3905,7 @@
                             note: '',
                             amount: amtT,
                             date: dtT,
+                            installmentsCount: spokenInstCount,
                             hasExplicitDate: hasExplicitDt,
                             step: 'ask_description'
                         };
@@ -3768,6 +3922,7 @@
                             note: '',
                             amount: 0,
                             date: dtT,
+                            installmentsCount: spokenInstCount,
                             hasExplicitDate: hasExplicitDt,
                             step: 'ask_amount'
                         };
@@ -3782,6 +3937,7 @@
                         note: '',
                         amount: amtT,
                         date: dtT,
+                        installmentsCount: spokenInstCount,
                         hasExplicitDate: hasExplicitDt,
                         step: 'ask_category'
                     };
@@ -4667,13 +4823,42 @@
                             if (prev.type === 'sale') salesBalance = Math.max(0, getSafeSalesBalance() - Number(prev.amount || 0));
                             else salaryBalance = Math.max(0, getSafeSalaryBalance() - Number(prev.amount || 0));
                         }
-                        transactions[idx] = Object.assign({}, prev, {
-                            description: description, store: store, note: noteTxt, amount: amount, date: date,
-                            category: catId, type: txType, incomeSource: finalNature, status: status, isRecurring: isRec
-                        });
-                        if (status === 'paid') {
-                            if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
-                            else salaryBalance = getSafeSalaryBalance() + amount;
+                        var prevTotalInst = Number(prev.totalInstallments || 1);
+                        if (instCount > 1 && prevTotalInst <= 1) {
+                            var editGrpId = 'grp_rec_' + Date.now();
+                            transactions[idx] = Object.assign({}, prev, {
+                                installmentGroupId: editGrpId,
+                                installmentIndex: 1,
+                                totalInstallments: instCount,
+                                installmentLabel: '1/' + instCount,
+                                description: description, store: store, note: noteTxt, amount: amount, date: date,
+                                category: catId, type: txType, incomeSource: finalNature, status: status, isRecurring: isRec
+                            });
+                            if (status === 'paid') {
+                                if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
+                                else salaryBalance = getSafeSalaryBalance() + amount;
+                            }
+                            for (var extraR = 1; extraR < instCount; extraR++) {
+                                transactions.unshift({
+                                    id: 'tx_rec_' + Date.now() + '_' + extraR,
+                                    installmentGroupId: editGrpId,
+                                    installmentIndex: extraR + 1,
+                                    totalInstallments: instCount,
+                                    installmentLabel: (extraR + 1) + '/' + instCount,
+                                    description: description, store: store, note: noteTxt, amount: amount,
+                                    date: addMonthsKeepingDay(date, extraR),
+                                    category: catId, type: txType, incomeSource: finalNature, status: 'pending', isRecurring: isRec
+                                });
+                            }
+                        } else {
+                            transactions[idx] = Object.assign({}, prev, {
+                                description: description, store: store, note: noteTxt, amount: amount, date: date,
+                                category: catId, type: txType, incomeSource: finalNature, status: status, isRecurring: isRec
+                            });
+                            if (status === 'paid') {
+                                if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
+                                else salaryBalance = getSafeSalaryBalance() + amount;
+                            }
                         }
                     }
                     showToast('Recebimento atualizado!');
@@ -5222,7 +5407,32 @@
                                     } else if (prevTx.status !== 'paid' && tSt === 'paid') {
                                         salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
                                     }
-                                    transactions[ti] = Object.assign({}, prevTx, { description: tDesc, store: tStore, note: tNote, amount: tAmt, date: tDate, category: tCat, status: tSt, isRecurring: tRec });
+                                    var prevTxTotalInst = Number(prevTx.totalInstallments || 1);
+                                    if (tInstCount > 1 && prevTxTotalInst <= 1) {
+                                        var editTxGrpId = 'grp_tx_' + Date.now();
+                                        transactions[ti] = Object.assign({}, prevTx, {
+                                            installmentGroupId: editTxGrpId,
+                                            installmentIndex: 1,
+                                            totalInstallments: tInstCount,
+                                            installmentLabel: '1/' + tInstCount,
+                                            description: tDesc, store: tStore, note: tNote, amount: tAmt, date: tDate,
+                                            category: tCat, status: tSt, isRecurring: tRec
+                                        });
+                                        for (var extraK = 1; extraK < tInstCount; extraK++) {
+                                            transactions.unshift({
+                                                id: 'tx_' + Date.now() + '_' + extraK,
+                                                installmentGroupId: editTxGrpId,
+                                                installmentIndex: extraK + 1,
+                                                totalInstallments: tInstCount,
+                                                installmentLabel: (extraK + 1) + '/' + tInstCount,
+                                                description: tDesc, store: tStore, note: tNote, amount: tAmt,
+                                                date: addMonthsKeepingDay(tDate, extraK),
+                                                category: tCat, type: 'expense', status: 'pending', isRecurring: tRec
+                                            });
+                                        }
+                                    } else {
+                                        transactions[ti] = Object.assign({}, prevTx, { description: tDesc, store: tStore, note: tNote, amount: tAmt, date: tDate, category: tCat, status: tSt, isRecurring: tRec });
+                                    }
                                 }
                             } else {
                                 var txGrpId = 'grp_tx_' + Date.now();
@@ -5245,36 +5455,7 @@
                             selectedPeriod = tDate.slice(0, 7);
                             saveState(false); renderAll();
                             document.getElementById('transactionModal').classList.add('hidden');
-                            showToast(tInstCount > 1 && !editingTransactionId ? ('Conta parcelada (' + tInstCount + 'x) salva!') : 'Conta salva!');
-                        }
-                        else if (action === 'save-transaction') {
-                            var tDesc = (document.getElementById('txDescriptionInput').value || '').trim();
-                            var tStore = (document.getElementById('txStoreInput').value || '').trim();
-                            var tAmt = Number(document.getElementById('txAmountInput').value || 0);
-                            var tDate = document.getElementById('txDateInput').value || getTodayIso();
-                            var tCat = document.getElementById('txCategorySelect').value || 'outros';
-                            var tSt = document.getElementById('txStatusSelect').value === 'paid' ? 'paid' : 'pending';
-                            var tRec = document.getElementById('txRecurringCheckbox').checked;
-                            if (!tDesc || tAmt <= 0) { showToast('Informe descrição e valor.'); return; }
-                            if (editingTransactionId) {
-                                var ti = transactions.findIndex(function (t) { return t.id === editingTransactionId; });
-                                if (ti >= 0) {
-                                    var prevTx = transactions[ti];
-                                    if (prevTx.status === 'paid' && tSt !== 'paid') {
-                                        salaryBalance = getSafeSalaryBalance() + Number(prevTx.amount || 0);
-                                    } else if (prevTx.status !== 'paid' && tSt === 'paid') {
-                                        salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
-                                    }
-                                    transactions[ti] = Object.assign({}, prevTx, { description: tDesc, store: tStore, amount: tAmt, date: tDate, category: tCat, status: tSt, isRecurring: tRec });
-                                }
-                            } else {
-                                transactions.unshift({ id: 'tx_' + Date.now(), description: tDesc, store: tStore, amount: tAmt, date: tDate, category: tCat, type: 'expense', status: tSt, isRecurring: tRec });
-                                if (tSt === 'paid') salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
-                            }
-                            selectedPeriod = tDate.slice(0, 7);
-                            saveState(false); renderAll();
-                            document.getElementById('transactionModal').classList.add('hidden');
-                            showToast('Conta salva!');
+                            showToast(tInstCount > 1 ? ('Conta parcelada (' + tInstCount + 'x) salva!') : 'Conta salva!');
                         }
                         else if (action === 'confirm-pay-bill') {
                             var bTx = transactions.find(function (t) { return t.id === payingTransactionId; });
