@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2904,6 +2905,7 @@
 
             function saveState(skipCloud) {
                 if (!activeProfileUserId) return;
+                var isCurrentProfileEmpty = transactions.length === 0 && creditCards.length === 0 && goalsList.length === 0 && getTotalAvailableBalance() === 0;
                 var stateObj = {
                     balance: getTotalAvailableBalance(),
                     salaryBalance: getSafeSalaryBalance(),
@@ -2921,15 +2923,18 @@
                 safeSet('af_profile_' + activeProfileUserId, JSON.stringify(stateObj));
                 allUsersFinancialCache[activeProfileUserId] = stateObj;
 
-                if (!skipCloud) {
+                if (!skipCloud && !isCurrentProfileEmpty) {
                     var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                     if (window.__afCloud && window.__afCloud.ready) {
                         window.__afCloud.setPath('dados/perfis/' + activeProfileUserId, stateObj);
-                        if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
-                            window.__afCloud.setPath('dados/backups_perfis/' + activeProfileUserId, stateObj);
-                        }
+                        window.__afCloud.setPath('dados/backups_perfis/' + activeProfileUserId, stateObj);
                     }
                     fetch(dbRestBase + '/perfis/' + activeProfileUserId + '.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(stateObj)
+                    }).catch(function () {});
+                    fetch(dbRestBase + '/backups_perfis/' + activeProfileUserId + '.json', {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(stateObj)
@@ -2954,15 +2959,17 @@
 
                 var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                 var readNode = function (path) {
+                    var subPath = path.replace(/^dados\//, '');
+                    var restPromise = fetch(dbRestBase + '/' + subPath + '.json?t=' + Date.now())
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .catch(function () { return null; });
                     if (window.__afCloud && window.__afCloud.ready) {
-                        return window.__afCloud.getPath(path).then(function (v) {
-                            if (v) return v;
-                            return fetch(dbRestBase + '/' + path.replace(/^dados\//, '') + '.json?t=' + Date.now())
-                                .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-                        });
+                        return Promise.all([
+                            window.__afCloud.getPath(path).catch(function () { return null; }),
+                            restPromise
+                        ]).then(function (pair) { return pair[1] || pair[0] || null; });
                     }
-                    return fetch(dbRestBase + '/' + path.replace(/^dados\//, '') + '.json?t=' + Date.now())
-                        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+                    return restPromise;
                 };
 
                 try {
@@ -2972,11 +2979,12 @@
                         readNode('dados/cartoes'),
                         readNode('dados/creditCards')
                     ]);
-                    if (results[0]) applyProfilePayload(results[0], true);
-                    if (results[1]) applyProfilePayload(results[1], true);
+                    var hadAnyCloudData = false;
+                    if (results[0]) { applyProfilePayload(results[0], true); hadAnyCloudData = true; }
+                    if (results[1]) { applyProfilePayload(results[1], true); hadAnyCloudData = true; }
                     if (userId === 'joabe') {
-                        if (results[2]) creditCards = mergeCreditCards(creditCards, results[2]);
-                        if (results[3]) creditCards = mergeCreditCards(creditCards, results[3]);
+                        if (results[2]) { creditCards = mergeCreditCards(creditCards, results[2]); hadAnyCloudData = true; }
+                        if (results[3]) { creditCards = mergeCreditCards(creditCards, results[3]); hadAnyCloudData = true; }
                     }
                     var hasPaidHist = creditCards.some(function (c) {
                         return (Array.isArray(c.paidInvoicesHistory) && c.paidInvoicesHistory.length > 0) || c.status === 'paid';
@@ -2985,7 +2993,9 @@
                         salaryBalance = 0;
                         salesBalance = 0;
                     }
-                    saveState(false);
+                    if (hadAnyCloudData) {
+                        saveState(true);
+                    }
                     renderAll();
                 } catch (e) {}
             }
@@ -4812,104 +4822,6 @@
                     });
                 });
                 return traces;
-            }
-
-            function renderSalesTrackingSection() {
-                var sMonthEl = document.getElementById('salesPeriodMonthSelect');
-                var sYearEl = document.getElementById('salesPeriodYearSelect');
-                if (sMonthEl) sMonthEl.value = salesPeriodMonth;
-                if (sYearEl) sYearEl.value = salesPeriodYear;
-
-                var filterYm = getSalesFilterPeriodYm();
-                var lblEl = document.getElementById('salesPeriodFormattedLabel');
-                if (lblEl) {
-                    lblEl.textContent = filterYm === 'all'
-                        ? ('Período: Todos os Meses (' + salesPeriodYear + ')')
-                        : ('Período: ' + formatPeriodMonthYear(filterYm));
-                }
-
-                document.querySelectorAll('.sales-status-pill').forEach(function (btn) {
-                    var fVal = btn.getAttribute('data-sales-status-filter');
-                    btn.className = fVal === salesStatusFilter
-                        ? 'sales-status-pill py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-amber-600 text-white text-center cursor-pointer'
-                        : 'sales-status-pill py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 text-center cursor-pointer';
-                });
-
-                var allSalesInPeriod = getSalesRecordsForPeriod(filterYm);
-                var totalSold = allSalesInPeriod.reduce(function (s, r) { return s + r.amount; }, 0);
-                var totalReceived = allSalesInPeriod.reduce(function (s, r) { return r.isReceived ? s + r.amount : s; }, 0);
-                var totalPending = allSalesInPeriod.reduce(function (s, r) { return !r.isReceived ? s + r.amount : s; }, 0);
-
-                document.getElementById('salesTotalSoldDisplay').textContent = formatCurrency(totalSold);
-                document.getElementById('salesTotalReceivedDisplay').textContent = formatCurrency(totalReceived);
-                document.getElementById('salesTotalPendingDisplay').textContent = formatCurrency(totalPending);
-
-                var visibleSales = allSalesInPeriod.filter(function (r) {
-                    if (salesStatusFilter === 'received') return r.isReceived;
-                    if (salesStatusFilter === 'card_pending') return !r.isReceived;
-                    return true;
-                });
-
-                var listEl = document.getElementById('salesTrackingListContainer');
-                if (visibleSales.length === 0) {
-                    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Nenhuma venda registrada neste filtro. Toque em "+ Nova Venda" para cadastrar.</p>';
-                } else {
-                    listEl.innerHTML = visibleSales.map(function (r) {
-                        var channelBadge = r.sourceKind === 'card'
-                            ? '<span class="text-[10px] font-extrabold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full">💳 ' + r.channelLabel + '</span>'
-                            : '<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full">💰 ' + r.channelLabel + '</span>';
-
-                        var statusBadge = r.isReceived
-                            ? '<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full">Recebida / Quitada</span>'
-                            : '<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Em Aberto (' + formatPeriodMonthYear(r.periodYm) + ')</span>';
-
-                        var actionBtns = '';
-                        if (r.sourceKind === 'tx' && r.txObj) {
-                            actionBtns = '<div class="flex items-center gap-1">' +
-                                (!r.isReceived ? '<button type="button" data-receive-tx="' + r.txObj.id + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Receber</button>' : '') +
-                                '<button type="button" data-edit-receipt="' + r.txObj.id + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Editar</button>' +
-                                '<button type="button" data-delete-receipt="' + r.txObj.id + '" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">&times;</button>' +
-                            '</div>';
-                        } else if (r.sourceKind === 'card' && r.cardObj && r.purchaseObj) {
-                            var detKey = r.cardObj.id + '|' + r.purchaseObj.id;
-                            actionBtns = '<div class="flex items-center gap-1">' +
-                                '<button type="button" data-edit-purchase="' + detKey + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Editar</button>' +
-                            '</div>';
-                        }
-
-                        return '<div class="border border-slate-200 bg-slate-50/70 rounded-2xl p-3 space-y-1.5">' +
-                            '<div class="flex items-start justify-between gap-2">' +
-                                '<div class="min-w-0 flex-1">' +
-                                    '<p class="text-xs font-black text-slate-900 break-words">' + r.product + (r.client && r.client !== '-' ? (' — ' + r.client) : '') + '</p>' +
-                                    '<p class="text-[10px] text-slate-500 mt-0.5">Data: <strong>' + formatDateBr(r.date) + '</strong> • ' + r.installmentLabel + '</p>' +
-                                '</div>' +
-                                '<span class="text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap flex-shrink-0">' + formatCurrency(r.amount) + '</span>' +
-                            '</div>' +
-                            '<div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-200/70">' +
-                                '<div class="flex flex-wrap items-center gap-1">' + channelBadge + statusBadge + '</div>' +
-                                actionBtns +
-                            '</div>' +
-                            (r.observation ? '<p class="text-[10px] text-slate-600 italic">Obs: ' + r.observation + '</p>' : '') +
-                        '</div>';
-                    }).join('');
-                }
-
-                var traces = getSalesUsageTraceItems();
-                var traceBox = document.getElementById('salesUsageTraceBox');
-                var traceList = document.getElementById('salesUsageTraceList');
-                if (traceBox && traceList) {
-                    if (traces.length > 0) {
-                        traceBox.classList.remove('hidden');
-                        traceList.innerHTML = traces.slice(0, 6).map(function (tr) {
-                            return '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-200/70 last:border-b-0">' +
-                                '<span class="truncate">' + formatDateBr(tr.date) + ' — <strong>' + tr.label + '</strong> (' + tr.sourceTag + ')</span>' +
-                                '<span class="font-black text-rose-700 whitespace-nowrap">- ' + formatCurrency(tr.amount) + '</span>' +
-                            '</div>';
-                        }).join('');
-                    } else {
-                        traceBox.classList.add('hidden');
-                    }
-                }
             }
 
             // ==================== RENDERIZAÇÃO DE TODOS OS BLOCOS ====================
@@ -7695,9 +7607,23 @@
                     if (combined.perfis && typeof combined.perfis === 'object') {
                         Object.assign(allUsersFinancialCache, combined.perfis);
                     }
-                    if (activeProfileUserId && combined.perfis && combined.perfis[activeProfileUserId]) {
-                        applyProfilePayload(combined.perfis[activeProfileUserId], true);
-                        saveState(true);
+                    if (activeProfileUserId) {
+                        var hasMergedCloud = false;
+                        if (combined.perfis && combined.perfis[activeProfileUserId]) {
+                            applyProfilePayload(combined.perfis[activeProfileUserId], true);
+                            hasMergedCloud = true;
+                        }
+                        if (combined.backups_perfis && combined.backups_perfis[activeProfileUserId]) {
+                            applyProfilePayload(combined.backups_perfis[activeProfileUserId], true);
+                            hasMergedCloud = true;
+                        }
+                        if (activeProfileUserId === 'joabe') {
+                            if (combined.cartoes) { creditCards = mergeCreditCards(creditCards, combined.cartoes); hasMergedCloud = true; }
+                            if (combined.creditCards) { creditCards = mergeCreditCards(creditCards, combined.creditCards); hasMergedCloud = true; }
+                        }
+                        if (hasMergedCloud) {
+                            saveState(true);
+                        }
                     }
 
                     renderAll();
@@ -7766,6 +7692,12 @@
                     window.__zyonCompleteLogin(sessUser, true);
                 }
             }
+
+            setInterval(function () {
+                if (activeProfileUserId && typeof window.__zyonSyncCloudNow === 'function') {
+                    window.__zyonSyncCloudNow(true);
+                }
+            }, 4000);
         })();
     </script>
 
