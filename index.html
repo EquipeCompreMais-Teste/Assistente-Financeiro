@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -4166,6 +4167,14 @@
                 }
                 return baseIso;
             }
+
+            function isPurchasePaidInPeriod(card, p, ym) {
+                var count = parseInstallmentsCount(p.installments);
+                var paidMonthsArr = Array.isArray(p.paidMonths) ? p.paidMonths : [];
+                if (!ym || ym === 'all') {
+                    if (count <= 1) return p.status === 'paid' || paidMonthsArr.length > 0;
+                    return paidMonthsArr.length >= count;
+                }
                 if (paidMonthsArr.indexOf(ym) >= 0) return true;
                 if (count <= 1 && p.status === 'paid') return true;
                 return false;
