@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -3492,7 +3493,26 @@
                         installmentTotal: count,
                         status: instStatus,
                         isRecurring: Boolean(baseObj.isRecurring)
-                    if (pendingConfirmationAction) {
+                    });
+                }
+            }
+
+            async function handleVoiceCommand(rawText) {
+                var text = String(rawText || '').trim();
+                if (!text || !currentUser) return;
+                var lower = text.toLowerCase();
+                var userName = currentUser.name;
+
+                if (isStopOrFarewellPhrase(text)) {
+                    interruptAllSpeech();
+                    voiceFlowState = null;
+                    pendingConfirmationAction = null;
+                    salePaymentSelectionState = null;
+                    showToast('Conversa encerrada.');
+                    return;
+                }
+
+                if (pendingConfirmationAction) {
                     if (/^(sim|pode|confirmo|claro|isso|quero|apaga|exclui|pode apagar|pode excluir|paguei|pago|confirmar)$/i.test(lower)) {
                         var act = pendingConfirmationAction;
                         pendingConfirmationAction = null;
