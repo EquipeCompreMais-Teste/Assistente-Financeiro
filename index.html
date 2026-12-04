@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -4823,109 +4824,6 @@
                 return alerts;
             }
 
-            // ==================== CONSOLIDAÇÃO & RASTREABILIDADE DE VENDAS POR MÊS ====================
-            function getSalesRecordsForPeriod(filterYm) {
-                var records = [];
-
-                // 1. Vendas diretas (Pix, dinheiro, entradas de vendas, parcelas diretas)
-                transactions.forEach(function (t) {
-                    var isSaleItem = t.type === 'sale' || t.category === 'vendas' || /venda/i.test(t.incomeSource || '');
-                    if (!isSaleItem) return;
-                    var itemYm = (t.date || '').slice(0, 7);
-                    if (filterYm !== 'all' && itemYm !== filterYm) return;
-
-                    var isEntry = /entrada/i.test(t.description || '') || /entrada/i.test(t.incomeSource || '');
-                    records.push({
-                        id: t.id,
-                        sourceKind: 'tx',
-                        txObj: t,
-                        client: t.store || '-',
-                        product: t.description || 'Venda',
-                        date: t.date || getTodayIso(),
-                        periodYm: itemYm,
-                        amount: Number(t.amount || 0),
-                        isReceived: t.status === 'paid',
-                        channelLabel: isEntry ? 'Entrada Recebida (Caixa)' : (t.status === 'paid' ? 'À vista / Pix / Recebida' : 'Direto (A Receber)'),
-                        cardName: '',
-                        installmentLabel: t.installmentTotal > 1 ? ((t.installmentIndex || 1) + '/' + t.installmentTotal) : 'À vista',
-                        observation: t.observation || ''
-                    });
-                });
-
-                // 2. Vendas parceladas lançadas nos Cartões de Crédito (com cliente ou origem de venda)
-                creditCards.forEach(function (c) {
-                    (Array.isArray(c.purchases) ? c.purchases : []).forEach(function (p) {
-                        var hasClientOrSaleOrigin = Boolean(
-                            String(p.id || '').indexOf('cp_sale_') === 0 ||
-                            Number(p.downPaymentAmount || 0) > 0 ||
-                            Number(p.fullSaleAmount || 0) > Number(p.amount || 0) ||
-                            (p.store && String(p.store).trim().length > 0 && !/(amazon|mercado livre|shopee|shein|magalu|casas bahia|carrefour|extra|atacad[aã]o|ifood|uber|drogasil|raia|pacheco|enel|vivo|claro|tim)/i.test(p.store))
-                        );
-                        if (!hasClientOrSaleOrigin) return;
-
-                        var count = parseInstallmentsCount(p.installments);
-                        var sliceVal = Number(p.amount || 0) / count;
-                        var curYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
-                        var dayStr = (p.purchaseDate || getTodayIso()).slice(8, 10) || '10';
-
-                        for (var i = 0; i < count; i++) {
-                            if (filterYm === 'all' || curYm === filterYm) {
-                                var isSlicePaid = isPurchasePaidInPeriod(c, p, curYm);
-                                records.push({
-                                    id: p.id + '_m_' + curYm,
-                                    sourceKind: 'card',
-                                    cardObj: c,
-                                    purchaseObj: p,
-                                    client: p.store || 'Cliente',
-                                    product: p.description || 'Venda no Cartão',
-                                    date: curYm + '-' + dayStr,
-                                    periodYm: curYm,
-                                    amount: sliceVal,
-                                    isReceived: isSlicePaid,
-                                    channelLabel: 'Cartão ' + c.name,
-                                    cardName: c.name,
-                                    installmentLabel: count > 1 ? ('Parcela ' + (i + 1) + '/' + count) : '1x no Cartão',
-                                    observation: p.observation || ''
-                                });
-                            }
-                            curYm = getNextYearMonth(curYm);
-                        }
-                    });
-                });
-
-                records.sort(function (a, b) {
-                    return String(b.date || '').localeCompare(String(a.date || ''));
-                });
-                return records;
-            }
-
-            function getSalesUsageTraceItems() {
-                var traces = [];
-                transactions.forEach(function (t) {
-                    if (t.type === 'expense' && t.status === 'paid' && (t.paidFromSource === 'sales' || t.paidFromSource === 'mixed')) {
-                        traces.push({
-                            date: t.paidDate || t.date || getTodayIso(),
-                            label: 'Conta paga: ' + t.description,
-                            amount: Number(t.amount || 0),
-                            sourceTag: t.paidFromSource === 'sales' ? 'Saldo de Vendas' : 'Saldo de Vendas + Caixa'
-                        });
-                    }
-                });
-                creditCards.forEach(function (c) {
-                    (Array.isArray(c.paidInvoicesHistory) ? c.paidInvoicesHistory : []).forEach(function (h) {
-                        if (h && (h.paidFromSource === 'sales' || h.paidFromSource === 'mixed')) {
-                            traces.push({
-                                date: h.paidDate || getTodayIso(),
-                                label: 'Fatura cartão ' + c.name + ' (' + h.periodLabel + ')',
-                                amount: Number(h.amount || 0),
-                                sourceTag: h.paidFromSource === 'sales' ? 'Saldo de Vendas' : 'Saldo de Vendas + Caixa'
-                            });
-                        }
-                    });
-                });
-                return traces;
-            }
-
             // ==================== RENDERIZAÇÃO DE TODOS OS BLOCOS ====================
             function renderAll() {
                 var viewedUser = registeredUsers.find(function (u) { return u.id === activeProfileUserId; }) || currentUser;
@@ -5229,7 +5127,6 @@
                 var consumedEntryTxIds = new Set();
                 var isSalesProfile = profileUsesSalesMode();
 
-                // 1. Vendas parceladas lançadas nos Cartões de Crédito (consolidadas em 1 único registro por venda)
                 creditCards.forEach(function (c) {
                     (Array.isArray(c.purchases) ? c.purchases : []).forEach(function (p) {
                         var hasClientOrSaleOrigin = Boolean(
@@ -5309,7 +5206,6 @@
                     });
                 });
 
-                // 2. Vendas diretas ou Recebimentos/Rendas de outros perfis
                 transactions.forEach(function (t) {
                     if (consumedEntryTxIds.has(t.id)) return;
                     var isIncomeOrSale = t.type === 'sale' || t.type === 'income';
@@ -6229,7 +6125,6 @@
                         return;
                     }
 
-                    // Venda sem cartão (à vista / Pix / direto)
                     if (downPayAmt > 0) {
                         createInstallmentTransactions({
                             description: 'Entrada: ' + baseSaleDesc,
@@ -7709,9 +7604,9 @@
                     if (combined.perfis && typeof combined.perfis === 'object') {
                         Object.assign(allUsersFinancialCache, combined.perfis);
                     }
+
                     if (activeProfileUserId) {
                         var hasMergedCloud = false;
-                    if (activeProfileUserId) {
                         var cloudMatches = findMatchingProfilePayloadsInCloud(combined, activeProfileUserId);
                         cloudMatches.forEach(function (pl) {
                             applyProfilePayload(pl, true);
