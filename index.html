@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -386,7 +387,16 @@
                         });
                     }
 
-                    var mergedArr = Object.values(byId);
+                    var dedupByName = {};
+                    Object.values(byId).forEach(function (u) {
+                        if (!u || !u.name) return;
+                        var nKey = String(u.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        if (!dedupByName[nKey] || (dedupByName[nKey].status === 'pending' && u.status !== 'pending')) {
+                            dedupByName[nKey] = u;
+                        }
+                    });
+
+                    var mergedArr = Object.values(dedupByName);
                     try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
                     if (typeof window.__zyonMergeAllUsers === 'function') {
                         window.__zyonMergeAllUsers(cloudUsers, cloudPending, { users_map: cloudUsersMap });
@@ -2905,7 +2915,14 @@
             function saveState(skipCloud) {
                 if (!activeProfileUserId) return;
                 var isCurrentProfileEmpty = transactions.length === 0 && creditCards.length === 0 && goalsList.length === 0 && getTotalAvailableBalance() === 0;
+                var userObjForName = registeredUsers.find(function (u) { return u.id === activeProfileUserId; }) || currentUser;
+                var normProfileNameKey = userObjForName && userObjForName.name
+                    ? String(userObjForName.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
+                    : activeProfileUserId;
+
                 var stateObj = {
+                    profileId: activeProfileUserId,
+                    profileName: (userObjForName && userObjForName.name) || activeProfileUserId,
                     balance: getTotalAvailableBalance(),
                     salaryBalance: getSafeSalaryBalance(),
                     salesBalance: getSafeSalesBalance(),
@@ -2920,6 +2937,9 @@
                     stateObj.facialProfile = facialProfilesMap[activeProfileUserId];
                 }
                 safeSet('af_profile_' + activeProfileUserId, JSON.stringify(stateObj));
+                if (normProfileNameKey) {
+                    safeSet('af_profile_name_' + normProfileNameKey, JSON.stringify(stateObj));
+                }
                 allUsersFinancialCache[activeProfileUserId] = stateObj;
 
                 if (!skipCloud && !isCurrentProfileEmpty) {
@@ -2927,6 +2947,9 @@
                     if (window.__afCloud && window.__afCloud.ready) {
                         window.__afCloud.setPath('dados/perfis/' + activeProfileUserId, stateObj);
                         window.__afCloud.setPath('dados/backups_perfis/' + activeProfileUserId, stateObj);
+                        if (normProfileNameKey) {
+                            window.__afCloud.setPath('dados/perfis_por_nome/' + normProfileNameKey, stateObj);
+                        }
                     }
                     fetch(dbRestBase + '/perfis/' + activeProfileUserId + '.json', {
                         method: 'PUT',
@@ -2938,7 +2961,41 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(stateObj)
                     }).catch(function () {});
+                    if (normProfileNameKey) {
+                        fetch(dbRestBase + '/perfis_por_nome/' + normProfileNameKey + '.json', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(stateObj)
+                        }).catch(function () {});
+                    }
                 }
+            }
+
+            function findMatchingProfilePayloadsInCloud(fullDados, userId) {
+                var foundPayloads = [];
+                if (!fullDados || typeof fullDados !== 'object') return foundPayloads;
+                var userObj = registeredUsers.find(function (u) { return u.id === userId; }) || currentUser;
+                var normName = userObj && userObj.name
+                    ? String(userObj.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
+                    : '';
+
+                ['perfis', 'backups_perfis', 'perfis_por_nome'].forEach(function (bucket) {
+                    var node = fullDados[bucket];
+                    if (!node || typeof node !== 'object') return;
+                    if (node[userId] && typeof node[userId] === 'object') foundPayloads.push(node[userId]);
+                    if (normName && node[normName] && typeof node[normName] === 'object') foundPayloads.push(node[normName]);
+                    Object.keys(node).forEach(function (k) {
+                        var item = node[k];
+                        if (!item || typeof item !== 'object') return;
+                        var itemNormName = item.profileName
+                            ? String(item.profileName).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
+                            : '';
+                        if (item.profileId === userId || (normName && (k === normName || itemNormName === normName))) {
+                            foundPayloads.push(item);
+                        }
+                    });
+                });
+                return foundPayloads;
             }
 
             async function loadProfileData(userId) {
@@ -2952,38 +3009,44 @@
                 hiddenCategoryIds = [];
                 rebuildCategoriesRegistry();
 
-                var localObj = safeJson('af_profile_' + userId, null);
+                var userObj = registeredUsers.find(function (u) { return u.id === userId; }) || currentUser;
+                var normName = userObj && userObj.name
+                    ? String(userObj.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
+                    : '';
+
+                var localObj = safeJson('af_profile_' + userId, null) || (normName ? safeJson('af_profile_name_' + normName, null) : null);
                 if (localObj) applyProfilePayload(localObj, false);
                 renderAll();
 
                 var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                var readNode = function (path) {
-                    var subPath = path.replace(/^dados\//, '');
-                    var restPromise = fetch(dbRestBase + '/' + subPath + '.json?t=' + Date.now())
+                var readFullDados = function () {
+                    var restPromise = fetch(dbRestBase + '.json?t=' + Date.now())
                         .then(function (r) { return r.ok ? r.json() : null; })
                         .catch(function () { return null; });
                     if (window.__afCloud && window.__afCloud.ready) {
                         return Promise.all([
-                            window.__afCloud.getPath(path).catch(function () { return null; }),
+                            window.__afCloud.getPath('dados').catch(function () { return null; }),
                             restPromise
-                        ]).then(function (pair) { return pair[1] || pair[0] || null; });
+                        ]).then(function (pair) {
+                            return Object.assign({}, pair[0] || {}, pair[1] || {});
+                        });
                     }
                     return restPromise;
                 };
 
                 try {
-                    var results = await Promise.all([
-                        readNode('dados/perfis/' + userId),
-                        readNode('dados/backups_perfis/' + userId),
-                        readNode('dados/cartoes'),
-                        readNode('dados/creditCards')
-                    ]);
+                    var fullDados = await readFullDados();
                     var hadAnyCloudData = false;
-                    if (results[0]) { applyProfilePayload(results[0], true); hadAnyCloudData = true; }
-                    if (results[1]) { applyProfilePayload(results[1], true); hadAnyCloudData = true; }
-                    if (userId === 'joabe') {
-                        if (results[2]) { creditCards = mergeCreditCards(creditCards, results[2]); hadAnyCloudData = true; }
-                        if (results[3]) { creditCards = mergeCreditCards(creditCards, results[3]); hadAnyCloudData = true; }
+                    if (fullDados && typeof fullDados === 'object') {
+                        var matches = findMatchingProfilePayloadsInCloud(fullDados, userId);
+                        matches.forEach(function (pl) {
+                            applyProfilePayload(pl, true);
+                            hadAnyCloudData = true;
+                        });
+                        if (userId === 'joabe') {
+                            if (fullDados.cartoes) { creditCards = mergeCreditCards(creditCards, fullDados.cartoes); hadAnyCloudData = true; }
+                            if (fullDados.creditCards) { creditCards = mergeCreditCards(creditCards, fullDados.creditCards); hadAnyCloudData = true; }
+                        }
                     }
                     var hasPaidHist = creditCards.some(function (c) {
                         return (Array.isArray(c.paidInvoicesHistory) && c.paidInvoicesHistory.length > 0) || c.status === 'paid';
@@ -2993,7 +3056,9 @@
                         salesBalance = 0;
                     }
                     if (hadAnyCloudData) {
-                        saveState(true);
+                        saveState(false);
+                    } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
+                        saveState(false);
                     }
                     renderAll();
                 } catch (e) {}
@@ -7608,20 +7673,19 @@
                     }
                     if (activeProfileUserId) {
                         var hasMergedCloud = false;
-                        if (combined.perfis && combined.perfis[activeProfileUserId]) {
-                            applyProfilePayload(combined.perfis[activeProfileUserId], true);
+                        var cloudMatches = findMatchingProfilePayloadsInCloud(combined, activeProfileUserId);
+                        cloudMatches.forEach(function (pl) {
+                            applyProfilePayload(pl, true);
                             hasMergedCloud = true;
-                        }
-                        if (combined.backups_perfis && combined.backups_perfis[activeProfileUserId]) {
-                            applyProfilePayload(combined.backups_perfis[activeProfileUserId], true);
-                            hasMergedCloud = true;
-                        }
+                        });
                         if (activeProfileUserId === 'joabe') {
                             if (combined.cartoes) { creditCards = mergeCreditCards(creditCards, combined.cartoes); hasMergedCloud = true; }
                             if (combined.creditCards) { creditCards = mergeCreditCards(creditCards, combined.creditCards); hasMergedCloud = true; }
                         }
                         if (hasMergedCloud) {
                             saveState(true);
+                        } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
+                            saveState(false);
                         }
                     }
 
