@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -748,7 +749,7 @@
                     <div class="bg-[#020d08]/85 border border-emerald-500/25 rounded-2xl p-2.5 space-y-1.5">
                         <div class="flex items-center justify-between">
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período de Consulta</span>
-                            <span id="topFormattedPeriodLabel" class="text-[11px] font-extrabold text-white">Dezembro/2026</span>
+                            <span id="topFormattedPeriodLabel" class="text-xs font-extrabold text-white">Dezembro/2026</span>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <select id="topPeriodMonthSelect" aria-label="Mês do período no topo"
@@ -1578,11 +1579,22 @@
 
     <!-- ==================== MODAL: AJUSTAR SALDOS ==================== -->
     <div id="editBalanceModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3.5 shadow-2xl">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-black text-slate-900">Ajustar Saldos Disponíveis</h3>
                 <button type="button" data-close-modal="editBalanceModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
             </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                <p class="text-[11px] font-bold text-emerald-950 leading-snug">
+                    Quer corrigir automaticamente pelo seu histórico real (Entradas Recebidas &minus; Contas e Faturas Pagas)?
+                </p>
+                <button type="button" data-action="recalculate-real-cash"
+                    class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-xs cursor-pointer">
+                    🔄 Recalcular Caixa Real Automaticamente
+                </button>
+            </div>
+
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Renda Principal (R$)</label>
@@ -1595,7 +1607,7 @@
             </div>
             <div class="flex gap-2">
                 <button type="button" data-close-modal="editBalanceModal" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
-                <button type="button" data-action="save-edit-balance" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">Salvar</button>
+                <button type="button" data-action="save-edit-balance" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-3 rounded-xl">Salvar Manual</button>
             </div>
         </div>
     </div>
@@ -2044,6 +2056,47 @@
             function getSafeSalaryBalance() { return Number(salaryBalance || 0); }
             function getSafeSalesBalance() { return Number(salesBalance || 0); }
             function getTotalAvailableBalance() { return getSafeSalaryBalance() + getSafeSalesBalance(); }
+
+            // ==================== RECÁLCULO AUTOMÁTICO DO CAIXA REAL PELO HISTÓRICO ====================
+            function recalculateRealCashFromLedger() {
+                var totalSalesIn = 0;
+                var totalSalaryIn = 0;
+                var totalExpensesPaid = 0;
+                var totalCardsPaid = 0;
+
+                transactions.forEach(function (t) {
+                    if (t.status === 'paid') {
+                        var amt = Number(t.amount || 0);
+                        if (t.type === 'sale') totalSalesIn += amt;
+                        else if (t.type === 'income') totalSalaryIn += amt;
+                        else if (t.type === 'expense') totalExpensesPaid += amt;
+                    }
+                });
+
+                creditCards.forEach(function (c) {
+                    var purchases = Array.isArray(c.purchases) ? c.purchases : [];
+                    purchases.forEach(function (p) {
+                        var count = parseInstallmentsCount(p.installments);
+                        var slice = Number(p.amount || 0) / count;
+                        var paidMonthsArr = Array.isArray(p.paidMonths) ? p.paidMonths : [];
+                        if (paidMonthsArr.length > 0) {
+                            totalCardsPaid += slice * paidMonthsArr.length;
+                        } else if (p.status === 'paid') {
+                            totalCardsPaid += slice;
+                        }
+                    });
+                });
+
+                var totalOut = totalExpensesPaid + totalCardsPaid;
+                if (totalSalesIn >= totalOut) {
+                    salesBalance = Number((totalSalesIn - totalOut).toFixed(2));
+                    salaryBalance = Number(totalSalaryIn.toFixed(2));
+                } else {
+                    var remOut = totalOut - totalSalesIn;
+                    salesBalance = 0;
+                    salaryBalance = Number((totalSalaryIn - remOut).toFixed(2));
+                }
+            }
 
             function deductFromBalances(amount, sourcePref) {
                 var amt = Number(amount || 0);
@@ -4096,13 +4149,24 @@
                 return Array.from(monthsSet).sort();
             }
 
-            function isPurchasePaidInPeriod(card, p, ym) {
-                var count = parseInstallmentsCount(p.installments);
-                var paidMonthsArr = Array.isArray(p.paidMonths) ? p.paidMonths : [];
-                if (!ym || ym.indexOf('all') >= 0) {
-                    if (count <= 1) return p.status === 'paid' || paidMonthsArr.length > 0;
-                    return paidMonthsArr.length >= count;
+            function isCardPeriodAlreadyPaid(card, ym) {
+                if (!card || !ym || ym === 'all') return false;
+                var hist = Array.isArray(card.paidInvoicesHistory) ? card.paidInvoicesHistory : [];
+                var targetLabel = formatPeriodMonthYear(ym);
+                if (hist.some(function (h) { return h && h.periodLabel === targetLabel; })) return true;
+                var purchases = Array.isArray(card.purchases) ? card.purchases : [];
+                var inMonth = purchases.filter(function (p) { return getPurchaseInstallmentNumberForPeriod(p, ym) > 0; });
+                return inMonth.length > 0 && inMonth.every(function (p) { return isPurchasePaidInPeriod(card, p, ym); });
+            }
+
+            function resolveCycleStartDateForCard(card, rawDateIso) {
+                var baseIso = rawDateIso || getTodayIso();
+                var baseYm = baseIso.slice(0, 7);
+                if (card && isCardPeriodAlreadyPaid(card, baseYm)) {
+                    return addMonthsToIsoDate(baseIso, 1);
                 }
+                return baseIso;
+            }
                 if (paidMonthsArr.indexOf(ym) >= 0) return true;
                 if (count <= 1 && p.status === 'paid') return true;
                 return false;
@@ -4504,7 +4568,7 @@
                     if (isNegativeCash) {
                         mgmtCarryNote.classList.remove('hidden');
                         mgmtCarryNote.className = 'text-[10px] font-bold text-rose-300 mt-0.5';
-                        mgmtCarryNote.textContent = 'Atenção: seus pagamentos superaram o saldo disponível em caixa';
+                        mgmtCarryNote.textContent = 'Toque em "Ajustar Saldos" para recalcular pelo histórico se pagou antes de lançar a entrada';
                     } else if (totComp.prevCarryover > 0) {
                         mgmtCarryNote.classList.remove('hidden');
                         mgmtCarryNote.className = 'text-[10px] font-bold text-emerald-300/95 mt-0.5';
@@ -4787,7 +4851,6 @@
                     var borderCls = st.code === 'paid' ? 'border-slate-200 bg-slate-50' : 'border-emerald-200 bg-emerald-50/20';
                     var txtCls = st.code === 'paid' ? 'text-emerald-700' : 'text-amber-700';
 
-                    // Faixa evidente dos meses em aberto deste cartão
                     var openMonthsBannerHtml = '';
                     if (totals.openMonths.length > 0) {
                         var monthChips = totals.openMonths.slice(0, 6).map(function (mYm) {
@@ -4803,7 +4866,6 @@
                         '</div>';
                     }
 
-                    // Card limpo de cada compra: APENAS Descrição + Valor da Parcela + Referência do Mês + Botão Detalhes
                     var renderPurchaseCard = function (p) {
                         var count = parseInstallmentsCount(p.installments);
                         var nextOpenInfo = getPurchaseNextOpenMonthYm(c, p);
@@ -4835,7 +4897,8 @@
                                     : '') +
                                 '<p>Data da 1ª Parcela: <strong class="text-slate-800">' + formatDateBr(p.purchaseDate) + '</strong></p>' +
                                 (p.observation ? '<p class="italic text-slate-500">Obs.: ' + p.observation + '</p>' : '') +
-                                '<div class="flex justify-end gap-1.5 pt-1">' +
+                                '<div class="flex flex-wrap justify-end gap-1.5 pt-1">' +
+                                    (!isItemPaid ? '<button type="button" data-shift-purchase-next="' + detKey + '" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">➡️ Jogar p/ Próxima Fatura</button>' : '') +
                                     '<button type="button" data-edit-purchase="' + detKey + '" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>' +
                                     '<button type="button" data-delete-purchase="' + detKey + '" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>' +
                                 '</div>' +
@@ -5358,6 +5421,8 @@
                     if (usedCard && targetCard) {
                         var linkedPurchaseId = 'cp_sale_' + uidSuffix();
                         var cardInstStr = saleTimes + 'x';
+                        var effectiveCardFirstDate = resolveCycleStartDateForCard(targetCard, cardFirstDate);
+                        var shiftedToNextCycle = effectiveCardFirstDate.slice(0, 7) !== cardFirstDate.slice(0, 7);
 
                         if (parcelsTotalAmount > 0) {
                             targetCard.purchases = Array.isArray(targetCard.purchases) ? targetCard.purchases : [];
@@ -5367,22 +5432,21 @@
                                 description: description,
                                 amount: parcelsTotalAmount,
                                 installments: cardInstStr,
-                                purchaseDate: cardFirstDate,
+                                purchaseDate: effectiveCardFirstDate,
                                 downPaymentAmount: downPayment,
                                 downPaymentDate: downPaymentDate,
                                 fullSaleAmount: totalSaleAmount,
-                                observation: observation,
+                                observation: observation || (shiftedToNextCycle ? ('Compra em ' + formatDateBr(cardFirstDate) + ' — fatura de ' + formatPeriodMonthYear(cardFirstDate.slice(0, 7)) + ' já paga, 1ª parcela lançada para ' + formatPeriodMonthYear(effectiveCardFirstDate.slice(0, 7))) : ''),
                                 paidMonths: [],
                                 status: 'pending'
                             });
-                            targetCard.status = 'pending';
                         }
 
                         if (downPayment > 0 && downPaymentStatus === 'paid') {
                             salesBalance = getSafeSalesBalance() + downPayment;
                         }
 
-                        var obsParts = ['Cartão ' + targetCard.name + ': ' + saleTimes + 'x de ' + formatRawCurrency(installmentVal) + ' (1ª em ' + formatDateBr(cardFirstDate) + ')'];
+                        var obsParts = ['Cartão ' + targetCard.name + ': ' + saleTimes + 'x de ' + formatRawCurrency(installmentVal) + ' (1ª fatura em ' + formatPeriodMonthYear(effectiveCardFirstDate.slice(0, 7)) + ')'];
                         if (downPayment > 0) {
                             obsParts.push('Entrada única: ' + formatRawCurrency(downPayment) + ' em ' + formatDateBr(downPaymentDate));
                         }
@@ -5399,7 +5463,7 @@
                             downPaymentAmount: downPayment,
                             downPaymentDate: downPaymentDate,
                             saleDate: saleDate,
-                            cardFirstDate: cardFirstDate,
+                            cardFirstDate: effectiveCardFirstDate,
                             usedCardId: targetCard.id,
                             cardInstallments: cardInstStr,
                             linkedCardPurchaseId: parcelsTotalAmount > 0 ? linkedPurchaseId : '',
@@ -5413,15 +5477,14 @@
                         });
 
                         selectedPeriod = (downPayment > 0 ? downPaymentDate : saleDate).slice(0, 7);
-                        // Mostra todos os meses em aberto no cartão para exibir imediatamente tanto Dezembro quanto Janeiro (Nayara, Josafá, etc.)
                         selectedCardMonth = 'all';
-                        selectedCardYear = cardFirstDate.slice(0, 4);
+                        selectedCardYear = effectiveCardFirstDate.slice(0, 4);
                         cardInvoiceTabMap[targetCard.id] = 'to_pay';
                         collapsedCardIds.delete(targetCard.id);
                         saveState(false);
                         renderAll();
                         document.getElementById('unifiedReceiptModal').classList.add('hidden');
-                        showToast('Venda de ' + (clientName || description) + ' lançada no cartão ' + targetCard.name + ' (1ª parcela em ' + formatPeriodMonthYear(cardFirstDate.slice(0, 7)) + ')!');
+                        showToast('Venda de ' + (clientName || description) + ' lançada no cartão ' + targetCard.name + ' (1ª fatura em ' + formatPeriodMonthYear(effectiveCardFirstDate.slice(0, 7)) + ')!');
                         return;
                     }
 
@@ -5878,6 +5941,13 @@
                             document.getElementById('editSalesBalanceInput').value = String(getSafeSalesBalance());
                             document.getElementById('editBalanceModal').classList.remove('hidden');
                         }
+                        else if (action === 'recalculate-real-cash') {
+                            recalculateRealCashFromLedger();
+                            saveState(false);
+                            renderAll();
+                            document.getElementById('editBalanceModal').classList.add('hidden');
+                            showToast('Caixa recalculado pelo histórico: ' + formatRawCurrency(getTotalAvailableBalance()) + '!');
+                        }
                         else if (action === 'save-edit-balance') {
                             salaryBalance = Number(document.getElementById('editSalaryBalanceInput').value || 0);
                             salesBalance = Number(document.getElementById('editSalesBalanceInput').value || 0);
@@ -5978,8 +6048,8 @@
                                 var pi = card.purchases.findIndex(function (p) { return p.id === editingPurchaseId; });
                                 if (pi >= 0) card.purchases[pi] = Object.assign({}, card.purchases[pi], { store: st, purchaseDate: dt, description: desc, amount: amt, installments: inst });
                             } else {
-                                card.purchases.unshift({ id: 'cp_' + uidSuffix(), store: st, purchaseDate: dt, description: desc, amount: amt, installments: inst, paidMonths: [], status: 'pending' });
-                                card.status = 'pending';
+                                var effDt = resolveCycleStartDateForCard(card, dt);
+                                card.purchases.unshift({ id: 'cp_' + uidSuffix(), store: st, purchaseDate: effDt, description: desc, amount: amt, installments: inst, paidMonths: [], status: 'pending' });
                             }
                             selectedCardMonth = 'all';
                             selectedCardYear = dt.slice(0, 4);
@@ -6529,31 +6599,20 @@
                         }
                         return;
                     }
-
-                    var selCat = target.closest('[data-select-category]')?.getAttribute('data-select-category');
-                    if (selCat) {
-                        selectedCategoryFilter = selectedCategoryFilter === selCat ? 'all' : selCat;
-                        renderCategoriesAndTransactions();
-                        return;
-                    }
-                    var catIcon = target.closest('[data-cat-icon]')?.getAttribute('data-cat-icon');
-                    if (catIcon) {
-                        selectedNewCatIcon = catIcon;
-                        document.querySelectorAll('.cat-icon-opt').forEach(function (b) {
-                            var active = b.getAttribute('data-cat-icon') === catIcon;
-                            b.className = active ? 'cat-icon-opt py-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-base' : 'cat-icon-opt py-2 rounded-xl border border-slate-200 bg-slate-50 text-base';
-                        });
-                        return;
-                    }
-
-                    var payTxId = target.closest('[data-pay-tx]')?.getAttribute('data-pay-tx');
-                    if (payTxId) {
-                        var txP = transactions.find(function (t) { return t.id === payTxId; });
-                        if (txP) {
-                            payingTransactionId = txP.id;
-                            document.getElementById('payBillDescLabel').textContent = txP.description;
-                            document.getElementById('payBillAmountLabel').textContent = formatRawCurrency(txP.amount);
-                            document.getElementById('payBillModal').classList.remove('hidden');
+                    var shiftPurchPair = target.closest('[data-shift-purchase-next]')?.getAttribute('data-shift-purchase-next');
+                    if (shiftPurchPair) {
+                        var sp = shiftPurchPair.split('|');
+                        var cS = creditCards.find(function (c) { return c.id === sp[0]; });
+                        var pS = cS && cS.purchases && cS.purchases.find(function (p) { return p.id === sp[1]; });
+                        if (cS && pS) {
+                            var oldYm = (pS.purchaseDate || getTodayIso()).slice(0, 7);
+                            pS.purchaseDate = addMonthsToIsoDate(pS.purchaseDate || getTodayIso(), 1);
+                            pS.paidMonths = (Array.isArray(pS.paidMonths) ? pS.paidMonths : []).filter(function (m) { return m !== oldYm; });
+                            var newYm = pS.purchaseDate.slice(0, 7);
+                            selectedCardYear = newYm.slice(0, 4);
+                            selectedCardMonth = newYm.slice(5, 7);
+                            saveState(false); renderAll();
+                            showToast('Parcela movida para ' + formatPeriodMonthYear(newYm) + '! Fatura de ' + formatPeriodMonthYear(oldYm) + ' mantida como Pago.');
                         }
                         return;
                     }
