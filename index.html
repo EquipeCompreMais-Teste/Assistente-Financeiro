@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2655,7 +2656,7 @@
 
                         // Se a fatura daquele mês já estava fechada/paga no cartão e a compra ainda não estava marcada como paga naquele mês, projeta a 1ª parcela para o mês seguinte
                         if (paidMonthsArr.indexOf(pYm) < 0 && p.status !== 'paid' && p.status !== 'pago' && p.status !== 'paga') {
-                            if (paidPeriodLabels.has(formatPeriodMonthYear(pYm)) || (cardWasMarkedPaid && !p.cycleShifted)) {
+                            if (paidPeriodLabels.has(formatPeriodMonthYear(pYm)) || cardWasMarkedPaid) {
                                 pDate = addMonthsToIsoDate(pDate, 1);
                                 pYm = pDate.slice(0, 7);
                             }
@@ -2764,6 +2765,15 @@
                 var incCards = normalizeCreditCards(payload.creditCards || payload.cartoes);
                 creditCards = mergeMode ? mergeCreditCards(creditCards, incCards) : incCards;
 
+                // Se houver saldo negativo residual causado por fatura de cartão já marcada como paga, normaliza para R$ 0,00
+                var hasAnyPaidCardInvoice = creditCards.some(function (c) {
+                    return (Array.isArray(c.paidInvoicesHistory) && c.paidInvoicesHistory.length > 0) || c.status === 'paid';
+                });
+                if (hasAnyPaidCardInvoice && getTotalAvailableBalance() < 0) {
+                    salaryBalance = 0;
+                    salesBalance = 0;
+                }
+
                 var rawGoals = Array.isArray(payload.goals) ? payload.goals : (payload.goals && typeof payload.goals === 'object' ? Object.values(payload.goals) : []);
                 if (mergeMode) {
                     var gMap = new Map();
@@ -2864,7 +2874,14 @@
                         if (results[2]) creditCards = mergeCreditCards(creditCards, results[2]);
                         if (results[3]) creditCards = mergeCreditCards(creditCards, results[3]);
                     }
-                    saveState(true);
+                    var hasPaidHist = creditCards.some(function (c) {
+                        return (Array.isArray(c.paidInvoicesHistory) && c.paidInvoicesHistory.length > 0) || c.status === 'paid';
+                    });
+                    if (hasPaidHist && getTotalAvailableBalance() < 0) {
+                        salaryBalance = 0;
+                        salesBalance = 0;
+                    }
+                    saveState(false);
                     renderAll();
                 } catch (e) {}
             }
@@ -4165,7 +4182,8 @@
                 var ym = baseIso.slice(0, 7);
                 var hist = Array.isArray(card.paidInvoicesHistory) ? card.paidInvoicesHistory : [];
                 var periodLabel = formatPeriodMonthYear(ym);
-                var isMonthAlreadyPaid = hist.some(function (h) { return h && h.periodLabel === periodLabel; });
+                var isMonthAlreadyPaid = hist.some(function (h) { return h && h.periodLabel === periodLabel; })
+                    || (card.status === 'paid' && ym === getCurrentYearMonth());
                 if (isMonthAlreadyPaid) {
                     return addMonthsToIsoDate(baseIso, 1);
                 }
@@ -4856,19 +4874,19 @@
                               '</div>'
                             : '';
 
-                        return '<div class="bg-white border border-slate-200 rounded-xl p-2.5">' +
-                            '<div class="flex items-center justify-between gap-2">' +
-                                '<div class="min-w-0 flex-1">' +
-                                    '<p class="text-xs font-extrabold text-slate-900 break-words">' + titleWithClient + '</p>' +
-                                    '<div class="flex flex-wrap items-center gap-1.5 mt-0.5">' +
-                                        '<span class="text-[10px] font-bold text-slate-600">' + refMonthText + '</span>' +
-                                        pStBadge +
-                                    '</div>' +
+                        return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">' +
+                            '<div class="flex items-start justify-between gap-2">' +
+                                '<p class="text-xs font-extrabold text-slate-900 leading-snug flex-1 min-w-0">' + titleWithClient + '</p>' +
+                                '<span class="text-xs sm:text-sm font-black text-slate-900 whitespace-nowrap flex-shrink-0">' + formatCurrency(monthlySlice) + '</span>' +
+                            '</div>' +
+                            '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
+                                '<div class="flex flex-wrap items-center gap-1.5">' +
+                                    '<span class="text-[10px] font-bold text-slate-600">' + refMonthText + '</span>' +
+                                    pStBadge +
                                 '</div>' +
-                                '<div class="flex items-center gap-1.5 flex-shrink-0">' +
-                                    '<span class="text-xs sm:text-sm font-black text-slate-900">' + formatCurrency(monthlySlice) + '</span>' +
-                                    (!isItemPaid ? '<button type="button" data-pay-single-purchase="' + detKey + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '') +
-                                    '<button type="button" data-toggle-purchase-detail="' + detKey + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">' +
+                                '<div class="flex items-center gap-1.5 ml-auto">' +
+                                    (!isItemPaid ? '<button type="button" data-pay-single-purchase="' + detKey + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '') +
+                                    '<button type="button" data-toggle-purchase-detail="' + detKey + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">' +
                                         (isDetailOpen ? 'Ocultar' : 'Detalhes') +
                                     '</button>' +
                                 '</div>' +
