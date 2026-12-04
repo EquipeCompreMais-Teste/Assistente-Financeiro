@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -12,7 +13,13 @@
     <script>
         (function () {
             try {
-                var svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23020c06'/%3E%3Crect x='14' y='14' width='484' height='484' rx='86' fill='none' stroke='%2310b981' stroke-width='16'/%3E%3Ctext x='256' y='348' font-family='Arial,sans-serif' font-weight='900' font-size='320' fill='%23ffffff' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E";
+                var svgIcon = "data:image/svg+xml," + encodeURIComponent(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+                    '<rect width="512" height="512" rx="96" fill="#020c06"/>' +
+                    '<rect x="14" y="14" width="484" height="484" rx="84" fill="none" stroke="#10b981" stroke-width="18"/>' +
+                    '<text x="256" y="350" font-family="Arial,sans-serif" font-weight="900" font-size="330" fill="#ffffff" text-anchor="middle">$</text>' +
+                    '</svg>'
+                );
                 var manifestObj = {
                     name: 'Zyon Finance — Assistente Financeiro',
                     short_name: 'Zyon Finance',
@@ -23,20 +30,14 @@
                     background_color: '#020c06',
                     theme_color: '#020c06',
                     icons: [
-                        { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
-                        { src: svgIcon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+                        { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: svgIcon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
                     ]
                 };
                 var mLink = document.createElement('link');
                 mLink.rel = 'manifest';
                 mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
                 document.head.appendChild(mLink);
-
-                var iLink = document.createElement('link');
-                iLink.rel = 'icon';
-                iLink.type = 'image/svg+xml';
-                iLink.href = svgIcon;
-                document.head.appendChild(iLink);
             } catch (e) {}
         })();
     </script>
@@ -559,7 +560,7 @@
                 </div>
 
                 <div class="flex items-center justify-between gap-2">
-                    <span id="mainTotalPeriodTag" class="text-[10px] font-semibold text-emerald-300/80">Período</span>
+                    <span id="mainTotalPeriodTag" class="text-[10px] font-semibold text-emerald-300/80">Período atual</span>
                     <button type="button" data-action="sync-cloud-now"
                         class="btn-press text-[10px] font-extrabold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 px-2.5 py-1 rounded-full cursor-pointer">
                         🔄 Sincronizar
@@ -667,7 +668,7 @@
 
                 <!-- Campo de Pergunta Rápida -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Quais as minhas contas? ou Cadastrar conta..."
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Quais as minhas contas? ou Cadastrar nova conta..."
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">
@@ -681,7 +682,7 @@
                     <div class="flex flex-wrap justify-center gap-1.5">
                         <button type="button" data-voice-prompt="Quais as minhas contas?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
-                            "Quais as minhas contas?"
+                            "Quais minhas contas?"
                         </button>
                         <button type="button" data-voice-prompt="Resumo das minhas finanças neste mês"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
@@ -718,7 +719,7 @@
 
         <main class="max-w-md sm:max-w-lg w-full mx-auto p-4 space-y-3.5 pb-12">
 
-            <!-- 1º BLOCO RECOLHÍVEL: VISÃO GERAL & SALDOS (OTIMIZADO E SEM REPETIÇÕES) -->
+            <!-- 1º BLOCO RECOLHÍVEL: VISÃO GERAL & SALDOS (LIMPO E OTIMIZADO) -->
             <section class="bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] border border-emerald-500/25 text-white rounded-3xl p-4 shadow-md space-y-3">
                 <button type="button" data-collapse-target="overviewConsolidatedBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0">
@@ -730,22 +731,21 @@
                             <p id="overviewPeriodLabel" class="text-[11px] text-emerald-300/90 truncate">Período selecionado</p>
                         </div>
                     </div>
-                    <span id="overviewNetPill" class="text-[11px] font-extrabold px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 flex-shrink-0">Dez/2026</span>
                 </button>
 
                 <div id="overviewConsolidatedBody" class="space-y-3 pt-1">
-                    <!-- Filtro de Mês e Ano no Topo -->
+                    <!-- Filtro de Mês / Ano no Topo -->
                     <div class="bg-[#020d08]/85 border border-emerald-500/25 rounded-2xl p-2.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período:</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período de Visualização:</span>
                             <button type="button" data-action="toggle-privacy"
                                 class="btn-press bg-white/10 hover:bg-white/20 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold cursor-pointer">
                                 👁️ Privacidade
                             </button>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
-                            <select id="topPeriodMonthSelect" aria-label="Mês do período no topo"
-                                class="w-full bg-[#061f14] border border-emerald-500/35 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white">
+                            <select id="topPeriodMonthSelect" aria-label="Mês do período"
+                                class="w-full bg-[#062416] border border-emerald-500/35 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white">
                                 <option value="01">Janeiro</option>
                                 <option value="02">Fevereiro</option>
                                 <option value="03">Março</option>
@@ -759,75 +759,58 @@
                                 <option value="11">Novembro</option>
                                 <option value="12">Dezembro</option>
                             </select>
-                            <select id="topPeriodYearSelect" aria-label="Ano do período no topo"
-                                class="w-full bg-[#061f14] border border-emerald-500/35 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white"></select>
+                            <select id="topPeriodYearSelect" aria-label="Ano do período"
+                                class="w-full bg-[#062416] border border-emerald-500/35 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white"></select>
                         </div>
                     </div>
 
-                    <!-- Quadro Único de Total Geral: Quanto Tem | Quanto Gastou | Quanto Sobrou -->
-                    <div class="bg-[#020d08]/90 border border-emerald-500/25 rounded-2xl p-3 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Geral</span>
-                            <button type="button" data-action="open-edit-balance"
-                                class="btn-press bg-[#06281a] hover:bg-[#0a3b27] border border-emerald-400/35 text-emerald-200 text-[11px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer flex-shrink-0">
-                                Ajustar Saldos
-                            </button>
+                    <!-- Quadro Total Geral: Quanto Tem | Quanto Gastou | Quanto Sobrou -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-[#020d08]/85 border border-emerald-500/20 rounded-2xl p-2.5">
+                        <div class="min-w-0">
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Tem</span>
+                            <span id="mgmtTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <div class="min-w-0">
-                                <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Tem</span>
-                                <span id="mgmtTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
-                            </div>
-                            <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
-                                <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Gastou</span>
-                                <span id="mgmtTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
-                            </div>
-                            <div class="min-w-0 pl-0.5">
-                                <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Sobrou</span>
-                                <span id="mgmtTotalBalanceDisplay" class="block text-xs sm:text-sm font-black text-white truncate mt-0.5">R$ 0,00</span>
-                            </div>
+                        <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Gastou</span>
+                            <span id="mgmtTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
+                        </div>
+                        <div class="min-w-0 pl-0.5">
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Sobrou</span>
+                            <span id="mgmtTotalLeftDisplay" class="block text-xs sm:text-sm font-black text-white truncate mt-0.5">R$ 0,00</span>
                         </div>
                     </div>
 
-                    <!-- Saldos por Carteira -->
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="bg-[#020d08]/80 border border-emerald-500/25 rounded-2xl p-2.5 min-w-0">
-                            <span class="block text-[10px] font-extrabold uppercase text-slate-400">Renda Principal</span>
-                            <span id="mgmtSalaryBalanceDisplay" class="block text-sm font-black text-white mt-0.5 truncate">R$ 0,00</span>
-                            <span id="mgmtSalaryBreakdownDisplay" class="block text-[9px] text-emerald-300/90 mt-0.5 leading-tight break-words">Entradas: R$ 0,00</span>
-                        </div>
-                        <div class="bg-[#020d08]/80 border border-amber-500/30 rounded-2xl p-2.5 min-w-0">
-                            <span id="mgmtSecondaryCardTitle" class="block text-[10px] font-extrabold uppercase text-amber-300 truncate">Saldo de Vendas</span>
-                            <span id="mgmtSalesBalanceDisplay" class="block text-sm font-black text-amber-300 mt-0.5 truncate">R$ 0,00</span>
-                            <span id="mgmtSalesEstimateDisplay" class="block text-[9px] text-slate-400 mt-0.5 leading-tight truncate">Est. mês: R$ 0,00</span>
-                        </div>
-                    </div>
-
-                    <!-- Ações Rápidas: + Novo Recebimento & Compartilhar Resumo -->
-                    <div class="grid grid-cols-2 gap-2">
+                    <!-- Ações Rápidas -->
+                    <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" data-action="open-unified-receipt"
-                            class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
-                            + Novo Recebimento
+                            class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold py-2.5 px-2 rounded-xl text-center shadow-md cursor-pointer">
+                            + Recebimento
+                        </button>
+                        <button type="button" data-action="open-edit-balance"
+                            class="btn-press bg-[#06281a] hover:bg-[#0a3b27] border border-emerald-400/35 text-emerald-200 text-[11px] font-extrabold py-2.5 px-2 rounded-xl text-center cursor-pointer">
+                            Ajustar Saldos
                         </button>
                         <button type="button" data-action="share-executive-summary"
-                            class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
-                            📤 Compartilhar Resumo
+                            class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold py-2.5 px-2 rounded-xl text-center shadow-md cursor-pointer">
+                            📤 Resumo
                         </button>
                     </div>
 
-                    <!-- Fluxo do Período & Gráfico Últimos 3 Meses -->
-                    <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-2xl p-3 space-y-2">
-                        <div class="flex flex-wrap justify-between gap-1 text-[11px] font-extrabold">
-                            <span class="text-emerald-300">Entradas: <span id="overviewIncomeVal">R$ 0,00</span></span>
-                            <span class="text-rose-300">Saídas: <span id="overviewExpenseVal">R$ 0,00</span></span>
+                    <!-- Entradas vs. Saídas e Evolução -->
+                    <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-2xl p-3 space-y-2.5">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap justify-between gap-1 text-[11px] font-extrabold">
+                                <span class="text-emerald-300">Entradas: <span id="overviewIncomeVal">R$ 0,00</span></span>
+                                <span class="text-rose-300">Saídas: <span id="overviewExpenseVal">R$ 0,00</span></span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden flex border border-emerald-500/20">
+                                <div id="overviewIncomeBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
+                                <div id="overviewExpenseBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
+                            </div>
+                            <p id="overviewFutureNote" class="text-[10px] text-slate-300"></p>
                         </div>
-                        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden flex border border-emerald-500/20">
-                            <div id="overviewIncomeBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
-                            <div id="overviewExpenseBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
-                        </div>
-                        <p id="overviewFutureNote" class="text-[10px] text-slate-300"></p>
 
-                        <div class="pt-1.5 border-t border-emerald-500/15 space-y-1">
+                        <div class="pt-1.5 border-t border-emerald-500/15 space-y-1.5">
                             <div class="flex items-center justify-between text-[10px] font-bold text-slate-300">
                                 <span>Evolução Últimos 3 Meses</span>
                                 <span class="text-emerald-300">Entradas vs. Saídas</span>
@@ -843,7 +826,7 @@
                                 <svg data-collapse-arrow="receiptsHistoryBody" class="w-3.5 h-3.5 text-emerald-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                                 </svg>
-                                <span id="receiptsHistoryTitle" class="text-xs font-extrabold text-emerald-300 truncate">Recebimentos Cadastrados (0)</span>
+                                <span id="receiptsHistoryTitle" class="text-xs font-extrabold text-emerald-300 truncate">Recebimentos do Período (0)</span>
                             </div>
                             <span class="text-[10px] text-slate-400 flex-shrink-0">Ver / Editar</span>
                         </button>
@@ -926,7 +909,7 @@
                 </div>
             </section>
 
-            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO -->
+            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (COM FILTRO DE MÊS E ANO) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -945,6 +928,35 @@
                 </div>
 
                 <div id="creditCardsBody" class="space-y-3 pt-1">
+                    <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Filtrar compras por período:</span>
+                            <button type="button" data-action="cards-period-all" id="btnCardsPeriodAll"
+                                class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-[#06281a] text-white cursor-pointer">
+                                Todos os Meses
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="cardsPeriodMonthSelect" aria-label="Mês do cartão"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-slate-800">
+                                <option value="all">Todos os Meses</option>
+                                <option value="01">Janeiro</option>
+                                <option value="02">Fevereiro</option>
+                                <option value="03">Março</option>
+                                <option value="04">Abril</option>
+                                <option value="05">Maio</option>
+                                <option value="06">Junho</option>
+                                <option value="07">Julho</option>
+                                <option value="08">Agosto</option>
+                                <option value="09">Setembro</option>
+                                <option value="10">Outubro</option>
+                                <option value="11">Novembro</option>
+                                <option value="12">Dezembro</option>
+                            </select>
+                            <select id="cardsPeriodYearSelect" aria-label="Ano do cartão"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-slate-800"></select>
+                        </div>
+                    </div>
                     <div id="creditCardsListContainer" class="space-y-3"></div>
                 </div>
             </section>
@@ -989,7 +1001,7 @@
                         </p>
                     </div>
 
-                    <!-- Busca Instantânea e Filtro Rápido por Situação -->
+                    <!-- Busca Instantânea e Filtro Rápido por Situação (Todas, A Pagar ou Pago) -->
                     <div class="space-y-2">
                         <input type="text" id="txSearchInput" placeholder="Buscar conta, categoria ou loja..."
                             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600">
@@ -1187,21 +1199,21 @@
         </main>
     </div>
 
-    <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO ==================== -->
+    <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO (COM PARCELAS E OBSERVAÇÃO) ==================== -->
     <div id="unifiedReceiptModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between">
                 <div>
                     <h3 id="unifiedReceiptModalTitle" class="text-base font-black text-slate-900">Novo Recebimento</h3>
-                    <p class="text-[11px] text-emerald-700 font-bold">Defina livremente a natureza e parcelas</p>
+                    <p class="text-[11px] text-emerald-700 font-bold">Defina natureza, parcelas e observação opcional</p>
                 </div>
                 <button type="button" data-close-modal="unifiedReceiptModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
             </div>
 
             <div class="space-y-2.5">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Natureza / Tipo do Recebimento</label>
-                    <input type="text" id="urNatureInput" list="urNatureSuggestions" placeholder="Digite a natureza (ex: Salário, Vendas, Comissão, Aluguel...)"
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Natureza do Recebimento</label>
+                    <input type="text" id="urNatureInput" list="urNatureSuggestions" placeholder="Ex: Salário, Vendas, Comissão, Aluguel..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-extrabold bg-white text-slate-900 focus:outline-none focus:border-emerald-600">
                     <datalist id="urNatureSuggestions">
                         <option value="Salário">
@@ -1214,7 +1226,7 @@
 
                 <div id="urStandardFieldsWrapper" class="space-y-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Pagador / Empresa (editável)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Pagador / Empresa (opcional)</label>
                         <input type="text" id="urPayerInput" placeholder="Ex: Empresa, Cliente, INSS..."
                             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-600">
                     </div>
@@ -1242,20 +1254,26 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Valor (R$)</label>
                         <input type="number" step="0.01" id="urAmountInput" placeholder="0,00"
-                            class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm font-bold focus:outline-none focus:border-emerald-600">
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-emerald-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Parcelas</label>
+                        <input type="number" min="1" max="120" id="urInstallmentsInput" value="1" placeholder="1"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-center focus:outline-none focus:border-emerald-600">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Data</label>
                         <input type="date" id="urDateInput"
                             class="w-full border border-slate-300 rounded-xl px-2 py-2.5 text-xs focus:outline-none focus:border-emerald-600">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Qtd. Parcelas</label>
-                        <input type="number" min="1" max="120" id="urInstallmentsInput" value="1" placeholder="1"
-                            class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm font-bold text-center focus:outline-none focus:border-emerald-600">
-                    </div>
                 </div>
-                <p class="text-[10px] text-slate-500 -mt-1">Se informar mais de 1 parcela (ex.: 3), repete mensalmente como 1/3, 2/3, 3/3.</p>
+                <p id="urInstallmentPreview" class="text-[11px] font-bold text-emerald-700">1x (Recebimento único)</p>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
+                    <input type="text" id="urObservationInput" placeholder="Ex: Referente ao serviço prestado..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+                </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Situação do Recebimento</label>
@@ -1265,15 +1283,9 @@
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
-                    <input type="text" id="urObservationInput" placeholder="Alguma anotação ou detalhe extra..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600">
-                </div>
-
                 <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
                     <input type="checkbox" id="urRecurringCheckbox" class="w-4 h-4 accent-emerald-600">
-                    <span class="text-xs font-bold text-slate-800">Repetir automaticamente todo mês (fixo)</span>
+                    <span class="text-xs font-bold text-slate-800">Repetir automaticamente todo mês</span>
                 </label>
             </div>
 
@@ -1348,7 +1360,7 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: CADASTRAR / EDITAR CONTA OU DESPESA ==================== -->
+    <!-- ==================== MODAL: CADASTRAR / EDITAR CONTA OU DESPESA (COM PARCELAS E OBSERVAÇÃO) ==================== -->
     <div id="transactionModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between">
@@ -1370,20 +1382,21 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Valor (R$)</label>
                         <input type="number" step="0.01" id="txAmountInput" placeholder="0,00"
-                            class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm font-bold">
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Parcelas</label>
+                        <input type="number" min="1" max="120" id="txInstallmentsInput" value="1" placeholder="1"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-center">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Vencimento</label>
                         <input type="date" id="txDateInput"
                             class="w-full border border-slate-300 rounded-xl px-2 py-2.5 text-xs">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Qtd. Parcelas</label>
-                        <input type="number" min="1" max="120" id="txInstallmentsInput" value="1" placeholder="1"
-                            class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm font-bold text-center">
-                    </div>
                 </div>
-                <p class="text-[10px] text-slate-500 -mt-1">Se informar mais de 1 parcela (ex.: 3), repete mensalmente como 1/3, 2/3, 3/3 até concluir.</p>
+                <p id="txInstallmentPreview" class="text-[11px] font-bold text-emerald-700">1x (Parcela única)</p>
+
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Categoria</label>
@@ -1397,19 +1410,21 @@
                         </select>
                     </div>
                 </div>
+
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
-                    <input type="text" id="txObservationInput" placeholder="Alguma anotação ou detalhe extra..."
-                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                    <input type="text" id="txObservationInput" placeholder="Ex: Débito automático, boleto no e-mail..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
                 </div>
+
                 <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
                     <input type="checkbox" id="txRecurringCheckbox" class="w-4 h-4 accent-emerald-600">
-                    <span class="text-xs font-bold text-slate-800">Conta Recorrente (repete todo mês fixo)</span>
+                    <span class="text-xs font-bold text-slate-800">Conta Recorrente (repete todo mês)</span>
                 </label>
             </div>
             <div class="flex gap-2 pt-2">
-                <button type="button" data-close-modal="transactionModal" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
-                <button type="button" data-action="save-transaction" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl">Salvar</button>
+                <button type="button" data-close-modal="transactionModal" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl cursor-pointer">Cancelar</button>
+                <button type="button" data-action="save-transaction" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl cursor-pointer">Salvar</button>
             </div>
         </div>
     </div>
@@ -1800,6 +1815,7 @@
             };
 
             var selectedPeriod = getCurrentYearMonth();
+            var selectedCardsPeriod = 'all';
             var selectedCategoryFilter = 'all';
             var receiptsViewMode = 'list';
             var txSearchQuery = '';
@@ -1869,18 +1885,18 @@
                 if (m > 12) { m = 1; y++; }
                 return y + '-' + String(m).padStart(2, '0');
             }
-            function addMonthsToIsoDate(baseIso, monthsToAdd) {
+            function addMonthsToIsoDate(baseIso, offsetMonths) {
                 var clean = String(baseIso || getTodayIso()).split('T')[0];
                 var parts = clean.split('-').map(Number);
                 if (parts.length !== 3) return getTodayIso();
                 var y = parts[0];
-                var m = (parts[1] - 1) + Number(monthsToAdd || 0);
+                var m = (parts[1] - 1) + Number(offsetMonths || 0);
                 var d = parts[2];
                 var targetYear = y + Math.floor(m / 12);
                 var targetMonth = ((m % 12) + 12) % 12;
                 var maxDays = new Date(targetYear, targetMonth + 1, 0).getDate();
-                var safeDay = Math.min(d, maxDays);
-                return targetYear + '-' + String(targetMonth + 1).padStart(2, '0') + '-' + String(safeDay).padStart(2, '0');
+                var clampedDay = Math.min(d, maxDays);
+                return targetYear + '-' + String(targetMonth + 1).padStart(2, '0') + '-' + String(clampedDay).padStart(2, '0');
             }
             function formatPeriodMonthYear(ym) {
                 var p = String(ym || getCurrentYearMonth()).split('-');
@@ -1898,6 +1914,14 @@
                 if (!iso || iso.indexOf('-') < 0) return iso || '';
                 var p = iso.split('T')[0].split('-');
                 return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+            }
+            function normalizeDateToIso(rawDt) {
+                if (!rawDt) return '';
+                var s = String(rawDt).trim().split('T')[0];
+                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                var br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (br) return br[3] + '-' + br[2].padStart(2, '0') + '-' + br[1].padStart(2, '0');
+                return '';
             }
             function getGreetingByHour() {
                 var h = new Date().getHours();
@@ -2017,6 +2041,7 @@
                 return newCat;
             }
 
+            // ==================== ÍCONE PWA ====================
             function setupDynamicPwaManifest() {
                 try {
                     window.addEventListener('beforeinstallprompt', function (ev) {
@@ -2436,24 +2461,25 @@
                 }
             }
 
-            // ==================== PERSISTÊNCIA & BLINDAGEM SILENCIOSA ====================
+            // ==================== PERSISTÊNCIA & RECUPERAÇÃO DE TODOS OS DADOS ====================
             function normalizeCreditCards(cardsInput) {
                 if (!cardsInput) return [];
                 var rawArr = Array.isArray(cardsInput) ? cardsInput : (typeof cardsInput === 'object' ? Object.values(cardsInput) : []);
                 return rawArr.filter(function (c) {
-                    return c && typeof c === 'object' && (c.name || c.cardName || c.banco || c.limit || c.limite || c.purchases || c.compras);
+                    return c && typeof c === 'object' && (c.name || c.cardName || c.banco || c.limit || c.limite || c.purchases || c.compras || c.itens);
                 }).map(function (c, idx) {
-                    var rawP = Array.isArray(c.purchases) ? c.purchases
-                        : (c.purchases && typeof c.purchases === 'object' ? Object.values(c.purchases)
-                            : (Array.isArray(c.compras) ? c.compras : []));
+                    var rawSource = c.purchases || c.compras || c.itens || [];
+                    var rawP = Array.isArray(rawSource) ? rawSource
+                        : (rawSource && typeof rawSource === 'object' ? Object.values(rawSource) : []);
                     var purchases = rawP.filter(function (p) { return p && typeof p === 'object'; }).map(function (p, pIdx) {
+                        var normDate = normalizeDateToIso(p.purchaseDate || p.date || p.data || p.vencimento);
                         return {
                             id: p.id || ('cp_' + Date.now() + '_' + idx + '_' + pIdx),
-                            store: p.store || p.loja || '',
+                            store: p.store || p.loja || p.estabelecimento || '',
                             description: p.description || p.descricao || p.nome || 'Compra',
                             amount: Number(p.amount || p.valor || 0),
                             installments: p.installments || p.parcelas || '1x',
-                            purchaseDate: p.purchaseDate || p.date || p.data || getTodayIso()
+                            purchaseDate: normDate
                         };
                     });
                     return {
@@ -2590,10 +2616,8 @@
                 renderAll();
 
                 var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                var fetchRestNode = function (nodePath) {
-                    return fetch(dbRest + '/' + nodePath + '.json?t=' + Date.now())
-                        .then(function (r) { return r && r.ok ? r.json() : null; })
-                        .catch(function () { return null; });
+                var fetchRestNode = function (p) {
+                    return fetch(dbRest + '/' + p + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
                 };
 
                 try {
@@ -2601,10 +2625,14 @@
                         window.__afCloud.ready ? window.__afCloud.getPath('dados/perfis/' + userId) : fetchRestNode('perfis/' + userId),
                         window.__afCloud.ready ? window.__afCloud.getPath('dados/backups_perfis/' + userId) : fetchRestNode('backups_perfis/' + userId),
                         window.__afCloud.ready ? window.__afCloud.getPath('dados/cartoes') : fetchRestNode('cartoes'),
-                        window.__afCloud.ready ? window.__afCloud.getPath('dados/creditCards') : fetchRestNode('creditCards')
+                        window.__afCloud.ready ? window.__afCloud.getPath('dados/creditCards') : fetchRestNode('creditCards'),
+                        fetchRestNode('perfis/' + userId),
+                        fetchRestNode('backups_perfis/' + userId)
                     ]);
                     if (results[0]) applyProfilePayload(results[0], true);
                     if (results[1]) applyProfilePayload(results[1], true);
+                    if (results[4]) applyProfilePayload(results[4], true);
+                    if (results[5]) applyProfilePayload(results[5], true);
                     if (userId === 'joabe') {
                         if (results[2]) creditCards = mergeCreditCards(creditCards, results[2]);
                         if (results[3]) creditCards = mergeCreditCards(creditCards, results[3]);
@@ -2614,7 +2642,7 @@
                 } catch (e) {}
             }
 
-            // ==================== SAUDAÇÃO VARIADA, CURTA & OBJETIVA NO LOGIN ====================
+            // ==================== SAUDAÇÃO NO LOGIN ====================
             function greetUserOnLogin(userObj) {
                 if (!userObj || hasGreetedThisSession) return;
                 hasGreetedThisSession = true;
@@ -2626,14 +2654,12 @@
                     greeting + ', ' + name + '! Eu sou a Millynha, sua assistente financeira no Zyon Finance.',
                     greeting + ', ' + name + '! Millynha por aqui. Como posso ajudar nas suas finanças hoje?',
                     'Olá, ' + name + '! ' + greeting + '! Sou a Millynha, sua assistente no Zyon Finance. O que vamos organizar agora?',
-                    greeting + ', ' + name + '! Aqui é a Millynha. Pronta para cuidar dos seus recebimentos, cartões e metas!',
-                    greeting + ', ' + name + '! Que bom ver você no Zyon Finance. Eu sou a Millynha, pode falar o que precisa.'
+                    greeting + ', ' + name + '! Aqui é a Millynha. Pronta para cuidar dos seus recebimentos, cartões e metas!'
                 ];
                 var jarvisPool = [
                     greeting + ', ' + name + '! Eu sou o Jarvis, seu assistente financeiro no Zyon Finance.',
                     greeting + ', ' + name + '! Jarvis à disposição. Como posso ajudar nas suas finanças hoje?',
-                    'Olá, ' + name + '! ' + greeting + '! Aqui é o Jarvis no Zyon Finance. O que deseja organizar agora?',
-                    greeting + ', ' + name + '! Jarvis online e pronto para gerenciar seus recebimentos, cartões e metas!'
+                    'Olá, ' + name + '! ' + greeting + '! Aqui é o Jarvis no Zyon Finance. O que deseja organizar agora?'
                 ];
 
                 var pool = selectedAssistant === 'Jarvis' ? jarvisPool : millyPool;
@@ -2876,7 +2902,7 @@
                 }
             }
 
-            // ==================== PARSER DE VOZ, DATAS EXATAS, INTERVALOS E PERÍODOS ====================
+            // ==================== PARSER DE VOZ, INTERVALOS DE DATAS E PARCELAS ====================
             function parseSpokenAmount(text) {
                 var cleaned = String(text || '').replace(/r\$\s*/gi, '').replace(/(\d)\.(\d{3})/g, '$1$2').replace(',', '.');
                 var m = cleaned.match(/(\d+(?:\.\d+)?)/);
@@ -2884,8 +2910,51 @@
             }
 
             function parseSpokenInstallmentsCount(text) {
-                var m = String(text || '').toLowerCase().match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\b/i);
-                return m ? Math.max(1, Math.min(120, Number(m[1]))) : 1;
+                var norm = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                var m = norm.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?|meses)\b/);
+                if (m) return Math.max(1, Math.min(120, Number(m[1])));
+                return 1;
+            }
+
+            function createInstallmentTransactions(opts) {
+                var count = Math.max(1, Math.min(120, Number(opts.installmentsCount || 1)));
+                var baseDate = opts.date || getTodayIso();
+                var baseDesc = String(opts.description || '').trim();
+                var obs = String(opts.observation || '').trim();
+                var groupId = count > 1 ? ('grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)) : '';
+                var created = [];
+
+                for (var i = 0; i < count; i++) {
+                    var instDate = addMonthsToIsoDate(baseDate, i);
+                    var instTag = count > 1 ? (' (' + (i + 1) + '/' + count + ')') : '';
+                    var itemStatus = (i === 0 && opts.status === 'paid') ? 'paid' : 'pending';
+                    var txItem = {
+                        id: (opts.idPrefix || 'tx_') + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 4),
+                        description: baseDesc + instTag,
+                        baseDescription: baseDesc,
+                        store: opts.store || '',
+                        amount: Number(opts.amount || 0),
+                        date: instDate,
+                        category: opts.category || 'outros',
+                        type: opts.type || 'expense',
+                        incomeSource: opts.incomeSource || '',
+                        status: itemStatus,
+                        observation: obs,
+                        installmentIndex: i + 1,
+                        installmentTotal: count,
+                        installmentGroupId: groupId,
+                        isRecurring: Boolean(opts.isRecurring)
+                    };
+                    transactions.unshift(txItem);
+                    created.push(txItem);
+
+                    if (itemStatus === 'paid') {
+                        if (txItem.type === 'sale') salesBalance = Math.max(0, getSafeSalesBalance() + txItem.amount);
+                        else if (txItem.type === 'income') salaryBalance = Math.max(0, getSafeSalaryBalance() + txItem.amount);
+                        else salaryBalance = Math.max(0, getSafeSalaryBalance() - txItem.amount);
+                    }
+                }
+                return created;
             }
 
             function parseSpokenDate(text, fallbackPeriod) {
@@ -2896,9 +2965,24 @@
                     var d = new Date(now.getTime() + 86400000);
                     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
                 }
+                var fullNumeric = lower.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(20\d{2})/);
+                if (fullNumeric) {
+                    return fullNumeric[3] + '-' + String(Math.min(12, Number(fullNumeric[2]))).padStart(2, '0') + '-' + String(Math.min(31, Number(fullNumeric[1]))).padStart(2, '0');
+                }
                 var dm = lower.match(/(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/);
                 if (dm) {
                     return now.getFullYear() + '-' + String(Math.min(12, Number(dm[2]))).padStart(2, '0') + '-' + String(Math.min(31, Number(dm[1]))).padStart(2, '0');
+                }
+                var monthNamesMap = {
+                    'janeiro': '01', 'fevereiro': '02', 'marco': '03', 'abril': '04',
+                    'maio': '05', 'junho': '06', 'julho': '07', 'agosto': '08',
+                    'setembro': '09', 'outubro': '10', 'novembro': '11', 'dezembro': '12'
+                };
+                var norm = lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bprimeiro\b/g, '1');
+                var extM = norm.match(/\b(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(20\d{2}))?/);
+                if (extM) {
+                    var yr = extM[3] || String(now.getFullYear());
+                    return yr + '-' + monthNamesMap[extM[2]] + '-' + String(Math.min(31, Number(extM[1]))).padStart(2, '0');
                 }
                 var dayM = lower.match(/(?:dia|vencimento)\s*(\d{1,2})/i);
                 if (dayM) {
@@ -2907,208 +2991,160 @@
                 return getTodayIso();
             }
 
-            function extractRequestedPeriodFromText(lowerText) {
-                var norm = String(lowerText || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                var currentYm = getCurrentYearMonth();
-                if (/\b(mes\s+passado|ultimo\s+mes|mes\s+anterior)\b/.test(norm)) {
-                    return getPrevYearMonth(currentYm);
-                }
-                if (/\b(proximo\s+mes|mes\s+que\s+vem|mes\s+seguinte)\b/.test(norm)) {
-                    return getNextYearMonth(currentYm);
-                }
-                if (/\b(este\s+mes|esse\s+mes|mes\s+atual|hoje|agora|desse\s+mes|deste\s+mes)\b/.test(norm)) {
-                    return currentYm;
-                }
-
-                var monthMap = [
-                    { re: /\bjaneiro\b/, m: '01' },
-                    { re: /\bfevereiro\b/, m: '02' },
-                    { re: /\bmarco\b/, m: '03' },
-                    { re: /\babril\b/, m: '04' },
-                    { re: /\bmaio\b/, m: '05' },
-                    { re: /\bjunho\b/, m: '06' },
-                    { re: /\bjulho\b/, m: '07' },
-                    { re: /\bagosto\b/, m: '08' },
-                    { re: /\bsetembro\b/, m: '09' },
-                    { re: /\boutubro\b/, m: '10' },
-                    { re: /\bnovembro\b/, m: '11' },
-                    { re: /\bdezembro\b/, m: '12' }
-                ];
-                var yearMatch = norm.match(/\b(20\d{2})\b/);
-                var targetYear = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
-                for (var i = 0; i < monthMap.length; i++) {
-                    if (monthMap[i].re.test(norm)) {
-                        return targetYear + '-' + monthMap[i].m;
-                    }
-                }
-                return null;
-            }
-
             function extractDateRangeFromText(rawText) {
-                var norm = String(rawText || '').toLowerCase()
-                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                var norm = String(rawText || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
                     .replace(/\bprimeiro\b/g, '1')
-                    .replace(/\b1o\b/g, '1')
-                    .replace(/\b1º\b/g, '1')
-                    .replace(/\b1°\b/g, '1');
+                    .replace(/\b1o\b|\b1º\b/g, '1');
 
-                var monthWords = {
-                    janeiro: '01', fevereiro: '02', marco: '03', abril: '04',
-                    maio: '05', junho: '06', julho: '07', agosto: '08',
-                    setembro: '09', outubro: '10', novembro: '11', dezembro: '12'
-                };
                 var now = new Date();
-                var defaultYear = String(now.getFullYear());
-                var defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+                var currentYear = now.getFullYear();
+                var currentYm = getCurrentYearMonth();
+
+                var monthNamesMap = {
+                    'janeiro': '01', 'fevereiro': '02', 'marco': '03', 'abril': '04',
+                    'maio': '05', 'junho': '06', 'julho': '07', 'agosto': '08',
+                    'setembro': '09', 'outubro': '10', 'novembro': '11', 'dezembro': '12'
+                };
 
                 if (/\bhoje\b/.test(norm)) {
-                    var tIso = getTodayIso();
-                    return { startIso: tIso, endIso: tIso, label: 'hoje (' + formatDateBr(tIso) + ')' };
+                    var td = getTodayIso();
+                    return { startIso: td, endIso: td, ym: td.slice(0, 7), label: 'hoje (' + formatDateBr(td) + ')', isSingleDay: true };
                 }
                 if (/\bamanha\b/.test(norm)) {
                     var tm = new Date(now.getTime() + 86400000);
                     var tmIso = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
-                    return { startIso: tmIso, endIso: tmIso, label: 'amanhã (' + formatDateBr(tmIso) + ')' };
+                    return { startIso: tmIso, endIso: tmIso, ym: tmIso.slice(0, 7), label: 'amanhã (' + formatDateBr(tmIso) + ')', isSingleDay: true };
                 }
 
-                var slashDates = [];
-                var slashRe = /\b(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}|\d{2}))?\b/g;
-                var sm;
-                while ((sm = slashRe.exec(norm)) !== null) {
-                    var d1 = String(Math.min(31, Math.max(1, Number(sm[1])))).padStart(2, '0');
-                    var m1 = String(Math.min(12, Math.max(1, Number(sm[2])))).padStart(2, '0');
-                    var y1 = sm[3] ? (sm[3].length === 2 ? '20' + sm[3] : sm[3]) : defaultYear;
-                    slashDates.push(y1 + '-' + m1 + '-' + d1);
-                }
-                if (slashDates.length >= 2) {
-                    var sA = slashDates[0] <= slashDates[1] ? slashDates[0] : slashDates[1];
-                    var eA = slashDates[0] <= slashDates[1] ? slashDates[1] : slashDates[0];
-                    return { startIso: sA, endIso: eA, label: 'de ' + formatDateBr(sA) + ' até ' + formatDateBr(eA) };
-                }
-                if (slashDates.length === 1) {
-                    return { startIso: slashDates[0], endIso: slashDates[0], label: 'o dia ' + formatDateBr(slashDates[0]) };
+                var numRange = norm.match(/(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\s*(?:a|ate|até|-)\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/);
+                if (numRange) {
+                    var y1 = numRange[3] || numRange[6] || String(currentYear);
+                    var y2 = numRange[6] || numRange[3] || String(currentYear);
+                    var sIso = y1 + '-' + String(Number(numRange[2])).padStart(2, '0') + '-' + String(Number(numRange[1])).padStart(2, '0');
+                    var eIso = y2 + '-' + String(Number(numRange[5])).padStart(2, '0') + '-' + String(Number(numRange[4])).padStart(2, '0');
+                    return { startIso: sIso, endIso: eIso, ym: sIso.slice(0, 7), label: 'de ' + formatDateBr(sIso) + ' até ' + formatDateBr(eIso), isSingleDay: false };
                 }
 
-                var spokenDates = [];
-                var spokenRe = /(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(20\d{2}))?/g;
-                var spm;
-                while ((spm = spokenRe.exec(norm)) !== null) {
-                    var sd = String(Math.min(31, Math.max(1, Number(spm[1])))).padStart(2, '0');
-                    var sMonth = monthWords[spm[2]] || defaultMonth;
-                    var sYear = spm[3] || defaultYear;
-                    spokenDates.push(sYear + '-' + sMonth + '-' + sd);
+                var extRange = norm.match(/(\d{1,2})(?:\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))?\s*(?:a|ate|até)\s*(?:o\s+dia\s+|dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(20\d{2}))?/);
+                if (extRange) {
+                    var mEnd = monthNamesMap[extRange[4]];
+                    var mStart = extRange[2] ? monthNamesMap[extRange[2]] : mEnd;
+                    var yrRange = extRange[5] || String(currentYear);
+                    var sExt = yrRange + '-' + mStart + '-' + String(Number(extRange[1])).padStart(2, '0');
+                    var eExt = yrRange + '-' + mEnd + '-' + String(Number(extRange[3])).padStart(2, '0');
+                    return { startIso: sExt, endIso: eExt, ym: sExt.slice(0, 7), label: 'de ' + formatDateBr(sExt) + ' até ' + formatDateBr(eExt), isSingleDay: false };
                 }
-                if (spokenDates.length >= 2) {
-                    var sB = spokenDates[0] <= spokenDates[1] ? spokenDates[0] : spokenDates[1];
-                    var eB = spokenDates[0] <= spokenDates[1] ? spokenDates[1] : spokenDates[0];
-                    return { startIso: sB, endIso: eB, label: 'de ' + formatDateBr(sB) + ' até ' + formatDateBr(eB) };
+
+                var singleNum = norm.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\b/);
+                if (singleNum) {
+                    var yS = singleNum[3] || String(currentYear);
+                    var dS = yS + '-' + String(Number(singleNum[2])).padStart(2, '0') + '-' + String(Number(singleNum[1])).padStart(2, '0');
+                    return { startIso: dS, endIso: dS, ym: dS.slice(0, 7), label: 'dia ' + formatDateBr(dS), isSingleDay: true };
                 }
-                if (spokenDates.length === 1) {
-                    var rangeBefore = norm.match(/\b(?:de\s+)?(\d{1,2})\s+(?:a|ate|ao)\s+(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(20\d{2}))?/);
-                    if (rangeBefore) {
-                        var rbMonth = monthWords[rangeBefore[3]] || defaultMonth;
-                        var rbYear = rangeBefore[4] || defaultYear;
-                        var rbStart = rbYear + '-' + rbMonth + '-' + String(Math.min(31, Number(rangeBefore[1]))).padStart(2, '0');
-                        var rbEnd = rbYear + '-' + rbMonth + '-' + String(Math.min(31, Number(rangeBefore[2]))).padStart(2, '0');
-                        return { startIso: rbStart, endIso: rbEnd, label: 'de ' + formatDateBr(rbStart) + ' até ' + formatDateBr(rbEnd) };
+
+                var singleExt = norm.match(/\b(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(20\d{2}))?\b/);
+                if (singleExt) {
+                    var yE = singleExt[3] || String(currentYear);
+                    var mE = monthNamesMap[singleExt[2]];
+                    var dE = yE + '-' + mE + '-' + String(Number(singleExt[1])).padStart(2, '0');
+                    return { startIso: dE, endIso: dE, ym: dE.slice(0, 7), label: 'dia ' + formatDateBr(dE), isSingleDay: true };
+                }
+
+                if (/\b(mes\s+passado|ultimo\s+mes|mes\s+anterior)\b/.test(norm)) {
+                    var prevYm = getPrevYearMonth(currentYm);
+                    return { startIso: prevYm + '-01', endIso: prevYm + '-31', ym: prevYm, label: formatPeriodMonthYear(prevYm), isSingleDay: false };
+                }
+                if (/\b(proximo\s+mes|mes\s+que\s+vem|mes\s+seguinte)\b/.test(norm)) {
+                    var nextYm = getNextYearMonth(currentYm);
+                    return { startIso: nextYm + '-01', endIso: nextYm + '-31', ym: nextYm, label: formatPeriodMonthYear(nextYm), isSingleDay: false };
+                }
+                if (/\b(este\s+mes|esse\s+mes|mes\s+atual|mes\s+inteiro|todo\s+o\s+mes)\b/.test(norm)) {
+                    return { startIso: currentYm + '-01', endIso: currentYm + '-31', ym: currentYm, label: formatPeriodMonthYear(currentYm), isSingleDay: false };
+                }
+
+                var yearMatch = norm.match(/\b(20\d{2})\b/);
+                var targetYear = yearMatch ? yearMatch[1] : String(currentYear);
+                var monthKeys = Object.keys(monthNamesMap);
+                for (var i = 0; i < monthKeys.length; i++) {
+                    var mk = monthKeys[i];
+                    if (new RegExp('\\b' + mk + '\\b').test(norm)) {
+                        var ymFound = targetYear + '-' + monthNamesMap[mk];
+                        return { startIso: ymFound + '-01', endIso: ymFound + '-31', ym: ymFound, label: formatPeriodMonthYear(ymFound), isSingleDay: false };
                     }
-                    return { startIso: spokenDates[0], endIso: spokenDates[0], label: 'o dia ' + formatDateBr(spokenDates[0]) };
                 }
 
-                var dayRangeOnly = norm.match(/\b(?:de\s+|do\s+)?(?:dia\s+)?(\d{1,2})\s+(?:a|ate|ao)\s+(?:dia\s+)?(\d{1,2})\b/);
-                if (dayRangeOnly) {
-                    var drS = defaultYear + '-' + defaultMonth + '-' + String(Math.min(31, Number(dayRangeOnly[1]))).padStart(2, '0');
-                    var drE = defaultYear + '-' + defaultMonth + '-' + String(Math.min(31, Number(dayRangeOnly[2]))).padStart(2, '0');
-                    return { startIso: drS, endIso: drE, label: 'de ' + formatDateBr(drS) + ' até ' + formatDateBr(drE) };
-                }
-                var singleDayOnly = norm.match(/\bdia\s+(\d{1,2})\b/);
-                if (singleDayOnly) {
-                    var oneDay = defaultYear + '-' + defaultMonth + '-' + String(Math.min(31, Number(singleDayOnly[1]))).padStart(2, '0');
-                    return { startIso: oneDay, endIso: oneDay, label: 'o dia ' + formatDateBr(oneDay) };
-                }
-
-                var ym = extractRequestedPeriodFromText(norm);
-                if (ym) {
-                    return {
-                        startIso: ym + '-01',
-                        endIso: ym + '-31',
-                        monthYm: ym,
-                        label: formatPeriodMonthYear(ym)
-                    };
-                }
                 return null;
             }
 
-            function readBillsForDateRange(rangeObj, rawUserPrompt, userName, filterMode) {
-                var startIso = rangeObj.startIso;
-                var endIso = rangeObj.endIso;
-                var targetYm = rangeObj.monthYm || startIso.slice(0, 7);
-
-                selectedPeriod = targetYm;
+            function readBillsForDateRange(rangeObj, filterMode, userName, rawPromptText) {
+                selectedPeriod = rangeObj.ym;
                 renderAll();
 
                 var wantsOnlyPaid = filterMode === 'paid';
                 var wantsOnlyToPay = filterMode === 'to_pay';
 
-                var matchingBills = transactions.filter(function (t) {
+                var periodBills = transactions.filter(function (t) {
                     if (t.type !== 'expense') return false;
-                    var d = (t.date || '').slice(0, 10);
-                    if (!d || d < startIso || d > endIso) return false;
+                    var d = String(t.date || '').slice(0, 10);
+                    if (!d || d < rangeObj.startIso || d > rangeObj.endIso) return false;
                     if (wantsOnlyPaid) return t.status === 'paid';
                     if (wantsOnlyToPay) return t.status !== 'paid';
                     return true;
                 });
 
-                var matchingCards = creditCards.filter(function (c) {
-                    var dueDayStr = String(Math.min(31, Math.max(1, Number(c.dueDay || 10)))).padStart(2, '0');
-                    var cardDueIso = targetYm + '-' + dueDayStr;
-                    if (cardDueIso < startIso || cardDueIso > endIso) return false;
+                var periodCards = creditCards.filter(function (c) {
                     var inv = (Array.isArray(c.purchases) ? c.purchases : []).reduce(function (s, p) {
-                        return s + getPurchaseMonthlyImpactForPeriod(p, targetYm);
+                        return s + getPurchaseMonthlyImpactForPeriod(p, rangeObj.ym);
                     }, 0);
                     if (inv <= 0) return false;
+                    var dueDayStr = String(Number(c.dueDay || 10)).padStart(2, '0');
+                    var cardDueIso = rangeObj.ym + '-' + dueDayStr;
+                    if (cardDueIso < rangeObj.startIso || cardDueIso > rangeObj.endIso) return false;
                     if (wantsOnlyPaid) return c.status === 'paid';
                     if (wantsOnlyToPay) return c.status !== 'paid';
                     return true;
                 });
 
-                if (matchingBills.length === 0 && matchingCards.length === 0) {
+                if (periodBills.length === 0 && periodCards.length === 0) {
                     var emptyKind = wantsOnlyPaid ? 'nenhuma conta paga' : (wantsOnlyToPay ? 'nenhuma conta a pagar' : 'nenhuma conta cadastrada');
-                    speakText('Para ' + rangeObj.label + ', você não tem ' + emptyKind + ', ' + userName + '.', rawUserPrompt, false);
+                    speakText('Para ' + rangeObj.label + ', você não tem ' + emptyKind + ', ' + userName + '.', rawPromptText, false);
                     return;
                 }
 
                 var byCat = new Map();
-                matchingBills.forEach(function (b) {
+                periodBills.forEach(function (b) {
                     var meta = getCategoryMeta(b.category);
                     if (!byCat.has(meta.name)) byCat.set(meta.name, []);
                     byCat.get(meta.name).push(b);
                 });
 
                 var speechParts = [];
-                var totalSum = 0;
+                var totalPeriodSum = 0;
                 byCat.forEach(function (items, catName) {
-                    var catTxt = items.map(function (it) {
+                    var catItemsTxt = items.map(function (it) {
                         var val = Number(it.amount || 0);
-                        totalSum += val;
+                        totalPeriodSum += val;
                         var stWord = it.status === 'paid' ? 'Pago' : 'A Pagar';
-                        var dateNote = startIso !== endIso ? (' no dia ' + formatDateBr(it.date)) : '';
+                        var dateNote = rangeObj.isSingleDay ? '' : (' no dia ' + formatDateBr(it.date));
                         return it.description + ' de ' + formatRawCurrency(val) + dateNote + ' (' + stWord + ')';
                     }).join(', ');
-                    speechParts.push('na categoria ' + catName + ': ' + catTxt);
+                    speechParts.push('na categoria ' + catName + ': ' + catItemsTxt);
                 });
 
-                matchingCards.forEach(function (c) {
+                periodCards.forEach(function (c) {
                     var invAmt = (Array.isArray(c.purchases) ? c.purchases : []).reduce(function (s, p) {
-                        return s + getPurchaseMonthlyImpactForPeriod(p, targetYm);
+                        return s + getPurchaseMonthlyImpactForPeriod(p, rangeObj.ym);
                     }, 0);
-                    totalSum += invAmt;
+                    totalPeriodSum += invAmt;
                     var cStWord = c.status === 'paid' ? 'Pago' : 'A Pagar';
                     speechParts.push('fatura do cartão ' + c.name + ' de ' + formatRawCurrency(invAmt) + ' (' + cStWord + ')');
                 });
 
                 var introKind = wantsOnlyPaid ? 'contas pagas' : (wantsOnlyToPay ? 'contas a pagar' : 'contas');
-                speakText('Para ' + rangeObj.label + ', suas ' + introKind + ' são: ' + speechParts.join('; ') + '. O total soma ' + formatRawCurrency(totalSum) + '.', rawUserPrompt, false);
+                speakText('Para ' + rangeObj.label + ', suas ' + introKind + ' são: ' + speechParts.join('; ') + '. O total soma ' + formatRawCurrency(totalPeriodSum) + '.', rawPromptText, false);
             }
 
             function findCardBySpokenText(lowerText) {
@@ -3120,33 +3156,6 @@
                 }
                 if (creditCards.length === 1 && /cart[aã]o/i.test(lowerText)) return creditCards[0];
                 return null;
-            }
-
-            function createInstallmentTransactions(baseTx, totalInstallments) {
-                var count = Math.max(1, Math.min(120, Number(totalInstallments || 1)));
-                var groupId = 'inst_grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-                var cleanBaseDesc = String(baseTx.description || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
-                for (var idx = 0; idx < count; idx++) {
-                    var instDate = addMonthsToIsoDate(baseTx.date, idx);
-                    var instLabel = count > 1 ? (' (' + (idx + 1) + '/' + count + ')') : '';
-                    var instStatus = idx === 0 ? baseTx.status : 'pending';
-                    transactions.unshift({
-                        id: (idx === 0 && baseTx.id) ? baseTx.id : ('tx_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5)),
-                        description: cleanBaseDesc + instLabel,
-                        store: baseTx.store || '',
-                        amount: Number(baseTx.amount || 0),
-                        date: instDate,
-                        category: baseTx.category || 'outros',
-                        type: baseTx.type || 'expense',
-                        incomeSource: baseTx.incomeSource || '',
-                        status: instStatus,
-                        isRecurring: Boolean(baseTx.isRecurring),
-                        installmentsTotal: count,
-                        installmentNumber: idx + 1,
-                        installmentGroupId: count > 1 ? groupId : '',
-                        observation: baseTx.observation || ''
-                    });
-                }
             }
 
             async function handleVoiceCommand(rawText) {
@@ -3208,24 +3217,23 @@
                     }
                 }
 
-                // FLUXO ATIVO POR VOZ
+                // FLUXOS INTERATIVOS DA IA
                 if (voiceFlowState) {
                     if (lower === 'cancelar' || lower === 'cancela') {
                         voiceFlowState = null;
-                        speakText('Tudo certo, ' + userName + ', cancelei esse lançamento. Como mais posso ajudar?', text, false);
+                        speakText('Tudo certo, ' + userName + ', cancelei essa consulta. Como mais posso ajudar?', text, false);
                         return;
                     }
 
-                    // RESPOSTA DA DATA OU PERÍODO PARA CONSULTA DE CONTAS
-                    if (voiceFlowState.kind === 'query_bills' && voiceFlowState.step === 'ask_period') {
+                    if (voiceFlowState.kind === 'query_bills') {
                         var answeredRange = extractDateRangeFromText(text);
                         if (!answeredRange) {
-                            speakText('Não entendi a data ou período. Pode dizer, por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro, ou dezembro.', text, true);
+                            speakText('Não entendi a data. Pode dizer por exemplo: dia 10 de dezembro, de primeiro de dezembro até dia 10 de dezembro, ou o mês de dezembro?', text, true);
                             return;
                         }
                         var fMode = voiceFlowState.filterMode || 'all';
                         voiceFlowState = null;
-                        readBillsForDateRange(answeredRange, text, userName, fMode);
+                        readBillsForDateRange(answeredRange, fMode, userName, text);
                         return;
                     }
 
@@ -3296,10 +3304,10 @@
                         voiceFlowState = null;
                     }
 
-                    // FLUXO DE RECEBIMENTO DEFINIDO PELO USUÁRIO (COM PARCELAS E OBSERVAÇÃO OPCIONAL)
+                    // FLUXO DE RECEBIMENTO (NATUREZA + PARCELAS + OBSERVAÇÃO OPCIONAL)
                     if (voiceFlowState && voiceFlowState.kind === 'receipt') {
                         if (voiceFlowState.step === 'ask_receipt_nature') {
-                            var cleanNat = text.replace(/^(?:o\s+tipo\s+[eé]\s+|a\s+natureza\s+[eé]\s+|tipo\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+)/i, '').trim();
+                            var cleanNat = text.replace(/^(?:a\s+natureza\s+[eé]\s+|natureza\s+[eé]\s+|[eé]\s+|de\s+|um\s+|uma\s+)/i, '').trim();
                             if (!cleanNat || /^(recebimento|entrada)$/i.test(cleanNat)) {
                                 speakText('Qual é o tipo ou natureza desse recebimento? Por exemplo: Salário, Vendas, Comissão ou Aluguel.', text, true);
                                 return;
@@ -3311,8 +3319,8 @@
                                 speakText('Perfeito, ' + voiceFlowState.incomeSource + '. Qual é o valor do recebimento?', text, true);
                                 return;
                             }
-                            voiceFlowState.step = 'ask_receipt_observation';
-                            speakText('Deseja adicionar alguma observação neste recebimento? Se não quiser, diga não.', text, true);
+                            voiceFlowState.step = 'ask_receipt_obs';
+                            speakText('Deseja adicionar alguma observação nesse recebimento? Se não precisar, diga não.', text, true);
                             return;
                         } else if (voiceFlowState.step === 'ask_receipt_amount') {
                             var valRec = parseSpokenAmount(text);
@@ -3321,12 +3329,13 @@
                                 return;
                             }
                             voiceFlowState.amount = valRec;
-                            voiceFlowState.step = 'ask_receipt_observation';
-                            speakText('Anotado, ' + formatRawCurrency(valRec) + '. Deseja adicionar alguma observação? Se não quiser, diga não.', text, true);
+                            voiceFlowState.step = 'ask_receipt_obs';
+                            speakText('Anotado, ' + formatRawCurrency(valRec) + '. Deseja adicionar alguma observação nesse recebimento? Se não precisar, diga não.', text, true);
                             return;
-                        } else if (voiceFlowState.step === 'ask_receipt_observation') {
-                            var noObs = /^(n[aã]o|nao|sem\s+observa[cç][aã]o|nenhuma|pode\s+salvar|s[oó]\s+isso)$/i.test(lower);
-                            voiceFlowState.observation = noObs ? '' : text.trim();
+                        } else if (voiceFlowState.step === 'ask_receipt_obs') {
+                            if (!/^(n[aã]o|nao|sem\s+observa[cç][aã]o|nenhuma|nada|pular)$/i.test(lower)) {
+                                voiceFlowState.observation = text.charAt(0).toUpperCase() + text.slice(1);
+                            }
                         }
 
                         var isSalesNat = /venda/i.test(voiceFlowState.incomeSource) && isJoabeProfileActive();
@@ -3335,6 +3344,7 @@
                         var rInstCount = Math.max(1, Number(voiceFlowState.installmentsCount || 1));
 
                         createInstallmentTransactions({
+                            idPrefix: 'tx_rec_v_',
                             description: voiceFlowState.description || voiceFlowState.incomeSource,
                             store: '',
                             amount: voiceFlowState.amount,
@@ -3343,24 +3353,22 @@
                             type: rType,
                             incomeSource: voiceFlowState.incomeSource,
                             status: 'paid',
-                            isRecurring: false,
-                            observation: voiceFlowState.observation || ''
-                        }, rInstCount);
-
-                        if (rType === 'sale') salesBalance = getSafeSalesBalance() + voiceFlowState.amount;
-                        else salaryBalance = getSafeSalaryBalance() + voiceFlowState.amount;
+                            installmentsCount: rInstCount,
+                            observation: voiceFlowState.observation || '',
+                            isRecurring: false
+                        });
 
                         selectedPeriod = rDate.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var rParcNote = rInstCount > 1 ? (' em ' + rInstCount + ' parcelas mensais') : '';
-                        var recDone = 'Pronto, ' + userName + '! Cadastrei o recebimento de ' + voiceFlowState.incomeSource + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + rParcNote + '.';
+                        var instNoteR = rInstCount > 1 ? (' em ' + rInstCount + ' parcelas mensais') : '';
+                        var recDone = 'Pronto, ' + userName + '! Cadastrei o recebimento de ' + voiceFlowState.incomeSource + ' no valor de ' + formatRawCurrency(voiceFlowState.amount) + instNoteR + '.';
                         voiceFlowState = null;
                         speakText(recDone, text, false);
                         return;
                     }
 
-                    // FLUXO DE CONTA / DESPESA (PERGUNTA O TIPO DA CONTA, VALOR, CATEGORIA, DATA E OBSERVAÇÃO OPCIONAL)
+                    // FLUXO DE CONTA / DESPESA (TIPO -> VALOR -> CATEGORIA -> OBSERVAÇÃO OPCIONAL)
                     if (voiceFlowState && voiceFlowState.kind === 'transaction') {
                         if (voiceFlowState.step === 'ask_nature') {
                             var isInc = /\b(recebimento|entrada|sal[aá]rio|venda|vendas|sodexo)\b/i.test(lower);
@@ -3370,27 +3378,40 @@
                                 speakText('Com certeza! Qual é o tipo ou natureza desse recebimento?', text, true);
                                 return;
                             }
-                            var stripped = text.replace(/^(?:[eé]\s+|um\s+|uma\s+|tipo\s+|conta\s+de\s+|conta\s+)/i, '').trim();
-                            if (!stripped || stripped.length <= 1 || /^(conta|contas|despesa|despesas|nova\s+conta)$/i.test(stripped)) {
-                                speakText('Por favor, me diga qual é o tipo ou nome dessa conta. Por exemplo: Luz, Internet, Farmácia ou Aluguel.', text, true);
-                                return;
-                            }
-                            voiceFlowState.description = stripped.charAt(0).toUpperCase() + stripped.slice(1);
-                            if (!voiceFlowState.amount || voiceFlowState.amount <= 0) {
-                                voiceFlowState.step = 'ask_amount';
-                                speakText('Certo, ' + voiceFlowState.description + '. Qual é o valor da conta?', text, true);
+                            var stripped = text
+                                .replace(/^(?:[eé]\s+|um\s+|uma\s+|tipo\s+|conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+)/i, '')
+                                .replace(/\b\d{1,2}\s*(?:x|vezes|parcelas?)\b/gi, '')
+                                .trim();
+                            var instInAns = parseSpokenInstallmentsCount(text);
+                            if (instInAns > 1) voiceFlowState.installmentsCount = instInAns;
+
+                            if (stripped && stripped.length > 1 && !/^(conta|despesa|nova|novo)$/i.test(stripped)) {
+                                voiceFlowState.description = stripped.charAt(0).toUpperCase() + stripped.slice(1);
+                                if (!voiceFlowState.amount || voiceFlowState.amount <= 0) {
+                                    voiceFlowState.step = 'ask_amount';
+                                    speakText('Certo, ' + voiceFlowState.description + '. Qual é o valor da conta?', text, true);
+                                } else {
+                                    voiceFlowState.step = 'ask_category';
+                                    speakText('Em qual categoria você deseja cadastrar "' + voiceFlowState.description + '"?', text, true);
+                                }
                             } else {
-                                voiceFlowState.step = 'ask_category';
-                                speakText('Em qual categoria você deseja cadastrar "' + voiceFlowState.description + '"?', text, true);
+                                voiceFlowState.step = 'ask_description';
+                                speakText('Qual é o tipo ou nome dessa conta? Por exemplo: Luz, Água, Internet ou Farmácia.', text, true);
                             }
                             return;
                         } else if (voiceFlowState.step === 'ask_description') {
-                            var cleanDescInp = text.replace(/^(?:[eé]\s+|conta\s+de\s+|conta\s+)/i, '').trim();
-                            if (!cleanDescInp || /^(conta|despesa)$/i.test(cleanDescInp)) {
-                                speakText('Qual é o tipo ou nome específico dessa conta? Por exemplo: Água, Luz ou Mercado.', text, true);
+                            var cleanDescOnly = text
+                                .replace(/^(?:[eé]\s+|um\s+|uma\s+|conta\s+de\s+|conta\s+)/i, '')
+                                .replace(/\b\d{1,2}\s*(?:x|vezes|parcelas?)\b/gi, '')
+                                .trim();
+                            var instInDesc = parseSpokenInstallmentsCount(text);
+                            if (instInDesc > 1) voiceFlowState.installmentsCount = instInDesc;
+
+                            if (!cleanDescOnly || /^(conta|despesa)$/i.test(cleanDescOnly)) {
+                                speakText('Me diga o tipo da conta, por exemplo: Energia, Internet, Aluguel ou Remédio.', text, true);
                                 return;
                             }
-                            voiceFlowState.description = cleanDescInp.charAt(0).toUpperCase() + cleanDescInp.slice(1);
+                            voiceFlowState.description = cleanDescOnly.charAt(0).toUpperCase() + cleanDescOnly.slice(1);
                             if (!voiceFlowState.amount || voiceFlowState.amount <= 0) {
                                 voiceFlowState.step = 'ask_amount';
                                 speakText('Certo, ' + voiceFlowState.description + '. Qual é o valor?', text, true);
@@ -3401,13 +3422,13 @@
                             return;
                         } else if (voiceFlowState.step === 'ask_amount') {
                             var valTx = parseSpokenAmount(text);
+                            var instInAmt = parseSpokenInstallmentsCount(text);
+                            if (instInAmt > 1) voiceFlowState.installmentsCount = instInAmt;
                             if (valTx <= 0) {
                                 speakText('Não peguei o valor. Pode repetir apenas o número em reais?', text, true);
                                 return;
                             }
                             voiceFlowState.amount = valTx;
-                            var inlineInst = parseSpokenInstallmentsCount(text);
-                            if (inlineInst > 1) voiceFlowState.installmentsCount = inlineInst;
                             voiceFlowState.step = 'ask_category';
                             speakText('Anotado, ' + formatRawCurrency(valTx) + '. Em qual categoria você deseja cadastrar essa conta?', text, true);
                             return;
@@ -3425,27 +3446,29 @@
                                 speakText('Categoria ' + catObj.name + ' selecionada. Qual é a data de vencimento? Pode dizer hoje, amanhã ou o dia do mês.', text, true);
                                 return;
                             }
-                            voiceFlowState.step = 'ask_observation';
-                            speakText('Deseja adicionar alguma observação nessa conta? Se não quiser, diga não.', text, true);
+                            voiceFlowState.step = 'ask_obs';
+                            speakText('Deseja adicionar alguma observação nessa conta? Se não precisar, diga não.', text, true);
                             return;
                         } else if (voiceFlowState.step === 'ask_date') {
                             voiceFlowState.date = parseSpokenDate(text, selectedPeriod);
-                            var instInDate = parseSpokenInstallmentsCount(text);
-                            if (instInDate > 1) voiceFlowState.installmentsCount = instInDate;
-                            voiceFlowState.step = 'ask_observation';
-                            speakText('Deseja adicionar alguma observação nessa conta? Se não quiser, diga não.', text, true);
+                            var instInDt = parseSpokenInstallmentsCount(text);
+                            if (instInDt > 1) voiceFlowState.installmentsCount = instInDt;
+                            voiceFlowState.step = 'ask_obs';
+                            speakText('Deseja adicionar alguma observação nessa conta? Se não precisar, diga não.', text, true);
                             return;
-                        } else if (voiceFlowState.step === 'ask_observation') {
-                            var noTxObs = /^(n[aã]o|nao|sem\s+observa[cç][aã]o|nenhuma|pode\s+salvar|s[oó]\s+isso)$/i.test(lower);
-                            voiceFlowState.observation = noTxObs ? '' : text.trim();
+                        } else if (voiceFlowState.step === 'ask_obs') {
+                            if (!/^(n[aã]o|nao|sem\s+observa[cç][aã]o|nenhuma|nada|pular)$/i.test(lower)) {
+                                voiceFlowState.observation = text.charAt(0).toUpperCase() + text.slice(1);
+                            }
                         }
 
                         var finalCat = voiceFlowState.categoryId ? getCategoryMeta(voiceFlowState.categoryId) : findOrCreateCategoryByName('Outros Gastos');
                         var txDateFinal = voiceFlowState.date || getTodayIso();
                         var txStatusFinal = voiceFlowState.status === 'paid' ? 'paid' : 'pending';
-                        var txInstCount = Math.max(1, Number(voiceFlowState.installmentsCount || 1));
+                        var txInstFinal = Math.max(1, Number(voiceFlowState.installmentsCount || 1));
 
                         createInstallmentTransactions({
+                            idPrefix: 'tx_v_',
                             description: voiceFlowState.description,
                             store: '',
                             amount: voiceFlowState.amount,
@@ -3454,19 +3477,16 @@
                             type: 'expense',
                             incomeSource: '',
                             status: txStatusFinal,
-                            isRecurring: false,
-                            observation: voiceFlowState.observation || ''
-                        }, txInstCount);
-
-                        if (txStatusFinal === 'paid') {
-                            salaryBalance = Math.max(0, getSafeSalaryBalance() - voiceFlowState.amount);
-                        }
+                            installmentsCount: txInstFinal,
+                            observation: voiceFlowState.observation || '',
+                            isRecurring: false
+                        });
 
                         selectedPeriod = txDateFinal.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var parcTxt = txInstCount > 1 ? (' em ' + txInstCount + ' parcelas mensais') : '';
-                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + parcTxt + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
+                        var instNoteT = txInstFinal > 1 ? (' em ' + txInstFinal + ' parcelas mensais') : '';
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + instNoteT + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
                         voiceFlowState = null;
                         speakText(okMsg, text, false);
                         return;
@@ -3498,27 +3518,23 @@
                     return;
                 }
 
-                // CONSULTA DE CONTAS: SE NÃO INFORMOU DATA OU PERÍODO, PERGUNTA INTERATIVAMENTE AO USUÁRIO
-                var detectedRange = extractDateRangeFromText(text);
-                var isCreateIntent = /\b(cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*|nova|novo)\b/i.test(lower);
-                var asksAboutBills = !isCreateIntent && /\b(quais\s+(?:s[aã]o\s+)?(?:as\s+)?(?:minhas\s+)?contas|minhas\s+contas|quero\s+saber\s+(?:das\s+|sobre\s+(?:as\s+)?)?(?:minhas\s+)?contas|saber\s+(?:das\s+|sobre\s+(?:as\s+)?)?(?:minhas\s+)?contas|ver\s+(?:as\s+)?(?:minhas\s+)?contas|contas\s+(?:de|em|do|da|no|na|para|a\s+pagar|pagas|vencendo|pendentes)|o\s+que\s+(?:eu\s+)?(?:tenho\s+(?:para\s+|pra\s+)pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
+                // CONSULTA DE CONTAS POR DATA / PERÍODO
+                var isCreateCmdEarly = /\b(cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*|compr\w*)\b/i.test(lower);
+                var requestedRange = !isCreateCmdEarly ? extractDateRangeFromText(text) : null;
+                var asksAboutBills = !isCreateCmdEarly && /\b(quais\s+(?:as\s+)?(?:minhas\s+)?contas|minhas\s+contas|quero\s+saber\s+(?:das\s+|sobre\s+)?(?:as\s+)?(?:minhas\s+)?contas|ver\s+(?:as\s+)?(?:minhas\s+)?contas|contas\s+(?:de|em|do|da|para|a\s+pagar|pagas|vencendo|pendentes)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
 
-                if (asksAboutBills || (detectedRange && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura)\b/i.test(lower) && !isCreateIntent)) {
-                    var wantsOnlyPaid = /\b(paguei|pagas|pagos|quitadas)\b/i.test(lower) && !/\b(a\s+pagar|falta|tenho\s+(?:para|pra)\s+pagar)\b/i.test(lower);
-                    var wantsOnlyToPay = /\b(a\s+pagar|tenho\s+(?:para|pra)\s+pagar|falta\s+pagar|vencendo|em\s+aberto)\b/i.test(lower);
-                    var fMode = wantsOnlyPaid ? 'paid' : (wantsOnlyToPay ? 'to_pay' : 'all');
+                if (asksAboutBills || (requestedRange && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura|vencimento)\b/i.test(lower))) {
+                    var wantsOnlyPaid = /\b(paguei|pagas|pagos|quitadas)\b/i.test(lower) && !/\b(a\s+pagar|falta|tenho\s+para\s+pagar)\b/i.test(lower);
+                    var wantsOnlyToPay = /\b(a\s+pagar|tenho\s+para\s+pagar|falta\s+pagar|vencendo|em\s+aberto)\b/i.test(lower);
+                    var fModeInit = wantsOnlyPaid ? 'paid' : (wantsOnlyToPay ? 'to_pay' : 'all');
 
-                    if (!detectedRange) {
-                        voiceFlowState = {
-                            kind: 'query_bills',
-                            step: 'ask_period',
-                            filterMode: fMode
-                        };
-                        speakText('Qual a data ou período que você quer saber, ' + userName + '? Por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro ou o mês inteiro.', text, true);
+                    if (!requestedRange) {
+                        voiceFlowState = { kind: 'query_bills', filterMode: fModeInit };
+                        speakText('Qual a data ou período que você quer saber, ' + userName + '? Por exemplo: dia 10 de dezembro, de primeiro de dezembro até dia 10 de dezembro, ou o mês inteiro.', text, true);
                         return;
                     }
 
-                    readBillsForDateRange(detectedRange, text, userName, fMode);
+                    readBillsForDateRange(requestedRange, fModeInit, userName, text);
                     return;
                 }
 
@@ -3666,7 +3682,7 @@
                     return;
                 }
 
-                // 4. CADASTRO DE RECEBIMENTO POR VOZ: IA SEMPRE PERGUNTA O TIPO / NATUREZA DO RECEBIMENTO AO USUÁRIO
+                // CADASTRO DE RECEBIMENTO POR VOZ: PERGUNTA O TIPO/NATUREZA E OBSERVAÇÃO OPCIONAL
                 if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu)\b/i.test(lower)) {
                     var amtR = parseSpokenAmount(text);
                     var dtR = parseSpokenDate(text);
@@ -3685,7 +3701,7 @@
                     return;
                 }
 
-                // 2. CADASTRO DE NOVA CONTA POR VOZ: PERGUNTA O TIPO DE CONTA E NUNCA ASSUME "CONTA" COMO NOME
+                // CADASTRO DE NOVA CONTA POR VOZ: PERGUNTA O TIPO DA CONTA -> VALOR -> CATEGORIA -> OBSERVAÇÃO
                 if (isCreateCmd) {
                     var amtT = parseSpokenAmount(text);
                     var instT = parseSpokenInstallmentsCount(text);
@@ -3695,54 +3711,27 @@
                     var catExplicitMatch = text.match(/\b(?:na\s+categoria|categoria)\s+([A-Za-zÀ-ÿ0-9\s]{2,30}?)(?=\s+(?:no\s+valor|valor|de|dia|hoje|$))/i);
 
                     var descT = text
-                        .replace(/^(?:por favor\s+)?(?:millynha|jarvis)?[\s,]*(?:cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*)\s*(?:uma\s+|um\s+)?(?:nova\s+|novo\s+)?(?:conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+)?/i, '')
+                        .replace(/^(?:por favor\s+)?(?:millynha|jarvis)?[\s,]*(?:cadastr\w*|lan[çc]\w*|registr\w*|adicion\w*|coloc\w*|anot\w*)\s*(?:uma\s+|um\s+|novo\s+|nova\s+)?(?:conta\s+de\s+|conta\s+|despesa\s+de\s+|despesa\s+)?/i, '')
                         .replace(/\b(?:na\s+categoria|categoria)\s+[A-Za-zÀ-ÿ0-9\s]{2,30}/gi, '')
                         .replace(/\b(?:no\s+valor\s+de|valor\s+de|de)\s*r?\$?\s*\d+(?:[.,]\d+)?\s*(?:reais|real)?/gi, '')
-                        .replace(/\b(?:em\s+)?\d{1,2}\s*(?:x|vezes|parcelas?)\b/gi, '')
+                        .replace(/\b\d{1,2}\s*(?:x|vezes|parcelas?)\b/gi, '')
                         .replace(/\b(?:dia|hoje|amanh[aã])\s*\d*/gi, '')
-                        .replace(/\b(?:a\s+pagar|pago|paga|paguei)\b/gi, '')
+                        .replace(/\b(?:a\s+pagar|pago|paga|paguei|nova|novo)\b/gi, '')
                         .trim();
 
-                    var isGenericWord = !descT || descT.length <= 1 || /^(conta|contas|despesa|despesas|nova|novo)$/i.test(descT);
-
-                    if (catExplicitMatch && catExplicitMatch[1] && !isGenericWord && amtT > 0) {
-                        var directCat = findOrCreateCategoryByName(catExplicitMatch[1].trim());
-                        var cleanDescDirect = descT.charAt(0).toUpperCase() + descT.slice(1);
-                        var stDirect = isPaidMentioned ? 'paid' : 'pending';
-                        createInstallmentTransactions({
-                            description: cleanDescDirect,
-                            store: '',
-                            amount: amtT,
-                            date: dtT,
-                            category: directCat.id,
-                            type: 'expense',
-                            incomeSource: '',
-                            status: stDirect,
-                            isRecurring: false,
-                            observation: ''
-                        }, instT);
-                        if (stDirect === 'paid') salaryBalance = Math.max(0, getSafeSalaryBalance() - amtT);
-                        selectedPeriod = dtT.slice(0, 7);
-                        saveState(false);
-                        renderAll();
-                        var pDirectNote = instT > 1 ? (' em ' + instT + ' parcelas mensais') : '';
-                        speakText('Pronto, ' + userName + '! Cadastrei "' + cleanDescDirect + '" de ' + formatRawCurrency(amtT) + pDirectNote + ' na categoria ' + directCat.name + ' (' + (stDirect === 'paid' ? 'Pago' : 'A Pagar') + ').', text, false);
-                        return;
-                    }
-
-                    if (isGenericWord) {
+                    if (!descT || /^(conta|despesa|nova|novo)$/i.test(descT)) {
                         voiceFlowState = {
                             kind: 'transaction',
                             status: isPaidMentioned ? 'paid' : 'pending',
                             description: '',
                             amount: amtT,
-                            installmentsCount: instT,
                             date: dtT,
-                            hasExplicitDate: hasExplicitDt,
+                            installmentsCount: instT,
                             observation: '',
+                            hasExplicitDate: hasExplicitDt,
                             step: 'ask_nature'
                         };
-                        speakText('Com certeza, ' + userName + '! Qual é o tipo ou nome dessa conta que você deseja cadastrar?', text, true);
+                        speakText('Com certeza, ' + userName + '! Qual é o tipo ou nome dessa conta? Por exemplo: Luz, Água, Internet ou Farmácia.', text, true);
                         return;
                     }
 
@@ -3753,13 +3742,32 @@
                             status: isPaidMentioned ? 'paid' : 'pending',
                             description: formattedDesc,
                             amount: 0,
-                            installmentsCount: instT,
                             date: dtT,
-                            hasExplicitDate: hasExplicitDt,
+                            installmentsCount: instT,
                             observation: '',
+                            hasExplicitDate: hasExplicitDt,
                             step: 'ask_amount'
                         };
                         speakText('Certo, "' + formattedDesc + '". Qual é o valor dessa conta?', text, true);
+                        return;
+                    }
+
+                    if (catExplicitMatch && catExplicitMatch[1]) {
+                        var directCat = findOrCreateCategoryByName(catExplicitMatch[1].trim());
+                        voiceFlowState = {
+                            kind: 'transaction',
+                            status: isPaidMentioned ? 'paid' : 'pending',
+                            description: formattedDesc,
+                            amount: amtT,
+                            date: dtT,
+                            installmentsCount: instT,
+                            categoryId: directCat.id,
+                            categoryName: directCat.name,
+                            observation: '',
+                            hasExplicitDate: true,
+                            step: 'ask_obs'
+                        };
+                        speakText('Deseja adicionar alguma observação nessa conta "' + formattedDesc + '"? Se não precisar, diga não.', text, true);
                         return;
                     }
 
@@ -3768,24 +3776,25 @@
                         status: isPaidMentioned ? 'paid' : 'pending',
                         description: formattedDesc,
                         amount: amtT,
-                        installmentsCount: instT,
                         date: dtT,
-                        hasExplicitDate: hasExplicitDt,
+                        installmentsCount: instT,
                         observation: '',
+                        hasExplicitDate: hasExplicitDt,
                         step: 'ask_category'
                     };
                     speakText('Certo, "' + formattedDesc + '" no valor de ' + formatRawCurrency(amtT) + '. Em qual categoria você deseja cadastrá-la?', text, true);
                     return;
                 }
 
-                // 5. RESPOSTA COMPLETA SOBRE SALDO / TOTAL GERAL (QUANTO TEM, QUANTO GASTOU E QUANTO SOBROU)
+                // RESPOSTA SOBRE SALDO / TOTAL GERAL
                 if (/saldo|quanto\s+tenho|dispon[ií]vel|sobrou|gastei|total\s+geral/i.test(lower)) {
                     var totComp = getCompleteTotalSummary(selectedPeriod);
                     speakText(userName + ', no seu Total Geral em ' + formatPeriodMonthYear(selectedPeriod) + ': você tem ' + formatRawCurrency(totComp.totalHas) + ', gastou ' + formatRawCurrency(totComp.totalSpent) + ' e sobrou ' + formatRawCurrency(totComp.totalLeft) + ' disponíveis.', text, false);
                     return;
                 }
                 if (/resumo|gastos|fatura|cart[aã]o/i.test(lower)) {
-                    var resPeriod = extractRequestedPeriodFromText(lower) || selectedPeriod;
+                    var resRange = extractDateRangeFromText(text);
+                    var resPeriod = resRange ? resRange.ym : selectedPeriod;
                     var pTxs = transactions.filter(function (t) { return (t.date || '').indexOf(resPeriod) === 0; });
                     var openBills = pTxs.filter(function (t) { return t.type === 'expense' && t.status !== 'paid'; });
                     var paidBills = pTxs.filter(function (t) { return t.type === 'expense' && t.status === 'paid'; });
@@ -3800,7 +3809,7 @@
                     return;
                 }
                 if (/o\s+que\s+voc[eê]\s+faz|ajuda|como\s+funciona|projeto|zyon/i.test(lower)) {
-                    speakText('Eu sou ' + (selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha') + ', seu assistente completo no Zyon Finance! Posso ler suas contas de qualquer dia ou período, cadastrar contas escolhendo ou criando categorias na hora, registrar seus recebimentos, gerenciar cartões e informar quanto você tem, gastou e sobrou.', text, false);
+                    speakText('Eu sou ' + (selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha') + ', seu assistente completo no Zyon Finance! Posso ler suas contas por data ou período, cadastrar contas com parcelas e observações, registrar recebimentos, gerenciar cartões e informar quanto você tem, gastou e sobrou.', text, false);
                     return;
                 }
 
@@ -3831,7 +3840,7 @@
 
                 var onlyAmt = parseSpokenAmount(text);
                 if (onlyAmt > 0) {
-                    voiceFlowState = { kind: 'transaction', status: 'pending', description: '', amount: onlyAmt, installmentsCount: parseSpokenInstallmentsCount(text), date: getTodayIso(), hasExplicitDate: false, observation: '', step: 'ask_nature' };
+                    voiceFlowState = { kind: 'transaction', status: 'pending', description: '', amount: onlyAmt, date: getTodayIso(), installmentsCount: 1, observation: '', hasExplicitDate: false, step: 'ask_nature' };
                     speakText('Entendi o valor de ' + formatRawCurrency(onlyAmt) + ', ' + userName + '! Qual é o tipo ou nome dessa conta?', text, true);
                     return;
                 }
@@ -3886,7 +3895,7 @@
                 }
             }
 
-            // ==================== CÁLCULOS E REGRAS DOS CARTÕES ====================
+            // ==================== CÁLCULOS & CARTÕES ====================
             function getFilteredTransactionsForPeriod() {
                 return transactions.filter(function (t) { return (t.date || '').indexOf(selectedPeriod) === 0; });
             }
@@ -3922,7 +3931,13 @@
             function getPurchaseMonthlyImpactForPeriod(p, ym) {
                 var totalAmt = Number(p.amount || 0);
                 var count = parseInstallmentsCount(p.installments);
-                var pYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
+                if (!ym || ym === 'all') {
+                    return totalAmt;
+                }
+                if (!p.purchaseDate) {
+                    return count > 1 ? (totalAmt / count) : totalAmt;
+                }
+                var pYm = String(p.purchaseDate).slice(0, 7);
                 if (count <= 1) {
                     return pYm === ym ? totalAmt : 0;
                 }
@@ -3937,8 +3952,9 @@
 
             function getCardTotals(card) {
                 var purchases = Array.isArray(card.purchases) ? card.purchases : [];
+                var activeCardsYm = selectedCardsPeriod || 'all';
                 var totalInvoice = purchases.reduce(function (s, p) {
-                    return s + getPurchaseMonthlyImpactForPeriod(p, selectedPeriod);
+                    return s + getPurchaseMonthlyImpactForPeriod(p, activeCardsYm);
                 }, 0);
                 var isPaid = card.status === 'paid';
                 var pendingTotal = isPaid ? 0 : totalInvoice;
@@ -4010,11 +4026,14 @@
                 document.getElementById('mgmtProfileSubtitle').textContent = 'Perfil: ' + viewedName;
 
                 var secTitle = isJoabe ? 'Saldo de Vendas' : 'Outras Rendas';
-                document.getElementById('mainSecondaryCardTitle').textContent = secTitle;
-                document.getElementById('mgmtSecondaryCardTitle').textContent = secTitle;
-                document.getElementById('editSecondaryBalanceLabel').textContent = secTitle + ' (R$)';
-                document.getElementById('payBillSecondaryOpt').textContent = secTitle;
-                document.getElementById('payCardSecSourceOpt').textContent = secTitle;
+                var mainSecTitleEl = document.getElementById('mainSecondaryCardTitle');
+                if (mainSecTitleEl) mainSecTitleEl.textContent = secTitle;
+                var editSecLblEl = document.getElementById('editSecondaryBalanceLabel');
+                if (editSecLblEl) editSecLblEl.textContent = secTitle + ' (R$)';
+                var payBillSecEl = document.getElementById('payBillSecondaryOpt');
+                if (payBillSecEl) payBillSecEl.textContent = secTitle;
+                var payCardSecEl = document.getElementById('payCardSecSourceOpt');
+                if (payCardSecEl) payCardSecEl.textContent = secTitle;
 
                 var salBal = getSafeSalaryBalance();
                 var saleBal = getSafeSalesBalance();
@@ -4033,15 +4052,9 @@
                 document.getElementById('mainSalesBalanceDisplay').textContent = formatCurrency(saleBal);
                 document.getElementById('mainSalesEstimateDisplay').textContent = estTxt;
 
-                document.getElementById('mgmtTotalBalanceDisplay').textContent = formatCurrency(totComp.totalLeft);
                 document.getElementById('mgmtTotalHasDisplay').textContent = formatCurrency(totComp.totalHas);
                 document.getElementById('mgmtTotalSpentDisplay').textContent = formatCurrency(totComp.totalSpent);
                 document.getElementById('mgmtTotalLeftDisplay').textContent = formatCurrency(totComp.totalLeft);
-
-                document.getElementById('mgmtSalaryBalanceDisplay').textContent = formatCurrency(salBal);
-                document.getElementById('mgmtSalaryBreakdownDisplay').textContent = breakTxt;
-                document.getElementById('mgmtSalesBalanceDisplay').textContent = formatCurrency(saleBal);
-                document.getElementById('mgmtSalesEstimateDisplay').textContent = estTxt;
 
                 var pParts = selectedPeriod.split('-');
                 ['mgmtPeriodMonthSelect', 'topPeriodMonthSelect'].forEach(function (id) {
@@ -4076,7 +4089,12 @@
 
                 var adminSec = document.getElementById('adminJoabeSection');
                 if (adminSec) {
-                    if (currentUser && currentUser.role === 'admin' && currentUser.id === 'joabe') {
+                    var isAdminJoabe = currentUser && (
+                        currentUser.id === 'joabe' ||
+                        currentUser.role === 'admin' ||
+                        String(currentUser.name || '').trim().toLowerCase() === 'joabe'
+                    );
+                    if (isAdminJoabe) {
                         adminSec.classList.remove('hidden');
                         renderAdminJoabeSection();
                     } else {
@@ -4136,18 +4154,17 @@
                 var totFlow = totInc + totExp;
                 var incPct = totFlow > 0 ? Math.round((totInc / totFlow) * 100) : 50;
 
-                document.getElementById('overviewPeriodLabel').textContent = 'Período: ' + formatPeriodMonthYear(selectedPeriod);
+                document.getElementById('overviewPeriodLabel').textContent = formatPeriodMonthYear(selectedPeriod);
                 document.getElementById('overviewIncomeVal').textContent = formatCurrency(totInc);
                 document.getElementById('overviewExpenseVal').textContent = formatCurrency(totExp);
                 document.getElementById('overviewIncomeBar').style.width = incPct + '%';
                 document.getElementById('overviewExpenseBar').style.width = (100 - incPct) + '%';
-                document.getElementById('overviewNetPill').textContent = formatPeriodMonthYear(selectedPeriod);
                 document.getElementById('overviewFutureNote').textContent = 'Pago: ' + formatCurrency(paidExp) + ' • A Pagar: ' + formatCurrency(toPayExp);
 
                 renderThreeMonthSvgChart();
 
                 var receipts = periodTxs.filter(function (t) { return t.type === 'income' || t.type === 'sale'; });
-                document.getElementById('receiptsHistoryTitle').textContent = 'Recebimentos Cadastrados (' + receipts.length + ')';
+                document.getElementById('receiptsHistoryTitle').textContent = 'Recebimentos de ' + formatPeriodMonthYear(selectedPeriod) + ' (' + receipts.length + ')';
 
                 var btnRList = document.getElementById('btnReceiptsViewList');
                 var btnRCat = document.getElementById('btnReceiptsViewCat');
@@ -4162,7 +4179,7 @@
 
                 var rListEl = document.getElementById('receiptsHistoryList');
                 if (receipts.length === 0) {
-                    rListEl.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">Nenhum recebimento cadastrado neste mês.</p>';
+                    rListEl.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">Nenhum recebimento cadastrado em ' + formatPeriodMonthYear(selectedPeriod) + '.</p>';
                     return;
                 }
 
@@ -4172,7 +4189,7 @@
                         ? '<span class="text-[9px] font-bold bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full">Recebida</span>'
                         : '<span class="text-[9px] font-bold bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full">A Receber</span>';
                     var obsLine = r.observation
-                        ? '<p class="text-[10px] text-emerald-200/80 italic mt-0.5 break-words">Obs.: ' + r.observation + '</p>'
+                        ? '<p class="text-[10px] text-emerald-200/80 italic mt-0.5">Obs.: ' + r.observation + '</p>'
                         : '';
                     return '<div class="bg-[#061c12] border border-emerald-500/20 rounded-xl p-2.5 flex items-center justify-between gap-2">' +
                         '<div class="min-w-0 flex-1">' +
@@ -4270,6 +4287,21 @@
             function renderCreditCardsList() {
                 var container = document.getElementById('creditCardsListContainer');
                 if (!container) return;
+
+                var activeCardsYm = selectedCardsPeriod || 'all';
+                var cMonthSel = document.getElementById('cardsPeriodMonthSelect');
+                var cYearSel = document.getElementById('cardsPeriodYearSelect');
+                var btnAllCards = document.getElementById('btnCardsPeriodAll');
+                if (activeCardsYm === 'all') {
+                    if (cMonthSel) cMonthSel.value = 'all';
+                    if (btnAllCards) btnAllCards.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-[#06281a] text-white cursor-pointer';
+                } else {
+                    var cpParts = activeCardsYm.split('-');
+                    if (cMonthSel && cpParts[1]) cMonthSel.value = cpParts[1];
+                    if (cYearSel && cpParts[0]) cYearSel.value = cpParts[0];
+                    if (btnAllCards) btnAllCards.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 cursor-pointer';
+                }
+
                 if (creditCards.length === 0) {
                     container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Nenhum cartão cadastrado. Toque em "+ Novo Cartão".</p>';
                     return;
@@ -4279,7 +4311,10 @@
                     var totals = getCardTotals(c);
                     var st = totals.computedStatus;
                     var isCollapsed = collapsedCardIds.has(c.id);
-                    var purchases = Array.isArray(c.purchases) ? c.purchases : [];
+                    var allPurchases = Array.isArray(c.purchases) ? c.purchases : [];
+                    var purchases = activeCardsYm === 'all'
+                        ? allPurchases
+                        : allPurchases.filter(function (p) { return getPurchaseMonthlyImpactForPeriod(p, activeCardsYm) > 0; });
                     var isSpeakingCard = isAssistantSpeaking && speakingContextCardId === c.id;
 
                     var badgeHtml = st.code === 'paid'
@@ -4289,12 +4324,12 @@
                     var txtCls = st.code === 'paid' ? 'text-emerald-700' : 'text-amber-700';
 
                     var pHtml = purchases.length === 0
-                        ? '<p class="text-[11px] text-slate-400 text-center py-2">Nenhuma compra lançada.</p>'
+                        ? '<p class="text-[11px] text-slate-400 text-center py-2">Nenhuma compra neste período.</p>'
                         : purchases.map(function (p) {
                             var count = parseInstallmentsCount(p.installments);
-                            var monthlySlice = getPurchaseMonthlyImpactForPeriod(p, selectedPeriod);
+                            var monthlySlice = getPurchaseMonthlyImpactForPeriod(p, activeCardsYm === 'all' ? selectedPeriod : activeCardsYm);
                             var instBadge = count > 1
-                                ? '<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full">' + count + 'x de ' + formatCurrency(Number(p.amount || 0) / count) + (monthlySlice > 0 ? ' (no mês)' : ' (fora do mês)') + '</span>'
+                                ? '<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full">' + count + 'x de ' + formatCurrency(Number(p.amount || 0) / count) + (monthlySlice > 0 ? ' (ativa)' : '') + '</span>'
                                 : '<span class="text-[10px] font-extrabold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full">' + (p.installments || '1x') + '</span>';
 
                             return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">' +
@@ -4304,7 +4339,7 @@
                                             '<span class="text-xs font-extrabold text-slate-900 break-words">' + p.description + '</span>' +
                                             instBadge +
                                         '</div>' +
-                                        '<p class="text-[11px] text-slate-500 mt-0.5">' + (p.store ? 'Loja: <strong>' + p.store + '</strong> • ' : '') + formatDateBr(p.purchaseDate) + '</p>' +
+                                        '<p class="text-[11px] text-slate-500 mt-0.5">' + (p.store ? 'Loja: <strong>' + p.store + '</strong> • ' : '') + (p.purchaseDate ? formatDateBr(p.purchaseDate) : 'Data não informada') + '</p>' +
                                     '</div>' +
                                     '<span class="text-xs font-black text-slate-900 flex-shrink-0">' + formatCurrency(p.amount) + '</span>' +
                                 '</div>' +
@@ -4333,7 +4368,7 @@
                         '</div>' +
                         '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">' +
                             '<div class="grid grid-cols-3 gap-1.5 text-center">' +
-                                '<div class="min-w-0"><span class="block text-[9px] font-extrabold uppercase text-slate-500">Fatura Mês</span><span class="text-[11px] font-black text-slate-900 truncate block">' + formatCurrency(totals.totalInvoice) + '</span></div>' +
+                                '<div class="min-w-0"><span class="block text-[9px] font-extrabold uppercase text-slate-500">Fatura</span><span class="text-[11px] font-black text-slate-900 truncate block">' + formatCurrency(totals.totalInvoice) + '</span></div>' +
                                 '<div class="border-x border-slate-100 min-w-0"><span class="block text-[9px] font-extrabold uppercase ' + txtCls + '">Situação</span><span class="text-[11px] font-black ' + txtCls + ' truncate block">' + st.shortLabel + '</span></div>' +
                                 '<div class="min-w-0"><span class="block text-[9px] font-extrabold uppercase text-emerald-700">Disponível</span><span class="text-[11px] font-black text-emerald-800 truncate block">' + formatCurrency(totals.available) + '</span></div>' +
                             '</div>' +
@@ -4352,7 +4387,6 @@
                 }).join('');
             }
 
-            // LISTA ÚNICA AGRUPADA POR CATEGORIA
             function renderCategoriesAndTransactions() {
                 document.querySelectorAll('.tx-status-pill').forEach(function (btn) {
                     var fVal = btn.getAttribute('data-tx-status-filter');
@@ -4446,8 +4480,8 @@
                         var stCls = isPaid
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-amber-100 text-amber-900';
-                        var obsHtml = t.observation
-                            ? '<p class="text-[10px] text-slate-600 italic mt-0.5 break-words">Obs.: ' + t.observation + '</p>'
+                        var obsTag = t.observation
+                            ? '<p class="text-[10px] text-slate-600 italic mt-0.5">Obs.: ' + t.observation + '</p>'
                             : '';
 
                         return '<div class="py-2.5 border-b border-slate-100 last:border-b-0 flex flex-col gap-1.5">' +
@@ -4459,7 +4493,7 @@
                                     '<p class="text-[10px] text-slate-500 mt-0.5">' +
                                         (t.store ? (t.store + ' • ') : '') + 'Venc.: ' + formatDateBr(t.date) +
                                     '</p>' +
-                                    obsHtml +
+                                    obsTag +
                                 '</div>' +
                                 '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full flex-shrink-0 ' + stCls + '">' + stLabel + '</span>' +
                             '</div>' +
@@ -4557,7 +4591,31 @@
                 }
             }
 
-            // ==================== MODAL UNIFICADO DE RECEBIMENTOS ====================
+            // ==================== MODAL UNIFICADO DE RECEBIMENTOS (PARCELAS + OBSERVAÇÃO) ====================
+            function updateReceiptInstallmentPreview() {
+                var amt = Number(document.getElementById('urAmountInput')?.value || 0);
+                var cnt = Math.max(1, Math.min(120, Number(document.getElementById('urInstallmentsInput')?.value || 1)));
+                var prevEl = document.getElementById('urInstallmentPreview');
+                if (!prevEl) return;
+                if (cnt > 1) {
+                    prevEl.textContent = cnt + ' parcelas mensais (1/' + cnt + ' até ' + cnt + '/' + cnt + ')' + (amt > 0 ? (' de ' + formatRawCurrency(amt) + ' cada') : '');
+                } else {
+                    prevEl.textContent = '1x (Recebimento único)';
+                }
+            }
+
+            function updateTxInstallmentPreview() {
+                var amt = Number(document.getElementById('txAmountInput')?.value || 0);
+                var cnt = Math.max(1, Math.min(120, Number(document.getElementById('txInstallmentsInput')?.value || 1)));
+                var prevEl = document.getElementById('txInstallmentPreview');
+                if (!prevEl) return;
+                if (cnt > 1) {
+                    prevEl.textContent = cnt + ' parcelas mensais (1/' + cnt + ' até ' + cnt + '/' + cnt + ')' + (amt > 0 ? (' de ' + formatRawCurrency(amt) + ' cada') : '');
+                } else {
+                    prevEl.textContent = '1x (Parcela única)';
+                }
+            }
+
             function syncUnifiedReceiptFields() {
                 var nat = (document.getElementById('urNatureInput').value || '').trim();
                 var isSales = /^vendas?$/i.test(nat);
@@ -4574,19 +4632,18 @@
                     var src = receiptToEdit.incomeSource || (receiptToEdit.type === 'sale' ? 'Vendas' : '');
                     natInp.value = src;
                     syncUnifiedReceiptFields();
-                    var cleanDescEdit = String(receiptToEdit.description || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
                     if (/^vendas?$/i.test(src)) {
                         document.getElementById('urSaleClientInput').value = receiptToEdit.store || '';
-                        document.getElementById('urSaleProductInput').value = cleanDescEdit;
+                        document.getElementById('urSaleProductInput').value = receiptToEdit.baseDescription || receiptToEdit.description || '';
                     } else {
                         document.getElementById('urPayerInput').value = receiptToEdit.store || '';
-                        document.getElementById('urDescriptionInput').value = cleanDescEdit;
+                        document.getElementById('urDescriptionInput').value = receiptToEdit.baseDescription || receiptToEdit.description || '';
                     }
                     document.getElementById('urAmountInput').value = receiptToEdit.amount || '';
+                    document.getElementById('urInstallmentsInput').value = receiptToEdit.installmentTotal || 1;
                     document.getElementById('urDateInput').value = receiptToEdit.date || getTodayIso();
-                    document.getElementById('urInstallmentsInput').value = receiptToEdit.installmentsTotal || 1;
-                    document.getElementById('urStatusSelect').value = receiptToEdit.status === 'pending' ? 'pending' : 'paid';
                     document.getElementById('urObservationInput').value = receiptToEdit.observation || '';
+                    document.getElementById('urStatusSelect').value = receiptToEdit.status === 'pending' ? 'pending' : 'paid';
                     document.getElementById('urRecurringCheckbox').checked = Boolean(receiptToEdit.isRecurring);
                 } else {
                     natInp.value = '';
@@ -4595,13 +4652,14 @@
                     document.getElementById('urSaleClientInput').value = '';
                     document.getElementById('urSaleProductInput').value = '';
                     document.getElementById('urAmountInput').value = '';
-                    document.getElementById('urDateInput').value = getTodayIso();
                     document.getElementById('urInstallmentsInput').value = '1';
-                    document.getElementById('urStatusSelect').value = 'paid';
+                    document.getElementById('urDateInput').value = selectedPeriod + '-' + getTodayIso().slice(8, 10);
                     document.getElementById('urObservationInput').value = '';
+                    document.getElementById('urStatusSelect').value = 'paid';
                     document.getElementById('urRecurringCheckbox').checked = false;
                     syncUnifiedReceiptFields();
                 }
+                updateReceiptInstallmentPreview();
                 document.getElementById('unifiedReceiptModal').classList.remove('hidden');
             }
 
@@ -4613,11 +4671,12 @@
                 }
                 var finalNature = rawNat.charAt(0).toUpperCase() + rawNat.slice(1);
                 var isSales = /^vendas?$/i.test(finalNature);
-                var amount = Number(document.getElementById('urAmountInput').value || 0);
+                var amount = Number(String(document.getElementById('urAmountInput').value || '').replace(',', '.') || 0);
+                var rawInst = parseInt(String(document.getElementById('urInstallmentsInput').value || '1'), 10);
+                var instCount = (isNaN(rawInst) || rawInst < 1) ? 1 : Math.min(120, rawInst);
                 var date = document.getElementById('urDateInput').value || getTodayIso();
-                var instCount = Math.max(1, Math.min(120, Number(document.getElementById('urInstallmentsInput').value || 1)));
+                var obs = (document.getElementById('urObservationInput').value || '').trim();
                 var status = document.getElementById('urStatusSelect').value === 'pending' ? 'pending' : 'paid';
-                var observation = (document.getElementById('urObservationInput').value || '').trim();
                 var isRec = document.getElementById('urRecurringCheckbox').checked;
 
                 var store = '', description = '';
@@ -4630,7 +4689,7 @@
                     description = (document.getElementById('urDescriptionInput').value || '').trim() || finalNature;
                 }
 
-                if (amount <= 0) {
+                if (isNaN(amount) || amount <= 0) {
                     showToast('Informe um valor maior que zero.');
                     return;
                 }
@@ -4646,34 +4705,39 @@
                             if (prev.type === 'sale') salesBalance = Math.max(0, getSafeSalesBalance() - Number(prev.amount || 0));
                             else salaryBalance = Math.max(0, getSafeSalaryBalance() - Number(prev.amount || 0));
                         }
-                        if (prev.installmentGroupId) {
-                            transactions = transactions.filter(function (t) {
-                                return t.id === editingReceiptId || t.installmentGroupId !== prev.installmentGroupId;
+                        if (instCount > 1 && (!prev.installmentTotal || prev.installmentTotal <= 1)) {
+                            transactions.splice(idx, 1);
+                            createInstallmentTransactions({
+                                idPrefix: 'tx_rec_',
+                                description: description.replace(/\s*\(\d+\/\d+\)$/, ''),
+                                store: store,
+                                amount: amount,
+                                date: date,
+                                category: catId,
+                                type: txType,
+                                incomeSource: finalNature,
+                                status: status,
+                                installmentsCount: instCount,
+                                observation: obs,
+                                isRecurring: isRec
                             });
-                            idx = transactions.findIndex(function (t) { return t.id === editingReceiptId; });
-                        }
-                        transactions.splice(idx, 1);
-                        createInstallmentTransactions({
-                            id: prev.id,
-                            description: description,
-                            store: store,
-                            amount: amount,
-                            date: date,
-                            category: catId,
-                            type: txType,
-                            incomeSource: finalNature,
-                            status: status,
-                            isRecurring: isRec,
-                            observation: observation
-                        }, instCount);
-                        if (status === 'paid') {
-                            if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
-                            else salaryBalance = getSafeSalaryBalance() + amount;
+                        } else {
+                            transactions[idx] = Object.assign({}, prev, {
+                                description: description, baseDescription: description.replace(/\s*\(\d+\/\d+\)$/, ''),
+                                store: store, amount: amount, date: date,
+                                category: catId, type: txType, incomeSource: finalNature,
+                                observation: obs, status: status, isRecurring: isRec
+                            });
+                            if (status === 'paid') {
+                                if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
+                                else salaryBalance = getSafeSalaryBalance() + amount;
+                            }
                         }
                     }
-                    showToast(instCount > 1 ? ('Recebimento atualizado em ' + instCount + ' parcelas!') : 'Recebimento atualizado!');
+                    showToast(instCount > 1 ? ('Recebimento parcelado em ' + instCount + 'x!') : 'Recebimento atualizado!');
                 } else {
                     createInstallmentTransactions({
+                        idPrefix: 'tx_rec_',
                         description: description,
                         store: store,
                         amount: amount,
@@ -4682,14 +4746,11 @@
                         type: txType,
                         incomeSource: finalNature,
                         status: status,
-                        isRecurring: isRec,
-                        observation: observation
-                    }, instCount);
-                    if (status === 'paid') {
-                        if (txType === 'sale') salesBalance = getSafeSalesBalance() + amount;
-                        else salaryBalance = getSafeSalaryBalance() + amount;
-                    }
-                    showToast(instCount > 1 ? ('Recebimento salvo em ' + instCount + ' parcelas!') : 'Recebimento salvo!');
+                        installmentsCount: instCount,
+                        observation: obs,
+                        isRecurring: isRec
+                    });
+                    showToast(instCount > 1 ? ('Recebimento salvo em ' + instCount + ' parcelas mensais!') : 'Recebimento salvo!');
                 }
 
                 selectedPeriod = date.slice(0, 7);
@@ -4739,10 +4800,15 @@
                 var cy = new Date().getFullYear();
                 var yearOpts = '';
                 for (var y = cy - 2; y <= cy + 5; y++) yearOpts += '<option value="' + y + '">' + y + '</option>';
-                ['mgmtPeriodYearSelect', 'topPeriodYearSelect'].forEach(function (id) {
+                ['mgmtPeriodYearSelect', 'topPeriodYearSelect', 'cardsPeriodYearSelect'].forEach(function (id) {
                     var el = document.getElementById(id);
                     if (el) el.innerHTML = yearOpts;
                 });
+
+                document.getElementById('urAmountInput')?.addEventListener('input', updateReceiptInstallmentPreview);
+                document.getElementById('urInstallmentsInput')?.addEventListener('input', updateReceiptInstallmentPreview);
+                document.getElementById('txAmountInput')?.addEventListener('input', updateTxInstallmentPreview);
+                document.getElementById('txInstallmentsInput')?.addEventListener('input', updateTxInstallmentPreview);
 
                 document.getElementById('btnBiometricFingerprint')?.addEventListener('click', handleFingerprintLogin);
                 document.getElementById('btnBiometricFace')?.addEventListener('click', function () { startFacialCameraFlow('login'); });
@@ -4834,8 +4900,10 @@
 
                 document.getElementById('urNatureInput')?.addEventListener('input', syncUnifiedReceiptFields);
 
-                var applyPeriodSelection = function (m, y) {
-                    selectedPeriod = (y || String(new Date().getFullYear())) + '-' + (m || '01');
+                var applyPeriodSelection = function (monthVal, yearVal) {
+                    var m = monthVal || '01';
+                    var y = yearVal || String(new Date().getFullYear());
+                    selectedPeriod = y + '-' + m;
                     renderAll();
                 };
                 document.getElementById('mgmtPeriodMonthSelect')?.addEventListener('change', function (e) {
@@ -4849,6 +4917,21 @@
                 });
                 document.getElementById('topPeriodYearSelect')?.addEventListener('change', function (e) {
                     applyPeriodSelection(document.getElementById('topPeriodMonthSelect').value, e.target.value);
+                });
+
+                var applyCardsPeriodSelection = function () {
+                    var cm = document.getElementById('cardsPeriodMonthSelect')?.value || 'all';
+                    var cyVal = document.getElementById('cardsPeriodYearSelect')?.value || String(new Date().getFullYear());
+                    selectedCardsPeriod = cm === 'all' ? 'all' : (cyVal + '-' + cm);
+                    renderCreditCardsList();
+                };
+                document.getElementById('cardsPeriodMonthSelect')?.addEventListener('change', applyCardsPeriodSelection);
+                document.getElementById('cardsPeriodYearSelect')?.addEventListener('change', function () {
+                    var cmSel = document.getElementById('cardsPeriodMonthSelect');
+                    if (cmSel && cmSel.value === 'all') {
+                        cmSel.value = selectedPeriod.split('-')[1] || '12';
+                    }
+                    applyCardsPeriodSelection();
                 });
 
                 document.getElementById('txSearchInput')?.addEventListener('input', function (e) {
@@ -4885,7 +4968,7 @@
                     deferredPwaPrompt.prompt();
                     var choice = await deferredPwaPrompt.userChoice;
                     if (choice && choice.outcome === 'accepted') {
-                        showToast('Zyon Finance instalado!');
+                        showToast('Zyon Finance instalado! Verifique a tela inicial ou gaveta de apps.');
                     }
                     deferredPwaPrompt = null;
                     document.getElementById('btnInstallPwa').classList.add('hidden');
@@ -4950,6 +5033,10 @@
                     var action = target.closest('[data-action]')?.getAttribute('data-action');
                     if (action) {
                         if (action === 'sync-cloud-now') { window.__zyonSyncCloudNow(false); }
+                        else if (action === 'cards-period-all') {
+                            selectedCardsPeriod = 'all';
+                            renderCreditCardsList();
+                        }
                         else if (action === 'open-transfer-code') {
                             var curList = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
                             var taCode = document.getElementById('transferCodeTextarea');
@@ -5184,57 +5271,69 @@
                             document.getElementById('txDescriptionInput').value = '';
                             document.getElementById('txStoreInput').value = '';
                             document.getElementById('txAmountInput').value = '';
-                            document.getElementById('txDateInput').value = selectedPeriod + '-10';
                             document.getElementById('txInstallmentsInput').value = '1';
+                            document.getElementById('txDateInput').value = selectedPeriod + '-10';
                             document.getElementById('txCategorySelect').value = allCategories[0].id;
                             document.getElementById('txStatusSelect').value = 'pending';
                             document.getElementById('txObservationInput').value = '';
                             document.getElementById('txRecurringCheckbox').checked = false;
+                            updateTxInstallmentPreview();
                             document.getElementById('transactionModal').classList.remove('hidden');
                         }
                         else if (action === 'save-transaction') {
                             var tDesc = (document.getElementById('txDescriptionInput').value || '').trim();
                             var tStore = (document.getElementById('txStoreInput').value || '').trim();
-                            var tAmt = Number(document.getElementById('txAmountInput').value || 0);
+                            var rawAmtStr = String(document.getElementById('txAmountInput').value || '').replace(',', '.');
+                            var tAmt = Number(rawAmtStr || 0);
                             var tDate = document.getElementById('txDateInput').value || getTodayIso();
-                            var tInst = Math.max(1, Math.min(120, Number(document.getElementById('txInstallmentsInput').value || 1)));
+                            var rawInstVal = parseInt(String(document.getElementById('txInstallmentsInput').value || '1'), 10);
+                            var tInst = (isNaN(rawInstVal) || rawInstVal < 1) ? 1 : Math.min(120, rawInstVal);
                             var tCat = document.getElementById('txCategorySelect').value || 'outros';
                             var tSt = document.getElementById('txStatusSelect').value === 'paid' ? 'paid' : 'pending';
                             var tObs = (document.getElementById('txObservationInput').value || '').trim();
                             var tRec = document.getElementById('txRecurringCheckbox').checked;
-                            if (!tDesc || tAmt <= 0) { showToast('Informe descrição e valor.'); return; }
+                            if (!tDesc) { showToast('Informe a descrição da conta.'); return; }
+                            if (isNaN(tAmt) || tAmt <= 0) { showToast('Informe um valor válido maior que zero.'); return; }
+
                             if (editingTransactionId) {
                                 var ti = transactions.findIndex(function (t) { return t.id === editingTransactionId; });
                                 if (ti >= 0) {
                                     var prevTx = transactions[ti];
-                                    if (prevTx.status === 'paid') {
+                                    if (prevTx.status === 'paid' && tSt !== 'paid') {
                                         salaryBalance = getSafeSalaryBalance() + Number(prevTx.amount || 0);
-                                    }
-                                    if (prevTx.installmentGroupId) {
-                                        transactions = transactions.filter(function (t) {
-                                            return t.id === editingTransactionId || t.installmentGroupId !== prevTx.installmentGroupId;
-                                        });
-                                        ti = transactions.findIndex(function (t) { return t.id === editingTransactionId; });
-                                    }
-                                    transactions.splice(ti, 1);
-                                    createInstallmentTransactions({
-                                        id: prevTx.id,
-                                        description: tDesc,
-                                        store: tStore,
-                                        amount: tAmt,
-                                        date: tDate,
-                                        category: tCat,
-                                        type: 'expense',
-                                        status: tSt,
-                                        isRecurring: tRec,
-                                        observation: tObs
-                                    }, tInst);
-                                    if (tSt === 'paid') {
+                                    } else if (prevTx.status !== 'paid' && tSt === 'paid') {
                                         salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
                                     }
+                                    if (tInst > 1 && (!prevTx.installmentTotal || prevTx.installmentTotal <= 1)) {
+                                        if (prevTx.status === 'paid') {
+                                            salaryBalance = getSafeSalaryBalance() + Number(prevTx.amount || 0);
+                                        }
+                                        transactions.splice(ti, 1);
+                                        createInstallmentTransactions({
+                                            idPrefix: 'tx_',
+                                            description: tDesc.replace(/\s*\(\d+\/\d+\)$/, ''),
+                                            store: tStore,
+                                            amount: tAmt,
+                                            date: tDate,
+                                            category: tCat,
+                                            type: 'expense',
+                                            status: tSt,
+                                            installmentsCount: tInst,
+                                            observation: tObs,
+                                            isRecurring: tRec
+                                        });
+                                    } else {
+                                        transactions[ti] = Object.assign({}, prevTx, {
+                                            description: tDesc, baseDescription: tDesc.replace(/\s*\(\d+\/\d+\)$/, ''),
+                                            store: tStore, amount: tAmt, date: tDate,
+                                            category: tCat, status: tSt, observation: tObs, isRecurring: tRec
+                                        });
+                                    }
                                 }
+                                showToast(tInst > 1 ? ('Conta parcelada em ' + tInst + 'x!') : 'Conta atualizada!');
                             } else {
                                 createInstallmentTransactions({
+                                    idPrefix: 'tx_',
                                     description: tDesc,
                                     store: tStore,
                                     amount: tAmt,
@@ -5242,15 +5341,15 @@
                                     category: tCat,
                                     type: 'expense',
                                     status: tSt,
-                                    isRecurring: tRec,
-                                    observation: tObs
-                                }, tInst);
-                                if (tSt === 'paid') salaryBalance = Math.max(0, getSafeSalaryBalance() - tAmt);
+                                    installmentsCount: tInst,
+                                    observation: tObs,
+                                    isRecurring: tRec
+                                });
+                                showToast(tInst > 1 ? ('Conta salva em ' + tInst + ' parcelas mensais!') : 'Conta salva!');
                             }
                             selectedPeriod = tDate.slice(0, 7);
                             saveState(false); renderAll();
                             document.getElementById('transactionModal').classList.add('hidden');
-                            showToast(tInst > 1 ? ('Conta salva em ' + tInst + ' parcelas!') : 'Conta salva!');
                         }
                         else if (action === 'confirm-pay-bill') {
                             var bTx = transactions.find(function (t) { return t.id === payingTransactionId; });
@@ -5317,10 +5416,10 @@
                         else if (action === 'export-csv') {
                             var pRows = getFilteredTransactionsForPeriod();
                             if (pRows.length === 0) { showToast('Nada para exportar neste mês.'); return; }
-                            var csv = 'Data;Categoria;Descricao;Origem;Valor;Situacao;Observacao\n' + pRows.map(function (r) {
+                            var csv = 'Data;Categoria;Descricao;Origem;Observacao;Valor;Situacao\n' + pRows.map(function (r) {
                                 var cMeta = getCategoryMeta(r.category);
                                 var stTxt = r.status === 'paid' ? 'Pago' : 'A Pagar';
-                                return [formatDateBr(r.date), cMeta.name, r.description, r.incomeSource || r.store || '-', Number(r.amount || 0).toFixed(2), stTxt, r.observation || '-'].join(';');
+                                return [formatDateBr(r.date), cMeta.name, r.description, r.incomeSource || r.store || '-', r.observation || '-', Number(r.amount || 0).toFixed(2), stTxt].join(';');
                             }).join('\n');
                             var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
                             var a = document.createElement('a');
@@ -5336,7 +5435,7 @@
                                 pList.map(function (r) {
                                     var cMeta = getCategoryMeta(r.category);
                                     var stTxt = r.status === 'paid' ? 'Pago' : 'A Pagar';
-                                    return '<p><strong>' + cMeta.name + ':</strong> ' + r.description + ' - ' + formatRawCurrency(r.amount) + ' (' + stTxt + ')' + (r.observation ? ' — Obs.: ' + r.observation : '') + '</p>';
+                                    return '<p><strong>' + cMeta.name + ':</strong> ' + r.description + ' - ' + formatRawCurrency(r.amount) + ' (' + stTxt + ')' + (r.observation ? (' — Obs.: ' + r.observation) : '') + '</p>';
                                 }).join('');
                             window.print();
                         }
@@ -5673,17 +5772,17 @@
                             if (txE.type === 'income' || txE.type === 'sale') openUnifiedReceiptModal(txE);
                             else {
                                 editingTransactionId = txE.id;
-                                var cleanTxDesc = String(txE.description || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
                                 document.getElementById('txModalTitle').textContent = 'Editar Conta';
-                                document.getElementById('txDescriptionInput').value = cleanTxDesc;
+                                document.getElementById('txDescriptionInput').value = txE.baseDescription || txE.description;
                                 document.getElementById('txStoreInput').value = txE.store || '';
                                 document.getElementById('txAmountInput').value = txE.amount;
+                                document.getElementById('txInstallmentsInput').value = txE.installmentTotal || 1;
                                 document.getElementById('txDateInput').value = txE.date;
-                                document.getElementById('txInstallmentsInput').value = txE.installmentsTotal || 1;
                                 document.getElementById('txCategorySelect').value = txE.category || 'outros';
                                 document.getElementById('txStatusSelect').value = txE.status === 'paid' ? 'paid' : 'pending';
                                 document.getElementById('txObservationInput').value = txE.observation || '';
                                 document.getElementById('txRecurringCheckbox').checked = Boolean(txE.isRecurring);
+                                updateTxInstallmentPreview();
                                 document.getElementById('transactionModal').classList.remove('hidden');
                             }
                         }
@@ -5810,7 +5909,7 @@
 
                 registeredUsers = Array.from(byId.values());
                 safeSet('af_users_registry', JSON.stringify(registeredUsers));
-                if (currentUser && currentUser.id === 'joabe') {
+                if (currentUser && (currentUser.id === 'joabe' || currentUser.role === 'admin')) {
                     renderAdminJoabeSection();
                 }
             };
@@ -5819,6 +5918,7 @@
                 if (!silent) showToast('Sincronizando com o Firebase...');
                 var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                 var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+                var diagEl = document.getElementById('cloudDiagStatusLine');
 
                 try {
                     var sdkDados = (window.__afCloud && window.__afCloud.ready)
@@ -5826,29 +5926,69 @@
                         : null;
 
                     var restDados = null;
+                    var restErrorStatus = 0;
                     var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
-                    if (restResp && restResp.ok) {
-                        restDados = await restResp.json().catch(function () { return null; });
+                    if (restResp) {
+                        if (!restResp.ok) restErrorStatus = restResp.status;
+                        else restDados = await restResp.json().catch(function () { return null; });
+                    }
+
+                    if (!sdkDados && !restDados && (restErrorStatus === 401 || restErrorStatus === 403)) {
+                        if (diagEl) diagEl.textContent = '⚠️ Firebase bloqueado (' + restErrorStatus + '): libere ".read": true e ".write": true em Regras.';
+                        if (!silent) showToast('Firebase bloqueado (' + restErrorStatus + '): publique ".read": true e ".write": true em Regras.');
+                        return;
                     }
 
                     var combined = Object.assign({}, sdkDados || {}, restDados || {});
                     var cloudMap = (combined.users_map && typeof combined.users_map === 'object') ? combined.users_map : {};
                     var cloudPendingMap = (combined.pending_users && typeof combined.pending_users === 'object') ? combined.pending_users : {};
 
+                    var allLocalCandidates = [];
+                    var seenLocalIds = {};
                     localUsers.forEach(function (u) {
-                        if (u && u.name && u.id !== 'joabe' && u.id !== 'anubia') {
+                        if (u && u.name) {
                             var safeUid = u.id || ('user_' + String(u.name).toLowerCase().replace(/[^a-z0-9]/g, '_'));
                             u.id = safeUid;
-                            var cloudSameName = Object.values(cloudMap).concat(Object.values(cloudPendingMap)).find(function (cu) {
-                                return cu && cu.name && u.name && String(cu.name).trim().toLowerCase() === String(u.name).trim().toLowerCase();
-                            });
-                            if (!cloudSameName) {
-                                var userPayload = Object.assign({ status: u.status || 'pending', role: u.role || 'user' }, u);
-                                fetch(dbRest + '/users_map/' + userPayload.id + '.json', { method: 'PUT', body: JSON.stringify(userPayload) }).catch(function () {});
-                                cloudMap[userPayload.id] = userPayload;
+                            if (!seenLocalIds[safeUid]) {
+                                seenLocalIds[safeUid] = true;
+                                allLocalCandidates.push(u);
                             }
                         }
                     });
+
+                    for (var i = 0; i < allLocalCandidates.length; i++) {
+                        var u = allLocalCandidates[i];
+                        if (u.id === 'joabe' || u.id === 'anubia') continue;
+                        var cloudSameName = Object.values(cloudMap).concat(Object.values(cloudPendingMap)).find(function (cu) {
+                            return cu && cu.name && u.name && String(cu.name).trim().toLowerCase() === String(u.name).trim().toLowerCase();
+                        });
+                        if (!cloudSameName) {
+                            var userPayload = Object.assign({
+                                status: u.status || 'pending',
+                                role: u.role || 'user',
+                                syncedFromDeviceAt: new Date().toISOString()
+                            }, u);
+
+                            if (window.__afCloud && window.__afCloud.ready) {
+                                await window.__afCloud.setPath('dados/users_map/' + userPayload.id, userPayload);
+                                if (userPayload.status === 'pending') {
+                                    await window.__afCloud.setPath('dados/pending_users/' + userPayload.id, userPayload);
+                                }
+                            }
+                            await fetch(dbRest + '/users_map/' + userPayload.id + '.json', {
+                                method: 'PUT',
+                                body: JSON.stringify(userPayload)
+                            }).catch(function () {});
+                            if (userPayload.status === 'pending') {
+                                await fetch(dbRest + '/pending_users/' + userPayload.id + '.json', {
+                                    method: 'PUT',
+                                    body: JSON.stringify(userPayload)
+                                }).catch(function () {});
+                            }
+                            cloudMap[userPayload.id] = userPayload;
+                            if (userPayload.status === 'pending') cloudPendingMap[userPayload.id] = userPayload;
+                        }
+                    }
 
                     window.__zyonMergeAllUsers(
                         combined.assistente_config_global && combined.assistente_config_global.users,
@@ -5864,14 +6004,29 @@
                         saveState(true);
                     }
 
+                    var pCount = registeredUsers.filter(function (u) { return u.status === 'pending'; }).length;
+                    var cloudNames = registeredUsers.map(function (u) { return u.name + (u.status === 'pending' ? ' (Aguardando)' : ''); }).join(', ');
+                    if (diagEl) {
+                        diagEl.textContent = '✅ Firebase conectado • Perfis na nuvem: ' + cloudNames;
+                    }
+
                     renderAll();
-                    if (!silent) showToast('Sincronizado com sucesso!');
+                    if (!silent) {
+                        showToast(pCount > 0
+                            ? ('Sincronizado! ' + pCount + ' cadastro(s) aguardando aprovação.')
+                            : 'Sincronizado! Perfis: ' + cloudNames);
+                    }
                 } catch (err) {
-                    if (!silent) showToast('Erro ao sincronizar. Tente novamente.');
+                    if (diagEl) diagEl.textContent = '⚠️ Falha de conexão ao ler o Firebase.';
+                    if (!silent) showToast('Erro ao sincronizar: ' + (err && err.message ? err.message : 'tente novamente.'));
                 }
             };
 
             window.__afOnCloudReady = function () {
+                var mergeCloudUsersList = function (cUsers, pUsersObj, fullDadosObj) {
+                    window.__zyonMergeAllUsers(cUsers, pUsersObj, fullDadosObj);
+                };
+
                 window.__zyonSyncCloudNow(true);
 
                 window.__afCloud.getPath('dados').then(function (dados) {
@@ -5883,7 +6038,14 @@
                         var inp = document.getElementById('geminiApiKeyInput');
                         if (inp) inp.value = geminiApiKey;
                     }
-                    window.__zyonMergeAllUsers(dados.assistente_config_global && dados.assistente_config_global.users, dados.pending_users, dados);
+                    mergeCloudUsersList(dados.assistente_config_global && dados.assistente_config_global.users, dados.pending_users, dados);
+                    if (currentUser && currentUser.id === 'joabe') {
+                        registeredUsers.forEach(function (u) {
+                            if (u && u.id && u.status === 'active') {
+                                window.__afCloud.setPath('dados/users_map/' + u.id, u);
+                            }
+                        });
+                    }
                     if (dados.facial_profiles && typeof dados.facial_profiles === 'object') {
                         Object.assign(facialProfilesMap, dados.facial_profiles);
                         safeSet('af_facial_profiles', JSON.stringify(facialProfilesMap));
@@ -5899,14 +6061,18 @@
                 }).catch(function () {});
 
                 window.__afCloud.watchPath('dados/assistente_config_global/users', function (uList) {
-                    window.__zyonMergeAllUsers(uList, null, null);
+                    mergeCloudUsersList(uList, null, null);
                 });
                 window.__afCloud.watchPath('dados/users_map', function (uMap) {
-                    window.__zyonMergeAllUsers(null, null, { users_map: uMap });
+                    mergeCloudUsersList(null, null, { users_map: uMap });
                 });
                 window.__afCloud.watchPath('dados/pending_users', function (pMap) {
-                    window.__zyonMergeAllUsers(null, pMap, null);
+                    mergeCloudUsersList(null, pMap, null);
                 });
+
+                setInterval(function () {
+                    window.__zyonSyncCloudNow(true);
+                }, 4000);
 
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
             };
