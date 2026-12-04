@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -542,14 +543,26 @@
                     </div>
                 </div>
 
-                <!-- 3 Indicadores do Total Geral: Quanto Tem | Quanto Gastou | Quanto Sobrou -->
+                <!-- Campo Principal: Total em Caixa no Momento + Sobra Anterior -->
+                <div class="bg-gradient-to-r from-emerald-950/90 to-[#031f13] border border-emerald-400/35 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Total em Caixa no Momento</span>
+                        <span id="mainCashOnHandDisplay" class="block text-xl sm:text-2xl font-black text-white truncate mt-0.5">R$ 0,00</span>
+                    </div>
+                    <div id="mainPrevCarryBadge" class="hidden text-right bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-2.5 py-1.5 flex-shrink-0">
+                        <span class="block text-[9px] font-bold uppercase text-emerald-200">Saldo Anterior</span>
+                        <span id="mainPrevCarryValue" class="block text-xs font-black text-emerald-300">+ R$ 0,00</span>
+                    </div>
+                </div>
+
+                <!-- 3 Indicadores do Mês: Total Recebido no Mês | Total Gasto | Quanto Sobrou -->
                 <div class="grid grid-cols-3 gap-1.5 bg-[#020d08]/80 border border-emerald-500/20 rounded-2xl p-2.5">
                     <div class="min-w-0">
-                        <span class="block text-[9px] font-bold uppercase text-slate-400">Quanto Tem</span>
+                        <span class="block text-[9px] font-bold uppercase text-slate-400">Recebido no Mês</span>
                         <span id="mainTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
                     </div>
                     <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
-                        <span class="block text-[9px] font-bold uppercase text-slate-400">Quanto Gastou</span>
+                        <span class="block text-[9px] font-bold uppercase text-slate-400">Total Gasto</span>
                         <span id="mainTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
                     </div>
                     <div class="min-w-0 pl-0.5">
@@ -763,14 +776,26 @@
                         </div>
                     </div>
 
-                    <!-- Quadro Total Geral: Quanto Tem | Quanto Gastou | Quanto Sobrou -->
+                    <!-- Campo Principal: Total em Caixa no Momento + Sobra Anterior -->
+                    <div class="bg-gradient-to-r from-emerald-950/90 to-[#031f13] border border-emerald-400/35 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Total em Caixa no Momento</span>
+                            <span id="mgmtCashOnHandDisplay" class="block text-xl sm:text-2xl font-black text-white truncate mt-0.5">R$ 0,00</span>
+                        </div>
+                        <div id="mgmtPrevCarryBadge" class="hidden text-right bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-2.5 py-1.5 flex-shrink-0">
+                            <span class="block text-[9px] font-bold uppercase text-emerald-200">Saldo Anterior</span>
+                            <span id="mgmtPrevCarryValue" class="block text-xs font-black text-emerald-300">+ R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <!-- Quadro Total Geral do Período: Total Recebido no Mês | Total Gasto | Quanto Sobrou -->
                     <div class="grid grid-cols-3 gap-1.5 bg-[#020d08]/85 border border-emerald-500/20 rounded-2xl p-2.5">
                         <div class="min-w-0">
-                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Tem</span>
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Recebido no Mês</span>
                             <span id="mgmtTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
                         </div>
                         <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
-                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Quanto Gastou</span>
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Total Gasto</span>
                             <span id="mgmtTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
                         </div>
                         <div class="min-w-0 pl-0.5">
@@ -1953,9 +1978,13 @@
             function getCompleteTotalSummary(ym) {
                 var period = ym || selectedPeriod;
                 var periodTxs = transactions.filter(function (t) { return (t.date || '').indexOf(period) === 0; });
-                var periodReceiptsSum = periodTxs.reduce(function (s, t) {
+
+                // Total Recebido no Mês selecionado
+                var totalReceivedMonth = periodTxs.reduce(function (s, t) {
                     return (t.type === 'income' || t.type === 'sale') ? s + Number(t.amount || 0) : s;
                 }, 0);
+
+                // Total Gasto no Mês selecionado (contas + faturas do período)
                 var periodSpentSum = periodTxs.reduce(function (s, t) {
                     return t.type === 'expense' ? s + Number(t.amount || 0) : s;
                 }, 0);
@@ -1965,18 +1994,31 @@
                         return ps + getPurchaseMonthlyImpactForPeriod(p, period);
                     }, 0);
                 }, 0);
+                var totalSpentMonth = periodSpentSum + cardsSpentSum;
 
-                var totalSpent = periodSpentSum + cardsSpentSum;
-                var currentLeft = getTotalAvailableBalance();
-                var paidSpentThisPeriod = periodTxs.reduce(function (s, t) {
-                    return (t.type === 'expense' && t.status === 'paid') ? s + Number(t.amount || 0) : s;
-                }, 0);
-                var totalHas = Math.max(currentLeft + paidSpentThisPeriod, periodReceiptsSum, currentLeft);
+                // Quanto Sobrou no Mês (Recebido no Mês - Gasto no Mês)
+                var monthRemaining = totalReceivedMonth - totalSpentMonth;
+
+                // Sobra acumulada dos meses anteriores ao período selecionado
+                var prevReceipts = 0, prevExpenses = 0;
+                transactions.forEach(function (t) {
+                    var tYm = String(t.date || '').slice(0, 7);
+                    if (tYm && tYm < period) {
+                        if (t.type === 'income' || t.type === 'sale') prevReceipts += Number(t.amount || 0);
+                        else if (t.type === 'expense') prevExpenses += Number(t.amount || 0);
+                    }
+                });
+                var previousMonthsSurplus = Math.max(0, prevReceipts - prevExpenses);
+
+                // Total em Caixa no Momento (saldo real atual disponível)
+                var cashOnHand = getTotalAvailableBalance();
 
                 return {
-                    totalHas: totalHas,
-                    totalSpent: totalSpent,
-                    totalLeft: currentLeft
+                    totalReceived: totalReceivedMonth,
+                    totalSpent: totalSpentMonth,
+                    totalLeft: monthRemaining,
+                    previousSurplus: previousMonthsSurplus,
+                    cashOnHand: cashOnHand
                 };
             }
 
@@ -3554,7 +3596,7 @@
                         }
                         matchedCardPay.status = 'paid';
                         saveState(false); renderAll();
-                        speakText('Pronto, ' + userName + '! Marquei a fatura do cartão ' + matchedCardPay.name + ' de ' + formatRawCurrency(invAmt) + ' como Pago. Seu saldo que sobrou agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
+                        speakText('Pronto, ' + userName + '! Marquei a fatura do cartão ' + matchedCardPay.name + ' de ' + formatRawCurrency(invAmt) + ' como Pago. Seu total em caixa no momento agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
                         return;
                     }
 
@@ -3573,7 +3615,7 @@
                         }
                         matchedBill.status = 'paid';
                         saveState(false); renderAll();
-                        speakText('Feito, ' + userName + '! Dei baixa na conta "' + matchedBill.description + '" de ' + formatRawCurrency(bVal) + ' (Pago). O que sobrou agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
+                        speakText('Feito, ' + userName + '! Dei baixa na conta "' + matchedBill.description + '" de ' + formatRawCurrency(bVal) + ' (Pago). Seu total em caixa no momento agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
                         return;
                     }
                 }
@@ -3785,10 +3827,13 @@
                     return;
                 }
 
-                // RESPOSTA SOBRE SALDO / TOTAL GERAL
-                if (/saldo|quanto\s+tenho|dispon[ií]vel|sobrou|gastei|total\s+geral/i.test(lower)) {
+                // RESPOSTA SOBRE SALDO / TOTAL EM CAIXA / TOTAL GERAL
+                if (/saldo|quanto\s+tenho|dispon[ií]vel|sobrou|gastei|total\s+geral|caixa/i.test(lower)) {
                     var totComp = getCompleteTotalSummary(selectedPeriod);
-                    speakText(userName + ', no seu Total Geral em ' + formatPeriodMonthYear(selectedPeriod) + ': você tem ' + formatRawCurrency(totComp.totalHas) + ', gastou ' + formatRawCurrency(totComp.totalSpent) + ' e sobrou ' + formatRawCurrency(totComp.totalLeft) + ' disponíveis.', text, false);
+                    var prevNote = totComp.previousSurplus > 0
+                        ? (' (incluindo ' + formatRawCurrency(totComp.previousSurplus) + ' de saldo anterior)')
+                        : '';
+                    speakText(userName + ', seu Total em Caixa no momento é ' + formatRawCurrency(totComp.cashOnHand) + prevNote + '. No período de ' + formatPeriodMonthYear(selectedPeriod) + ', você recebeu ' + formatRawCurrency(totComp.totalReceived) + ', gastou ' + formatRawCurrency(totComp.totalSpent) + ' e sobrou ' + formatRawCurrency(totComp.totalLeft) + '.', text, false);
                     return;
                 }
                 if (/resumo|gastos|fatura|cart[aã]o/i.test(lower)) {
@@ -3800,7 +3845,7 @@
                     var totalOpen = openBills.reduce(function (s, t) { return s + Number(t.amount || 0); }, 0);
                     var totalPaid = paidBills.reduce(function (s, t) { return s + Number(t.amount || 0); }, 0);
                     var totRes = getCompleteTotalSummary(resPeriod);
-                    speakText('Resumo de ' + formatPeriodMonthYear(resPeriod) + ': você tem ' + formatRawCurrency(totRes.totalHas) + ', gastou ' + formatRawCurrency(totRes.totalSpent) + ' e sobrou ' + formatRawCurrency(totRes.totalLeft) + '. São ' + openBills.length + ' contas A Pagar (' + formatRawCurrency(totalOpen) + ') e ' + paidBills.length + ' com situação Pago (' + formatRawCurrency(totalPaid) + ').', text, false);
+                    speakText('Resumo de ' + formatPeriodMonthYear(resPeriod) + ': seu total em caixa no momento é ' + formatRawCurrency(totRes.cashOnHand) + '. Nesse mês você recebeu ' + formatRawCurrency(totRes.totalReceived) + ', gastou ' + formatRawCurrency(totRes.totalSpent) + ' e sobrou ' + formatRawCurrency(totRes.totalLeft) + '. São ' + openBills.length + ' contas A Pagar (' + formatRawCurrency(totalOpen) + ') e ' + paidBills.length + ' com situação Pago (' + formatRawCurrency(totalPaid) + ').', text, false);
                     return;
                 }
                 if (/selic|tesouro|ipca|d[oó]lar|invest/i.test(lower)) {
@@ -3808,7 +3853,7 @@
                     return;
                 }
                 if (/o\s+que\s+voc[eê]\s+faz|ajuda|como\s+funciona|projeto|zyon/i.test(lower)) {
-                    speakText('Eu sou ' + (selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha') + ', seu assistente completo no Zyon Finance! Posso ler suas contas por data ou período, cadastrar contas com parcelas e observações, registrar recebimentos, gerenciar cartões e informar quanto você tem, gastou e sobrou.', text, false);
+                    speakText('Eu sou ' + (selectedAssistant === 'Jarvis' ? 'o Jarvis' : 'a Millynha') + ', seu assistente completo no Zyon Finance! Posso ler suas contas por data ou período, cadastrar contas com parcelas e observações, registrar recebimentos, gerenciar cartões e informar seu total em caixa, recebido no mês, gasto e quanto sobrou.', text, false);
                     return;
                 }
 
@@ -3820,7 +3865,7 @@
                             body: JSON.stringify({
                                 systemInstruction: {
                                     parts: [{
-                                        text: 'Você é ' + selectedAssistant + ', assistente financeiro humano, leve, acolhedor e inteligente do aplicativo Zyon Finance, conversando com ' + userName + '. Responda sobre qualquer assunto de forma natural, clara e objetiva em 1 a 3 frases curtas sem markdown. Saldo disponível: ' + formatRawCurrency(getTotalAvailableBalance()) + '.'
+                                        text: 'Você é ' + selectedAssistant + ', assistente financeiro humano, leve, acolhedor e inteligente do aplicativo Zyon Finance, conversando com ' + userName + '. Responda sobre qualquer assunto de forma natural, clara e objetiva em 1 a 3 frases curtas sem markdown. Total em caixa no momento: ' + formatRawCurrency(getTotalAvailableBalance()) + '.'
                                     }]
                                 },
                                 contents: [{ role: 'user', parts: [{ text: text }] }]
@@ -4041,9 +4086,26 @@
                 var breakTxt = 'Entradas: ' + formatCurrency(bd.salarioSum) + ' • Extras: ' + formatCurrency(bd.sodexoSum);
                 var estTxt = 'Est. ' + formatPeriodMonthYear(selectedPeriod) + ': ' + formatCurrency(bd.secondarySum);
 
-                document.getElementById('mainTotalHasDisplay').textContent = formatCurrency(totComp.totalHas);
+                // Total em Caixa no Momento + Sobra Anterior
+                var mainCashEl = document.getElementById('mainCashOnHandDisplay');
+                if (mainCashEl) mainCashEl.textContent = formatCurrency(totComp.cashOnHand);
+                var mainPrevBadge = document.getElementById('mainPrevCarryBadge');
+                var mainPrevVal = document.getElementById('mainPrevCarryValue');
+                if (mainPrevBadge && mainPrevVal) {
+                    if (totComp.previousSurplus > 0) {
+                        mainPrevBadge.classList.remove('hidden');
+                        mainPrevVal.textContent = '+ ' + formatCurrency(totComp.previousSurplus);
+                    } else {
+                        mainPrevBadge.classList.add('hidden');
+                    }
+                }
+
+                // Quadro do Período: Total Recebido no Mês | Total Gasto | Quanto Sobrou
+                document.getElementById('mainTotalHasDisplay').textContent = formatCurrency(totComp.totalReceived);
                 document.getElementById('mainTotalSpentDisplay').textContent = formatCurrency(totComp.totalSpent);
-                document.getElementById('mainTotalBalanceDisplay').textContent = formatCurrency(totComp.totalLeft);
+                var mainLeftEl = document.getElementById('mainTotalBalanceDisplay');
+                mainLeftEl.textContent = formatCurrency(totComp.totalLeft);
+                mainLeftEl.className = 'block text-xs sm:text-sm font-black truncate mt-0.5 ' + (totComp.totalLeft < 0 ? 'text-rose-400' : 'text-white');
                 document.getElementById('mainTotalPeriodTag').textContent = 'Período: ' + formatPeriodMonthYear(selectedPeriod);
 
                 document.getElementById('mainSalaryBalanceDisplay').textContent = formatCurrency(salBal);
@@ -4051,9 +4113,25 @@
                 document.getElementById('mainSalesBalanceDisplay').textContent = formatCurrency(saleBal);
                 document.getElementById('mainSalesEstimateDisplay').textContent = estTxt;
 
-                document.getElementById('mgmtTotalHasDisplay').textContent = formatCurrency(totComp.totalHas);
+                // Painel de Gestão: Total em Caixa no Momento + Sobra Anterior + Recebido no Mês | Gasto | Sobrou
+                var mgmtCashEl = document.getElementById('mgmtCashOnHandDisplay');
+                if (mgmtCashEl) mgmtCashEl.textContent = formatCurrency(totComp.cashOnHand);
+                var mgmtPrevBadge = document.getElementById('mgmtPrevCarryBadge');
+                var mgmtPrevVal = document.getElementById('mgmtPrevCarryValue');
+                if (mgmtPrevBadge && mgmtPrevVal) {
+                    if (totComp.previousSurplus > 0) {
+                        mgmtPrevBadge.classList.remove('hidden');
+                        mgmtPrevVal.textContent = '+ ' + formatCurrency(totComp.previousSurplus);
+                    } else {
+                        mgmtPrevBadge.classList.add('hidden');
+                    }
+                }
+
+                document.getElementById('mgmtTotalHasDisplay').textContent = formatCurrency(totComp.totalReceived);
                 document.getElementById('mgmtTotalSpentDisplay').textContent = formatCurrency(totComp.totalSpent);
-                document.getElementById('mgmtTotalLeftDisplay').textContent = formatCurrency(totComp.totalLeft);
+                var mgmtLeftEl = document.getElementById('mgmtTotalLeftDisplay');
+                mgmtLeftEl.textContent = formatCurrency(totComp.totalLeft);
+                mgmtLeftEl.className = 'block text-xs sm:text-sm font-black truncate mt-0.5 ' + (totComp.totalLeft < 0 ? 'text-rose-400' : 'text-white');
 
                 var pParts = selectedPeriod.split('-');
                 ['mgmtPeriodMonthSelect', 'topPeriodMonthSelect'].forEach(function (id) {
@@ -4563,7 +4641,7 @@
                     var editBtnLabel = isCurrentAdmin ? 'Editar meus dados' : 'Editar dados do usuário';
                     return '<div class="border ' + (activeProfileUserId === u.id ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200 bg-white') + ' rounded-2xl p-3 space-y-2">' +
                         '<div class="flex items-center justify-between gap-2">' +
-                            '<div class="min-w-0"><p class="text-xs font-extrabold text-slate-900 truncate">' + u.name + '</p><p class="text-[11px] text-emerald-700 font-bold">Total: ' + formatCurrency(sal + sale) + '</p></div>' +
+                            '<div class="min-w-0"><p class="text-xs font-extrabold text-slate-900 truncate">' + u.name + '</p><p class="text-[11px] text-emerald-700 font-bold">Em Caixa: ' + formatCurrency(sal + sale) + '</p></div>' +
                             (activeProfileUserId === u.id ? '<span class="text-[10px] font-extrabold bg-blue-600 text-white px-2 py-0.5 rounded-full flex-shrink-0">Ativo</span>' : '') +
                         '</div>' +
                         '<div class="flex gap-1.5">' +
@@ -5117,9 +5195,10 @@
                             var pOpen = pTxsExec.filter(function (t) { return t.type === 'expense' && t.status !== 'paid'; }).reduce(function (s, t) { return s + Number(t.amount || 0); }, 0);
                             var summaryMsg = '📊 *Resumo Zyon Finance — ' + formatPeriodMonthYear(selectedPeriod) + '*\n' +
                                 '👤 Perfil: ' + ((currentUser && currentUser.name) || '') + '\n' +
-                                '💰 Quanto Tem: ' + formatRawCurrency(totExec.totalHas) + '\n' +
-                                '💸 Quanto Gastou: ' + formatRawCurrency(totExec.totalSpent) + '\n' +
-                                '✅ Quanto Sobrou: ' + formatRawCurrency(totExec.totalLeft) + '\n' +
+                                '🏦 Total em Caixa no Momento: ' + formatRawCurrency(totExec.cashOnHand) + '\n' +
+                                '💰 Recebido no Mês: ' + formatRawCurrency(totExec.totalReceived) + '\n' +
+                                '💸 Total Gasto no Mês: ' + formatRawCurrency(totExec.totalSpent) + '\n' +
+                                '✅ Quanto Sobrou no Mês: ' + formatRawCurrency(totExec.totalLeft) + '\n' +
                                 '• Contas com situação Pago: ' + formatRawCurrency(pPaid) + '\n' +
                                 '• Contas A Pagar: ' + formatRawCurrency(pOpen);
 
@@ -5430,7 +5509,7 @@
                         else if (action === 'print-pdf') {
                             var area = document.getElementById('printReportArea');
                             var pList = getFilteredTransactionsForPeriod();
-                            area.innerHTML = '<h2>Zyon Finance — ' + formatPeriodMonthYear(selectedPeriod) + '</h2><p>Perfil: ' + ((currentUser && currentUser.name) || '') + ' | Saldo Disponível: ' + formatRawCurrency(getTotalAvailableBalance()) + '</p><hr>' +
+                            area.innerHTML = '<h2>Zyon Finance — ' + formatPeriodMonthYear(selectedPeriod) + '</h2><p>Perfil: ' + ((currentUser && currentUser.name) || '') + ' | Total em Caixa no Momento: ' + formatRawCurrency(getTotalAvailableBalance()) + '</p><hr>' +
                                 pList.map(function (r) {
                                     var cMeta = getCategoryMeta(r.category);
                                     var stTxt = r.status === 'paid' ? 'Pago' : 'A Pagar';
