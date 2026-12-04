@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2978,7 +2979,7 @@
                     ? String(userObj.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
                     : '';
 
-                ['perfis', 'backups_perfis', 'perfis_por_nome'].forEach(function (bucket) {
+                ['perfis', 'backups_perfis', 'perfis_por_nome', 'usuarios_dados'].forEach(function (bucket) {
                     var node = fullDados[bucket];
                     if (!node || typeof node !== 'object') return;
                     if (node[userId] && typeof node[userId] === 'object') foundPayloads.push(node[userId]);
@@ -2994,6 +2995,45 @@
                         }
                     });
                 });
+
+                Object.keys(fullDados).forEach(function (topKey) {
+                    var val = fullDados[topKey];
+                    if (!val || typeof val !== 'object') return;
+                    var cleanTop = String(topKey).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (cleanTop === userId || (normName && cleanTop === normName) || (val.profileId && val.profileId === userId)) {
+                        foundPayloads.push(val);
+                    }
+                });
+
+                if (userId === 'joabe') {
+                    var rootLegacy = {};
+                    var hasLegacy = false;
+                    var legacyTxs = fullDados.transactions || fullDados.transacoes || fullDados.despesas || fullDados.contas;
+                    if (legacyTxs && typeof legacyTxs === 'object') {
+                        rootLegacy.transactions = Array.isArray(legacyTxs) ? legacyTxs : Object.values(legacyTxs);
+                        hasLegacy = true;
+                    }
+                    var legacyCards = fullDados.creditCards || fullDados.cartoes;
+                    if (legacyCards && typeof legacyCards === 'object') {
+                        rootLegacy.creditCards = Array.isArray(legacyCards) ? legacyCards : Object.values(legacyCards);
+                        hasLegacy = true;
+                    }
+                    var legacyGoals = fullDados.goals || fullDados.metas;
+                    if (legacyGoals && typeof legacyGoals === 'object') {
+                        rootLegacy.goals = Array.isArray(legacyGoals) ? legacyGoals : Object.values(legacyGoals);
+                        hasLegacy = true;
+                    }
+                    if (typeof fullDados.salaryBalance === 'number' || typeof fullDados.balance === 'number') {
+                        rootLegacy.salaryBalance = Number(fullDados.salaryBalance !== undefined ? fullDados.salaryBalance : fullDados.balance);
+                        hasLegacy = true;
+                    }
+                    if (typeof fullDados.salesBalance === 'number') {
+                        rootLegacy.salesBalance = Number(fullDados.salesBalance);
+                        hasLegacy = true;
+                    }
+                    if (hasLegacy) foundPayloads.push(rootLegacy);
+                }
+
                 return foundPayloads;
             }
 
@@ -7672,15 +7712,12 @@
                     }
                     if (activeProfileUserId) {
                         var hasMergedCloud = false;
+                    if (activeProfileUserId) {
                         var cloudMatches = findMatchingProfilePayloadsInCloud(combined, activeProfileUserId);
                         cloudMatches.forEach(function (pl) {
                             applyProfilePayload(pl, true);
                             hasMergedCloud = true;
                         });
-                        if (activeProfileUserId === 'joabe') {
-                            if (combined.cartoes) { creditCards = mergeCreditCards(creditCards, combined.cartoes); hasMergedCloud = true; }
-                            if (combined.creditCards) { creditCards = mergeCreditCards(creditCards, combined.creditCards); hasMergedCloud = true; }
-                        }
                         if (hasMergedCloud) {
                             saveState(true);
                         } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
@@ -7689,7 +7726,9 @@
                     }
 
                     renderAll();
-                    if (!silent) showToast('Dados sincronizados com a nuvem!');
+                    if (!silent) {
+                        showToast('Sincronizado: ' + transactions.length + ' lançamento(s) e ' + creditCards.length + ' cartão(ões) carregados!');
+                    }
                 } catch (err) {
                     if (!silent) showToast('Erro ao sincronizar. Tente novamente.');
                 }
