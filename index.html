@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -4548,6 +4549,8 @@
                         voiceFlowState = {
                             kind: 'transaction',
                             status: isPaidMentioned ? 'paid' : 'pending',
+                            hasExplicitStatus: isPaidMentioned || /\ba\s+pagar\b/i.test(lower),
+                            paidFromSource: 'salary',
                             description: '',
                             amount: amtT,
                             installments: instT,
@@ -4565,6 +4568,8 @@
                         voiceFlowState = {
                             kind: 'transaction',
                             status: isPaidMentioned ? 'paid' : 'pending',
+                            hasExplicitStatus: isPaidMentioned || /\ba\s+pagar\b/i.test(lower),
+                            paidFromSource: 'salary',
                             description: formattedDesc,
                             amount: 0,
                             installments: instT,
@@ -4580,6 +4585,8 @@
                     voiceFlowState = {
                         kind: 'transaction',
                         status: isPaidMentioned ? 'paid' : 'pending',
+                        hasExplicitStatus: isPaidMentioned || /\ba\s+pagar\b/i.test(lower),
+                        paidFromSource: 'salary',
                         description: formattedDesc,
                         amount: amtT,
                         installments: instT,
@@ -4754,82 +4761,82 @@
             }
 
             function getPurchaseNextOpenMonthYm(card, p) {
-                var count = parseInstallmentsCount(p.installments);
-                var startYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
-                var curYm = startYm;
-                for (var i = 0; i < count; i++) {
-                    if (!isPurchasePaidInPeriod(card, p, curYm)) {
-                        return { ym: curYm, installmentNumber: i + 1, totalInstallments: count };
-                    }
-                    curYm = getNextYearMonth(curYm);
-                }
-                return null;
-            }
-
-            function getCardOpenMonthsList(card) {
-                var monthsSet = new Set();
-                var purchases = Array.isArray(card.purchases) ? card.purchases : [];
-                purchases.forEach(function (p) {
-                    var count = parseInstallmentsCount(p.installments);
-                    var curYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
-                    for (var i = 0; i < count; i++) {
-                        if (!isPurchasePaidInPeriod(card, p, curYm)) {
-                            monthsSet.add(curYm);
+                        } else if (voiceFlowState.step === 'ask_category') {
+                            var cleanCatSpoken = text.replace(/^(?:na\s+categoria\s+|categoria\s+|em\s+|no\s+|na\s+)/i, '').trim();
+                            if (!cleanCatSpoken) {
+                                speakText('Não entendi o nome da categoria. Em qual categoria deseja salvar?', text, true);
+                                return;
+                            }
+                            var catObj = findOrCreateCategoryByName(cleanCatSpoken);
+                            voiceFlowState.categoryId = catObj.id;
+                            voiceFlowState.categoryName = catObj.name;
+                            if (!voiceFlowState.hasExplicitDate) {
+                                voiceFlowState.step = 'ask_date';
+                                speakText('Categoria ' + catObj.name + ' selecionada. Qual é a data de vencimento? Pode dizer hoje, amanhã ou o dia do mês.', text, true);
+                                return;
+                            }
+                            if (!voiceFlowState.hasExplicitStatus) {
+                                voiceFlowState.step = 'ask_status';
+                                speakText('Essa conta já está paga ou ainda está a pagar?', text, true);
+                                return;
+                            }
+                        } else if (voiceFlowState.step === 'ask_date') {
+                            voiceFlowState.date = parseSpokenDate(text, selectedPeriod);
+                            var instDt = parseSpokenInstallments(text);
+                            if (instDt > 1) voiceFlowState.installments = instDt;
+                            if (!voiceFlowState.hasExplicitStatus) {
+                                voiceFlowState.step = 'ask_status';
+                                speakText('Certo! Essa conta já está paga ou ainda está a pagar?', text, true);
+                                return;
+                            }
+                        } else if (voiceFlowState.step === 'ask_status') {
+                            var saidAlreadyPaid = /\b(j[aá]\s+est[aá]\s+paga|j[aá]\s+paguei|pago|paga|quitada|quitado|sim)\b/i.test(lower) && !/\b(n[aã]o|a\s+pagar|pendente|ainda\s+n[aã]o)\b/i.test(lower);
+                            voiceFlowState.status = saidAlreadyPaid ? 'paid' : 'pending';
+                            voiceFlowState.hasExplicitStatus = true;
+                            if (saidAlreadyPaid) {
+                                voiceFlowState.step = 'ask_paid_source';
+                                speakText('Entendido! De qual saldo você pagou: do Salário (' + formatRawCurrency(getSafeSalaryBalance()) + ') ou de Vendas (' + formatRawCurrency(getSafeSalesBalance()) + ')?', text, true);
+                                return;
+                            }
+                        } else if (voiceFlowState.step === 'ask_paid_source') {
+                            var spSrc = parseSpokenPaymentSource(lower);
+                            if (!spSrc) {
+                                speakText('Por favor, diga se você pagou com o Salário (' + formatRawCurrency(getSafeSalaryBalance()) + ') ou com Vendas (' + formatRawCurrency(getSafeSalesBalance()) + ').', text, true);
+                                return;
+                            }
+                            voiceFlowState.paidFromSource = spSrc;
                         }
-                        curYm = getNextYearMonth(curYm);
-                    }
-                });
-                return Array.from(monthsSet).sort();
-            }
 
-            function getPurchaseMonthlyImpactForPeriod(p, ym) {
-                var totalAmt = Number(p.amount || 0);
-                if (!ym || ym === 'all') return totalAmt;
-                var count = parseInstallmentsCount(p.installments);
-                var pYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
-                if (count <= 1) {
-                    return pYm === ym ? totalAmt : 0;
-                }
-                var pParts = pYm.split('-').map(Number);
-                var tParts = ym.split('-').map(Number);
-                var diffMonths = (tParts[0] - pParts[0]) * 12 + (tParts[1] - pParts[1]);
-                if (diffMonths >= 0 && diffMonths < count) {
-                    return totalAmt / count;
-                }
-                return 0;
-            }
+                        var finalCat = voiceFlowState.categoryId ? getCategoryMeta(voiceFlowState.categoryId) : findOrCreateCategoryByName('Outros Gastos');
+                        var txDateFinal = voiceFlowState.date || getTodayIso();
+                        var txStatusFinal = voiceFlowState.status === 'paid' ? 'paid' : 'pending';
+                        var txCountFinal = voiceFlowState.installments || 1;
+                        var txPaidSrcFinal = voiceFlowState.paidFromSource || 'salary';
 
-            function getPurchaseRemainingOpenAmount(card, p) {
-                var totalAmt = Number(p.amount || 0);
-                var count = parseInstallmentsCount(p.installments);
-                var unitVal = totalAmt / count;
-                var openSlices = 0;
-                var curYm = (p.purchaseDate || getTodayIso()).slice(0, 7);
-                for (var i = 0; i < count; i++) {
-                    if (!isPurchasePaidInPeriod(card, p, curYm)) openSlices++;
-                    curYm = getNextYearMonth(curYm);
-                }
-                return unitVal * openSlices;
-            }
-
-            function resolvePurchaseDownPaymentInfo(p) {
-                var dpAmt = Number(p.downPaymentAmount || 0);
-                var dpDate = p.downPaymentDate || '';
-                var dpStatus = p.downPaymentStatus || (dpAmt > 0 ? 'paid' : '');
-
-                if (dpAmt <= 0 && p.store) {
-                    var storeNorm = String(p.store || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-                    if (storeNorm.length >= 3) {
-                        var linkedEntryTx = transactions.find(function (t) {
-                            if (t.type !== 'sale' && t.type !== 'income') return false;
-                            var hay = ((t.description || '') + ' ' + (t.store || '') + ' ' + (t.incomeSource || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                            return hay.indexOf(storeNorm) >= 0 && /entrada/i.test(hay);
-                        });
-                        if (linkedEntryTx) {
-                            dpAmt = Number(linkedEntryTx.amount || 0);
-                            dpDate = linkedEntryTx.date || '';
-                            dpStatus = linkedEntryTx.status === 'paid' ? 'paid' : 'pending';
+                        if (txStatusFinal === 'paid') {
+                            deductFromBalances(voiceFlowState.amount, txPaidSrcFinal);
                         }
+                        createInstallmentTransactions({
+                            description: voiceFlowState.description,
+                            store: '',
+                            amount: voiceFlowState.amount,
+                            date: txDateFinal,
+                            category: finalCat.id,
+                            type: 'expense',
+                            incomeSource: '',
+                            observation: voiceFlowState.observation || '',
+                            status: txStatusFinal,
+                            paidFromSource: txStatusFinal === 'paid' ? txPaidSrcFinal : '',
+                            isRecurring: false
+                        }, txCountFinal);
+
+                        selectedPeriod = txDateFinal.slice(0, 7);
+                        saveState(false);
+                        renderAll();
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + (txCountFinal > 1 ? (' em ' + txCountFinal + ' parcelas mensais') : '') + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? ('Pago com ' + getSourceFriendlyLabel(txPaidSrcFinal)) : 'A Pagar') + ').';
+                        voiceFlowState = null;
+                        speakText(okMsg, text, false);
+                        return;
                     }
                 }
 
@@ -5191,34 +5198,34 @@
                 var periodReceipts = allReceipts.filter(function (t) {
                     return (t.date || '').indexOf(selectedPeriod) === 0;
                 });
+                var detectedRange = extractDateRangeFromText(text);
+                var asksAboutBills = /\b(quais\s+(?:as\s+)?(?:minhas\s+)?contas|quero\s+saber\s+(?:das\s+|sobre\s+)?(?:minhas\s+)?contas|minhas\s+contas|contas\s+(?:de|em|do|da|para|a\s+pagar|pagas|vencendo|pendentes|em\s+aberto)|o\s+que\s+(?:eu\s+)?(?:tenho\s+para\s+pagar|paguei|gastei)|tem\s+alguma\s+conta|l[eê]\s+(?:as\s+)?contas|ler\s+(?:as\s+)?contas)\b/i.test(lower);
 
-                var itemsToShow = showAllOverviewReceipts ? allReceipts : periodReceipts;
-                itemsToShow = itemsToShow.slice().sort(function (a, b) {
-                    return String(b.date || '').localeCompare(String(a.date || ''));
-                });
+                if (asksAboutBills || (detectedRange && /\b(conta|contas|pagar|paguei|pago|gasto|gastos|fatura)\b/i.test(lower))) {
+                    var wantsOnlyPaid = /\b(paguei|pagas|pagos|quitadas)\b/i.test(lower) && !/\b(a\s+pagar|falta|tenho\s+para\s+pagar|em\s+aberto)\b/i.test(lower);
+                    var wantsOnlyToPay = /\b(a\s+pagar|tenho\s+para\s+pagar|falta\s+pagar|vencendo|em\s+aberto)\b/i.test(lower);
+                    var statusFilterMode = wantsOnlyPaid ? 'paid' : (wantsOnlyToPay ? 'to_pay' : 'all');
 
-                if (titleEl) {
-                    titleEl.textContent = showAllOverviewReceipts
-                        ? ('Salários & Entradas Recebidas (Todos: ' + itemsToShow.length + ')')
-                        : ('Salários & Entradas Recebidas (' + itemsToShow.length + ')');
-                }
-                if (arrowEl) {
-                    arrowEl.style.transform = isOverviewReceiptsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
-                }
-                listEl.classList.toggle('hidden', !isOverviewReceiptsExpanded);
-                if (scopeBtn) {
-                    scopeBtn.classList.toggle('hidden', !isOverviewReceiptsExpanded);
-                    scopeBtn.textContent = showAllOverviewReceipts
-                        ? ('Ver só ' + formatPeriodMonthYear(selectedPeriod))
-                        : ('Ver todos (' + allReceipts.length + ')');
-                }
+                    if (!detectedRange) {
+                        if (wantsOnlyToPay) {
+                            var pPartsCur = selectedPeriod.split('-').map(Number);
+                            var lastDayCur = new Date(pPartsCur[0], pPartsCur[1], 0).getDate();
+                            readBillsForDateRange({
+                                startIso: selectedPeriod + '-01',
+                                endIso: selectedPeriod + '-' + String(lastDayCur).padStart(2, '0'),
+                                label: 'de ' + formatPeriodMonthYear(selectedPeriod)
+                            }, text, 'to_pay');
+                            return;
+                        }
+                        voiceFlowState = {
+                            kind: 'query_bills',
+                            statusFilterMode: statusFilterMode
+                        };
+                        speakText('Qual a data ou período que você quer saber, ' + userName + '? Por exemplo: dia 10 de dezembro, de 1º a 10 de dezembro ou o mês inteiro.', text, true);
+                        return;
+                    }
 
-                if (!isOverviewReceiptsExpanded) return;
-
-                if (itemsToShow.length === 0) {
-                    listEl.innerHTML = '<p class="text-[11px] text-emerald-200/75 text-center py-2">Nenhum salário ou entrada cadastrado' +
-                        (showAllOverviewReceipts ? '.' : (' em ' + formatPeriodMonthYear(selectedPeriod) + '.')) +
-                    '</p>';
+                    readBillsForDateRange(detectedRange, text, statusFilterMode);
                     return;
                 }
 
@@ -5982,33 +5989,33 @@
 
                 var catTotals = {};
                 allCategories.forEach(function (c) { catTotals[c.id] = 0; });
-                periodTxs.forEach(function (t) {
-                    var cid = t.category || 'outros';
-                    catTotals[cid] = (catTotals[cid] || 0) + Number(t.amount || 0);
-                });
-
-                var catGrid = document.getElementById('categoriesSummaryGrid');
-                var clearBtn = document.getElementById('btnClearCategoryFilter');
-                var actionBar = document.getElementById('selectedCategoryActionBar');
-
-                if (clearBtn) clearBtn.classList.toggle('hidden', selectedCategoryFilter === 'all');
-                if (catGrid) {
-                    catGrid.innerHTML = allCategories.map(function (cat) {
-                        var isSel = selectedCategoryFilter === cat.id;
-                        return '<button type="button" data-select-category="' + cat.id + '" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-left cursor-pointer ' + (isSel ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-black ring-2 ring-emerald-500/25' : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold') + '">' +
-                            '<span class="text-xs">' + cat.icon + '</span>' +
-                            '<span class="text-[11px] leading-tight">' + cat.name + '</span>' +
-                        '</button>';
-                    }).join('');
-                }
-
-                if (actionBar) {
-                    if (selectedCategoryFilter !== 'all') {
-                        var selMeta = getCategoryMeta(selectedCategoryFilter);
-                        actionBar.classList.remove('hidden');
-                        document.getElementById('selectedCategoryActionLabel').textContent = selMeta.icon + ' ' + selMeta.name + ' (' + formatCurrency(catTotals[selMeta.id] || 0) + ')';
-                    } else {
-                        actionBar.classList.add('hidden');
+                    var openList = transactions.filter(function (t) { return t.type === 'expense' && t.status !== 'paid'; });
+                    var normLowerBill = lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    var matchedBill = openList.find(function (b) {
+                        var dNorm = String(b.description || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        return dNorm && (normLowerBill.indexOf(dNorm) >= 0 || dNorm.split(/\s+/).some(function (w) { return w.length >= 3 && normLowerBill.indexOf(w) >= 0; }));
+                    });
+                    if (matchedBill) {
+                        var bVal = Number(matchedBill.amount || 0);
+                        var inlineSrc = parseSpokenPaymentSource(lower);
+                        if (inlineSrc) {
+                            var usedInline = deductFromBalances(bVal, inlineSrc);
+                            matchedBill.status = 'paid';
+                            matchedBill.paidFromSource = usedInline;
+                            matchedBill.paidDate = getTodayIso();
+                            markLinkedCardPurchasePaidFromTx(matchedBill, usedInline);
+                            saveState(false); renderAll();
+                            speakText('Pronto, ' + userName + '! Paguei "' + matchedBill.description + '" de ' + formatRawCurrency(bVal) + ' descontando de ' + getSourceFriendlyLabel(usedInline) + '. Seu total em caixa agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
+                            return;
+                        }
+                        pendingConfirmationAction = {
+                            kind: 'pay_bill_tx',
+                            txId: matchedBill.id,
+                            label: matchedBill.description,
+                            awaitingSource: true
+                        };
+                        speakText('Para pagar a conta "' + matchedBill.description + '" de ' + formatRawCurrency(bVal) + ', de qual saldo você deseja descontar: do Salário (' + formatRawCurrency(getSafeSalaryBalance()) + ') ou de Vendas (' + formatRawCurrency(getSafeSalesBalance()) + ')?', text, true);
+                        return;
                     }
                 }
 
