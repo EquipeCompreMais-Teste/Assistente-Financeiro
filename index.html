@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,7 +7,7 @@
     <meta name="theme-color" content="#020c06">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobilep-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Zyon Finance">
     <title>Zyon Finance — Assistente Financeiro</title>
     <script>
@@ -886,7 +887,7 @@
                 </div>
             </section>
 
-            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (COM FILTRO DE MÊS E ANO) -->
+            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (PRÉVIA COMPACTA + DETALHES EXPANSÍVEIS) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -2561,7 +2562,7 @@
                 };
                 writeStr(0, 'RIFF');
                 view.setUint32(4, 36 + len, true);
-                writeStr(8, 'WAVE');
+                view.setUint8(8, 87); view.setUint8(9, 65); view.setUint8(10, 86); view.setUint8(11, 69);
                 writeStr(12, 'fmt ');
                 view.setUint32(16, 16, true);
                 view.setUint16(20, 1, true);
@@ -5864,6 +5865,7 @@
                 }).join('');
             }
 
+            // ==================== MENU 3: CARTÕES DE CRÉDITO (PRÉVIA COMPACTA + DETALHES EXPANSÍVEIS) ====================
             function renderCreditCardsList() {
                 var container = document.getElementById('creditCardsListContainer');
                 if (!container) return;
@@ -5914,6 +5916,7 @@
                           '</div>'
                         : '';
 
+                    // Prévia limpa por padrão: Descrição, Valor e Data + botão "Detalhes" que expande todas as informações
                     var renderOpenPurchaseItem = function (p) {
                         var count = parseInstallmentsCount(p.installments);
                         var nextInfo = filterYm === 'all'
@@ -5927,7 +5930,10 @@
                         var isDetailOpen = expandedPurchaseDetailIds.has(detKey);
                         var isItemPaid = isPurchasePaidInPeriod(c, p, refYm);
 
-                        var titleWithClient = p.description + (p.store ? (' — ' + p.store) : '');
+                        var dueDayClamped = String(Math.min(28, Math.max(1, Number(c.dueDay || 10)))).padStart(2, '0');
+                        var previewDateIso = refYm + '-' + dueDayClamped;
+                        var previewDateStr = formatDateBr(previewDateIso);
+
                         var refMonthText = 'Referente a ' + formatPeriodMonthYear(refYm) + (count > 1 ? (' • Parcela ' + instNum + '/' + count) : ' • À vista');
                         var pStBadge = isItemPaid
                             ? '<span class="text-[9px] font-extrabold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full">Pago</span>'
@@ -5944,36 +5950,35 @@
 
                         var detailsPanelHtml = isDetailOpen
                             ? '<div class="mt-2 pt-2 border-t border-slate-100 bg-slate-50/90 rounded-xl p-2.5 space-y-1.5 text-[11px] text-slate-700">' +
+                                '<div class="flex flex-wrap items-center gap-1.5">' +
+                                    '<span class="font-bold text-slate-600">' + refMonthText + '</span>' +
+                                    pStBadge +
+                                '</div>' +
                                 (p.store ? '<p><strong>Cliente / Loja:</strong> ' + p.store + '</p>' : '') +
                                 downPaymentDetailHtml +
                                 '<p><strong>Parcelado no cartão:</strong> ' + formatCurrency(p.amount) + ' (' + (p.installments || '1x') + ' de ' + formatCurrency(monthlySlice) + ')</p>' +
                                 (fullSaleCalc > Number(p.amount || 0) ? '<p><strong>Valor total da venda:</strong> ' + formatCurrency(fullSaleCalc) + '</p>' : '') +
-                                '<p><strong>Data da 1ª parcela:</strong> ' + formatDateBr(p.purchaseDate) + '</p>' +
+                                '<p><strong>Data de lançamento / 1ª parcela:</strong> ' + formatDateBr(p.purchaseDate) + '</p>' +
                                 (p.observation ? '<p class="italic text-slate-600"><strong>Obs:</strong> ' + p.observation + '</p>' : '') +
-                                '<div class="flex flex-wrap justify-end gap-1.5 pt-1">' +
-                                    (!isItemPaid ? '<button type="button" data-shift-purchase-next="' + detKey + '" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">➡️ Jogar p/ Próxima Fatura</button>' : '') +
+                                '<div class="flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-slate-200/70">' +
+                                    (!isItemPaid ? '<button type="button" data-pay-single-purchase="' + detKey + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '') +
+                                    (!isItemPaid ? '<button type="button" data-shift-purchase-next="' + detKey + '" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">➡️ Próxima Fatura</button>' : '') +
                                     '<button type="button" data-edit-purchase="' + detKey + '" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>' +
                                     '<button type="button" data-delete-purchase="' + detKey + '" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>' +
                                 '</div>' +
                               '</div>'
                             : '';
 
-                        return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">' +
+                        return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">' +
                             '<div class="flex items-start justify-between gap-2">' +
-                                '<p class="text-xs font-extrabold text-slate-900 leading-snug flex-1 min-w-0">' + titleWithClient + '</p>' +
+                                '<p class="text-xs font-extrabold text-slate-900 leading-snug flex-1 min-w-0">' + p.description + '</p>' +
                                 '<span class="text-xs sm:text-sm font-black text-slate-900 whitespace-nowrap flex-shrink-0">' + formatCurrency(monthlySlice) + '</span>' +
                             '</div>' +
-                            '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
-                                '<div class="flex flex-wrap items-center gap-1.5">' +
-                                    '<span class="text-[10px] font-bold text-slate-600">' + refMonthText + '</span>' +
-                                    pStBadge +
-                                '</div>' +
-                                '<div class="flex items-center gap-1.5 ml-auto">' +
-                                    (!isItemPaid ? '<button type="button" data-pay-single-purchase="' + detKey + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '') +
-                                    '<button type="button" data-toggle-purchase-detail="' + detKey + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">' +
-                                        (isDetailOpen ? 'Ocultar' : 'Detalhes') +
-                                    '</button>' +
-                                '</div>' +
+                            '<div class="flex items-center justify-between gap-2">' +
+                                '<span class="text-[11px] font-bold text-slate-500">📅 ' + previewDateStr + '</span>' +
+                                '<button type="button" data-toggle-purchase-detail="' + detKey + '" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer flex-shrink-0">' +
+                                    (isDetailOpen ? 'Ocultar' : 'Detalhes') +
+                                '</button>' +
                             '</div>' +
                             detailsPanelHtml +
                         '</div>';
