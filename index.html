@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -3721,47 +3722,38 @@
                             voiceFlowState.observation = noObsT ? '' : text;
                         }
 
-                if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu|sal[aá]rio|sodexo|ganhei|entrou)\b/i.test(lower)) {
-                    var amtR = parseSpokenAmount(text);
-                    var dtR = parseSpokenDate(text);
-                    var instR = parseSpokenInstallments(text);
-                    var detectedNat = '';
-                    if (/\bsal[aá]rio\b/i.test(lower)) detectedNat = 'Salário';
-                    else if (/\bsodexo\b/i.test(lower)) detectedNat = 'Sodexo';
-                    else if (/\bcomiss[aã]o\b/i.test(lower)) detectedNat = 'Comissão';
-                    else if (/\bfreela\b/i.test(lower)) detectedNat = 'Freela';
+                        var finalCat = voiceFlowState.categoryId ? getCategoryMeta(voiceFlowState.categoryId) : findOrCreateCategoryByName('Outros Gastos');
+                        var txDateFinal = voiceFlowState.date || getTodayIso();
+                        var txStatusFinal = voiceFlowState.status === 'paid' ? 'paid' : 'pending';
+                        var txCountFinal = voiceFlowState.installments || 1;
 
-                    if (detectedNat && amtR > 0) {
                         createInstallmentTransactions({
-                            description: detectedNat,
+                            description: voiceFlowState.description,
                             store: '',
-                            amount: amtR,
-                            date: dtR,
-                            category: 'salario',
-                            type: 'income',
-                            incomeSource: detectedNat,
-                            observation: '',
-                            status: 'paid',
+                            amount: voiceFlowState.amount,
+                            date: txDateFinal,
+                            category: finalCat.id,
+                            type: 'expense',
+                            incomeSource: '',
+                            observation: voiceFlowState.observation || '',
+                            status: txStatusFinal,
                             isRecurring: false
-                        }, instR);
-                        selectedPeriod = dtR.slice(0, 7);
+                        }, txCountFinal);
+
+                        selectedPeriod = txDateFinal.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        speakText('Pronto, ' + userName + '! Cadastrei ' + detectedNat + ' de ' + formatRawCurrency(amtR) + (instR > 1 ? (' em ' + instR + ' parcelas') : '') + ' e somei ao seu caixa. Seu Total em Caixa no Momento agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + (txCountFinal > 1 ? (' em ' + txCountFinal + ' parcelas mensais') : '') + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
+                        voiceFlowState = null;
+                        speakText(okMsg, text, false);
                         return;
                     }
+                }
 
-                    voiceFlowState = {
-                        kind: 'receipt',
-                        incomeSource: detectedNat,
-                        description: detectedNat,
-                        amount: amtR,
-                        installments: instR,
-                        date: dtR,
-                        observation: '',
-                        step: detectedNat ? 'ask_receipt_amount' : 'ask_receipt_nature'
-                    };
-                    speakText(detectedNat ? ('Com certeza, ' + userName + '! Qual é o valor de ' + detectedNat + '?') : ('Com certeza, ' + userName + '! Qual é o tipo ou natureza desse recebimento?'), text, true);
+                if (/\b(aumentar|maior|grande|grandona)\b.*\b(letra|fonte|texto)\b|\b(letra|fonte)\b.*\b(maior|grande)\b/i.test(lower)) {
+                    var nextScale = fontScaleLevel === 'normal' ? 'md' : 'lg';
+                    setFontScale(nextScale);
+                    speakText('Pronto, ' + userName + '! Aumentei o tamanho das letras para facilitar a sua leitura.', text, false);
                     return;
                 }
                 if (/\b(diminuir|normal|padr[aã]o|pequena)\b.*\b(letra|fonte|texto)\b|\b(letra|fonte)\b.*\b(normal|padr[aã]o|menor)\b/i.test(lower)) {
@@ -4016,21 +4008,47 @@
                     return;
                 }
 
-                if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu)\b/i.test(lower)) {
+                if (isCreateCmd && /\b(recebimento|entrada|recebi|caiu|sal[aá]rio|sodexo|ganhei|entrou)\b/i.test(lower)) {
                     var amtR = parseSpokenAmount(text);
                     var dtR = parseSpokenDate(text);
                     var instR = parseSpokenInstallments(text);
+                    var detectedNat = '';
+                    if (/\bsal[aá]rio\b/i.test(lower)) detectedNat = 'Salário';
+                    else if (/\bsodexo\b/i.test(lower)) detectedNat = 'Sodexo';
+                    else if (/\bcomiss[aã]o\b/i.test(lower)) detectedNat = 'Comissão';
+                    else if (/\bfreela\b/i.test(lower)) detectedNat = 'Freela';
+
+                    if (detectedNat && amtR > 0) {
+                        createInstallmentTransactions({
+                            description: detectedNat,
+                            store: '',
+                            amount: amtR,
+                            date: dtR,
+                            category: 'salario',
+                            type: 'income',
+                            incomeSource: detectedNat,
+                            observation: '',
+                            status: 'paid',
+                            isRecurring: false
+                        }, instR);
+                        selectedPeriod = dtR.slice(0, 7);
+                        saveState(false);
+                        renderAll();
+                        speakText('Pronto, ' + userName + '! Cadastrei ' + detectedNat + ' de ' + formatRawCurrency(amtR) + (instR > 1 ? (' em ' + instR + ' parcelas') : '') + ' e somei ao seu caixa. Seu Total em Caixa no Momento agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
+                        return;
+                    }
+
                     voiceFlowState = {
                         kind: 'receipt',
-                        incomeSource: '',
-                        description: '',
+                        incomeSource: detectedNat,
+                        description: detectedNat,
                         amount: amtR,
                         installments: instR,
                         date: dtR,
                         observation: '',
-                        step: 'ask_receipt_nature'
+                        step: detectedNat ? 'ask_receipt_amount' : 'ask_receipt_nature'
                     };
-                    speakText('Com certeza, ' + userName + '! Qual é o tipo ou natureza desse recebimento?', text, true);
+                    speakText(detectedNat ? ('Com certeza, ' + userName + '! Qual é o valor de ' + detectedNat + '?') : ('Com certeza, ' + userName + '! Qual é o tipo ou natureza desse recebimento?'), text, true);
                     return;
                 }
 
