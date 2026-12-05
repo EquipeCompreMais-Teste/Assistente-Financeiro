@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -178,7 +179,7 @@
                 </p>
                 <div class="flex gap-2">
                     <div class="relative flex-1 min-w-0">
-                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   <input type="password" id="loginPasswordInput" placeholder="Digite sua senha" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"
                             class="w-full bg-[#020d08]/90 border border-emerald-500/30 rounded-2xl pl-4 pr-11 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
                         <button type="button" id="btnToggleLoginPassword"
                             class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white p-1.5 cursor-pointer" aria-label="Mostrar ou ocultar senha">
@@ -7993,134 +7994,4 @@
                             document.getElementById('cpAmountInput').value = pItem.amount;
                             document.getElementById('cpInstallmentsInput').value = pItem.installments || '1x';
                             document.getElementById('cpDownPaymentInput').value = dpCur.amount > 0 ? dpCur.amount : '';
-                            document.getElementById('cpDownPaymentDateInput').value = dpCur.date || getTodayIso();
-                            document.getElementById('cpDownPaymentStatusSelect').value = dpCur.status === 'pending' ? 'pending' : 'paid';
-                            document.getElementById('cardPurchaseModal').classList.remove('hidden');
-                        }
-                        return;
-                    }
-                    var delPurchPair = target.closest('[data-delete-purchase]')?.getAttribute('data-delete-purchase');
-                    if (delPurchPair) {
-                        var dp = delPurchPair.split('|');
-                        var cD = creditCards.find(function (c) { return c.id === dp[0]; });
-                        if (cD && Array.isArray(cD.purchases)) {
-                            cD.purchases = cD.purchases.filter(function (p) { return p.id !== dp[1]; });
-                            saveState(false); renderAll();
-                            showToast('Compra removida.');
-                        }
-                        return;
-                    }
-
-                    var selCat = target.closest('[data-select-category]')?.getAttribute('data-select-category');
-                    if (selCat) {
-                        selectedCategoryFilter = selectedCategoryFilter === selCat ? 'all' : selCat;
-                        renderCategoriesAndTransactions();
-                        return;
-                    }
-                    var catIcon = target.closest('[data-cat-icon]')?.getAttribute('data-cat-icon');
-                    if (catIcon) {
-                        manualCatIconChosen = true;
-                        syncCategoryIconSelectionUI(catIcon);
-                        return;
-                    }
-
-                    var payTxId = target.closest('[data-pay-tx]')?.getAttribute('data-pay-tx');
-                    if (payTxId) {
-                        var txP = transactions.find(function (t) { return t.id === payTxId; });
-                        if (txP) {
-                            payingTransactionId = txP.id;
-                            document.getElementById('payBillDescLabel').textContent = txP.description;
-                            document.getElementById('payBillAmountLabel').textContent = formatRawCurrency(txP.amount);
-                            refreshPaymentSourceDropdowns();
-                            document.getElementById('payBillModal').classList.remove('hidden');
-                        }
-                        return;
-                    }
-                    var recTxId = target.closest('[data-receive-tx]')?.getAttribute('data-receive-tx');
-                    if (recTxId) {
-                        var txR = transactions.find(function (t) { return t.id === recTxId; });
-                        if (txR && txR.status !== 'paid') {
-                            txR.status = 'paid';
-                            if (txR.type === 'sale') salesBalance = getSafeSalesBalance() + Number(txR.amount || 0);
-                            else salaryBalance = getSafeSalaryBalance() + Number(txR.amount || 0);
-                            saveState(false); renderAll();
-                            showToast('Recebimento confirmado e somado ao Total!');
-                        }
-                        return;
-                    }
-                    var editTxId = target.closest('[data-edit-tx]')?.getAttribute('data-edit-tx');
-                    if (editTxId) {
-                        var txE = transactions.find(function (t) { return t.id === editTxId; });
-                        if (txE) {
-                            if (txE.type === 'income' || txE.type === 'sale') openUnifiedReceiptModal(txE, '');
-                            else {
-                                editingTransactionId = txE.id;
-                                document.getElementById('txModalTitle').textContent = 'Editar Conta';
-                                document.getElementById('txDescriptionInput').value = txE.description;
-                                document.getElementById('txStoreInput').value = txE.store || '';
-                                document.getElementById('txAmountInput').value = txE.amount;
-                                document.getElementById('txDateInput').value = txE.date;
-                                document.getElementById('txCategorySelect').value = txE.category || 'outros';
-                                document.getElementById('txInstallmentsInput').value = txE.installmentTotal || 1;
-                                document.getElementById('txStatusSelect').value = txE.status === 'paid' ? 'paid' : 'pending';
-                                if (document.getElementById('txUsedCardSelect')) {
-                                    document.getElementById('txUsedCardSelect').value = txE.linkedCardId ? 'yes' : 'no';
-                                }
-                                syncExpenseCardFields();
-                                if (txE.linkedCardId && document.getElementById('txCardIdSelect')) {
-                                    document.getElementById('txCardIdSelect').value = txE.linkedCardId;
-                                }
-                                refreshPaymentSourceDropdowns();
-                                document.getElementById('txPaidSourceWrapper')?.classList.toggle('hidden', txE.status !== 'paid');
-                                if (document.getElementById('txPaidSourceSelect')) {
-                                    document.getElementById('txPaidSourceSelect').value = txE.paidFromSource || 'salary';
-                                }
-                                document.getElementById('txObservationInput').value = txE.observation || '';
-                                document.getElementById('txRecurringCheckbox').checked = Boolean(txE.isRecurring);
-                                document.getElementById('transactionModal').classList.remove('hidden');
-                            }
-                        }
-                        return;
-                    }
-                    var delTxId = target.closest('[data-delete-tx]')?.getAttribute('data-delete-tx');
-                    if (delTxId) {
-                        var dTx = transactions.find(function (t) { return t.id === delTxId; });
-                        if (dTx && dTx.status === 'paid') {
-                            if (dTx.type === 'sale') salesBalance = getSafeSalesBalance() - Number(dTx.amount || 0);
-                            else if (dTx.type === 'income') salaryBalance = getSafeSalaryBalance() - Number(dTx.amount || 0);
-                            else refundToBalances(dTx.amount, dTx.paidFromSource);
-                        }
-                        transactions = transactions.filter(function (t) { return t.id !== delTxId; });
-                        saveState(false); renderAll();
-                        showToast('Lançamento removido.');
-                        return;
-                    }
-
-                    var appUid = target.closest('[data-approve-user]')?.getAttribute('data-approve-user');
-                    if (appUid) {
-                        var ua = registeredUsers.find(function (u) { return u.id === appUid; });
-                        if (ua) {
-                            ua.status = 'active';
-                            safeSet('af_users_registry', JSON.stringify(registeredUsers));
-                            window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
-                            window.__afCloud.setPath('dados/users_map/' + ua.id, ua);
-                            window.__afCloud.setPath('dados/pending_users/' + appUid, null);
-                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/assistente_config_global/users.json', {
-                                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(registeredUsers)
-                            }).catch(function () {});
-                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + ua.id + '.json', {
-                                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ua)
-                            }).catch(function () {});
-                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + appUid + '.json', { method: 'DELETE' }).catch(function () {});
-                            renderAll(); showToast('Cadastro de ' + ua.name + ' aprovado!');
-                        }
-                        return;
-                    }
-                    var rejUid = target.closest('[data-reject-user]')?.getAttribute('data-reject-user');
-                    if (rejUid) {
-                        registeredUsers = registeredUsers.filter(function (u) { return u.id !== rejUid; });
-                        safeSet('af_users_registry', JSON.stringify(registeredUsers));
-                        window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
-                        window.__afCloud.setPath('dados/users_map/' + rejUid, null);
-                        window.__afCloud.setPath('dados/pending_users/' + rejUid, null);
-                        fetch('https://assistente-
+```
