@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -3513,6 +3514,9 @@
             }
 
             function createInstallmentTransactions(baseObj, totalInstallments) {
+                if (!activeProfileUserId && currentUser && currentUser.id) {
+                    activeProfileUserId = currentUser.id;
+                }
                 var count = Math.max(1, Math.min(120, Number(totalInstallments || 1)));
                 var cleanBaseDesc = String(baseObj.description || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
                 var baseDate = baseObj.date || getTodayIso();
@@ -3874,23 +3878,29 @@
                             voiceFlowState.date = parseSpokenDate(text, selectedPeriod);
                             var instDt = parseSpokenInstallments(text);
                             if (instDt > 1) voiceFlowState.installments = instDt;
-                            voiceFlowState.step = 'ask_observation';
-                            speakText('Deseja adicionar alguma observação nesta conta? Se não precisar, diga não.', text, true);
-                            return;
+                            var obsInline = text.replace(/\b(?:hoje|amanh[aã]|dia\s*\d{1,2}|\d{1,2}\s*(?:\/|de)\s*\d{1,2}|\d{1,2}\s*(?:x|vezes|parcelas?)|vencimento)\b/gi, '').trim();
+                            if (obsInline.length >= 3 && !/^(e|de|para|no|na|o|a)$/i.test(obsInline)) {
+                                voiceFlowState.observation = obsInline;
+                            }
                         } else if (voiceFlowState.step === 'ask_observation') {
-                            var noObsT = /^(n[aã]o|nao|nenhuma|sem\s+observa[cç][aã]o|pular|nada)$/i.test(lower);
+                            var noObsT = /^(n[aã]o|nao|nenhuma|sem\s+observa[cç][aã]o|pular|nada|ok|pode\s+salvar|salvar)$/i.test(lower);
                             voiceFlowState.observation = noObsT ? '' : text;
                         }
 
+                        if (!activeProfileUserId && currentUser && currentUser.id) {
+                            activeProfileUserId = currentUser.id;
+                        }
                         var finalCat = voiceFlowState.categoryId ? getCategoryMeta(voiceFlowState.categoryId) : findOrCreateCategoryByName('Outros Gastos');
                         var txDateFinal = voiceFlowState.date || getTodayIso();
                         var txStatusFinal = voiceFlowState.status === 'paid' ? 'paid' : 'pending';
                         var txCountFinal = voiceFlowState.installments || 1;
+                        var savedDescFinal = voiceFlowState.description || 'Conta';
+                        var savedAmtFinal = Number(voiceFlowState.amount || 0);
 
                         createInstallmentTransactions({
-                            description: voiceFlowState.description,
+                            description: savedDescFinal,
                             store: '',
-                            amount: voiceFlowState.amount,
+                            amount: savedAmtFinal,
                             date: txDateFinal,
                             category: finalCat.id,
                             type: 'expense',
@@ -3900,10 +3910,14 @@
                             isRecurring: false
                         }, txCountFinal);
 
+                        if (txStatusFinal === 'paid') {
+                            deductFromBalances(savedAmtFinal, 'total');
+                        }
+
                         selectedPeriod = txDateFinal.slice(0, 7);
                         saveState(false);
                         renderAll();
-                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + voiceFlowState.description + '" de ' + formatRawCurrency(voiceFlowState.amount) + (txCountFinal > 1 ? (' em ' + txCountFinal + ' parcelas mensais') : '') + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
+                        var okMsg = 'Pronto, ' + userName + '! Cadastrei "' + savedDescFinal + '" de ' + formatRawCurrency(savedAmtFinal) + (txCountFinal > 1 ? (' em ' + txCountFinal + ' parcelas mensais') : '') + ' na categoria ' + finalCat.name + ' (' + (txStatusFinal === 'paid' ? 'Pago' : 'A Pagar') + ').';
                         voiceFlowState = null;
                         speakText(okMsg, text, false);
                         return;
