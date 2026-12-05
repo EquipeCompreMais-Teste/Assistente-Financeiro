@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2887,6 +2888,83 @@
                 return Array.from(map.values());
             }
 
+            function syncLinkedCardExpensesToCreditCards() {
+                if (!Array.isArray(creditCards) || creditCards.length === 0 || !Array.isArray(transactions)) return false;
+                var changed = false;
+
+                transactions.forEach(function (t) {
+                    if (!t || t.type !== 'expense') return;
+
+                    var targetCard = null;
+                    if (t.linkedCardId) {
+                        targetCard = creditCards.find(function (c) { return c.id === t.linkedCardId; }) || null;
+                    }
+                    if (!targetCard && t.linkedCardName) {
+                        var ln = String(t.linkedCardName || '').toLowerCase().trim();
+                        targetCard = creditCards.find(function (c) { return String(c.name || '').toLowerCase().trim() === ln; }) || null;
+                    }
+                    if (!targetCard) {
+                        var hay = ((t.description || '') + ' ' + (t.store || '') + ' ' + (t.observation || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        targetCard = creditCards.find(function (c) {
+                            var cn = String(c.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+                            return cn.length >= 3 && hay.indexOf(cn) >= 0;
+                        }) || null;
+                    }
+
+                    if (!targetCard) return;
+
+                    targetCard.purchases = Array.isArray(targetCard.purchases) ? targetCard.purchases : [];
+                    var cleanBaseDesc = String(t.description || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
+                    var totalInst = Math.max(1, Number(t.installmentTotal || 1));
+                    var unitAmt = Number(t.amount || 0);
+                    var totalPurchaseAmt = unitAmt * totalInst;
+
+                    var alreadyLinked = targetCard.purchases.find(function (p) {
+                        if (t.linkedPurchaseId && p.id === t.linkedPurchaseId) return true;
+                        var pDescNorm = String(p.description || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim().toLowerCase();
+                        return pDescNorm === cleanBaseDesc.toLowerCase() && Math.abs(Number(p.amount || 0) - totalPurchaseAmt) < 0.05;
+                    });
+
+                    if (alreadyLinked) {
+                        if (!t.linkedCardId || !t.linkedPurchaseId) {
+                            t.linkedCardId = targetCard.id;
+                            t.linkedCardName = targetCard.name;
+                            t.linkedPurchaseId = alreadyLinked.id;
+                            changed = true;
+                        }
+                        return;
+                    }
+
+                    var newPurchId = t.linkedPurchaseId || ('cp_bill_' + uidSuffix());
+                    var baseDate = t.date || getTodayIso();
+                    if (Number(t.installmentIndex || 1) > 1) {
+                        baseDate = addMonthsToIsoDate(baseDate, -(Number(t.installmentIndex) - 1));
+                    }
+
+                    targetCard.purchases.unshift({
+                        id: newPurchId,
+                        store: t.store || '',
+                        description: cleanBaseDesc || 'Compra no Cartão',
+                        amount: totalPurchaseAmt,
+                        installments: totalInst + 'x',
+                        purchaseDate: baseDate,
+                        observation: t.observation || '',
+                        isPersonalExpense: true,
+                        paidMonths: t.status === 'paid' ? [(t.date || baseDate).slice(0, 7)] : [],
+                        clientPaidMonths: [],
+                        cycleShifted: true,
+                        status: (totalInst <= 1 && t.status === 'paid') ? 'paid' : 'pending'
+                    });
+
+                    t.linkedCardId = targetCard.id;
+                    t.linkedCardName = targetCard.name;
+                    t.linkedPurchaseId = newPurchId;
+                    changed = true;
+                });
+
+                return changed;
+            }
+
             function applyProfilePayload(payload, mergeMode) {
                 if (!payload || typeof payload !== 'object') return;
                 var incSal = typeof payload.salaryBalance === 'number' ? Number(payload.salaryBalance || 0) : Number(payload.balance || 0);
@@ -2920,6 +2998,8 @@
 
                 var incCards = normalizeCreditCards(payload.creditCards || payload.cartoes);
                 creditCards = mergeMode ? mergeCreditCards(creditCards, incCards) : incCards;
+
+                syncLinkedCardExpensesToCreditCards();
 
                 var paidReceiptsSum = transactions.reduce(function (s, t) {
                     return ((t.type === 'income' || t.type === 'sale') && t.status === 'paid') ? s + Number(t.amount || 0) : s;
@@ -3129,6 +3209,7 @@
                             if (fullDados.creditCards) { creditCards = mergeCreditCards(creditCards, fullDados.creditCards); hadAnyCloudData = true; }
                         }
                     }
+                    if (syncLinkedCardExpensesToCreditCards()) hadAnyCloudData = true;
                     if (hadAnyCloudData) {
                         saveState(false);
                     } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
@@ -6877,6 +6958,7 @@
                             } else {
                                 creditCards.push({ id: 'card_' + uidSuffix(), name: cname, limit: clim, dueDay: cdue, status: cst, paidInvoicesHistory: [], purchases: [] });
                             }
+                            syncLinkedCardExpensesToCreditCards();
                             saveState(false); renderAll();
                             showToast('Cartão salvo!');
                         }
@@ -7083,6 +7165,7 @@
                                     paidFromSource: tSt === 'paid' ? tPaidSrc : '', isRecurring: tRec
                                 }, tInst);
                             }
+                            syncLinkedCardExpensesToCreditCards();
                             selectedPeriod = tDate.slice(0, 7);
                             saveState(false); renderAll();
                             showToast(chosenExpenseCard ? ('Conta lançada no cartão ' + chosenExpenseCard.name + ' e na categoria!') : (tSt === 'paid' ? ('Conta paga descontada de ' + getSourceFriendlyLabel(tPaidSrc) + '!') : (tInst > 1 ? (tInst + ' parcelas mensais criadas!') : 'Conta salva!')));
@@ -7887,6 +7970,7 @@
                             applyProfilePayload(pl, true);
                             hasMergedCloud = true;
                         });
+                        if (syncLinkedCardExpensesToCreditCards()) hasMergedCloud = true;
                         if (hasMergedCloud) {
                             saveState(true);
                         } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
