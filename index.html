@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2931,6 +2932,20 @@
                             t.linkedPurchaseId = alreadyLinked.id;
                             changed = true;
                         }
+                        var txYm = (t.date || baseDate).slice(0, 7);
+                        var countLink = parseInstallmentsCount(alreadyLinked.installments);
+                        alreadyLinked.paidMonths = Array.isArray(alreadyLinked.paidMonths) ? alreadyLinked.paidMonths : [];
+                        if (t.status === 'paid' && alreadyLinked.paidMonths.indexOf(txYm) < 0) {
+                            alreadyLinked.paidMonths.push(txYm);
+                            if (countLink <= 1 || alreadyLinked.paidMonths.length >= countLink) {
+                                alreadyLinked.status = 'paid';
+                            }
+                            changed = true;
+                        } else if (t.status !== 'paid' && isPurchasePaidInPeriod(targetCard, alreadyLinked, txYm)) {
+                            t.status = 'paid';
+                            t.paidDate = t.paidDate || getTodayIso();
+                            changed = true;
+                        }
                         return;
                     }
 
@@ -2961,7 +2976,74 @@
                     changed = true;
                 });
 
+                creditCards.forEach(function (c) {
+                    if (!c || !Array.isArray(c.purchases)) return;
+                    var hasOpenSlice = c.purchases.some(function (p) {
+                        return getPurchaseNextOpenMonthYm(c, p) !== null;
+                    });
+                    var nextSt = (c.purchases.length > 0 && !hasOpenSlice) ? 'paid' : (c.purchases.length > 0 ? 'pending' : c.status);
+                    if (c.status !== nextSt) {
+                        c.status = nextSt;
+                        changed = true;
+                    }
+                });
+
                 return changed;
+            }
+
+            function markLinkedCardPurchasePaidFromTx(txObj, sourcePref) {
+                if (!txObj || txObj.type !== 'expense') return;
+                syncLinkedCardExpensesToCreditCards();
+                if (!txObj.linkedCardId || !txObj.linkedPurchaseId) return;
+                var card = creditCards.find(function (c) { return c.id === txObj.linkedCardId; });
+                var purch = card && (card.purchases || []).find(function (p) { return p.id === txObj.linkedPurchaseId; });
+                if (!card || !purch) return;
+
+                var ym = (txObj.date || getTodayIso()).slice(0, 7);
+                var count = parseInstallmentsCount(purch.installments);
+                purch.paidMonths = Array.isArray(purch.paidMonths) ? purch.paidMonths : [];
+                if (purch.paidMonths.indexOf(ym) < 0) {
+                    purch.paidMonths.push(ym);
+                    card.paidInvoicesHistory = Array.isArray(card.paidInvoicesHistory) ? card.paidInvoicesHistory : [];
+                    card.paidInvoicesHistory.unshift({
+                        id: 'inv_sync_tx_' + uidSuffix(),
+                        periodLabel: formatPeriodMonthYear(ym),
+                        description: purch.description,
+                        amount: Number(txObj.amount || 0),
+                        paidDate: getTodayIso(),
+                        paidFromSource: sourcePref || txObj.paidFromSource || 'salary'
+                    });
+                }
+                if (count <= 1 || purch.paidMonths.length >= count) {
+                    purch.status = 'paid';
+                }
+                var stillOpen = (card.purchases || []).some(function (p) { return getPurchaseNextOpenMonthYm(card, p) !== null; });
+                card.status = stillOpen ? 'pending' : 'paid';
+            }
+
+            function unmarkLinkedCardPurchasePaidFromTx(txObj) {
+                if (!txObj || !txObj.linkedCardId || !txObj.linkedPurchaseId) return;
+                var card = creditCards.find(function (c) { return c.id === txObj.linkedCardId; });
+                var purch = card && (card.purchases || []).find(function (p) { return p.id === txObj.linkedPurchaseId; });
+                if (!card || !purch) return;
+                var ym = (txObj.date || getTodayIso()).slice(0, 7);
+                purch.paidMonths = (Array.isArray(purch.paidMonths) ? purch.paidMonths : []).filter(function (m) { return m !== ym; });
+                purch.status = 'pending';
+                card.status = 'pending';
+            }
+
+            function markLinkedTxPaidFromCardPurchase(cardId, purchaseId, periodYm, sourcePref) {
+                if (!cardId || !purchaseId) return;
+                transactions.forEach(function (t) {
+                    if (t && t.type === 'expense' && t.linkedCardId === cardId && t.linkedPurchaseId === purchaseId) {
+                        var tYm = (t.date || '').slice(0, 7);
+                        if (!periodYm || periodYm === 'all' || tYm === periodYm) {
+                            t.status = 'paid';
+                            t.paidFromSource = sourcePref || t.paidFromSource || 'salary';
+                            t.paidDate = getTodayIso();
+                        }
+                    }
+                });
             }
 
             function applyProfilePayload(payload, mergeMode) {
@@ -3785,6 +3867,7 @@
                                 txPayS.status = 'paid';
                                 txPayS.paidFromSource = usedSrcS;
                                 txPayS.paidDate = getTodayIso();
+                                markLinkedCardPurchasePaidFromTx(txPayS, usedSrcS);
                                 saveState(false); renderAll();
                                 speakText('Confirmado, ' + userName + '! Marquei "' + txPayS.description + '" de ' + formatRawCurrency(bAmtS) + ' como Pago, descontando de ' + getSourceFriendlyLabel(usedSrcS) + '. Seu total em caixa agora é ' + formatRawCurrency(getTotalAvailableBalance()) + '.', text, false);
                             }
@@ -4847,6 +4930,11 @@
                     return paidCnt < cnt && p.status !== 'paid';
                 });
                 card.status = hasAnyFutureOpen ? 'pending' : 'paid';
+                purchases.forEach(function (p) {
+                    if (isPurchasePaidInPeriod(card, p, targetYm)) {
+                        markLinkedTxPaidFromCardPurchase(card.id, p.id, targetYm, actualUsedSrc);
+                    }
+                });
                 return amountToPay;
             }
 
@@ -4886,6 +4974,7 @@
                     return paidCnt < cnt && p.status !== 'paid';
                 });
                 card.status = hasAnyFutureOpen ? 'pending' : 'paid';
+                markLinkedTxPaidFromCardPurchase(card.id, purchase.id, periodToPay, actualUsedSrc);
                 return sliceVal;
             }
 
@@ -7094,6 +7183,7 @@
                                     var prevTx = transactions[ti];
                                     if (prevTx.status === 'paid' && tSt !== 'paid') {
                                         refundToBalances(prevTx.amount, prevTx.paidFromSource);
+                                        unmarkLinkedCardPurchasePaidFromTx(prevTx);
                                     } else if (prevTx.status !== 'paid' && tSt === 'paid') {
                                         deductFromBalances(tAmt, tPaidSrc);
                                     } else if (prevTx.status === 'paid' && tSt === 'paid') {
@@ -7184,6 +7274,7 @@
                             bTx.status = 'paid';
                             bTx.paidFromSource = usedSource;
                             bTx.paidDate = getTodayIso();
+                            markLinkedCardPurchasePaidFromTx(bTx, usedSource);
                             document.getElementById('payBillModal')?.classList.add('hidden');
                             saveState(false); renderAll();
                             showToast('Conta paga descontada de ' + getSourceFriendlyLabel(usedSource) + '!');
