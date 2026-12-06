@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,7 +7,7 @@
     <meta name="theme-color" content="#020c06">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobilep-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Zyon Finance">
     <title>Zyon Finance — Assistente Financeiro</title>
     <script>
@@ -224,7 +225,7 @@
             </button>
         </div>
 
-        <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Dados Sincronizados na Nuvem</p>
+        <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Sincronização Bilateral na Nuvem</p>
     </div>
 
     <!-- ==================== SCRIPT IMEDIATO E BLINDADO DE LOGIN & MATRIX ==================== -->
@@ -237,9 +238,23 @@
                 { id: 'anubia', name: 'Anúbia', password: '123', role: 'user', status: 'active' }
             ];
 
+            window.__zyonNormalizeKey = function (raw) {
+                return String(raw || '')
+                    .trim()
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]/g, '_')
+                    .replace(/_+/g, '_')
+                    .replace(/^_|_$/g, '');
+            };
+
             window.__zyonGetCoreUsers = function () {
-                var byId = {};
-                CORE_DEFAULT_USERS.forEach(function (u) { byId[u.id] = Object.assign({}, u); });
+                var byNameKey = {};
+                CORE_DEFAULT_USERS.forEach(function (u) {
+                    var nk = window.__zyonNormalizeKey(u.name) || u.id;
+                    byNameKey[nk] = Object.assign({}, u, { normKey: nk });
+                });
                 try {
                     var raw = window.localStorage.getItem('af_users_registry');
                     if (raw) {
@@ -247,10 +262,12 @@
                         if (Array.isArray(arr)) {
                             arr.forEach(function (u) {
                                 if (u && (u.id || u.name)) {
-                                    var uid = u.id || ('user_' + String(u.name).trim().toLowerCase().replace(/[^a-z0-9]/g, '_'));
-                                    var base = byId[uid] || {};
-                                    byId[uid] = Object.assign({}, base, u, {
-                                        id: uid,
+                                    var nk = window.__zyonNormalizeKey(u.name || u.id);
+                                    var uid = u.id || nk;
+                                    var base = byNameKey[nk] || {};
+                                    byNameKey[nk] = Object.assign({}, base, u, {
+                                        id: base.id || uid,
+                                        normKey: nk,
                                         password: u.password ? String(u.password) : (base.password || ''),
                                         status: u.status || base.status || 'active',
                                         role: u.role || base.role || 'user'
@@ -260,7 +277,7 @@
                         }
                     }
                 } catch (e) {}
-                return Object.keys(byId).map(function (k) { return byId[k]; });
+                return Object.keys(byNameKey).map(function (k) { return byNameKey[k]; });
             };
 
             function findUserByPassword(usersList, typed) {
@@ -348,54 +365,46 @@
                     var cloudUsersMap = res[1];
                     var cloudPending = res[2];
 
-                    var byId = {};
-                    window.__zyonGetCoreUsers().forEach(function (u) { byId[u.id] = u; });
-
-                    var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
-                    arr.forEach(function (u) {
-                        if (u && u.id) {
-                            byId[u.id] = Object.assign({}, byId[u.id] || {}, u, {
-                                password: u.password !== undefined ? String(u.password).trim() : (byId[u.id] ? byId[u.id].password : ''),
-                                status: u.status || 'active'
-                            });
-                        }
+                    var byNameKey = {};
+                    window.__zyonGetCoreUsers().forEach(function (u) {
+                        var nk = window.__zyonNormalizeKey(u.name || u.id);
+                        byNameKey[nk] = u;
                     });
 
-                    if (cloudUsersMap && typeof cloudUsersMap === 'object') {
-                        Object.keys(cloudUsersMap).forEach(function (uid) {
-                            var mu = cloudUsersMap[uid];
-                            if (mu && typeof mu === 'object') {
-                                byId[uid] = Object.assign({}, byId[uid] || {}, mu, {
-                                    id: uid,
-                                    password: mu.password !== undefined ? String(mu.password).trim() : (byId[uid] ? byId[uid].password : ''),
-                                    status: mu.status || 'active'
-                                });
-                            }
+                    var absorb = function (u, fallbackId) {
+                        if (!u || typeof u !== 'object') return;
+                        var uid = u.id || fallbackId;
+                        var nk = window.__zyonNormalizeKey(u.name || uid);
+                        if (!nk) return;
+                        var prev = byNameKey[nk] || {};
+                        byNameKey[nk] = Object.assign({}, prev, u, {
+                            id: prev.id || uid,
+                            normKey: nk,
+                            password: u.password !== undefined ? String(u.password).trim() : (prev.password || ''),
+                            status: u.status || prev.status || 'active'
                         });
+                    };
+
+                    var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
+                    arr.forEach(function (u) { absorb(u, u && u.id); });
+
+                    if (cloudUsersMap && typeof cloudUsersMap === 'object') {
+                        Object.keys(cloudUsersMap).forEach(function (uid) { absorb(cloudUsersMap[uid], uid); });
                     }
 
                     if (cloudPending && typeof cloudPending === 'object') {
                         Object.keys(cloudPending).forEach(function (k) {
                             var pu = cloudPending[k];
                             if (pu && typeof pu === 'object') {
-                                var pid = pu.id || k;
-                                if (!byId[pid] || byId[pid].status === 'pending') {
-                                    byId[pid] = Object.assign({ id: pid, status: 'pending' }, pu);
+                                var nk = window.__zyonNormalizeKey(pu.name || pu.id || k);
+                                if (!byNameKey[nk] || byNameKey[nk].status === 'pending') {
+                                    absorb(Object.assign({ id: pu.id || k, status: 'pending' }, pu), k);
                                 }
                             }
                         });
                     }
 
-                    var dedupByName = {};
-                    Object.values(byId).forEach(function (u) {
-                        if (!u || !u.name) return;
-                        var nKey = String(u.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                        if (!dedupByName[nKey] || (dedupByName[nKey].status === 'pending' && u.status !== 'pending')) {
-                            dedupByName[nKey] = u;
-                        }
-                    });
-
-                    var mergedArr = Object.values(dedupByName);
+                    var mergedArr = Object.values(byNameKey);
                     try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
                     if (typeof window.__zyonMergeAllUsers === 'function') {
                         window.__zyonMergeAllUsers(cloudUsers, cloudPending, { users_map: cloudUsersMap });
@@ -582,7 +591,7 @@
 
                 <div class="flex items-center justify-between gap-2">
                     <span id="mainTotalPeriodTag" class="text-[10px] font-semibold text-emerald-300/80">Período atual</span>
-                    <button type="button" data-action="sync-cloud-now"
+                    <button type="button" data-action="sync-cloud-now" id="btnSyncMainPill"
                         class="btn-press text-[10px] font-extrabold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 px-2.5 py-1 rounded-full cursor-pointer">
                         🔄 Sincronizar
                     </button>
@@ -827,7 +836,7 @@
                         </button>
                     </div>
 
-                    <!-- Lista Recolhível e Editável de Salários & Entradas Recebidas (com setinha) -->
+                    <!-- Lista Recolhível e Editável de Salários & Entradas Recebidas (recolhida por padrão com setinha) -->
                     <div class="bg-[#020d08]/80 border border-emerald-500/25 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <button type="button" data-action="toggle-overview-receipts-collapse"
@@ -1198,7 +1207,7 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-slate-900 truncate">7. Painel Gerenciável do Administrador</h3>
-                            <p class="text-[11px] text-slate-500 truncate">Gerenciar usuários e chave IA</p>
+                            <p id="cloudSyncStatusBadge" class="text-[11px] text-emerald-700 font-bold truncate">Sincronização bilateral ativa</p>
                         </div>
                     </div>
                 </button>
@@ -1238,12 +1247,25 @@
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button" data-action="sync-cloud-now"
                                 class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center cursor-pointer">
-                                🔄 Sincronizar Nuvem
+                                🔄 Sincronizar Bilateral
                             </button>
                             <button type="button" data-action="admin-add-user"
                                 class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center cursor-pointer">
                                 + Novo Usuário
                             </button>
+                        </div>
+
+                        <!-- Backup JSON de Segurança (Exportar / Importar) -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-action="export-backup-json"
+                                class="btn-press bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-3 rounded-xl text-center cursor-pointer">
+                                💾 Exportar Backup JSON
+                            </button>
+                            <button type="button" data-action="import-backup-json"
+                                class="btn-press bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold py-2 px-3 rounded-xl text-center cursor-pointer">
+                                📂 Importar Backup JSON
+                            </button>
+                            <input type="file" id="importBackupFileInput" accept=".json,application/json" class="hidden">
                         </div>
 
                         <div id="pendingUsersContainer" class="hidden space-y-2">
@@ -1426,8 +1448,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
-                    <input type="text" id="urObservationInput" placeholder="Alguma observação sobre este recebimento..."
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Observação / Anotação (opcional)</label>
+                    <input type="text" id="urObservationInput" placeholder="Alguma observação ou anotação..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600">
                 </div>
 
@@ -1586,7 +1608,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Observação (opcional)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Observação / Anotação (opcional)</label>
                     <input type="text" id="txObservationInput" placeholder="Ex: Parcela referente à reforma, boleto..."
                         class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
                 </div>
@@ -2007,6 +2029,8 @@
             var goalsList = [];
             var customCategories = [];
             var hiddenCategoryIds = [];
+            var extraPreservedNotes = [];
+            var profileLocalUpdatedAt = '';
             var allCategories = BASE_CATEGORIES.slice();
 
             var selectedAssistant = safeGet('af_selected_assistant', 'Millynha');
@@ -2155,7 +2179,7 @@
                 el.textContent = msg;
                 el.classList.remove('hidden');
                 clearTimeout(window.__toastTimer);
-                window.__toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3500);
+                window.__toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3800);
             }
             function showScreen(id) {
                 if (id === 'screenLogin' && currentUser) return;
@@ -2813,7 +2837,19 @@
                 }
             }
 
-            // ==================== PERSISTÊNCIA & BLINDAGEM SILENCIOSA ====================
+            // ==================== PERSISTÊNCIA & SINCRONIZAÇÃO BILATERAL POR TIMESTAMP ====================
+            function getActiveNormalizedKey(userId) {
+                var uObj = registeredUsers.find(function (u) { return u.id === userId; }) || currentUser;
+                var raw = (uObj && uObj.name) ? uObj.name : userId;
+                return window.__zyonNormalizeKey ? window.__zyonNormalizeKey(raw) : String(raw || '').toLowerCase().trim();
+            }
+
+            function parseIsoTimestampMs(isoStr) {
+                if (!isoStr) return 0;
+                var ms = Date.parse(String(isoStr));
+                return isNaN(ms) ? 0 : ms;
+            }
+
             function normalizeCreditCards(cardsInput) {
                 if (!cardsInput) return [];
                 var rawArr = Array.isArray(cardsInput) ? cardsInput : (typeof cardsInput === 'object' ? Object.values(cardsInput) : []);
@@ -2858,7 +2894,7 @@
                             downPaymentDate: p.downPaymentDate || '',
                             downPaymentStatus: p.downPaymentStatus || (Number(p.downPaymentAmount || 0) > 0 ? 'paid' : ''),
                             fullSaleAmount: Number(p.fullSaleAmount || (Number(p.amount || p.valor || 0) + Number(p.downPaymentAmount || 0))),
-                            observation: p.observation || '',
+                            observation: p.observation || p.anotacao || '',
                             isPersonalExpense: Boolean(p.isPersonalExpense || String(p.id || '').indexOf('cp_bill_') === 0),
                             paidMonths: paidMonthsArr,
                             clientPaidMonths: clientPaidMonthsArr,
@@ -2904,6 +2940,7 @@
                                 var mergedClientMonths = Array.from(new Set((exP.clientPaidMonths || []).concat(p.clientPaidMonths || [])));
                                 var mergedPaidMonths = Array.from(new Set((exP.paidMonths || []).concat(p.paidMonths || [])));
                                 pMap.set(pk, Object.assign({}, exP, {
+                                    observation: p.observation || exP.observation || '',
                                     paidMonths: mergedPaidMonths,
                                     clientPaidMonths: mergedClientMonths,
                                     clientPaidDates: Object.assign({}, exP.clientPaidDates || {}, p.clientPaidDates || {})
@@ -3064,17 +3101,33 @@
                 return changed;
             }
 
+            // Preserva 100% de todas as anotações/notas e dados do perfil, respeitando a versão mais recente (updatedAt)
             function applyProfilePayload(payload, mergeMode) {
                 if (!payload || typeof payload !== 'object') return;
                 var incSal = typeof payload.salaryBalance === 'number' ? Number(payload.salaryBalance || 0) : Number(payload.balance || 0);
                 var incSale = Number(payload.salesBalance || 0);
+                var incUpdatedMs = parseIsoTimestampMs(payload.updatedAt);
+                var curUpdatedMs = parseIsoTimestampMs(profileLocalUpdatedAt);
+                var cloudIsNewer = incUpdatedMs > curUpdatedMs;
 
-                if (mergeMode) {
+                if (!mergeMode || cloudIsNewer) {
+                    if (typeof payload.salaryBalance === 'number' || typeof payload.balance === 'number') salaryBalance = incSal;
+                    if (typeof payload.salesBalance === 'number') salesBalance = incSale;
+                    if (payload.updatedAt) profileLocalUpdatedAt = payload.updatedAt;
+                } else {
                     if (incSal !== 0 && salaryBalance === 0) salaryBalance = incSal;
                     if (incSale !== 0 && salesBalance === 0) salesBalance = incSale;
-                } else {
-                    salaryBalance = incSal;
-                    salesBalance = incSale;
+                }
+
+                // Preserva anotações extras (notas/notes) caso existam no payload
+                var rawNotes = Array.isArray(payload.notas) ? payload.notas : (Array.isArray(payload.notes) ? payload.notes : []);
+                if (rawNotes.length > 0) {
+                    var nMap = new Map();
+                    extraPreservedNotes.forEach(function (n, i) { nMap.set(n.id || ('n_' + i), n); });
+                    rawNotes.forEach(function (n, i) {
+                        if (n && typeof n === 'object') nMap.set(n.id || ('n_inc_' + i), n);
+                    });
+                    extraPreservedNotes = Array.from(nMap.values());
                 }
 
                 var rawTxs = Array.isArray(payload.transactions) ? payload.transactions : (payload.transactions && typeof payload.transactions === 'object' ? Object.values(payload.transactions) : []);
@@ -3087,7 +3140,14 @@
                     rawTxs.forEach(function (t) {
                         if (t && t.description) {
                             var k = t.id || (t.description + '_' + (t.store || '') + '_' + t.amount + '_' + t.date);
-                            if (!txMap.has(k)) txMap.set(k, t);
+                            if (!txMap.has(k)) {
+                                txMap.set(k, t);
+                            } else {
+                                var ex = txMap.get(k);
+                                var chosenTx = cloudIsNewer ? Object.assign({}, ex, t) : Object.assign({}, t, ex);
+                                chosenTx.observation = (cloudIsNewer ? (t.observation || ex.observation) : (ex.observation || t.observation)) || '';
+                                txMap.set(k, chosenTx);
+                            }
                         }
                     });
                     transactions = Array.from(txMap.values());
@@ -3110,7 +3170,11 @@
                 if (mergeMode) {
                     var gMap = new Map();
                     goalsList.forEach(function (g) { if (g && g.id) gMap.set(g.id, g); });
-                    rawGoals.forEach(function (g) { if (g && g.id && !gMap.has(g.id)) gMap.set(g.id, g); });
+                    rawGoals.forEach(function (g) {
+                        if (g && g.id) {
+                            if (!gMap.has(g.id) || cloudIsNewer) gMap.set(g.id, g);
+                        }
+                    });
                     goalsList = Array.from(gMap.values());
                 } else {
                     goalsList = rawGoals;
@@ -3130,28 +3194,75 @@
                 rebuildCategoriesRegistry();
             }
 
-            function saveState(skipCloud) {
+            function updateCloudSyncBadge(msg, isError) {
+                var badge = document.getElementById('cloudSyncStatusBadge');
+                if (badge) {
+                    badge.textContent = msg;
+                    badge.className = 'text-[11px] font-bold truncate ' + (isError ? 'text-rose-600' : 'text-emerald-700');
+                }
+            }
+
+            async function pushStateToFirebaseNow(stateObj, targetUid, normProfileNameKey) {
+                var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var tasks = [
+                    fetch(dbRestBase + '/perfis/' + targetUid + '.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(stateObj)
+                    }),
+                    fetch(dbRestBase + '/backups_perfis/' + targetUid + '.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(stateObj)
+                    })
+                ];
+                if (normProfileNameKey) {
+                    tasks.push(
+                        fetch(dbRestBase + '/perfis_por_nome/' + normProfileNameKey + '.json', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(stateObj)
+                        })
+                    );
+                }
+                if (window.__afCloud && window.__afCloud.ready) {
+                    window.__afCloud.setPath('dados/perfis/' + targetUid, stateObj);
+                    window.__afCloud.setPath('dados/backups_perfis/' + targetUid, stateObj);
+                    if (normProfileNameKey) {
+                        window.__afCloud.setPath('dados/perfis_por_nome/' + normProfileNameKey, stateObj);
+                    }
+                }
+                var results = await Promise.all(tasks.map(function (p) { return p.catch(function () { return null; }); }));
+                var anyOk = results.some(function (r) { return r && r.ok; });
+                return anyOk;
+            }
+
+            function saveState(skipCloud, preserveExistingTimestamp) {
                 var targetUid = activeProfileUserId || (currentUser && currentUser.id);
                 if (!targetUid) return;
                 activeProfileUserId = targetUid;
-                var isCurrentProfileEmpty = transactions.length === 0 && creditCards.length === 0 && goalsList.length === 0 && getTotalAvailableBalance() === 0;
+                var isCurrentProfileEmpty = transactions.length === 0 && creditCards.length === 0 && goalsList.length === 0 && extraPreservedNotes.length === 0 && getTotalAvailableBalance() === 0;
                 var userObjForName = registeredUsers.find(function (u) { return u.id === targetUid; }) || currentUser;
-                var normProfileNameKey = userObjForName && userObjForName.name
-                    ? String(userObjForName.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
-                    : targetUid;
+                var normProfileNameKey = getActiveNormalizedKey(targetUid);
+
+                if (!preserveExistingTimestamp || !profileLocalUpdatedAt) {
+                    profileLocalUpdatedAt = new Date().toISOString();
+                }
 
                 var stateObj = {
                     profileId: targetUid,
                     profileName: (userObjForName && userObjForName.name) || targetUid,
+                    normKey: normProfileNameKey,
                     balance: getTotalAvailableBalance(),
                     salaryBalance: getSafeSalaryBalance(),
                     salesBalance: getSafeSalesBalance(),
                     transactions: transactions,
                     creditCards: creditCards,
                     goals: goalsList,
+                    notas: extraPreservedNotes,
                     customCategories: customCategories,
                     hiddenCategoryIds: hiddenCategoryIds,
-                    updatedAt: new Date().toISOString()
+                    updatedAt: profileLocalUpdatedAt
                 };
                 if (facialProfilesMap[targetUid]) {
                     stateObj.facialProfile = facialProfilesMap[targetUid];
@@ -3161,55 +3272,33 @@
                     safeSet('af_profile_name_' + normProfileNameKey, JSON.stringify(stateObj));
                 }
                 allUsersFinancialCache[targetUid] = stateObj;
+                if (normProfileNameKey) allUsersFinancialCache[normProfileNameKey] = stateObj;
 
                 if (!skipCloud && !isCurrentProfileEmpty) {
-                    var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                    if (window.__afCloud && window.__afCloud.ready) {
-                        window.__afCloud.setPath('dados/perfis/' + targetUid, stateObj);
-                        window.__afCloud.setPath('dados/backups_perfis/' + targetUid, stateObj);
-                        if (normProfileNameKey) {
-                            window.__afCloud.setPath('dados/perfis_por_nome/' + normProfileNameKey, stateObj);
+                    pushStateToFirebaseNow(stateObj, targetUid, normProfileNameKey).then(function (ok) {
+                        if (ok) {
+                            updateCloudSyncBadge('Sincronizado com nuvem • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
+                        } else {
+                            updateCloudSyncBadge('Salvo localmente (verifique regras/internet do Firebase)', true);
                         }
-                    }
-                    fetch(dbRestBase + '/perfis/' + targetUid + '.json', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(stateObj)
-                    }).catch(function () {});
-                    fetch(dbRestBase + '/backups_perfis/' + targetUid + '.json', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(stateObj)
-                    }).catch(function () {});
-                    if (normProfileNameKey) {
-                        fetch(dbRestBase + '/perfis_por_nome/' + normProfileNameKey + '.json', {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(stateObj)
-                        }).catch(function () {});
-                    }
+                    });
                 }
             }
 
             function findMatchingProfilePayloadsInCloud(fullDados, userId) {
                 var foundPayloads = [];
                 if (!fullDados || typeof fullDados !== 'object') return foundPayloads;
-                var userObj = registeredUsers.find(function (u) { return u.id === userId; }) || currentUser;
-                var normName = userObj && userObj.name
-                    ? String(userObj.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
-                    : '';
+                var normName = getActiveNormalizedKey(userId);
 
-                ['perfis', 'backups_perfis', 'perfis_por_nome', 'usuarios_dados'].forEach(function (bucket) {
+                ['perfis_por_nome', 'perfis', 'backups_perfis', 'usuarios_dados'].forEach(function (bucket) {
                     var node = fullDados[bucket];
                     if (!node || typeof node !== 'object') return;
-                    if (node[userId] && typeof node[userId] === 'object') foundPayloads.push(node[userId]);
                     if (normName && node[normName] && typeof node[normName] === 'object') foundPayloads.push(node[normName]);
+                    if (node[userId] && typeof node[userId] === 'object') foundPayloads.push(node[userId]);
                     Object.keys(node).forEach(function (k) {
                         var item = node[k];
                         if (!item || typeof item !== 'object') return;
-                        var itemNormName = item.profileName
-                            ? String(item.profileName).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
-                            : '';
+                        var itemNormName = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(item.profileName || item.normKey || '') : '';
                         if (item.profileId === userId || (normName && (k === normName || itemNormName === normName))) {
                             foundPayloads.push(item);
                         }
@@ -3219,13 +3308,13 @@
                 Object.keys(fullDados).forEach(function (topKey) {
                     var val = fullDados[topKey];
                     if (!val || typeof val !== 'object') return;
-                    var cleanTop = String(topKey).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    var cleanTop = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(topKey) : String(topKey).toLowerCase();
                     if (cleanTop === userId || (normName && cleanTop === normName) || (val.profileId && val.profileId === userId)) {
                         foundPayloads.push(val);
                     }
                 });
 
-                if (userId === 'joabe') {
+                if (userId === 'joabe' || normName === 'joabe') {
                     var rootLegacy = {};
                     var hasLegacy = false;
                     var legacyTxs = fullDados.transactions || fullDados.transacoes || fullDados.despesas || fullDados.contas;
@@ -3254,6 +3343,11 @@
                     if (hasLegacy) foundPayloads.push(rootLegacy);
                 }
 
+                // Ordena do mais antigo para o mais recente para que o mais recente prevaleça
+                foundPayloads.sort(function (a, b) {
+                    return parseIsoTimestampMs(a.updatedAt) - parseIsoTimestampMs(b.updatedAt);
+                });
+
                 return foundPayloads;
             }
 
@@ -3266,15 +3360,20 @@
                 goalsList = [];
                 customCategories = [];
                 hiddenCategoryIds = [];
+                extraPreservedNotes = [];
+                profileLocalUpdatedAt = '';
                 rebuildCategoriesRegistry();
 
-                var userObj = registeredUsers.find(function (u) { return u.id === userId; }) || currentUser;
-                var normName = userObj && userObj.name
-                    ? String(userObj.name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_')
-                    : '';
+                var normName = getActiveNormalizedKey(userId);
+                var byIdObj = safeJson('af_profile_' + userId, null);
+                var byNameObj = normName ? safeJson('af_profile_name_' + normName, null) : null;
+                var localCandidates = [byIdObj, byNameObj].filter(Boolean).sort(function (a, b) {
+                    return parseIsoTimestampMs(a.updatedAt) - parseIsoTimestampMs(b.updatedAt);
+                });
 
-                var localObj = safeJson('af_profile_' + userId, null) || (normName ? safeJson('af_profile_name_' + normName, null) : null);
-                if (localObj) applyProfilePayload(localObj, false);
+                localCandidates.forEach(function (locObj) {
+                    applyProfilePayload(locObj, true);
+                });
                 renderAll();
 
                 var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
@@ -3295,23 +3394,28 @@
 
                 try {
                     var fullDados = await readFullDados();
-                    var hadAnyCloudData = false;
+                    var localBeforeMs = parseIsoTimestampMs(profileLocalUpdatedAt);
+                    var maxCloudMs = 0;
+
                     if (fullDados && typeof fullDados === 'object') {
                         var matches = findMatchingProfilePayloadsInCloud(fullDados, userId);
                         matches.forEach(function (pl) {
+                            var ms = parseIsoTimestampMs(pl.updatedAt);
+                            if (ms > maxCloudMs) maxCloudMs = ms;
                             applyProfilePayload(pl, true);
-                            hadAnyCloudData = true;
                         });
-                        if (userId === 'joabe') {
-                            if (fullDados.cartoes) { creditCards = mergeCreditCards(creditCards, fullDados.cartoes); hadAnyCloudData = true; }
-                            if (fullDados.creditCards) { creditCards = mergeCreditCards(creditCards, fullDados.creditCards); hadAnyCloudData = true; }
+                        if (userId === 'joabe' || normName === 'joabe') {
+                            if (fullDados.cartoes) creditCards = mergeCreditCards(creditCards, fullDados.cartoes);
+                            if (fullDados.creditCards) creditCards = mergeCreditCards(creditCards, fullDados.creditCards);
                         }
                     }
                     syncLinkedCardExpensesToCreditCards();
-                    if (hadAnyCloudData) {
-                        saveState(false);
-                    } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
-                        saveState(false);
+
+                    var hasAnyData = transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || extraPreservedNotes.length > 0 || getTotalAvailableBalance() !== 0;
+                    if (hasAnyData) {
+                        // Se o aparelho local estava mais atualizado que a nuvem, sobe para a nuvem preservando timestamp; caso contrário, salva localmente
+                        var shouldPushUp = localBeforeMs > maxCloudMs || maxCloudMs === 0;
+                        saveState(!shouldPushUp, true);
                     }
                     renderAll();
                 } catch (e) {}
@@ -5354,7 +5458,7 @@
                             (r.store ? '<p><strong class="text-emerald-300">Empresa / Pagador:</strong> ' + r.store + '</p>' : '') +
                             '<p><strong class="text-emerald-300">Data:</strong> ' + formatDateBr(r.date) + '</p>' +
                             '<p><strong class="text-emerald-300">Situação:</strong> ' + (isPaid ? 'Recebido (Somado no Caixa)' : 'A Receber') + '</p>' +
-                            (r.observation ? '<p class="italic text-emerald-200/80"><strong class="text-emerald-300">Obs:</strong> ' + r.observation + '</p>' : '') +
+                            (r.observation ? '<p class="italic text-emerald-200/80"><strong class="text-emerald-300">Obs / Anotação:</strong> ' + r.observation + '</p>' : '') +
                             '<div class="flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-emerald-500/15">' +
                                 (!isPaid ? '<button type="button" data-receive-tx="' + r.id + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Marcar como Recebido</button>' : '') +
                                 '<button type="button" data-edit-receipt="' + r.id + '" class="bg-white/15 hover:bg-white/25 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>' +
@@ -5837,7 +5941,7 @@
                                 '<p><strong>Data da Venda:</strong> ' + formatDateBr(r.date) + '</p>' +
                                 '<p><strong>Forma de Pagamento:</strong> ' + (r.isCardSale ? ('Cartão ' + r.cardName) : (r.natureLabel || 'À vista / Pix')) + '</p>' +
                                 '<p><strong>Entrada:</strong> ' + (r.downPaymentAmount > 0 ? (formatCurrency(r.downPaymentAmount) + (r.downPaymentDate ? (' em ' + formatDateBr(r.downPaymentDate)) : '') + ' (' + r.downPaymentStatusLabel + ')') : 'Sem entrada') + '</p>' +
-                                (r.observation ? '<p class="italic text-slate-600"><strong>Obs:</strong> ' + r.observation + '</p>' : '') +
+                                (r.observation ? '<p class="italic text-slate-600"><strong>Obs / Anotação:</strong> ' + r.observation + '</p>' : '') +
                             '</div>' +
                             '<div class="space-y-1.5 pt-1.5 border-t border-slate-200/80">' +
                                 '<span class="block text-[10px] font-extrabold uppercase text-slate-500">Parcelas &amp; Recebimentos:</span>' +
@@ -5958,7 +6062,7 @@
                                 '<p><strong>Parcelado no cartão:</strong> ' + formatCurrency(p.amount) + ' (' + (p.installments || '1x') + ' de ' + formatCurrency(monthlySlice) + ')</p>' +
                                 (fullSaleCalc > Number(p.amount || 0) ? '<p><strong>Valor total da venda:</strong> ' + formatCurrency(fullSaleCalc) + '</p>' : '') +
                                 '<p><strong>Data de lançamento / 1ª parcela:</strong> ' + formatDateBr(p.purchaseDate) + '</p>' +
-                                (p.observation ? '<p class="italic text-slate-600"><strong>Obs:</strong> ' + p.observation + '</p>' : '') +
+                                (p.observation ? '<p class="italic text-slate-600"><strong>Obs / Anotação:</strong> ' + p.observation + '</p>' : '') +
                                 '<div class="flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-slate-200/70">' +
                                     (!isItemPaid ? '<button type="button" data-pay-single-purchase="' + detKey + '" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '') +
                                     (!isItemPaid ? '<button type="button" data-shift-purchase-next="' + detKey + '" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">➡️ Próxima Fatura</button>' : '') +
@@ -6091,7 +6195,7 @@
                     }
                     if (txSearchQuery) {
                         var metaQ = getCategoryMeta(t.category);
-                        var hay = ((t.description || '') + ' ' + (t.store || '') + ' ' + (t.incomeSource || '') + ' ' + metaQ.name).toLowerCase();
+                        var hay = ((t.description || '') + ' ' + (t.store || '') + ' ' + (t.incomeSource || '') + ' ' + (t.observation || '') + ' ' + metaQ.name).toLowerCase();
                         if (hay.indexOf(txSearchQuery.toLowerCase()) < 0) return false;
                     }
                     return true;
@@ -6177,7 +6281,7 @@
                                         (t.linkedCardName ? (' • 💳 Cartão ' + t.linkedCardName) : '') +
                                         (isPaid && !isIncome && t.paidFromSource ? (' • Pago com ' + getSourceFriendlyLabel(t.paidFromSource)) : '') +
                                     '</p>' +
-                                    (t.observation ? '<p class="text-[10px] text-slate-600 italic mt-0.5">Obs: ' + t.observation + '</p>' : '') +
+                                    (t.observation ? '<p class="text-[10px] text-slate-600 italic mt-0.5">Obs / Anotação: ' + t.observation + '</p>' : '') +
                                 '</div>' +
                                 '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full flex-shrink-0 ' + stCls + '">' + stLabel + '</span>' +
                             '</div>' +
@@ -6241,7 +6345,8 @@
                 }
 
                 var buildCard = function (u) {
-                    var cached = allUsersFinancialCache[u.id] || safeJson('af_profile_' + u.id, {});
+                    var nk = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(u.name || u.id) : u.id;
+                    var cached = allUsersFinancialCache[nk] || allUsersFinancialCache[u.id] || safeJson('af_profile_name_' + nk, null) || safeJson('af_profile_' + u.id, {});
                     var sal = Number(cached.salaryBalance || cached.balance || 0);
                     var sale = Number(cached.salesBalance || 0);
                     var isCurrentAdmin = u.id === 'joabe';
@@ -6864,6 +6969,40 @@
                     renderAdminJoabeSection();
                 });
 
+                // Importar Backup JSON
+                document.getElementById('importBackupFileInput')?.addEventListener('change', function (ev) {
+                    var file = ev.target.files && ev.target.files[0];
+                    if (!file) return;
+                    var reader = new FileReader();
+                    reader.onload = function (loadEv) {
+                        try {
+                            var parsed = JSON.parse(String(loadEv.target.result || '{}'));
+                            if (parsed && parsed.profiles && typeof parsed.profiles === 'object') {
+                                Object.keys(parsed.profiles).forEach(function (k) {
+                                    var pData = parsed.profiles[k];
+                                    if (pData && typeof pData === 'object') {
+                                        var nk = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(pData.profileName || k) : k;
+                                        safeSet('af_profile_' + k, JSON.stringify(pData));
+                                        if (nk) safeSet('af_profile_name_' + nk, JSON.stringify(pData));
+                                        allUsersFinancialCache[k] = pData;
+                                        if (nk) allUsersFinancialCache[nk] = pData;
+                                    }
+                                });
+                            }
+                            if (parsed && parsed.activeProfile) {
+                                applyProfilePayload(parsed.activeProfile, true);
+                                saveState(false, false);
+                                renderAll();
+                            }
+                            showToast('Backup importado e sincronizado com sucesso!');
+                        } catch (err) {
+                            showToast('Arquivo de backup inválido.');
+                        }
+                        ev.target.value = '';
+                    };
+                    reader.readAsText(file);
+                });
+
                 var shareFn = function () {
                     if (navigator.share) {
                         navigator.share({ title: 'Zyon Finance', text: 'Assistente Financeiro Inteligente', url: window.location.href }).catch(function () {});
@@ -6960,6 +7099,24 @@
                     var action = target.closest('[data-action]')?.getAttribute('data-action');
                     if (action) {
                         if (action === 'sync-cloud-now') { window.__zyonSyncCloudNow(false); }
+                        else if (action === 'export-backup-json') {
+                            var backupPayload = {
+                                exportedAt: new Date().toISOString(),
+                                activeProfileId: activeProfileUserId,
+                                activeProfile: allUsersFinancialCache[activeProfileUserId] || safeJson('af_profile_' + activeProfileUserId, null),
+                                profiles: allUsersFinancialCache,
+                                users: registeredUsers
+                            };
+                            var bBlob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8;' });
+                            var bLink = document.createElement('a');
+                            bLink.href = URL.createObjectURL(bBlob);
+                            bLink.download = 'ZyonFinance_Backup_' + getTodayIso() + '.json';
+                            bLink.click();
+                            showToast('Backup JSON completo exportado!');
+                        }
+                        else if (action === 'import-backup-json') {
+                            document.getElementById('importBackupFileInput')?.click();
+                        }
                         else if (action === 'toggle-overview-receipts-collapse') {
                             isOverviewReceiptsExpanded = !isOverviewReceiptsExpanded;
                             renderOverviewReceiptsSection();
@@ -7550,8 +7707,12 @@
                             } else {
                                 var isAdm = adminModalMode === 'admin_add';
                                 var rv2 = isAdm ? document.getElementById('regUserRoleSelect').value : 'pending';
+                                var normNewId = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(uName) : ('user_' + uidSuffix());
                                 var newUserRec = {
-                                    id: 'user_' + uidSuffix(), name: uName, password: uPass,
+                                    id: normNewId || ('user_' + uidSuffix()),
+                                    normKey: normNewId,
+                                    name: uName,
+                                    password: uPass,
                                     role: rv2 === 'admin' ? 'admin' : 'user',
                                     status: isAdm ? (rv2 === 'pending' ? 'pending' : 'active') : 'pending',
                                     createdAt: new Date().toISOString()
@@ -8091,17 +8252,23 @@
             }
 
             window.__zyonMergeAllUsers = function (cUsers, pUsersObj, fullDadosObj) {
-                var byId = new Map();
+                var byNameKey = new Map();
                 var baseList = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
                 baseList.forEach(function (u) {
-                    if (u && u.id) byId.set(u.id, Object.assign({}, u));
+                    if (u && (u.id || u.name)) {
+                        var nk = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(u.name || u.id) : u.id;
+                        byNameKey.set(nk, Object.assign({}, u, { normKey: nk }));
+                    }
                 });
 
                 var absorbUser = function (u, forcePending) {
-                    if (!u || typeof u !== 'object' || !u.id) return;
-                    var prev = byId.get(u.id) || {};
+                    if (!u || typeof u !== 'object' || (!u.id && !u.name)) return;
+                    var nk = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(u.name || u.id) : u.id;
+                    var prev = byNameKey.get(nk) || {};
                     var nextStatus = forcePending ? 'pending' : (u.status || prev.status || 'active');
-                    byId.set(u.id, Object.assign({}, prev, u, {
+                    byNameKey.set(nk, Object.assign({}, prev, u, {
+                        id: prev.id || u.id || nk,
+                        normKey: nk,
                         password: u.password !== undefined ? String(u.password).trim() : (prev.password || ''),
                         status: nextStatus,
                         role: u.role || prev.role || 'user'
@@ -8127,15 +8294,15 @@
                     Object.keys(pUsersObj).forEach(function (k) {
                         var pu = pUsersObj[k];
                         if (pu && typeof pu === 'object') {
-                            var pid = pu.id || k;
-                            if (!byId.has(pid) || byId.get(pid).status === 'pending') {
-                                absorbUser(Object.assign({ id: pid }, pu), true);
+                            var nk = window.__zyonNormalizeKey ? window.__zyonNormalizeKey(pu.name || pu.id || k) : (pu.id || k);
+                            if (!byNameKey.has(nk) || byNameKey.get(nk).status === 'pending') {
+                                absorbUser(Object.assign({ id: pu.id || k }, pu), true);
                             }
                         }
                     });
                 }
 
-                registeredUsers = Array.from(byId.values());
+                registeredUsers = Array.from(byNameKey.values());
                 safeSet('af_users_registry', JSON.stringify(registeredUsers));
                 if (currentUser && currentUser.id === 'joabe') {
                     renderAdminJoabeSection();
@@ -8143,7 +8310,7 @@
             };
 
             window.__zyonSyncCloudNow = async function (silent) {
-                if (!silent) showToast('Sincronizando com o Firebase...');
+                if (!silent) showToast('Sincronizando bilateralmente com o Firebase...');
                 var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
                 var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
 
@@ -8164,7 +8331,7 @@
 
                     localUsers.forEach(function (u) {
                         if (u && u.name && u.id !== 'joabe' && u.id !== 'anubia') {
-                            var safeUid = u.id || ('user_' + String(u.name).toLowerCase().replace(/[^a-z0-9]/g, '_'));
+                            var safeUid = u.id || (window.__zyonNormalizeKey ? window.__zyonNormalizeKey(u.name) : ('user_' + uidSuffix()));
                             if (!cloudMap[safeUid] && !cloudPendingMap[safeUid]) {
                                 var userPayload = Object.assign({ status: u.status || 'pending', role: u.role || 'user' }, u, { id: safeUid });
                                 fetch(dbRest + '/users_map/' + safeUid + '.json', { method: 'PUT', body: JSON.stringify(userPayload) }).catch(function () {});
@@ -8184,25 +8351,62 @@
                     if (combined.perfis && typeof combined.perfis === 'object') {
                         Object.assign(allUsersFinancialCache, combined.perfis);
                     }
+                    if (combined.perfis_por_nome && typeof combined.perfis_por_nome === 'object') {
+                        Object.assign(allUsersFinancialCache, combined.perfis_por_nome);
+                    }
 
+                    var directionNote = 'Sincronizado';
                     if (activeProfileUserId) {
-                        var hasMergedCloud = false;
+                        var localBeforeMs = parseIsoTimestampMs(profileLocalUpdatedAt);
+                        var maxCloudMs = 0;
                         var cloudMatches = findMatchingProfilePayloadsInCloud(combined, activeProfileUserId);
+
                         cloudMatches.forEach(function (pl) {
+                            var cMs = parseIsoTimestampMs(pl.updatedAt);
+                            if (cMs > maxCloudMs) maxCloudMs = cMs;
                             applyProfilePayload(pl, true);
-                            hasMergedCloud = true;
                         });
                         syncLinkedCardExpensesToCreditCards();
-                        if (hasMergedCloud) {
-                            saveState(true);
-                        } else if (transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || getTotalAvailableBalance() !== 0) {
-                            saveState(false);
+
+                        var hasLocalData = transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || extraPreservedNotes.length > 0 || getTotalAvailableBalance() !== 0;
+
+                        if (hasLocalData && (localBeforeMs >= maxCloudMs || maxCloudMs === 0)) {
+                            // Este aparelho tem a versão mais recente (ou nuvem vazia) -> envia para o Firebase
+                            var normKeyNow = getActiveNormalizedKey(activeProfileUserId);
+                            var pushedOk = await pushStateToFirebaseNow({
+                                profileId: activeProfileUserId,
+                                profileName: ((registeredUsers.find(function (u) { return u.id === activeProfileUserId; }) || currentUser || {}).name) || activeProfileUserId,
+                                normKey: normKeyNow,
+                                balance: getTotalAvailableBalance(),
+                                salaryBalance: getSafeSalaryBalance(),
+                                salesBalance: getSafeSalesBalance(),
+                                transactions: transactions,
+                                creditCards: creditCards,
+                                goals: goalsList,
+                                notas: extraPreservedNotes,
+                                customCategories: customCategories,
+                                hiddenCategoryIds: hiddenCategoryIds,
+                                updatedAt: profileLocalUpdatedAt || new Date().toISOString()
+                            }, activeProfileUserId, normKeyNow);
+                            saveState(true, true);
+                            if (pushedOk) {
+                                directionNote = 'Dados deste aparelho enviados para a nuvem';
+                                updateCloudSyncBadge('Nuvem atualizada • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
+                            } else {
+                                directionNote = 'Falha ao gravar no Firebase (verifique regras/conexão)';
+                                updateCloudSyncBadge('Bloqueio de escrita no Firebase', true);
+                            }
+                        } else if (maxCloudMs > localBeforeMs) {
+                            // A nuvem tinha dados mais recentes de outro aparelho -> atualizou este aparelho
+                            saveState(true, true);
+                            directionNote = 'Novidades baixadas da nuvem para este aparelho';
+                            updateCloudSyncBadge('Atualizado da nuvem • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
                         }
                     }
 
                     renderAll();
                     if (!silent) {
-                        showToast('Sincronizado: ' + transactions.length + ' lançamento(s) e ' + creditCards.length + ' cartão(ões) carregados!');
+                        showToast(directionNote + ' (' + transactions.length + ' lançamento(s) e ' + creditCards.length + ' cartão(ões)).');
                     }
                 } catch (err) {
                     if (!silent) showToast('Erro ao sincronizar. Tente novamente.');
@@ -8232,8 +8436,11 @@
                     }
                     if (dados.perfis && typeof dados.perfis === 'object') {
                         Object.assign(allUsersFinancialCache, dados.perfis);
-                        if (currentUser && currentUser.id === 'joabe') renderAdminJoabeSection();
                     }
+                    if (dados.perfis_por_nome && typeof dados.perfis_por_nome === 'object') {
+                        Object.assign(allUsersFinancialCache, dados.perfis_por_nome);
+                    }
+                    if (currentUser && currentUser.id === 'joabe') renderAdminJoabeSection();
                 }).catch(function () {});
 
                 window.__afCloud.watchPath('dados/assistente_config_global/users', function (uList) {
@@ -8245,19 +8452,31 @@
                 window.__afCloud.watchPath('dados/pending_users', function (pMap) {
                     window.__zyonMergeAllUsers(null, pMap, null);
                 });
+                window.__afCloud.watchPath('dados/perfis_por_nome', function (perfisByNameMap) {
+                    if (!perfisByNameMap || typeof perfisByNameMap !== 'object') return;
+                    Object.assign(allUsersFinancialCache, perfisByNameMap);
+                    if (activeProfileUserId) {
+                        var nk = getActiveNormalizedKey(activeProfileUserId);
+                        var incoming = perfisByNameMap[nk];
+                        if (incoming && parseIsoTimestampMs(incoming.updatedAt) > parseIsoTimestampMs(profileLocalUpdatedAt)) {
+                            applyProfilePayload(incoming, true);
+                            saveState(true, true);
+                            renderAll();
+                        }
+                    }
+                });
                 window.__afCloud.watchPath('dados/perfis', function (perfisMap) {
                     if (!perfisMap || typeof perfisMap !== 'object') return;
                     Object.assign(allUsersFinancialCache, perfisMap);
                     if (activeProfileUserId && perfisMap[activeProfileUserId]) {
-                        applyProfilePayload(perfisMap[activeProfileUserId], true);
-                        saveState(true);
-                        renderAll();
+                        var incoming = perfisMap[activeProfileUserId];
+                        if (parseIsoTimestampMs(incoming.updatedAt) > parseIsoTimestampMs(profileLocalUpdatedAt)) {
+                            applyProfilePayload(incoming, true);
+                            saveState(true, true);
+                            renderAll();
+                        }
                     }
                 });
-
-                setInterval(function () {
-                    window.__zyonSyncCloudNow(true);
-                }, 4000);
 
                 if (activeProfileUserId) loadProfileData(activeProfileUserId);
             };
@@ -8278,11 +8497,18 @@
                 }
             }
 
+            // Sincronização bilateral periódica e ao retornar ao aplicativo
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden && activeProfileUserId && typeof window.__zyonSyncCloudNow === 'function') {
+                    window.__zyonSyncCloudNow(true);
+                }
+            });
+
             setInterval(function () {
                 if (activeProfileUserId && typeof window.__zyonSyncCloudNow === 'function') {
                     window.__zyonSyncCloudNow(true);
                 }
-            }, 4000);
+            }, 5000);
         })();
     </script>
 
