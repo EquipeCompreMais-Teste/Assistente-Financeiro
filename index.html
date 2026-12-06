@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -228,7 +229,7 @@
         <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Sincronização Bilateral Automática na Nuvem</p>
     </div>
 
-    <!-- ==================== SCRIPT DE LOGIN, MATRIX & PRÉ-SYNC INVISÍVEL ==================== -->
+    <!-- ==================== SCRIPT DE LOGIN, AUDIO UNLOCK, MATRIX & PRÉ-SYNC ==================== -->
     <script>
         (function () {
             'use strict';
@@ -255,6 +256,19 @@
                 window.__zyonToastTimer = setTimeout(function () {
                     banner.classList.add('hidden');
                 }, 4200);
+            };
+
+            // Desbloqueia Web Speech API imediatamente no gesto do usuário (clique/Enter no login)
+            window.__zyonUnlockSpeechEngine = function () {
+                try {
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        var silentUtter = new SpeechSynthesisUtterance(' ');
+                        silentUtter.volume = 0;
+                        silentUtter.rate = 2;
+                        window.speechSynthesis.speak(silentUtter);
+                    }
+                } catch (e) {}
             };
 
             window.__zyonNormalizeKey = function (raw) {
@@ -289,7 +303,7 @@
                                         normKey: nk,
                                         password: u.password ? String(u.password) : (base.password || ''),
                                         status: u.status || base.status || 'active',
-                                        role: u.role || base.role || 'user',
+                                        role: (nk === 'joabe') ? 'admin' : (u.role || base.role || 'user'),
                                         permissions: Object.assign({}, base.permissions || {}, u.permissions || {})
                                     });
                                 }
@@ -300,41 +314,137 @@
                 return Object.keys(byNameKey).map(function (k) { return byNameKey[k]; });
             };
 
+            window.__zyonAbsorbCloudUsers = function (dadosObj) {
+                if (!dadosObj || typeof dadosObj !== 'object') return;
+                var byNameKey = {};
+                window.__zyonGetCoreUsers().forEach(function (u) {
+                    byNameKey[window.__zyonNormalizeKey(u.name || u.id)] = u;
+                });
+
+                var globalUsers = dadosObj.assistente_config_global && dadosObj.assistente_config_global.users;
+                var globalPerms = dadosObj.assistente_config_global && dadosObj.assistente_config_global.user_permissions;
+                var usersMap = dadosObj.users_map;
+                var pendingUsers = dadosObj.pending_users;
+
+                var absorb = function (u, fallbackId) {
+                    if (!u || typeof u !== 'object') return;
+                    var uid = u.id || fallbackId;
+                    var nk = window.__zyonNormalizeKey(u.name || uid);
+                    if (!nk) return;
+                    var prev = byNameKey[nk] || {};
+                    byNameKey[nk] = Object.assign({}, prev, u, {
+                        id: prev.id || uid,
+                        normKey: nk,
+                        password: u.password !== undefined ? String(u.password).trim() : (prev.password || ''),
+                        status: u.status || prev.status || 'active',
+                        role: (nk === 'joabe') ? 'admin' : (u.role || prev.role || 'user'),
+                        permissions: Object.assign({}, prev.permissions || {}, u.permissions || {}, (globalPerms && globalPerms[nk]) || {})
+                    });
+                };
+
+                var uArr = Array.isArray(globalUsers) ? globalUsers : (globalUsers && typeof globalUsers === 'object' ? Object.values(globalUsers) : []);
+                uArr.forEach(function (u) { absorb(u, u && u.id); });
+
+                if (usersMap && typeof usersMap === 'object') {
+                    Object.keys(usersMap).forEach(function (uid) { absorb(usersMap[uid], uid); });
+                }
+
+                if (pendingUsers && typeof pendingUsers === 'object') {
+                    Object.keys(pendingUsers).forEach(function (k) {
+                        var pu = pendingUsers[k];
+                        if (pu && typeof pu === 'object') {
+                            var nk = window.__zyonNormalizeKey(pu.name || pu.id || k);
+                            if (!byNameKey[nk] || byNameKey[nk].status === 'pending') {
+                                absorb(Object.assign({ id: pu.id || k, status: 'pending' }, pu), k);
+                            }
+                        }
+                    });
+                }
+
+                if (globalPerms && typeof globalPerms === 'object') {
+                    Object.keys(globalPerms).forEach(function (pk) {
+                        var nk = window.__zyonNormalizeKey(pk);
+                        if (byNameKey[nk]) {
+                            byNameKey[nk].permissions = Object.assign({}, byNameKey[nk].permissions || {}, globalPerms[pk] || {});
+                        }
+                    });
+                }
+
+                // Também descobre perfis existentes em perfis_por_nome / perfis caso ainda não estejam no registry
+                [dadosObj.perfis_por_nome, dadosObj.perfis].forEach(function (bucket) {
+                    if (!bucket || typeof bucket !== 'object') return;
+                    Object.keys(bucket).forEach(function (k) {
+                        var pObj = bucket[k];
+                        if (!pObj || typeof pObj !== 'object') return;
+                        var nk = window.__zyonNormalizeKey(pObj.profileName || pObj.normKey || k);
+                        if (nk && !byNameKey[nk]) {
+                            byNameKey[nk] = {
+                                id: pObj.profileId || nk,
+                                name: pObj.profileName || (nk.charAt(0).toUpperCase() + nk.slice(1)),
+                                normKey: nk,
+                                password: '123',
+                                role: (nk === 'joabe') ? 'admin' : 'user',
+                                status: 'active',
+                                permissions: {}
+                            };
+                        }
+                    });
+                });
+
+                var mergedList = Object.values(byNameKey);
+                try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedList)); } catch (e) {}
+                return mergedList;
+            };
+
+            // Pré-sincronização invisível com a nuvem ao abrir o app
             (function preBootInvisibleCloudSync() {
-                var dbBase = FIREBASE_DADOS_URL;
-                fetch(dbBase + '.json?t=' + Date.now())
+                fetch(FIREBASE_DADOS_URL + '.json?t=' + Date.now())
                     .then(function (r) { return r && r.ok ? r.json() : null; })
                     .then(function (dados) {
-                        var validDados = (dados && typeof dados === 'object') ? dados : {};
-                        var globalUsers = validDados.assistente_config_global && validDados.assistente_config_global.users;
-                        var globalPerms = validDados.assistente_config_global && validDados.assistente_config_global.user_permissions;
-                        if (globalUsers || globalPerms) {
-                            var mergedMap = {};
-                            window.__zyonGetCoreUsers().forEach(function (u) {
-                                mergedMap[window.__zyonNormalizeKey(u.name || u.id)] = u;
-                            });
-                            var uArr = Array.isArray(globalUsers) ? globalUsers : (globalUsers && typeof globalUsers === 'object' ? Object.values(globalUsers) : []);
-                            uArr.forEach(function (u) {
-                                if (!u || typeof u !== 'object') return;
-                                var nk = window.__zyonNormalizeKey(u.name || u.id);
+                        if (!dados || typeof dados !== 'object') return;
+                        window.__zyonAbsorbCloudUsers(dados);
+
+                        var buckets = [dados.perfis_por_nome, dados.perfis, dados.backups_perfis];
+                        var cloudByNorm = {};
+                        buckets.forEach(function (b) {
+                            if (!b || typeof b !== 'object') return;
+                            Object.keys(b).forEach(function (k) {
+                                var item = b[k];
+                                if (!item || typeof item !== 'object') return;
+                                var nk = window.__zyonNormalizeKey(item.profileName || item.normKey || k);
                                 if (!nk) return;
-                                var prev = mergedMap[nk] || {};
-                                mergedMap[nk] = Object.assign({}, prev, u, {
-                                    id: prev.id || u.id || nk,
-                                    normKey: nk,
-                                    permissions: Object.assign({}, prev.permissions || {}, u.permissions || {}, (globalPerms && globalPerms[nk]) || {})
-                                });
+                                var cMs = item.updatedAt ? Date.parse(item.updatedAt) : 1;
+                                if (isNaN(cMs)) cMs = 1;
+                                if (!cloudByNorm[nk] || cMs >= cloudByNorm[nk].ms) {
+                                    cloudByNorm[nk] = { item: item, ms: cMs };
+                                }
                             });
-                            if (globalPerms && typeof globalPerms === 'object') {
-                                Object.keys(globalPerms).forEach(function (pk) {
-                                    var nk = window.__zyonNormalizeKey(pk);
-                                    if (mergedMap[nk]) {
-                                        mergedMap[nk].permissions = Object.assign({}, mergedMap[nk].permissions || {}, globalPerms[pk] || {});
-                                    }
-                                });
+                        });
+
+                        Object.keys(cloudByNorm).forEach(function (nk) {
+                            var entry = cloudByNorm[nk];
+                            var localRaw = null;
+                            try { localRaw = window.localStorage.getItem('af_profile_name_' + nk); } catch (e) {}
+                            var localObj = null;
+                            try { localObj = localRaw ? JSON.parse(localRaw) : null; } catch (e) {}
+                            var localMs = (localObj && localObj.updatedAt) ? Date.parse(localObj.updatedAt) : 0;
+                            if (isNaN(localMs)) localMs = 0;
+
+                            var localEmpty = !localObj
+                                || ((!localObj.transactions || localObj.transactions.length === 0)
+                                    && (!localObj.creditCards || localObj.creditCards.length === 0)
+                                    && Number(localObj.balance || 0) === 0
+                                    && Number(localObj.salaryBalance || 0) === 0
+                                    && Number(localObj.sodexoBalance || 0) === 0
+                                    && Number(localObj.salesBalance || 0) === 0);
+
+                            if (entry.ms > localMs || localEmpty) {
+                                try {
+                                    window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(entry.item));
+                                    if (entry.item.profileId) window.localStorage.setItem('af_profile_' + entry.item.profileId, JSON.stringify(entry.item));
+                                } catch (e) {}
                             }
-                            try { window.localStorage.setItem('af_users_registry', JSON.stringify(Object.values(mergedMap))); } catch (e) {}
-                        }
+                        });
                     })
                     .catch(function () {});
             })();
@@ -356,7 +466,7 @@
             function finishLoginMatch(matched, inp, errEl) {
                 if (matched.status === 'pending') {
                     if (errEl) {
-                        errEl.textContent = 'Seu cadastro aguarda aprovação do administrador.';
+                        errEl.textContent = 'Seu cadastro aguarda aprovação do Administrador (Joabe).';
                         errEl.classList.remove('hidden');
                     }
                     return;
@@ -368,12 +478,16 @@
                     window.localStorage.setItem('af_active_session_user_id', matched.id);
                     window.localStorage.setItem('af_last_user_id', matched.id);
                 } catch (e) {}
+
+                window.__zyonUnlockSpeechEngine();
+
                 if (typeof window.__zyonCompleteLogin === 'function') {
                     window.__zyonCompleteLogin(matched, true);
                 }
             }
 
             window.__zyonImmediateLogin = function () {
+                window.__zyonUnlockSpeechEngine();
                 var inp = document.getElementById('loginPasswordInput');
                 var errEl = document.getElementById('loginErrorMsg');
                 var btnLogin = document.getElementById('btnPasswordLogin');
@@ -401,60 +515,26 @@
                 }
                 if (btnLogin) btnLogin.disabled = true;
 
-                var dbBase = FIREBASE_DADOS_URL;
-                Promise.all([
-                    fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/assistente_config_global/user_permissions.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-                ]).then(function (res) {
-                    if (btnLogin) btnLogin.disabled = false;
-                    var byNameKey = {};
-                    window.__zyonGetCoreUsers().forEach(function (u) {
-                        byNameKey[window.__zyonNormalizeKey(u.name || u.id)] = u;
+                fetch(FIREBASE_DADOS_URL + '.json?t=' + Date.now())
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (dados) {
+                        if (btnLogin) btnLogin.disabled = false;
+                        var mergedArr = window.__zyonAbsorbCloudUsers(dados) || window.__zyonGetCoreUsers();
+                        var cloudMatched = findUserByPassword(mergedArr, typed);
+                        if (cloudMatched) {
+                            finishLoginMatch(cloudMatched, inp, errEl);
+                        } else if (errEl) {
+                            errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
+                            errEl.classList.remove('hidden');
+                        }
+                    })
+                    .catch(function () {
+                        if (btnLogin) btnLogin.disabled = false;
+                        if (errEl) {
+                            errEl.textContent = 'Senha incorreta ou sem conexão.';
+                            errEl.classList.remove('hidden');
+                        }
                     });
-                    var absorb = function (u, fallbackId) {
-                        if (!u || typeof u !== 'object') return;
-                        var uid = u.id || fallbackId;
-                        var nk = window.__zyonNormalizeKey(u.name || uid);
-                        if (!nk) return;
-                        var prev = byNameKey[nk] || {};
-                        byNameKey[nk] = Object.assign({}, prev, u, {
-                            id: prev.id || uid,
-                            normKey: nk,
-                            password: u.password !== undefined ? String(u.password).trim() : (prev.password || ''),
-                            status: u.status || prev.status || 'active',
-                            permissions: Object.assign({}, prev.permissions || {}, u.permissions || {}, (res[1] && res[1][nk]) || {})
-                        });
-                    };
-                    var arr = Array.isArray(res[0]) ? res[0] : (res[0] && typeof res[0] === 'object' ? Object.values(res[0]) : []);
-                    arr.forEach(function (u) { absorb(u, u && u.id); });
-                    if (res[2] && typeof res[2] === 'object') {
-                        Object.keys(res[2]).forEach(function (k) {
-                            var pu = res[2][k];
-                            if (pu && typeof pu === 'object') {
-                                var nk = window.__zyonNormalizeKey(pu.name || pu.id || k);
-                                if (!byNameKey[nk] || byNameKey[nk].status === 'pending') {
-                                    absorb(Object.assign({ id: pu.id || k, status: 'pending' }, pu), k);
-                                }
-                            }
-                        });
-                    }
-                    var mergedArr = Object.values(byNameKey);
-                    try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
-                    var cloudMatched = findUserByPassword(mergedArr, typed);
-                    if (cloudMatched) {
-                        finishLoginMatch(cloudMatched, inp, errEl);
-                    } else if (errEl) {
-                        errEl.textContent = 'Senha incorreta. Verifique e tente novamente.';
-                        errEl.classList.remove('hidden');
-                    }
-                }).catch(function () {
-                    if (btnLogin) btnLogin.disabled = false;
-                    if (errEl) {
-                        errEl.textContent = 'Senha incorreta ou sem conexão.';
-                        errEl.classList.remove('hidden');
-                    }
-                });
             };
 
             var btnEye = document.getElementById('btnToggleLoginPassword');
@@ -577,14 +657,14 @@
 
         <!-- Banner de Personificação Ativa -->
         <div id="impersonationBannerVoice" class="hidden w-full bg-amber-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 shadow">
-            <span id="impersonationLabelVoice" class="min-w-0 flex-1 break-words whitespace-normal leading-snug">Gerenciando perfil de usuário</span>
+            <span id="impersonationLabelVoice" class="min-w-0 flex-1 break-words whitespace-normal leading-snug">Modo Administrador (Joabe): Gerenciando perfil</span>
             <button type="button" data-action="stop-impersonation" class="bg-slate-950 text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer flex-shrink-0">
                 Voltar para Joabe
             </button>
         </div>
 
         <main class="flex-1 max-w-md sm:max-w-lg w-full mx-auto px-3.5 sm:px-4 py-4 flex flex-col gap-3">
-            <!-- Faixa de Indicadores Financeiros (Dólar Comercial, Euro, Selic, CDI) -->
+            <!-- Faixa de Indicadores Financeiros -->
             <div class="w-full bg-[#03150d] border border-emerald-500/30 rounded-2xl p-2.5 text-white shadow-sm">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                     <span class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">📈 Indicadores Financeiros do Dia</span>
@@ -686,7 +766,7 @@
             </button>
 
             <div id="managementLockedNotice" class="hidden w-full bg-slate-900/90 border border-amber-500/40 text-amber-200 rounded-2xl p-3 text-center text-xs font-bold break-words whitespace-normal leading-snug">
-                🔒 Acesso ao Painel Administrativo restrito pelo Administrador. Utilize a Millynha abaixo.
+                🔒 Acesso ao Painel Administrativo restrito pelo Administrador (Joabe). Utilize a Millynha abaixo.
             </div>
 
             <!-- Botões Novo Cadastro e Compartilhar -->
@@ -802,7 +882,7 @@
 
         <!-- Banner de Personificação Ativa no Painel -->
         <div id="impersonationBannerMgmt" class="hidden w-full bg-amber-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 shadow">
-            <span id="impersonationLabelMgmt" class="min-w-0 flex-1 break-words whitespace-normal leading-snug">Gerenciando perfil de usuário</span>
+            <span id="impersonationLabelMgmt" class="min-w-0 flex-1 break-words whitespace-normal leading-snug">Modo Administrador (Joabe): Gerenciando perfil</span>
             <button type="button" data-action="stop-impersonation" class="bg-slate-950 text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer flex-shrink-0">
                 Voltar para Joabe
             </button>
@@ -810,7 +890,7 @@
 
         <main class="max-w-md sm:max-w-lg w-full mx-auto px-3.5 sm:px-4 py-4 space-y-3.5 pb-12">
 
-            <!-- 1º BLOCO RECOLHÍVEL: VISÃO GERAL, INDICADORES, SALDOS & EXPORTAÇÃO GERAL -->
+            <!-- 1º BLOCO RECOLHÍVEL: VISÃO GERAL, INDICADORES, SALDOS & CONFERÊNCIA DO CONTADOR -->
             <section class="w-full bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] border border-emerald-500/25 text-white rounded-3xl p-4 shadow-md space-y-3">
                 <button type="button" data-collapse-target="overviewConsolidatedBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -903,7 +983,7 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-emerald-500/20">
                             <div class="min-w-0 bg-[#020d08]/80 border border-emerald-500/25 rounded-xl px-2.5 py-2">
-                                <span class="block text-[9px] font-extrabold uppercase text-emerald-300">💼 Salário do Mês</span>
+                                <span class="block text-[9px] font-extrabold uppercase text-emerald-300">💼 Salário</span>
                                 <span id="mgmtSalaryBalanceDisplay" class="block text-sm font-black text-white break-words whitespace-normal leading-snug mt-0.5">R$ 0,00</span>
                             </div>
                             <div class="min-w-0 bg-[#020d08]/80 border border-amber-500/30 rounded-xl px-2.5 py-2">
@@ -933,17 +1013,16 @@
                         </div>
                     </div>
 
-                    <!-- Conferência do Contador -->
-                    <div id="balanceAuditBox" class="bg-[#020d08]/95 border border-emerald-500/35 rounded-2xl p-3 space-y-2">
+                    <!-- Conferência do Contador (Modal Detalhado + Resumo Inline) -->
+                    <div id="balanceAuditBox" class="bg-[#020d08]/95 border border-emerald-500/35 rounded-2xl p-3 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📊 Conferência do Contador</span>
-                            <button type="button" data-action="toggle-audit-details" id="btnToggleAuditDetails"
-                                class="text-[10px] font-extrabold text-emerald-300 underline cursor-pointer flex-shrink-0">
-                                Ver Extrato Detalhado
+                            <button type="button" data-action="open-detailed-audit-modal" id="btnOpenDetailedAuditModal"
+                                class="btn-press bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer flex-shrink-0">
+                                🔍 Ver Extrato Detalhado
                             </button>
                         </div>
                         <p id="balanceAuditSummaryText" class="text-[11px] text-slate-200 break-words whitespace-normal leading-relaxed"></p>
-                        <div id="balanceAuditBreakdownList" class="hidden pt-2 border-t border-emerald-500/20 space-y-1.5 max-h-60 overflow-y-auto custom-scroll text-[11px]"></div>
                     </div>
 
                     <!-- Exportação Geral (Excel e PDF) & Ações Rápidas -->
@@ -989,7 +1068,6 @@
                 </div>
 
                 <div id="receiptsMenuBody" class="space-y-3 pt-1">
-                    <!-- Filtros de Mês, Ano e Status (Recebidos / A Receber) -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
                         <div class="grid grid-cols-3 gap-1.5">
                             <select id="recFilterMonth" aria-label="Filtrar mês de recebimentos"
@@ -1060,7 +1138,6 @@
                 </div>
 
                 <div id="categoriesSectionBody" class="space-y-3 pt-1">
-                    <!-- Alternador de Visão: Por Categoria vs Por Detalhe de Conta -->
                     <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
                         <button type="button" id="btnViewModeCategory" data-action="set-expense-view-category"
                             class="btn-press min-w-0 bg-emerald-700 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl cursor-pointer">
@@ -1072,7 +1149,6 @@
                         </button>
                     </div>
 
-                    <!-- Filtros de Mês, Ano e Status (Pagas / A Pagar) -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
                         <div class="grid grid-cols-3 gap-1.5">
                             <select id="expFilterMonth" aria-label="Filtrar mês de contas"
@@ -1239,16 +1315,16 @@
                 </div>
             </section>
 
-            <!-- 7º BLOCO RECOLHÍVEL: CONTROLE ADMINISTRATIVO DO JOABE -->
-            <section id="sectionBlockAdmin" class="w-full bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <!-- 7º BLOCO RECOLHÍVEL: GERENCIAMENTO GERAL DE USUÁRIOS & TELAS (EXCLUSIVO DO JOABE) -->
+            <section id="sectionBlockAdmin" class="w-full bg-white rounded-3xl p-4 shadow-sm border border-emerald-400/50 space-y-3">
                 <button type="button" data-collapse-target="adminSectionBody" class="w-full flex items-start justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-start gap-2 min-w-0 flex-1">
-                        <svg data-collapse-arrow="adminSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <svg data-collapse-arrow="adminSectionBody" class="w-4 h-4 text-emerald-700 transition-transform duration-200 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                         </svg>
                         <div class="min-w-0 flex-1">
-                            <h3 class="text-sm font-extrabold text-slate-900 break-words whitespace-normal leading-snug">7. Painel Admin (Joabe), Usuários &amp; Nuvem</h3>
-                            <p class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Controle de telas/permissões recolhível por usuário e backup</p>
+                            <h3 class="text-sm font-extrabold text-slate-900 break-words whitespace-normal leading-snug">7. Painel Admin (Joabe): Usuários, Telas &amp; Nuvem</h3>
+                            <p class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Gerencie perfis, aprove cadastros, bloqueie telas e acesse o painel de qualquer usuário</p>
                         </div>
                     </div>
                 </button>
@@ -1257,7 +1333,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" data-action="sync-cloud-now"
                             class="btn-press min-w-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl cursor-pointer">
-                            🔄 Sincronizar
+                            🔄 Sincronizar Tudo
                         </button>
                         <button type="button" data-action="export-backup-json"
                             class="btn-press min-w-0 bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl cursor-pointer">
@@ -1404,7 +1480,6 @@
                 privacyMasked: false,
                 expenseViewMode: 'category',
                 cardsScope: 'month',
-                auditDetailsExpanded: false,
                 expandedCategories: {},
                 expandedCardItems: {},
                 expandedReceiptItems: {},
@@ -1455,7 +1530,7 @@
             function checkPermissionAllowed(permKey, friendlyLabel) {
                 var perms = getEffectivePermissions();
                 if (perms && perms[permKey]) {
-                    notify('🔒 Função "' + friendlyLabel + '" bloqueada pelo Administrador.');
+                    notify('🔒 Função "' + friendlyLabel + '" bloqueada pelo Administrador (Joabe).');
                     return false;
                 }
                 return true;
@@ -1507,12 +1582,10 @@
                     .replace(/r\$\s*/g, '')
                     .trim();
 
-                // 1. Verifica explicitamente "zero" ou "0"
                 if (/^(zero|0([,.]0+)?)\s*(real|reais|centavo|centavos)?$/.test(norm)) {
                     return 0;
                 }
 
-                // 2. Extrai dígitos mesmo acompanhados de palavras ("5 reais", "12,50 reais", "R$ 5", "50 centavos")
                 var numMatch = norm.match(/(\d+(?:[.,]\d{1,2})?)/);
                 if (numMatch) {
                     var val = parseMoney(numMatch[1]);
@@ -1524,7 +1597,6 @@
                     }
                 }
 
-                // 3. Converte números escritos por extenso em português ("cinco reais", "vinte e cinco reais", "mil e duzentos reais", etc.)
                 var tokens = norm.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
                 var units = {
                     'zero': 0, 'um': 1, 'uma': 1, 'dois': 2, 'duas': 2, 'tres': 3,
@@ -1597,23 +1669,31 @@
                 return null;
             }
 
+            function isEntryPaid(obj) {
+                if (!obj || typeof obj !== 'object') return false;
+                if (obj.paid === true || obj.pago === true || obj.quitado === true || obj.isPaid === true || obj.received === true || obj.recebido === true) return true;
+                var st = normalizeKey(obj.status || obj.situacao || '');
+                return st === 'paid' || st === 'pago' || st === 'paga' || st === 'quitado' || st === 'recebido' || st === 'recebida';
+            }
+
             function isEntryIncome(obj) {
                 if (!obj || typeof obj !== 'object') return false;
                 var tp = normalizeKey(obj.type || obj.tipo || obj.kind || '');
-                return tp === 'income' || tp === 'salary' || tp === 'salario' || tp === 'sodexo' || tp === 'sale' || tp === 'venda' || tp === 'receita' || tp === 'entrada' || tp === 'other_income';
+                return tp === 'income' || tp === 'salary' || tp === 'salario' || tp === 'sodexo' || tp === 'vale' || tp === 'sale' || tp === 'venda' || tp === 'receita' || tp === 'entrada' || tp === 'other_income';
             }
 
             function isEntrySale(obj) {
                 if (!obj || typeof obj !== 'object') return false;
-                var tp = normalizeKey(obj.type || obj.tipo || obj.kind || '');
+                var tp = normalizeKey(obj.type || obj.tipo || obj.kind || obj.nature || obj.natureza || '');
                 return tp === 'sale' || tp === 'venda';
             }
 
             function getReceiptNatureKey(obj) {
-                var nat = normalizeKey(obj.nature || obj.type || obj.tipo || '');
-                if (nat === 'sodexo' || normalizeKey(obj.description || '').indexOf('sodexo') > -1) return 'sodexo';
-                if (nat === 'sale' || nat === 'venda') return 'sale';
-                if (nat === 'salary' || nat === 'salario') return 'salary';
+                var nat = normalizeKey(obj.nature || obj.natureza || obj.type || obj.tipo || '');
+                var descNorm = normalizeKey(obj.description || obj.title || '');
+                if (nat === 'sodexo' || nat === 'vale' || descNorm.indexOf('sodexo') > -1 || descNorm.indexOf('vale_aliment') > -1 || descNorm.indexOf('vale_refeic') > -1) return 'sodexo';
+                if (nat === 'sale' || nat === 'venda' || descNorm.indexOf('venda') > -1) return 'sale';
+                if (nat === 'salary' || nat === 'salario' || descNorm.indexOf('salari') > -1 || descNorm.indexOf('decimo') > -1 || descNorm.indexOf('adiantamento') > -1) return 'salary';
                 return 'other_income';
             }
 
@@ -1628,7 +1708,7 @@
             function getFundingSourceLabel(src) {
                 var k = normalizeKey(src || 'salary');
                 if (k === 'sales' || k === 'sale' || k === 'vendas') return '🏷️ Vendas';
-                if (k === 'sodexo') return '🍽️ Sodexo';
+                if (k === 'sodexo' || k === 'vale') return '🍽️ Sodexo';
                 return '💼 Salário';
             }
 
@@ -1788,6 +1868,7 @@
                 return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || (categoriesList.length > 0 ? categoriesList[0] : { id: '', name: 'Sem Categoria', icon: '📌' });
             }
 
+            // Hidratação completa que preserva campos legados e atuais de Salário, Sodexo, Vendas e Caixa
             function hydrateProfileData(prof) {
                 if (!prof || typeof prof !== 'object') return prof;
 
@@ -1808,13 +1889,36 @@
                         return !isCategoryDeleted(c.id, c.name, deletedCats);
                     }).map(function (c) { return Object.assign({}, c); });
 
-                var rawTxs = Array.isArray(prof.transactions)
-                    ? prof.transactions
-                    : (prof.transactions && typeof prof.transactions === 'object' ? Object.keys(prof.transactions).map(function (k) {
+                var rawTxs = [];
+                if (Array.isArray(prof.transactions)) {
+                    rawTxs = rawTxs.concat(prof.transactions);
+                } else if (prof.transactions && typeof prof.transactions === 'object') {
+                    Object.keys(prof.transactions).forEach(function (k) {
                         var item = prof.transactions[k];
-                        if (item && typeof item === 'object' && !item.id) item.id = k;
-                        return item;
-                    }) : []);
+                        if (item && typeof item === 'object') {
+                            if (!item.id) item.id = k;
+                            rawTxs.push(item);
+                        }
+                    });
+                }
+
+                // Absorve também listas legadas separadas caso existam no Firebase (receitas, entradas, despesas, gastos, vendas)
+                ['receitas', 'entradas', 'incomes', 'receipts'].forEach(function (legKey) {
+                    var arr = Array.isArray(prof[legKey]) ? prof[legKey] : (prof[legKey] && typeof prof[legKey] === 'object' ? Object.values(prof[legKey]) : []);
+                    arr.forEach(function (it, idx) {
+                        if (it && typeof it === 'object') {
+                            rawTxs.push(Object.assign({ id: it.id || ('leg_inc_' + legKey + '_' + idx), type: it.type || 'income' }, it));
+                        }
+                    });
+                });
+                ['despesas', 'gastos', 'contas', 'expenses'].forEach(function (legKey) {
+                    var arr = Array.isArray(prof[legKey]) ? prof[legKey] : (prof[legKey] && typeof prof[legKey] === 'object' ? Object.values(prof[legKey]) : []);
+                    arr.forEach(function (it, idx) {
+                        if (it && typeof it === 'object') {
+                            rawTxs.push(Object.assign({ id: it.id || ('leg_exp_' + legKey + '_' + idx), type: 'expense' }, it));
+                        }
+                    });
+                });
 
                 var txs = [];
                 var seenTxIds = {};
@@ -1955,7 +2059,17 @@
                 prof.creditCards = Object.keys(cardsByNorm).map(function (k) { return cardsByNorm[k]; });
                 prof.goals = Array.isArray(prof.goals) ? prof.goals : [];
                 prof.notas = Array.isArray(prof.notas) ? prof.notas : [];
-                prof.sodexoBalance = parseMoney(prof.sodexoBalance || 0);
+
+                // Preserva e lê aliases legados de Salário, Sodexo, Vendas e Caixa Geral
+                var salVal = parseMoney(prof.salaryBalance || prof.saldoSalario || prof.salario || 0);
+                var salesVal = parseMoney(prof.salesBalance || prof.saldoVendas || prof.vendas || 0);
+                var sodexoVal = parseMoney(prof.sodexoBalance || prof.saldoSodexo || prof.valeAlimentacao || prof.sodexo || 0);
+                var genBal = parseMoney(prof.balance || prof.saldo || prof.saldoAtual || 0);
+
+                prof.salaryBalance = salVal;
+                prof.salesBalance = salesVal;
+                prof.sodexoBalance = sodexoVal;
+                prof.balance = genBal;
                 prof.manualBalanceOverride = !!prof.manualBalanceOverride;
                 return prof;
             }
@@ -2035,7 +2149,8 @@
                     var itemCount = (Array.isArray(c.transactions) ? c.transactions.length : 0)
                         + (Array.isArray(c.creditCards) ? c.creditCards.length : 0)
                         + (Array.isArray(c.notas) ? c.notas.length : 0);
-                    var score = ms + (itemCount > 0 ? 1000 : 0);
+                    var hasSalOrSodexo = parseMoney(c.salaryBalance || c.saldoSalario || 0) > 0 || parseMoney(c.sodexoBalance || c.saldoSodexo || 0) > 0 || parseMoney(c.balance || 0) > 0;
+                    var score = ms + (itemCount > 0 ? 1000 : 0) + (hasSalOrSodexo ? 500 : 0);
                     if (score >= bestScore) {
                         bestScore = score;
                         best = mergeProfileData(base, c);
@@ -2107,9 +2222,13 @@
             function pushGlobalUsersAndPermissions(usersArr) {
                 try { window.localStorage.setItem('af_users_registry', JSON.stringify(usersArr)); } catch (e) {}
                 var permsMap = {};
+                var usersMap = {};
                 usersArr.forEach(function (u) {
                     var nk = normalizeKey(u.name || u.id);
-                    if (nk) permsMap[nk] = u.permissions || {};
+                    if (nk) {
+                        permsMap[nk] = u.permissions || {};
+                        usersMap[u.id || nk] = u;
+                    }
                 });
                 Promise.all([
                     fetch(DB_URL + '/assistente_config_global/users.json', {
@@ -2121,6 +2240,11 @@
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(permsMap)
+                    }),
+                    fetch(DB_URL + '/users_map.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(usersMap)
                     })
                 ]).catch(function () {});
             }
@@ -2130,66 +2254,86 @@
                 var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
                 var pid = state.currentUser.id || nk;
 
-                Promise.all([
-                    fetch(DB_URL + '/perfis_por_nome/' + nk + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(DB_URL + '/perfis/' + pid + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(DB_URL + '/assistente_config_global/user_permissions.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-                ]).then(function (res) {
-                    if (res[2] && typeof res[2] === 'object') {
-                        var uList = window.__zyonGetCoreUsers();
-                        uList.forEach(function (u) {
-                            var unk = normalizeKey(u.name || u.id);
-                            if (res[2][unk]) u.permissions = Object.assign({}, res[2][unk]);
-                        });
-                        try { window.localStorage.setItem('af_users_registry', JSON.stringify(uList)); } catch (e) {}
-                    }
-
-                    var cloudCandidates = [res[0], res[1]].filter(function (x) { return x && typeof x === 'object'; }).map(normalizeIncomingCloudCategories);
-                    var newestCloud = null;
-                    var newestCloudMs = 0;
-
-                    cloudCandidates.forEach(function (c) {
-                        var ms = c.updatedAt ? Date.parse(c.updatedAt) : 0;
-                        if (isNaN(ms)) ms = 0;
-                        if (ms >= newestCloudMs) {
-                            newestCloudMs = ms;
-                            newestCloud = c;
+                fetch(DB_URL + '.json?t=' + Date.now())
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (dados) {
+                        if (dados && typeof dados === 'object' && typeof window.__zyonAbsorbCloudUsers === 'function') {
+                            window.__zyonAbsorbCloudUsers(dados);
                         }
-                    });
 
-                    var localMs = state.profile.updatedAt ? Date.parse(state.profile.updatedAt) : 0;
-                    if (isNaN(localMs)) localMs = 0;
+                        var cloudCandidates = [];
+                        if (dados && typeof dados === 'object') {
+                            [dados.perfis_por_nome, dados.perfis, dados.backups_perfis].forEach(function (bucket) {
+                                if (!bucket || typeof bucket !== 'object') return;
+                                if (bucket[nk] && typeof bucket[nk] === 'object') cloudCandidates.push(bucket[nk]);
+                                if (bucket[pid] && typeof bucket[pid] === 'object') cloudCandidates.push(bucket[pid]);
+                                Object.keys(bucket).forEach(function (bk) {
+                                    var item = bucket[bk];
+                                    if (item && typeof item === 'object' && normalizeKey(item.profileName || item.normKey || bk) === nk) {
+                                        cloudCandidates.push(item);
+                                    }
+                                });
+                            });
+                        }
+                        cloudCandidates = cloudCandidates.map(normalizeIncomingCloudCategories);
 
-                    var localHasData = (state.profile.transactions && state.profile.transactions.length > 0)
-                        || (state.profile.creditCards && state.profile.creditCards.length > 0)
-                        || (state.profile.notas && state.profile.notas.length > 0)
-                        || (state.profile.goals && state.profile.goals.length > 0)
-                        || Number(state.profile.balance || 0) !== 0
-                        || !!state.profile.manualBalanceOverride
-                        || (state.profile.deletedIds && Object.keys(state.profile.deletedIds).length > 0)
-                        || (state.profile.deletedCategoryIds && Object.keys(state.profile.deletedCategoryIds).length > 0);
+                        var newestCloud = null;
+                        var newestCloudScore = -1;
 
-                    if (newestCloud && newestCloudMs > localMs) {
-                        state.profile = mergeProfileData(state.profile, newestCloud);
-                        state.profile.normKey = nk;
-                        state.profile.profileId = pid;
-                        try {
-                            window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(state.profile));
-                            window.localStorage.setItem('af_profile_' + pid, JSON.stringify(state.profile));
-                        } catch (e) {}
+                        cloudCandidates.forEach(function (c) {
+                            var ms = c.updatedAt ? Date.parse(c.updatedAt) : 1;
+                            if (isNaN(ms)) ms = 1;
+                            var hasRich = ((Array.isArray(c.transactions) ? c.transactions.length : 0) > 0)
+                                || parseMoney(c.salaryBalance || c.saldoSalario || 0) > 0
+                                || parseMoney(c.sodexoBalance || c.saldoSodexo || 0) > 0
+                                || parseMoney(c.balance || 0) > 0;
+                            var sc = ms + (hasRich ? 500 : 0);
+                            if (sc >= newestCloudScore) {
+                                newestCloudScore = sc;
+                                newestCloud = c;
+                            }
+                        });
 
-                        if (forceRender || !isUserActivelyEditingOrModalOpen()) {
+                        var localMs = state.profile.updatedAt ? Date.parse(state.profile.updatedAt) : 0;
+                        if (isNaN(localMs)) localMs = 0;
+
+                        var localHasData = (state.profile.transactions && state.profile.transactions.length > 0)
+                            || (state.profile.creditCards && state.profile.creditCards.length > 0)
+                            || (state.profile.notas && state.profile.notas.length > 0)
+                            || (state.profile.goals && state.profile.goals.length > 0)
+                            || Number(state.profile.balance || 0) !== 0
+                            || Number(state.profile.salaryBalance || 0) !== 0
+                            || Number(state.profile.sodexoBalance || 0) !== 0
+                            || Number(state.profile.salesBalance || 0) !== 0
+                            || !!state.profile.manualBalanceOverride
+                            || (state.profile.deletedIds && Object.keys(state.profile.deletedIds).length > 0)
+                            || (state.profile.deletedCategoryIds && Object.keys(state.profile.deletedCategoryIds).length > 0);
+
+                        var newestCloudMs = (newestCloud && newestCloud.updatedAt) ? Date.parse(newestCloud.updatedAt) : 1;
+                        if (isNaN(newestCloudMs)) newestCloudMs = 1;
+
+                        if (newestCloud && (!localHasData || newestCloudMs > localMs)) {
+                            state.profile = mergeProfileData(state.profile, newestCloud);
+                            state.profile.normKey = nk;
+                            state.profile.profileId = pid;
+                            try {
+                                window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(state.profile));
+                                window.localStorage.setItem('af_profile_' + pid, JSON.stringify(state.profile));
+                            } catch (e) {}
+
+                            if (forceRender || !isUserActivelyEditingOrModalOpen()) {
+                                renderAll();
+                            }
+                        } else if (localHasData && (localMs > newestCloudMs || !newestCloud)) {
+                            pushProfileToFirebase(state.profile);
+                        } else if (forceRender && !isUserActivelyEditingOrModalOpen()) {
                             renderAll();
                         }
-                    } else if (localHasData && (localMs > newestCloudMs || !newestCloud)) {
-                        pushProfileToFirebase(state.profile);
-                    } else if (forceRender && !isUserActivelyEditingOrModalOpen()) {
-                        renderAll();
-                    }
-                });
+                    })
+                    .catch(function () {});
             }
 
-            // AUDITORIA CONTÁBIL EXATA POR FONTE DE SALDO
+            // AUDITORIA CONTÁBIL EXATA POR FONTE DE SALDO (SALÁRIO, SODEXO, VENDAS E CAIXA)
             function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
@@ -2245,7 +2389,7 @@
                             seenPaidKeys[t.id] = true;
                             var srcKey = normalizeKey(t.paidFromSource || 'salary');
                             if (srcKey === 'sales' || srcKey === 'sale' || srcKey === 'vendas') paidFromSales += val;
-                            else if (srcKey === 'sodexo') paidFromSodexo += val;
+                            else if (srcKey === 'sodexo' || srcKey === 'vale') paidFromSodexo += val;
                             else paidFromSalary += val;
 
                             paidItems.push({
@@ -2275,7 +2419,7 @@
                             totalPaidAll += val;
                             var srcKey = normalizeKey(it.paidFromSource || 'salary');
                             if (srcKey === 'sales' || srcKey === 'sale' || srcKey === 'vendas') paidFromSales += val;
-                            else if (srcKey === 'sodexo') paidFromSodexo += val;
+                            else if (srcKey === 'sodexo' || srcKey === 'vale') paidFromSodexo += val;
                             else paidFromSalary += val;
 
                             paidItems.push({
@@ -2287,15 +2431,22 @@
                     });
                 });
 
-                var netSalaryBucket = Math.round((salaryInAll - paidFromSalary) * 100) / 100;
-                var netSalesBucket = Math.round((salesInAll - paidFromSales) * 100) / 100;
-                var netSodexoBucket = Math.round((sodexoInAll - paidFromSodexo) * 100) / 100;
+                // Combina lançamentos de recebimento com eventuais saldos iniciais salvos em salaryBalance / sodexoBalance / salesBalance
+                var storedSal = parseMoney(state.profile.salaryBalance || 0);
+                var storedSales = parseMoney(state.profile.salesBalance || 0);
+                var storedSodexo = parseMoney(state.profile.sodexoBalance || 0);
 
-                var manualPool = parseMoney(state.profile.salaryBalance) + parseMoney(state.profile.salesBalance) + parseMoney(state.profile.sodexoBalance);
-                var effectiveReceived = totalReceivedAll > 0 ? totalReceivedAll : (manualPool > 0 ? manualPool : parseMoney(state.profile.balance));
-                var auditedNetCash = totalReceivedAll > 0
-                    ? Math.round((totalReceivedAll - totalPaidAll) * 100) / 100
-                    : Math.round((effectiveReceived - totalPaidAll) * 100) / 100;
+                var effectiveSalIn = salaryInAll > 0 ? salaryInAll : storedSal;
+                var effectiveSalesIn = salesInAll > 0 ? salesInAll : storedSales;
+                var effectiveSodexoIn = sodexoInAll > 0 ? sodexoInAll : storedSodexo;
+
+                var netSalaryBucket = Math.round((effectiveSalIn - paidFromSalary) * 100) / 100;
+                var netSalesBucket = Math.round((effectiveSalesIn - paidFromSales) * 100) / 100;
+                var netSodexoBucket = Math.round((effectiveSodexoIn - paidFromSodexo) * 100) / 100;
+
+                var combinedInPool = Math.round((effectiveSalIn + effectiveSalesIn + effectiveSodexoIn) * 100) / 100;
+                var effectiveReceived = combinedInPool > 0 ? combinedInPool : parseMoney(state.profile.balance);
+                var auditedNetCash = Math.round((effectiveReceived - totalPaidAll) * 100) / 100;
 
                 return {
                     incomeItems: incomeItems,
@@ -2303,9 +2454,9 @@
                     openItemsMonth: openItemsMonth,
                     effectiveReceived: effectiveReceived,
                     totalReceivedAll: totalReceivedAll,
-                    netSalaryBucket: totalReceivedAll > 0 ? netSalaryBucket : parseMoney(state.profile.salaryBalance),
-                    netSalesBucket: totalReceivedAll > 0 ? netSalesBucket : parseMoney(state.profile.salesBalance),
-                    netSodexoBucket: totalReceivedAll > 0 ? netSodexoBucket : parseMoney(state.profile.sodexoBalance),
+                    netSalaryBucket: netSalaryBucket,
+                    netSalesBucket: netSalesBucket,
+                    netSodexoBucket: netSodexoBucket,
                     totalPaid: totalPaidAll,
                     totalOpenMonth: totalOpenMonth,
                     auditedNetCash: auditedNetCash,
@@ -2313,6 +2464,66 @@
                     spentMonth: spentMonth,
                     leftMonth: receivedMonth - spentMonth
                 };
+            }
+
+            // MODAL EXCLUSIVO: CONFERÊNCIA DO CONTADOR — VER EXTRATO DETALHADO
+            function openDetailedAuditModal() {
+                var audit = computeDetailedAccountantAudit();
+                var cashNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.balance) : audit.auditedNetCash;
+                var salNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.salaryBalance) : audit.netSalaryBucket;
+                var salesNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.salesBalance) : audit.netSalesBucket;
+                var sodexoNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.sodexoBalance) : audit.netSodexoBucket;
+
+                var incHtml = audit.incomeItems.length === 0
+                    ? '<p class="text-[11px] text-slate-600">• Saldos base registrados: Salário ' + formatBRL(salNow) + ' | Vendas ' + formatBRL(salesNow) + ' | Sodexo ' + formatBRL(sodexoNow) + '</p>'
+                    : audit.incomeItems.map(function (inc) {
+                        return '<div class="flex items-start justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5 text-[11px]">'
+                            + '<span class="min-w-0 flex-1 text-emerald-950 font-semibold break-words whitespace-normal leading-snug">+ ' + escapeHtml(inc.title) + ' (' + inc.date + ')</span>'
+                            + '<span class="font-black text-emerald-800 flex-shrink-0">' + formatBRL(inc.amount) + '</span>'
+                            + '</div>';
+                    }).join('');
+
+                var paidHtml = audit.paidItems.length === 0
+                    ? '<p class="text-[11px] text-slate-500">Nenhuma conta marcada como paga descontada até o momento.</p>'
+                    : audit.paidItems.map(function (p) {
+                        return '<div class="flex items-start justify-between gap-2 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5 text-[11px]">'
+                            + '<span class="min-w-0 flex-1 text-rose-950 font-semibold break-words whitespace-normal leading-snug">&minus; ' + escapeHtml(p.title) + ' (' + p.date + ')</span>'
+                            + '<span class="font-black text-rose-700 flex-shrink-0">&minus; ' + formatBRL(p.amount) + '</span>'
+                            + '</div>';
+                    }).join('');
+
+                var openHtml = audit.openItemsMonth.length === 0
+                    ? '<p class="text-[11px] text-slate-500">Nenhuma conta em aberto no mês ' + state.periodMonth + '/' + state.periodYear + '.</p>'
+                    : audit.openItemsMonth.map(function (op) {
+                        return '<div class="flex items-start justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]">'
+                            + '<span class="min-w-0 flex-1 text-amber-950 font-semibold break-words whitespace-normal leading-snug">⏳ ' + escapeHtml(op.title) + ' (' + op.date + ')</span>'
+                            + '<span class="font-black text-amber-800 flex-shrink-0">' + formatBRL(op.amount) + '</span>'
+                            + '</div>';
+                    }).join('');
+
+                var modalHtml = ''
+                    + '<div class="space-y-3">'
+                    + '<div class="bg-[#03150d] text-white rounded-2xl p-3 space-y-2 border border-emerald-500/35">'
+                    + '<div class="flex items-center justify-between"><span class="text-[10px] uppercase font-extrabold text-emerald-300">Saldo Real em Caixa</span><span class="text-base font-black">' + formatBRL(cashNow) + '</span></div>'
+                    + '<div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-emerald-500/20 text-center text-[10px]">'
+                    + '<div><span class="block text-emerald-300 font-bold">💼 Salário</span><strong class="text-xs">' + formatBRL(salNow) + '</strong></div>'
+                    + '<div><span class="block text-amber-300 font-bold">🏷️ Vendas</span><strong class="text-xs">' + formatBRL(salesNow) + '</strong></div>'
+                    + '<div><span class="block text-sky-300 font-bold">🍽️ Sodexo</span><strong class="text-xs">' + formatBRL(sodexoNow) + '</strong></div>'
+                    + '</div>'
+                    + '<p class="text-[10px] text-slate-300 pt-1 border-t border-emerald-500/15">Fórmula Contábil: Entradas (' + formatBRL(audit.effectiveReceived) + ') &minus; Saídas Pagas (' + formatBRL(audit.totalPaid) + ') = <strong>' + formatBRL(cashNow) + '</strong></p>'
+                    + '</div>'
+
+                    + '<div class="grid grid-cols-2 gap-2">'
+                    + '<button type="button" data-export-scope="audit" data-export-format="excel" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 px-3 rounded-xl cursor-pointer">📊 Excel Extrato</button>'
+                    + '<button type="button" data-export-scope="audit" data-export-format="pdf" class="btn-press bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2 px-3 rounded-xl cursor-pointer">📄 PDF Extrato</button>'
+                    + '</div>'
+
+                    + '<div class="space-y-1.5"><h4 class="text-xs font-black text-emerald-900 uppercase">+ Entradas Recebidas (' + audit.incomeItems.length + ')</h4>' + incHtml + '</div>'
+                    + '<div class="space-y-1.5"><h4 class="text-xs font-black text-rose-900 uppercase">&minus; Contas Efetivamente Pagas (' + audit.paidItems.length + ')</h4>' + paidHtml + '</div>'
+                    + '<div class="space-y-1.5"><h4 class="text-xs font-black text-amber-900 uppercase">⏳ Contas em Aberto no Mês (' + audit.openItemsMonth.length + ')</h4>' + openHtml + '</div>'
+                    + '</div>';
+
+                openModal('📊 Conferência do Contador — Extrato Detalhado', modalHtml);
             }
 
             // ==================== SISTEMA DE EXPORTAÇÃO EXCEL (.XLS) E PDF ====================
@@ -2395,6 +2606,18 @@
 
             function handleScopedExport(scope, format) {
                 var uSlug = state.profile.normKey || 'usuario';
+                if (scope === 'audit') {
+                    var audit = computeDetailedAccountantAudit();
+                    var hA = ['Movimento', 'Descrição / Natureza', 'Data', 'Valor'];
+                    var rowsA = [];
+                    audit.incomeItems.forEach(function (i) { rowsA.push(['(+) ENTRADA', i.title, i.date, formatBRLPlain(i.amount)]); });
+                    audit.paidItems.forEach(function (p) { rowsA.push(['(-) SAÍDA PAGA', p.title, p.date, '- ' + formatBRLPlain(p.amount)]); });
+                    audit.openItemsMonth.forEach(function (o) { rowsA.push(['(⏳) EM ABERTO MÊS', o.title, o.date, formatBRLPlain(o.amount)]); });
+                    if (format === 'excel') triggerExcelDownload('zyon-extrato-contador-' + uSlug, 'Conferência do Contador — Extrato Detalhado', hA, rowsA);
+                    else triggerPdfPrint('Conferência do Contador — Extrato Detalhado', buildTableHtmlForPdf('Conciliação Contábil', hA, rowsA));
+                    return;
+                }
+
                 if (scope === 'receipts') {
                     var listR = getFilteredReceiptsList();
                     var hR = ['Descrição', 'Natureza', 'Valor', 'Data', 'Situação', 'Cartão / Parcela', 'Observação'];
@@ -2531,6 +2754,7 @@
                 }
             }
 
+            // INTELIGÊNCIA DE PERMISSÕES: JOABE (ADMIN GERAL) VS DEMAIS USUÁRIOS
             function applyPermissionsVisibility() {
                 var perms = getEffectivePermissions();
 
@@ -2552,6 +2776,7 @@
                     }
                 }
 
+                // O Bloco 7 (Gerenciamento Geral de Usuários & Telas) pertence exclusivamente à sessão do Joabe
                 var adminBlock = document.getElementById('sectionBlockAdmin');
                 if (adminBlock) {
                     adminBlock.classList.toggle('hidden', !isSessionAdminJoabe());
@@ -2593,13 +2818,13 @@
                 });
                 var impLabel1 = document.getElementById('impersonationLabelVoice');
                 var impLabel2 = document.getElementById('impersonationLabelMgmt');
-                if (impLabel1) impLabel1.textContent = '👁️ Acesso Total Admin: Gerenciando ' + state.currentUser.name;
-                if (impLabel2) impLabel2.textContent = '👁️ Acesso Total Admin: Gerenciando ' + state.currentUser.name;
+                if (impLabel1) impLabel1.textContent = '👁️ Modo Administrador (Joabe): Gerenciando ' + state.currentUser.name;
+                if (impLabel2) impLabel2.textContent = '👁️ Modo Administrador (Joabe): Gerenciando ' + state.currentUser.name;
 
                 var headerUser = document.getElementById('headerUserLabel');
                 var pillUser = document.getElementById('balanceUserPill');
                 var subProfile = document.getElementById('mgmtProfileSubtitle');
-                if (headerUser) headerUser.textContent = 'Olá, ' + state.currentUser.name;
+                if (headerUser) headerUser.textContent = 'Olá, ' + state.currentUser.name + (isSessionAdminJoabe() && !isImpersonating ? ' (Admin)' : '');
                 if (pillUser) pillUser.textContent = state.currentUser.name;
                 if (subProfile) subProfile.textContent = state.currentUser.name + ' • ' + periodText;
 
@@ -2618,7 +2843,9 @@
                     salaryToShow = audit.netSalaryBucket;
                     salesToShow = audit.netSalesBucket;
                     sodexoToShow = audit.netSodexoBucket;
-                    if (Math.abs((Number(state.profile.balance) || 0) - audit.auditedNetCash) >= 0.01) {
+                    if (Math.abs((Number(state.profile.balance) || 0) - audit.auditedNetCash) >= 0.01
+                        || Math.abs((Number(state.profile.salaryBalance) || 0) - salaryToShow) >= 0.01
+                        || Math.abs((Number(state.profile.sodexoBalance) || 0) - sodexoToShow) >= 0.01) {
                         state.profile.balance = cashToShow;
                         state.profile.salaryBalance = salaryToShow;
                         state.profile.salesBalance = salesToShow;
@@ -2669,41 +2896,15 @@
                 if (elMgmtLeft) elMgmtLeft.textContent = formatBRL(audit.leftMonth);
 
                 var auditTextEl = document.getElementById('balanceAuditSummaryText');
-                var auditBreakdownEl = document.getElementById('balanceAuditBreakdownList');
-                var btnToggleAudit = document.getElementById('btnToggleAuditDetails');
-                if (btnToggleAudit) {
-                    btnToggleAudit.textContent = state.auditDetailsExpanded ? 'Ocultar Extrato' : 'Ver Extrato Detalhado';
-                }
                 if (auditTextEl) {
                     if (state.profile.manualBalanceOverride) {
-                        auditTextEl.innerHTML = 'Saldo ajustado manualmente: <strong class="text-white">' + formatBRL(cashToShow) + '</strong> <span class="text-emerald-300">(Novos recebimentos ou pagamentos atualizarão automaticamente a partir deste valor)</span>.';
+                        auditTextEl.innerHTML = 'Saldo ajustado manualmente: <strong class="text-white">' + formatBRL(cashToShow) + '</strong> <span class="text-emerald-300">(Toque em "Ver Extrato Detalhado" acima para conferir todas as movimentações)</span>.';
                     } else {
                         auditTextEl.innerHTML = 'Entradas em caixa: <strong class="text-emerald-400">' + formatBRL(audit.effectiveReceived) + '</strong>'
                             + ' &minus; Contas pagas (' + audit.paidItems.length + '): <strong class="text-rose-400">' + formatBRL(audit.totalPaid) + '</strong>'
                             + ' = Saldo Real: <strong class="text-white">' + formatBRL(cashToShow) + '</strong>'
                             + (audit.openItemsMonth.length > 0 ? ' <span class="text-amber-300">(+ ' + audit.openItemsMonth.length + ' em aberto no mês somando ' + formatBRL(audit.totalOpenMonth) + ')</span>' : '');
                     }
-                }
-
-                if (auditBreakdownEl) {
-                    auditBreakdownEl.classList.toggle('hidden', !state.auditDetailsExpanded);
-                    var rowsHtml = '<p class="font-extrabold text-emerald-300 uppercase text-[10px]">+ Entradas em Caixa (' + audit.incomeItems.length + '):</p>';
-                    if (audit.incomeItems.length === 0) {
-                        rowsHtml += '<p class="text-slate-300">• Saldo manual registrado: ' + formatBRL(cashToShow) + '</p>';
-                    } else {
-                        audit.incomeItems.forEach(function (inc) {
-                            rowsHtml += '<div class="flex justify-between gap-2 text-emerald-200"><span class="min-w-0 flex-1 break-words whitespace-normal leading-snug">+ ' + escapeHtml(inc.title) + ' (' + inc.date + ')</span><span class="font-bold flex-shrink-0">' + formatBRL(inc.amount) + '</span></div>';
-                        });
-                    }
-                    rowsHtml += '<p class="font-extrabold text-rose-300 uppercase text-[10px] pt-1.5">&minus; Contas Efetivamente Pagas (' + audit.paidItems.length + '):</p>';
-                    if (audit.paidItems.length === 0) {
-                        rowsHtml += '<p class="text-slate-300">• Nenhuma conta marcada como paga.</p>';
-                    } else {
-                        audit.paidItems.forEach(function (p) {
-                            rowsHtml += '<div class="flex justify-between gap-2 text-rose-200"><span class="min-w-0 flex-1 break-words whitespace-normal leading-snug">&minus; ' + escapeHtml(p.title) + ' (' + p.date + ')</span><span class="font-bold flex-shrink-0">' + formatBRL(p.amount) + '</span></div>';
-                        });
-                    }
-                    auditBreakdownEl.innerHTML = rowsHtml;
                 }
 
                 renderReceiptsMenu();
@@ -2786,7 +2987,6 @@
                 }).join('');
             }
 
-            // Card individual de conta
             function buildExpenseRowHtml(tx, showCategoryBadge) {
                 var isPaid = isEntryPaid(tx);
                 var exp = !!state.expandedExpenseItems[tx.id];
@@ -3100,7 +3300,7 @@
                 }).join('');
             }
 
-            // 6º BLOCO: ANOTAÇÕES (COM EDITAR E EXCLUIR)
+            // 6º BLOCO: ANOTAÇÕES
             function renderNotesList() {
                 var container = document.getElementById('notesListContainer');
                 if (!container) return;
@@ -3126,10 +3326,14 @@
                 }).join('');
             }
 
-            // 7º BLOCO: CONTROLE ADMINISTRATIVO DO JOABE
+            // 7º BLOCO: GERENCIAMENTO GERAL DE USUÁRIOS & TELAS (EXCLUSIVO DO JOABE)
             function renderAdminUsersList() {
                 var container = document.getElementById('adminUsersListContainer');
                 if (!container) return;
+                if (!isSessionAdminJoabe()) {
+                    container.innerHTML = '';
+                    return;
+                }
                 var users = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : [];
                 var activeNk = state.currentUser ? normalizeKey(state.currentUser.name || state.currentUser.id) : '';
 
@@ -3138,9 +3342,17 @@
                     var isJoabeUser = (uNk === 'joabe' || u.role === 'admin');
                     var isCurrent = (uNk === activeNk);
                     var isExpanded = !!state.expandedAdminUsers[u.id];
+                    var isPending = (u.status === 'pending');
                     var p = u.permissions || {};
 
-                    var permControls = isJoabeUser ? '<p class="text-[11px] text-emerald-700 font-bold">Administrador Geral com acesso irrestrito a todas as telas e usuários.</p>' : (
+                    var approvalBar = isPending
+                        ? ('<div class="flex items-center gap-1.5 pt-1">'
+                            + '<button type="button" data-approve-user="' + escapeHtml(u.id) + '" class="btn-press bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Aprovar Cadastro</button>'
+                            + '<button type="button" data-reject-user="' + escapeHtml(u.id) + '" class="btn-press bg-rose-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✕ Recusar</button>'
+                            + '</div>')
+                        : '';
+
+                    var permControls = isJoabeUser ? '<p class="text-[11px] text-emerald-700 font-bold">Administrador Geral com acesso irrestrito a todas as telas e perfis.</p>' : (
                         '<div class="grid grid-cols-1 gap-1.5 text-[11px] font-bold text-slate-700">'
                         + '<label class="flex items-center gap-2 cursor-pointer bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">'
                         + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockManagementPanel"' + (p.blockManagementPanel ? ' checked' : '') + ' class="accent-rose-600">'
@@ -3176,14 +3388,15 @@
                         + '<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>'
                         + '</svg>'
                         + '<div class="min-w-0 flex-1">'
-                        + '<p class="font-extrabold text-slate-900 break-words whitespace-normal leading-snug">' + escapeHtml(u.name) + ' <span class="text-[10px] font-bold text-slate-500">(' + (isJoabeUser ? 'Admin Geral' : 'Usuário') + ')</span></p>'
-                        + '<p class="text-[10px] font-bold ' + (isCurrent ? 'text-emerald-700' : 'text-slate-500') + '">' + (isCurrent ? '● Perfil ativo na tela' : 'Toque na setinha para permissões') + '</p>'
+                        + '<p class="font-extrabold text-slate-900 break-words whitespace-normal leading-snug">' + escapeHtml(u.name) + ' <span class="text-[10px] font-bold text-slate-500">(' + (isJoabeUser ? 'Admin Geral' : (isPending ? 'Pendente' : 'Usuário')) + ')</span></p>'
+                        + '<p class="text-[10px] font-bold ' + (isCurrent ? 'text-emerald-700' : 'text-slate-500') + '">' + (isCurrent ? '● Perfil ativo na tela' : 'Toque na setinha para gerenciar telas') + '</p>'
                         + '</div>'
                         + '</button>'
                         + (!isCurrent
                             ? '<button type="button" data-impersonate-user="' + escapeHtml(u.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer flex-shrink-0">Acessar Painel</button>'
                             : '')
                         + '</div>'
+                        + approvalBar
                         + (isExpanded ? (
                             '<div class="pt-2 border-t border-slate-200 space-y-2">'
                             + '<p class="text-[10px] font-bold text-slate-500">Senha cadastrada: <strong class="text-slate-800">' + escapeHtml(u.password || '•••') + '</strong></p>'
@@ -3260,9 +3473,10 @@
             }
 
             function promptSelectFundingSource(itemTitle, itemAmount, onChosen) {
-                var salaryDisp = state.profile.manualBalanceOverride ? parseMoney(state.profile.salaryBalance) : computeDetailedAccountantAudit().netSalaryBucket;
-                var salesDisp = state.profile.manualBalanceOverride ? parseMoney(state.profile.salesBalance) : computeDetailedAccountantAudit().netSalesBucket;
-                var sodexoDisp = state.profile.manualBalanceOverride ? parseMoney(state.profile.sodexoBalance) : computeDetailedAccountantAudit().netSodexoBucket;
+                var audit = computeDetailedAccountantAudit();
+                var salaryDisp = state.profile.manualBalanceOverride ? parseMoney(state.profile.salaryBalance) : audit.netSalaryBucket;
+                var salesDisp = state.profile.manualBalanceOverride ? parseMoney(state.profile.salesBalance) : audit.netSalesBucket;
+                var sodexoDisp = state.profile.manualBalanceOverride ? parseMoney(state.profile.sodexoBalance) : audit.netSodexoBucket;
 
                 var html = ''
                     + '<div class="space-y-3">'
@@ -3300,7 +3514,7 @@
                 var sk = normalizeKey(sourceKey || 'salary');
                 if (sk === 'sales' || sk === 'sale' || sk === 'vendas') {
                     state.profile.salesBalance = Math.round((parseMoney(state.profile.salesBalance) + delta) * 100) / 100;
-                } else if (sk === 'sodexo') {
+                } else if (sk === 'sodexo' || sk === 'vale') {
                     state.profile.sodexoBalance = Math.round((parseMoney(state.profile.sodexoBalance) + delta) * 100) / 100;
                 } else {
                     state.profile.salaryBalance = Math.round((parseMoney(state.profile.salaryBalance) + delta) * 100) / 100;
@@ -3437,8 +3651,8 @@
                         var paid = document.getElementById('formExpPaid').checked;
                         var paidFromSource = document.getElementById('formExpFundingSource').value || 'salary';
 
-                        if (!desc || amount <= 0) {
-                            notify('Informe a descrição e um valor maior que zero.');
+                        if (!desc || amount < 0) {
+                            notify('Informe a descrição e um valor válido.');
                             return;
                         }
 
@@ -3753,8 +3967,8 @@
                             var stdAmount = parseMoney(document.getElementById('formStdAmount').value);
                             var stdDate = normalizeDateStr(document.getElementById('formStdDate').value);
                             var stdRec = document.getElementById('formStdReceived').checked;
-                            if (!desc || stdAmount <= 0) {
-                                notify('Preencha a descrição e um valor maior que zero.');
+                            if (!desc || stdAmount < 0) {
+                                notify('Preencha a descrição e um valor válido.');
                                 return;
                             }
                             if (existingRec) {
@@ -3792,7 +4006,7 @@
                         }
 
                         var totalSaleAmount = parseMoney(document.getElementById('formSaleTotalAmount').value);
-                        if (!desc || totalSaleAmount <= 0) {
+                        if (!desc || totalSaleAmount < 0) {
                             notify('Preencha a descrição da venda e o valor total.');
                             return;
                         }
@@ -4018,7 +4232,7 @@
                         var notes = String(document.getElementById('formCiNotes').value || '').trim();
                         var paid = document.getElementById('formCiPaid').checked;
                         var src = document.getElementById('formCiFundingSource').value || 'salary';
-                        if (!desc || amount <= 0) {
+                        if (!desc || amount < 0) {
                             notify('Informe a descrição e o valor.');
                             return;
                         }
@@ -4109,7 +4323,7 @@
                 });
             }
 
-            // ==================== ASSISTENTE MILLYNHA: ACIONAMENTO POR BOTÃO & PARADA IMEDIATA ====================
+            // ==================== ASSISTENTE MILLYNHA: APRESENTAÇÃO NO LOGIN + PUSH-TO-TALK ====================
             function stopRecognitionOnly() {
                 if (activeRecognition) {
                     try { activeRecognition.onend = null; } catch (e) {}
@@ -4162,6 +4376,21 @@
                     || normText.indexOf('pode_parar') > -1;
             }
 
+            function selectBestPortugueseVoice() {
+                try {
+                    if (!('speechSynthesis' in window)) return null;
+                    var voices = window.speechSynthesis.getVoices() || [];
+                    var ptVoices = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf('pt') === 0; });
+                    var femalePref = ptVoices.find(function (v) {
+                        var n = String(v.name || '').toLowerCase();
+                        return n.indexOf('francisca') > -1 || n.indexOf('luciana') > -1 || n.indexOf('google') > -1 || n.indexOf('female') > -1 || n.indexOf('maria') > -1;
+                    });
+                    return femalePref || ptVoices[0] || null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
             function speakReply(text, keepConversationTurn) {
                 lastSpokenText = String(text || '');
                 var box = document.getElementById('voiceTranscriptBox');
@@ -4175,7 +4404,9 @@
                         window.speechSynthesis.cancel();
                         var u = new SpeechSynthesisUtterance(lastSpokenText);
                         u.lang = 'pt-BR';
-                        u.rate = 1.05;
+                        u.rate = 1.04;
+                        var bestV = selectBestPortugueseVoice();
+                        if (bestV) u.voice = bestV;
                         var orb = document.getElementById('btnVoiceOrb');
                         var title = document.getElementById('voiceStatusTitle');
                         u.onstart = function () {
@@ -4665,7 +4896,10 @@
                 silentCloudAutoSync(true);
 
                 if (greetUser) {
-                    speakReply('Olá, ' + targetUserObj.name + '! Eu sou a Millynha, sua assistente financeira. Aperte o microfone quando quiser falar comigo.', false);
+                    var greetingMsg = 'Olá, ' + targetUserObj.name + '! Eu sou a Millynha, sua assistente financeira. Como posso ajudar hoje?';
+                    setTimeout(function () {
+                        speakReply(greetingMsg, false);
+                    }, 180);
                 }
             }
 
@@ -4797,6 +5031,7 @@
 
                 var promptBtn = target.closest('[data-voice-prompt]');
                 if (promptBtn) {
+                    window.__zyonUnlockSpeechEngine();
                     handleAssistantPrompt(promptBtn.getAttribute('data-voice-prompt'));
                     return;
                 }
@@ -4809,14 +5044,40 @@
                     return;
                 }
 
+                var approveBtn = target.closest('[data-approve-user]');
+                if (approveBtn && isSessionAdminJoabe()) {
+                    var appId = approveBtn.getAttribute('data-approve-user');
+                    var uListApp = window.__zyonGetCoreUsers();
+                    var uFound = uListApp.find(function (u) { return u.id === appId; });
+                    if (uFound) {
+                        uFound.status = 'active';
+                        pushGlobalUsersAndPermissions(uListApp);
+                        fetch(DB_URL + '/pending_users/' + appId + '.json', { method: 'DELETE' }).catch(function () {});
+                        renderAdminUsersList();
+                        notify('Cadastro de ' + uFound.name + ' aprovado!');
+                    }
+                    return;
+                }
+
+                var rejectBtn = target.closest('[data-reject-user]');
+                if (rejectBtn && isSessionAdminJoabe()) {
+                    var rejId = rejectBtn.getAttribute('data-reject-user');
+                    var uListRej = window.__zyonGetCoreUsers().filter(function (u) { return u.id !== rejId; });
+                    pushGlobalUsersAndPermissions(uListRej);
+                    fetch(DB_URL + '/pending_users/' + rejId + '.json', { method: 'DELETE' }).catch(function () {});
+                    renderAdminUsersList();
+                    notify('Cadastro pendente recusado.');
+                    return;
+                }
+
                 var impBtn = target.closest('[data-impersonate-user]');
-                if (impBtn) {
+                if (impBtn && isSessionAdminJoabe()) {
                     var targetUid = impBtn.getAttribute('data-impersonate-user');
                     var allUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : [];
                     var foundU = allUsers.find(function (u) { return u.id === targetUid; });
                     if (foundU) {
                         switchActiveProfile(foundU, false);
-                        notify('Acesso Total Admin ativo no perfil de ' + foundU.name);
+                        notify('Modo Administrador (Joabe) ativo no painel de ' + foundU.name);
                     }
                     return;
                 }
@@ -4824,12 +5085,14 @@
                 var actionBtn = target.closest('[data-action]');
                 if (actionBtn) {
                     var act = actionBtn.getAttribute('data-action');
-                    if (act === 'refresh-market-indicators') {
+                    if (act === 'open-detailed-audit-modal') {
+                        openDetailedAuditModal();
+                    } else if (act === 'refresh-market-indicators') {
                         fetchLiveMarketIndicators(true);
                     } else if (act === 'stop-impersonation') {
                         if (state.loggedInUser) {
                             switchActiveProfile(state.loggedInUser, false);
-                            notify('Retornou ao perfil de ' + state.loggedInUser.name);
+                            notify('Retornou ao painel principal de ' + state.loggedInUser.name);
                         }
                     } else if (act === 'replay-last-speech') {
                         if (lastSpokenText) speakReply(lastSpokenText);
@@ -4900,14 +5163,12 @@
                     } else if (act === 'set-cards-scope-all') {
                         state.cardsScope = 'all';
                         renderCreditCardsList();
-                    } else if (act === 'toggle-audit-details') {
-                        state.auditDetailsExpanded = !state.auditDetailsExpanded;
-                        renderAll();
                     } else if (act === 'open-edit-balance') {
-                        var curBal = parseMoney(state.profile.balance);
-                        var curSal = parseMoney(state.profile.salaryBalance);
-                        var curSales = parseMoney(state.profile.salesBalance);
-                        var curSodexo = parseMoney(state.profile.sodexoBalance);
+                        var auditNow = computeDetailedAccountantAudit();
+                        var curBal = state.profile.manualBalanceOverride ? parseMoney(state.profile.balance) : auditNow.auditedNetCash;
+                        var curSal = state.profile.manualBalanceOverride ? parseMoney(state.profile.salaryBalance) : auditNow.netSalaryBucket;
+                        var curSales = state.profile.manualBalanceOverride ? parseMoney(state.profile.salesBalance) : auditNow.netSalesBucket;
+                        var curSodexo = state.profile.manualBalanceOverride ? parseMoney(state.profile.sodexoBalance) : auditNow.netSodexoBucket;
                         openModal('Ajustar ou Zerar Saldos do Painel',
                             '<div class="space-y-3">'
                             + '<p class="text-xs text-slate-600 break-words whitespace-normal leading-relaxed">Edite qualquer valor abaixo ou clique em <strong>Zerar Todos os Campos</strong> para iniciar do zero com R$ 0,00:</p>'
@@ -5661,6 +5922,7 @@
                     + '</div>',
                     function () {
                         document.getElementById('btnConfirmSelfReg').addEventListener('click', function () {
+                            window.__zyonUnlockSpeechEngine();
                             var nm = String(document.getElementById('regUserName').value || '').trim();
                             var pw = String(document.getElementById('regUserPass').value || '').trim();
                             if (!nm || !pw) {
@@ -5702,6 +5964,7 @@
                 var el = document.getElementById(id);
                 if (el) {
                     el.addEventListener('click', function () {
+                        window.__zyonUnlockSpeechEngine();
                         var lastId = null;
                         try { lastId = window.localStorage.getItem('af_last_user_id'); } catch (e) {}
                         var users = window.__zyonGetCoreUsers();
@@ -5715,6 +5978,7 @@
             var inpQ = document.getElementById('voiceTextQuestionInput');
             if (btnSendQ && inpQ) {
                 btnSendQ.addEventListener('click', function () {
+                    window.__zyonUnlockSpeechEngine();
                     var v = inpQ.value;
                     inpQ.value = '';
                     handleAssistantPrompt(v);
@@ -5722,6 +5986,7 @@
                 inpQ.addEventListener('keydown', function (ev) {
                     if (ev.key === 'Enter') {
                         ev.preventDefault();
+                        window.__zyonUnlockSpeechEngine();
                         var v = inpQ.value;
                         inpQ.value = '';
                         handleAssistantPrompt(v);
@@ -5732,6 +5997,7 @@
             var btnOrb = document.getElementById('btnVoiceOrb');
             if (btnOrb) {
                 btnOrb.addEventListener('click', function () {
+                    window.__zyonUnlockSpeechEngine();
                     if (isSpeakingNow) {
                         try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
                         isSpeakingNow = false;
