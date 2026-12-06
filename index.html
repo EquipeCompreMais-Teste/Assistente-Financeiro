@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -224,10 +225,10 @@
             </button>
         </div>
 
-        <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Sincronização Bilateral na Nuvem</p>
+        <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Sincronização Bilateral Automática na Nuvem</p>
     </div>
 
-    <!-- ==================== SCRIPT IMEDIATO E BLINDADO DE LOGIN & MATRIX ==================== -->
+    <!-- ==================== SCRIPT IMEDIATO E BLINDADO DE LOGIN, MATRIX & PRÉ-SYNC INVISÍVEL ==================== -->
     <script>
         (function () {
             'use strict';
@@ -278,6 +279,52 @@
                 } catch (e) {}
                 return Object.keys(byNameKey).map(function (k) { return byNameKey[k]; });
             };
+
+            // Pré-sincronização invisível ao abrir o app (antes mesmo do login)
+            (function preBootInvisibleCloudSync() {
+                var dbBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                fetch(dbBase + '.json?t=' + Date.now())
+                    .then(function (r) { return r && r.ok ? r.json() : null; })
+                    .then(function (dados) {
+                        if (!dados || typeof dados !== 'object') return;
+                        if (typeof window.__zyonMergeAllUsers === 'function') {
+                            window.__zyonMergeAllUsers(
+                                dados.assistente_config_global && dados.assistente_config_global.users,
+                                dados.pending_users,
+                                dados
+                            );
+                        }
+                        var buckets = [dados.perfis_por_nome, dados.perfis, dados.backups_perfis];
+                        buckets.forEach(function (b) {
+                            if (!b || typeof b !== 'object') return;
+                            Object.keys(b).forEach(function (k) {
+                                var item = b[k];
+                                if (!item || typeof item !== 'object') return;
+                                var nk = window.__zyonNormalizeKey(item.profileName || item.normKey || k);
+                                if (!nk) return;
+                                var localRaw = null;
+                                try { localRaw = window.localStorage.getItem('af_profile_name_' + nk); } catch (e) {}
+                                var localObj = null;
+                                try { localObj = localRaw ? JSON.parse(localRaw) : null; } catch (e) {}
+                                var cloudMs = item.updatedAt ? Date.parse(item.updatedAt) : 0;
+                                var localMs = (localObj && localObj.updatedAt) ? Date.parse(localObj.updatedAt) : 0;
+                                if (cloudMs > localMs) {
+                                    try {
+                                        window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(item));
+                                        if (item.profileId) window.localStorage.setItem('af_profile_' + item.profileId, JSON.stringify(item));
+                                    } catch (e) {}
+                                } else if (localObj && localMs > cloudMs) {
+                                    fetch(dbBase + '/perfis_por_nome/' + nk + '.json', {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(localObj)
+                                    }).catch(function () {});
+                                }
+                            });
+                        });
+                    })
+                    .catch(function () {});
+            })();
 
             function findUserByPassword(usersList, typed) {
                 var cleanTyped = String(typed || '').trim();
@@ -348,7 +395,7 @@
                 }
 
                 if (errEl) {
-                    errEl.textContent = 'Verificando aprovação na nuvem...';
+                    errEl.textContent = 'Verificando cadastro na nuvem...';
                     errEl.classList.remove('hidden');
                 }
                 if (btnLogin) btnLogin.disabled = true;
@@ -714,7 +761,7 @@
         </main>
     </div>
 
-    <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA (7 BLOCOS RECOLHÍVEIS) ==================== -->
+    <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA (8 BLOCOS RECOLHÍVEIS) ==================== -->
     <div id="screenManagement" class="hidden min-h-dvh app-surface-bg flex flex-col">
         <header class="bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-md">
             <button type="button" id="btnBackToVoice"
@@ -1159,7 +1206,30 @@
                 </div>
             </section>
 
-            <!-- 6º BLOCO RECOLHÍVEL: MERCADO & INDICADORES ECONÔMICOS -->
+            <!-- 6º BLOCO RECOLHÍVEL: ANOTAÇÕES & BLOCO DE NOTAS PESSOAIS (100% PRESERVADAS E SINCRONIZADAS) -->
+            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" data-collapse-target="personalNotesBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
+                        <svg data-collapse-arrow="personalNotesBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-extrabold text-slate-900 truncate">6. Anotações &amp; Lembretes</h3>
+                            <p id="personalNotesCountLabel" class="text-[11px] text-slate-500 truncate">Sincronizadas na nuvem sem perda de dados</p>
+                        </div>
+                    </button>
+                    <button type="button" data-action="open-new-note"
+                        class="btn-press bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0 cursor-pointer">
+                        + Nova Nota
+                    </button>
+                </div>
+
+                <div id="personalNotesBody" class="space-y-2.5 pt-1">
+                    <div id="personalNotesListContainer" class="space-y-2 max-h-64 overflow-y-auto custom-scroll pr-0.5"></div>
+                </div>
+            </section>
+
+            <!-- 7º BLOCO RECOLHÍVEL: MERCADO & INDICADORES ECONÔMICOS -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="marketIndicatorsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -1167,7 +1237,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                         </svg>
                         <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold text-slate-900 truncate">6. Mercado &amp; Indicadores Econômicos</h3>
+                            <h3 class="text-sm font-extrabold text-slate-900 truncate">7. Mercado &amp; Indicadores Econômicos</h3>
                             <p id="marketIndicatorsUpdatedLabel" class="text-[11px] text-slate-500 truncate">Taxas de referência em tempo real</p>
                         </div>
                     </button>
@@ -1197,7 +1267,7 @@
                 </div>
             </section>
 
-            <!-- 7º BLOCO RECOLHÍVEL: PAINEL GERENCIÁVEL DO ADMINISTRADOR (EXCLUSIVO JOABE) -->
+            <!-- 8º BLOCO RECOLHÍVEL: PAINEL GERENCIÁVEL DO ADMINISTRADOR (EXCLUSIVO JOABE) -->
             <section id="adminJoabeSection" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminJoabeBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0">
@@ -1205,8 +1275,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                         </svg>
                         <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold text-slate-900 truncate">7. Painel Gerenciável do Administrador</h3>
-                            <p id="cloudSyncStatusBadge" class="text-[11px] text-emerald-700 font-bold truncate">Sincronização bilateral ativa</p>
+                            <h3 class="text-sm font-extrabold text-slate-900 truncate">8. Painel Gerenciável do Administrador</h3>
+                            <p id="cloudSyncStatusBadge" class="text-[11px] text-emerald-700 font-bold truncate">Sincronização bilateral automática ativa</p>
                         </div>
                     </div>
                 </button>
@@ -1290,6 +1360,32 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- ==================== MODAL: NOVA / EDITAR ANOTAÇÃO PESSOAL ==================== -->
+    <div id="personalNoteModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 id="personalNoteModalTitle" class="text-base font-black text-slate-900">Nova Anotação</h3>
+                <button type="button" data-close-modal="personalNoteModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Título da Anotação</label>
+                    <input type="text" id="noteTitleInput" placeholder="Ex: Lista de compras, Senha Wi-Fi, Lembrete..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Conteúdo / Detalhes</label>
+                    <textarea id="noteContentInput" rows="4" placeholder="Escreva sua anotação aqui..."
+                        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" data-close-modal="personalNoteModal" class="flex-1 bg-slate-100 text-slate-800 font-extrabold text-xs py-3 rounded-xl">Cancelar</button>
+                <button type="button" data-action="save-personal-note" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs py-3 rounded-xl">Salvar Anotação</button>
+            </div>
+        </div>
     </div>
 
     <!-- ==================== MODAL UNIFICADO: + NOVO RECEBIMENTO / VENDA ==================== -->
@@ -2080,6 +2176,7 @@
             var editingGoalId = null;
             var movingGoalId = null;
             var movingGoalMode = 'deposit';
+            var editingNoteId = null;
             var selectedNewCatIcon = '📁';
             var editingCategoryId = null;
             var adminSummaryScope = 'month';
@@ -2106,6 +2203,7 @@
             var facialMode = 'login';
             var currentFacialVector = null;
             var deferredPwaPrompt = null;
+            var debouncedCloudPushTimer = null;
 
             window.__afCloud = {
                 ready: false,
@@ -2836,7 +2934,7 @@
                 }
             }
 
-            // ==================== PERSISTÊNCIA & SINCRONIZAÇÃO BILATERAL POR TIMESTAMP ====================
+            // ==================== PERSISTÊNCIA & ROTINA INVISÍVEL DE SINCRONISMO BILATERAL ====================
             function getActiveNormalizedKey(userId) {
                 var uObj = registeredUsers.find(function (u) { return u.id === userId; }) || currentUser;
                 var raw = (uObj && uObj.name) ? uObj.name : userId;
@@ -3118,13 +3216,19 @@
                     if (incSale !== 0 && salesBalance === 0) salesBalance = incSale;
                 }
 
-                // Preserva anotações extras (notas/notes) caso existam no payload
+                // Preserva anotações extras (notas/notes) sem perda de dados
                 var rawNotes = Array.isArray(payload.notas) ? payload.notas : (Array.isArray(payload.notes) ? payload.notes : []);
                 if (rawNotes.length > 0) {
                     var nMap = new Map();
-                    extraPreservedNotes.forEach(function (n, i) { nMap.set(n.id || ('n_' + i), n); });
+                    extraPreservedNotes.forEach(function (n, i) {
+                        var k = n.id || (n.title + '_' + (n.content || '').slice(0, 20) + '_' + i);
+                        nMap.set(k, n);
+                    });
                     rawNotes.forEach(function (n, i) {
-                        if (n && typeof n === 'object') nMap.set(n.id || ('n_inc_' + i), n);
+                        if (n && typeof n === 'object') {
+                            var k = n.id || (n.title + '_' + (n.content || '').slice(0, 20) + '_' + i);
+                            if (!nMap.has(k) || cloudIsNewer) nMap.set(k, n);
+                        }
                     });
                     extraPreservedNotes = Array.from(nMap.values());
                 }
@@ -3232,22 +3336,11 @@
                     }
                 }
                 var results = await Promise.all(tasks.map(function (p) { return p.catch(function () { return null; }); }));
-                var anyOk = results.some(function (r) { return r && r.ok; });
-                return anyOk;
+                return results.some(function (r) { return r && r.ok; });
             }
 
-            function saveState(skipCloud, preserveExistingTimestamp) {
-                var targetUid = activeProfileUserId || (currentUser && currentUser.id);
-                if (!targetUid) return;
-                activeProfileUserId = targetUid;
-                var isCurrentProfileEmpty = transactions.length === 0 && creditCards.length === 0 && goalsList.length === 0 && extraPreservedNotes.length === 0 && getTotalAvailableBalance() === 0;
+            function buildCurrentProfileStateObject(targetUid, normProfileNameKey) {
                 var userObjForName = registeredUsers.find(function (u) { return u.id === targetUid; }) || currentUser;
-                var normProfileNameKey = getActiveNormalizedKey(targetUid);
-
-                if (!preserveExistingTimestamp || !profileLocalUpdatedAt) {
-                    profileLocalUpdatedAt = new Date().toISOString();
-                }
-
                 var stateObj = {
                     profileId: targetUid,
                     profileName: (userObjForName && userObjForName.name) || targetUid,
@@ -3261,11 +3354,26 @@
                     notas: extraPreservedNotes,
                     customCategories: customCategories,
                     hiddenCategoryIds: hiddenCategoryIds,
-                    updatedAt: profileLocalUpdatedAt
+                    updatedAt: profileLocalUpdatedAt || new Date().toISOString()
                 };
                 if (facialProfilesMap[targetUid]) {
                     stateObj.facialProfile = facialProfilesMap[targetUid];
                 }
+                return stateObj;
+            }
+
+            function saveState(skipCloud, preserveExistingTimestamp) {
+                var targetUid = activeProfileUserId || (currentUser && currentUser.id);
+                if (!targetUid) return;
+                activeProfileUserId = targetUid;
+                var isCurrentProfileEmpty = transactions.length === 0 && creditCards.length === 0 && goalsList.length === 0 && extraPreservedNotes.length === 0 && getTotalAvailableBalance() === 0;
+                var normProfileNameKey = getActiveNormalizedKey(targetUid);
+
+                if (!preserveExistingTimestamp || !profileLocalUpdatedAt) {
+                    profileLocalUpdatedAt = new Date().toISOString();
+                }
+
+                var stateObj = buildCurrentProfileStateObject(targetUid, normProfileNameKey);
                 safeSet('af_profile_' + targetUid, JSON.stringify(stateObj));
                 if (normProfileNameKey) {
                     safeSet('af_profile_name_' + normProfileNameKey, JSON.stringify(stateObj));
@@ -3273,14 +3381,18 @@
                 allUsersFinancialCache[targetUid] = stateObj;
                 if (normProfileNameKey) allUsersFinancialCache[normProfileNameKey] = stateObj;
 
+                // Dispara rotina invisível de envio 500ms após qualquer alteração/cadastro
                 if (!skipCloud && !isCurrentProfileEmpty) {
-                    pushStateToFirebaseNow(stateObj, targetUid, normProfileNameKey).then(function (ok) {
-                        if (ok) {
-                            updateCloudSyncBadge('Sincronizado com nuvem • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
-                        } else {
-                            updateCloudSyncBadge('Salvo localmente (verifique regras/internet do Firebase)', true);
-                        }
-                    });
+                    clearTimeout(debouncedCloudPushTimer);
+                    debouncedCloudPushTimer = setTimeout(function () {
+                        pushStateToFirebaseNow(stateObj, targetUid, normProfileNameKey).then(function (ok) {
+                            if (ok) {
+                                updateCloudSyncBadge('Sincronizado com nuvem • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
+                            } else {
+                                updateCloudSyncBadge('Salvo localmente (aguardando conexão com nuvem)', true);
+                            }
+                        });
+                    }, 500);
                 }
             }
 
@@ -3342,12 +3454,100 @@
                     if (hasLegacy) foundPayloads.push(rootLegacy);
                 }
 
-                // Ordena do mais antigo para o mais recente para que o mais recente prevaleça
                 foundPayloads.sort(function (a, b) {
                     return parseIsoTimestampMs(a.updatedAt) - parseIsoTimestampMs(b.updatedAt);
                 });
 
                 return foundPayloads;
+            }
+
+            // Rotina invisível de sincronização bilateral automática (silentCloudAutoSync)
+            async function silentCloudAutoSync(notifyUser) {
+                var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
+
+                try {
+                    var sdkDados = (window.__afCloud && window.__afCloud.ready)
+                        ? await window.__afCloud.getPath('dados').catch(function () { return null; })
+                        : null;
+
+                    var restDados = null;
+                    var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
+                    if (restResp && restResp.ok) {
+                        restDados = await restResp.json().catch(function () { return null; });
+                    }
+
+                    var combined = Object.assign({}, sdkDados || {}, restDados || {});
+                    var cloudMap = (combined.users_map && typeof combined.users_map === 'object') ? combined.users_map : {};
+                    var cloudPendingMap = (combined.pending_users && typeof combined.pending_users === 'object') ? combined.pending_users : {};
+
+                    localUsers.forEach(function (u) {
+                        if (u && u.name && u.id !== 'joabe' && u.id !== 'anubia') {
+                            var safeUid = u.id || (window.__zyonNormalizeKey ? window.__zyonNormalizeKey(u.name) : ('user_' + uidSuffix()));
+                            if (!cloudMap[safeUid] && !cloudPendingMap[safeUid]) {
+                                var userPayload = Object.assign({ status: u.status || 'pending', role: u.role || 'user' }, u, { id: safeUid });
+                                fetch(dbRest + '/users_map/' + safeUid + '.json', { method: 'PUT', body: JSON.stringify(userPayload) }).catch(function () {});
+                                if (userPayload.status === 'pending') {
+                                    fetch(dbRest + '/pending_users/' + safeUid + '.json', { method: 'PUT', body: JSON.stringify(userPayload) }).catch(function () {});
+                                }
+                            }
+                        }
+                    });
+
+                    window.__zyonMergeAllUsers(
+                        combined.assistente_config_global && combined.assistente_config_global.users,
+                        cloudPendingMap,
+                        Object.assign({}, combined, { users_map: cloudMap })
+                    );
+
+                    if (combined.perfis && typeof combined.perfis === 'object') {
+                        Object.assign(allUsersFinancialCache, combined.perfis);
+                    }
+                    if (combined.perfis_por_nome && typeof combined.perfis_por_nome === 'object') {
+                        Object.assign(allUsersFinancialCache, combined.perfis_por_nome);
+                    }
+
+                    var directionNote = 'Sincronizado';
+                    if (activeProfileUserId) {
+                        var localBeforeMs = parseIsoTimestampMs(profileLocalUpdatedAt);
+                        var maxCloudMs = 0;
+                        var cloudMatches = findMatchingProfilePayloadsInCloud(combined, activeProfileUserId);
+
+                        cloudMatches.forEach(function (pl) {
+                            var cMs = parseIsoTimestampMs(pl.updatedAt);
+                            if (cMs > maxCloudMs) maxCloudMs = cMs;
+                            applyProfilePayload(pl, true);
+                        });
+                        syncLinkedCardExpensesToCreditCards();
+
+                        var hasLocalData = transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || extraPreservedNotes.length > 0 || getTotalAvailableBalance() !== 0;
+
+                        if (hasLocalData && (localBeforeMs > maxCloudMs || maxCloudMs === 0)) {
+                            var normKeyNow = getActiveNormalizedKey(activeProfileUserId);
+                            var stateToPush = buildCurrentProfileStateObject(activeProfileUserId, normKeyNow);
+                            var pushedOk = await pushStateToFirebaseNow(stateToPush, activeProfileUserId, normKeyNow);
+                            saveState(true, true);
+                            if (pushedOk) {
+                                directionNote = 'Dados deste aparelho enviados para a nuvem';
+                                updateCloudSyncBadge('Nuvem atualizada • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
+                            } else {
+                                directionNote = 'Salvo localmente (sem resposta do Firebase)';
+                                updateCloudSyncBadge('Aguardando conexão com Firebase', true);
+                            }
+                        } else if (maxCloudMs > localBeforeMs) {
+                            saveState(true, true);
+                            directionNote = 'Novidades baixadas da nuvem para este aparelho';
+                            updateCloudSyncBadge('Atualizado da nuvem • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
+                        }
+                    }
+
+                    renderAll();
+                    if (notifyUser) {
+                        showToast(directionNote + ' (' + transactions.length + ' lançamento(s) e ' + creditCards.length + ' cartão(ões)).');
+                    }
+                } catch (err) {
+                    if (notifyUser) showToast('Erro ao sincronizar. Tente novamente.');
+                }
             }
 
             async function loadProfileData(userId) {
@@ -3375,49 +3575,7 @@
                 });
                 renderAll();
 
-                var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                var readFullDados = function () {
-                    var restPromise = fetch(dbRestBase + '.json?t=' + Date.now())
-                        .then(function (r) { return r.ok ? r.json() : null; })
-                        .catch(function () { return null; });
-                    if (window.__afCloud && window.__afCloud.ready) {
-                        return Promise.all([
-                            window.__afCloud.getPath('dados').catch(function () { return null; }),
-                            restPromise
-                        ]).then(function (pair) {
-                            return Object.assign({}, pair[0] || {}, pair[1] || {});
-                        });
-                    }
-                    return restPromise;
-                };
-
-                try {
-                    var fullDados = await readFullDados();
-                    var localBeforeMs = parseIsoTimestampMs(profileLocalUpdatedAt);
-                    var maxCloudMs = 0;
-
-                    if (fullDados && typeof fullDados === 'object') {
-                        var matches = findMatchingProfilePayloadsInCloud(fullDados, userId);
-                        matches.forEach(function (pl) {
-                            var ms = parseIsoTimestampMs(pl.updatedAt);
-                            if (ms > maxCloudMs) maxCloudMs = ms;
-                            applyProfilePayload(pl, true);
-                        });
-                        if (userId === 'joabe' || normName === 'joabe') {
-                            if (fullDados.cartoes) creditCards = mergeCreditCards(creditCards, fullDados.cartoes);
-                            if (fullDados.creditCards) creditCards = mergeCreditCards(creditCards, fullDados.creditCards);
-                        }
-                    }
-                    syncLinkedCardExpensesToCreditCards();
-
-                    var hasAnyData = transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || extraPreservedNotes.length > 0 || getTotalAvailableBalance() !== 0;
-                    if (hasAnyData) {
-                        // Se o aparelho local estava mais atualizado que a nuvem, sobe para a nuvem preservando timestamp; caso contrário, salva localmente
-                        var shouldPushUp = localBeforeMs > maxCloudMs || maxCloudMs === 0;
-                        saveState(!shouldPushUp, true);
-                    }
-                    renderAll();
-                } catch (e) {}
+                await silentCloudAutoSync(false);
             }
 
             // ==================== SAUDAÇÃO VARIADA, CURTA & OBJETIVA NO LOGIN ====================
@@ -3479,9 +3637,6 @@
                 updateAssistantSelectionUI();
                 updateWakeWordUI();
                 loadProfileData(userObj.id);
-                if (userObj.id === 'joabe') {
-                    forceSyncCloudNow(false);
-                }
                 if (!silentRestore) greetUserOnLogin(userObj);
                 if (wakeWordEnabled) setTimeout(startWakeWordStandby, 2500);
             };
@@ -4413,7 +4568,7 @@
                     return;
                 }
 
-                if (/\b(abri[r]?|mostr[ae]|ir\s+para|ver)\b.*\b(painel|gest[aã]o|detalhes|cart[oõ]es|objetivos|metas|vendas)\b/i.test(lower) && !/\b(cadastr|lan[çc]|pagar|apagar|excluir)\b/i.test(lower)) {
+                if (/\b(abri[r]?|mostr[ae]|ir\s+para|ver)\b.*\b(painel|gest[aã]o|detalhes|cart[oõ]es|objetivos|metas|vendas|anota[cç][oõ]es)\b/i.test(lower) && !/\b(cadastr|lan[çc]|pagar|apagar|excluir)\b/i.test(lower)) {
                     showScreen('screenManagement');
                     renderAll();
                     speakText('Abri o Painel de Gestão Financeira para você, ' + userName + '.', text, false);
@@ -5391,7 +5546,45 @@
                 renderCreditCardsList();
                 renderSalesTrackingSection();
                 renderCategoriesAndTransactions();
+                renderPersonalNotesSection();
                 if (isAdminJoabe) renderAdminJoabeSection();
+            }
+
+            // ==================== BLOCO 6: ANOTAÇÕES & LEMBRETES PESSOAIS ====================
+            function renderPersonalNotesSection() {
+                var listEl = document.getElementById('personalNotesListContainer');
+                var countLbl = document.getElementById('personalNotesCountLabel');
+                if (!listEl) return;
+
+                if (countLbl) {
+                    countLbl.textContent = extraPreservedNotes.length > 0
+                        ? (extraPreservedNotes.length + ' anotação(ões) salva(s) e sincronizada(s)')
+                        : 'Sincronizadas na nuvem sem perda de dados';
+                }
+
+                if (extraPreservedNotes.length === 0) {
+                    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Nenhuma anotação salva. Toque em "+ Nova Nota" para registrar.</p>';
+                    return;
+                }
+
+                listEl.innerHTML = extraPreservedNotes.map(function (n, idx) {
+                    var nid = n.id || ('note_' + idx);
+                    var title = n.title || n.titulo || 'Anotação';
+                    var content = n.content || n.texto || n.body || '';
+                    var dtLabel = n.updatedAt ? formatDateBr(String(n.updatedAt).slice(0, 10)) : '';
+
+                    return '<div class="border border-amber-200 bg-amber-50/40 rounded-2xl p-3 space-y-1.5">' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                            '<p class="text-xs font-black text-slate-900 break-words flex-1">📝 ' + title + '</p>' +
+                            '<div class="flex items-center gap-1 flex-shrink-0">' +
+                                '<button type="button" data-edit-note="' + nid + '" class="bg-white border border-slate-300 text-slate-700 text-[10px] font-extrabold px-2 py-0.5 rounded-lg cursor-pointer">Editar</button>' +
+                                '<button type="button" data-delete-note="' + nid + '" class="bg-rose-50 text-rose-600 text-[10px] font-extrabold px-2 py-0.5 rounded-lg cursor-pointer">&times;</button>' +
+                            '</div>' +
+                        '</div>' +
+                        (content ? '<p class="text-xs text-slate-700 whitespace-pre-line break-words leading-relaxed">' + content + '</p>' : '') +
+                        (dtLabel ? '<p class="text-[10px] text-slate-400 font-semibold">Atualizado em ' + dtLabel + '</p>' : '') +
+                    '</div>';
+                }).join('');
             }
 
             function renderOverviewReceiptsSection() {
@@ -7098,6 +7291,40 @@
                     var action = target.closest('[data-action]')?.getAttribute('data-action');
                     if (action) {
                         if (action === 'sync-cloud-now') { window.__zyonSyncCloudNow(false); }
+                        else if (action === 'open-new-note') {
+                            editingNoteId = null;
+                            document.getElementById('personalNoteModalTitle').textContent = 'Nova Anotação';
+                            document.getElementById('noteTitleInput').value = '';
+                            document.getElementById('noteContentInput').value = '';
+                            document.getElementById('personalNoteModal').classList.remove('hidden');
+                        }
+                        else if (action === 'save-personal-note') {
+                            var nTitle = (document.getElementById('noteTitleInput').value || '').trim();
+                            var nContent = (document.getElementById('noteContentInput').value || '').trim();
+                            if (!nTitle && !nContent) { showToast('Escreva um título ou conteúdo para a anotação.'); return; }
+                            document.getElementById('personalNoteModal')?.classList.add('hidden');
+                            if (editingNoteId) {
+                                var ni = extraPreservedNotes.findIndex(function (n, idx) { return (n.id || ('note_' + idx)) === editingNoteId; });
+                                if (ni >= 0) {
+                                    extraPreservedNotes[ni] = Object.assign({}, extraPreservedNotes[ni], {
+                                        id: extraPreservedNotes[ni].id || editingNoteId,
+                                        title: nTitle || 'Anotação',
+                                        content: nContent,
+                                        updatedAt: new Date().toISOString()
+                                    });
+                                }
+                            } else {
+                                extraPreservedNotes.unshift({
+                                    id: 'note_' + uidSuffix(),
+                                    title: nTitle || 'Anotação',
+                                    content: nContent,
+                                    updatedAt: new Date().toISOString()
+                                });
+                            }
+                            saveState(false);
+                            renderPersonalNotesSection();
+                            showToast('Anotação salva e sincronizada!');
+                        }
                         else if (action === 'export-backup-json') {
                             var backupPayload = {
                                 exportedAt: new Date().toISOString(),
@@ -7747,6 +7974,28 @@
                         return;
                     }
 
+                    // Ações de anotações pessoais
+                    var editNoteId = target.closest('[data-edit-note]')?.getAttribute('data-edit-note');
+                    if (editNoteId) {
+                        var nObj = extraPreservedNotes.find(function (n, idx) { return (n.id || ('note_' + idx)) === editNoteId; });
+                        if (nObj) {
+                            editingNoteId = editNoteId;
+                            document.getElementById('personalNoteModalTitle').textContent = 'Editar Anotação';
+                            document.getElementById('noteTitleInput').value = nObj.title || nObj.titulo || '';
+                            document.getElementById('noteContentInput').value = nObj.content || nObj.texto || nObj.body || '';
+                            document.getElementById('personalNoteModal').classList.remove('hidden');
+                        }
+                        return;
+                    }
+                    var delNoteId = target.closest('[data-delete-note]')?.getAttribute('data-delete-note');
+                    if (delNoteId) {
+                        extraPreservedNotes = extraPreservedNotes.filter(function (n, idx) { return (n.id || ('note_' + idx)) !== delNoteId; });
+                        saveState(false);
+                        renderPersonalNotesSection();
+                        showToast('Anotação removida.');
+                        return;
+                    }
+
                     // Ações dinâmicas por data-attributes
                     var toggleOvRecId = target.closest('[data-toggle-overview-receipt-detail]')?.getAttribute('data-toggle-overview-receipt-detail');
                     if (toggleOvRecId) {
@@ -8310,110 +8559,11 @@
 
             window.__zyonSyncCloudNow = async function (silent) {
                 if (!silent) showToast('Sincronizando bilateralmente com o Firebase...');
-                var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
-                var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
-
-                try {
-                    var sdkDados = (window.__afCloud && window.__afCloud.ready)
-                        ? await window.__afCloud.getPath('dados').catch(function () { return null; })
-                        : null;
-
-                    var restDados = null;
-                    var restResp = await fetch(dbRest + '.json?t=' + Date.now()).catch(function () { return null; });
-                    if (restResp && restResp.ok) {
-                        restDados = await restResp.json().catch(function () { return null; });
-                    }
-
-                    var combined = Object.assign({}, sdkDados || {}, restDados || {});
-                    var cloudMap = (combined.users_map && typeof combined.users_map === 'object') ? combined.users_map : {};
-                    var cloudPendingMap = (combined.pending_users && typeof combined.pending_users === 'object') ? combined.pending_users : {};
-
-                    localUsers.forEach(function (u) {
-                        if (u && u.name && u.id !== 'joabe' && u.id !== 'anubia') {
-                            var safeUid = u.id || (window.__zyonNormalizeKey ? window.__zyonNormalizeKey(u.name) : ('user_' + uidSuffix()));
-                            if (!cloudMap[safeUid] && !cloudPendingMap[safeUid]) {
-                                var userPayload = Object.assign({ status: u.status || 'pending', role: u.role || 'user' }, u, { id: safeUid });
-                                fetch(dbRest + '/users_map/' + safeUid + '.json', { method: 'PUT', body: JSON.stringify(userPayload) }).catch(function () {});
-                                if (userPayload.status === 'pending') {
-                                    fetch(dbRest + '/pending_users/' + safeUid + '.json', { method: 'PUT', body: JSON.stringify(userPayload) }).catch(function () {});
-                                }
-                            }
-                        }
-                    });
-
-                    window.__zyonMergeAllUsers(
-                        combined.assistente_config_global && combined.assistente_config_global.users,
-                        cloudPendingMap,
-                        Object.assign({}, combined, { users_map: cloudMap })
-                    );
-
-                    if (combined.perfis && typeof combined.perfis === 'object') {
-                        Object.assign(allUsersFinancialCache, combined.perfis);
-                    }
-                    if (combined.perfis_por_nome && typeof combined.perfis_por_nome === 'object') {
-                        Object.assign(allUsersFinancialCache, combined.perfis_por_nome);
-                    }
-
-                    var directionNote = 'Sincronizado';
-                    if (activeProfileUserId) {
-                        var localBeforeMs = parseIsoTimestampMs(profileLocalUpdatedAt);
-                        var maxCloudMs = 0;
-                        var cloudMatches = findMatchingProfilePayloadsInCloud(combined, activeProfileUserId);
-
-                        cloudMatches.forEach(function (pl) {
-                            var cMs = parseIsoTimestampMs(pl.updatedAt);
-                            if (cMs > maxCloudMs) maxCloudMs = cMs;
-                            applyProfilePayload(pl, true);
-                        });
-                        syncLinkedCardExpensesToCreditCards();
-
-                        var hasLocalData = transactions.length > 0 || creditCards.length > 0 || goalsList.length > 0 || extraPreservedNotes.length > 0 || getTotalAvailableBalance() !== 0;
-
-                        if (hasLocalData && (localBeforeMs >= maxCloudMs || maxCloudMs === 0)) {
-                            // Este aparelho tem a versão mais recente (ou nuvem vazia) -> envia para o Firebase
-                            var normKeyNow = getActiveNormalizedKey(activeProfileUserId);
-                            var pushedOk = await pushStateToFirebaseNow({
-                                profileId: activeProfileUserId,
-                                profileName: ((registeredUsers.find(function (u) { return u.id === activeProfileUserId; }) || currentUser || {}).name) || activeProfileUserId,
-                                normKey: normKeyNow,
-                                balance: getTotalAvailableBalance(),
-                                salaryBalance: getSafeSalaryBalance(),
-                                salesBalance: getSafeSalesBalance(),
-                                transactions: transactions,
-                                creditCards: creditCards,
-                                goals: goalsList,
-                                notas: extraPreservedNotes,
-                                customCategories: customCategories,
-                                hiddenCategoryIds: hiddenCategoryIds,
-                                updatedAt: profileLocalUpdatedAt || new Date().toISOString()
-                            }, activeProfileUserId, normKeyNow);
-                            saveState(true, true);
-                            if (pushedOk) {
-                                directionNote = 'Dados deste aparelho enviados para a nuvem';
-                                updateCloudSyncBadge('Nuvem atualizada • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
-                            } else {
-                                directionNote = 'Falha ao gravar no Firebase (verifique regras/conexão)';
-                                updateCloudSyncBadge('Bloqueio de escrita no Firebase', true);
-                            }
-                        } else if (maxCloudMs > localBeforeMs) {
-                            // A nuvem tinha dados mais recentes de outro aparelho -> atualizou este aparelho
-                            saveState(true, true);
-                            directionNote = 'Novidades baixadas da nuvem para este aparelho';
-                            updateCloudSyncBadge('Atualizado da nuvem • ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), false);
-                        }
-                    }
-
-                    renderAll();
-                    if (!silent) {
-                        showToast(directionNote + ' (' + transactions.length + ' lançamento(s) e ' + creditCards.length + ' cartão(ões)).');
-                    }
-                } catch (err) {
-                    if (!silent) showToast('Erro ao sincronizar. Tente novamente.');
-                }
+                await silentCloudAutoSync(!silent);
             };
 
             window.__afOnCloudReady = function () {
-                window.__zyonSyncCloudNow(true);
+                silentCloudAutoSync(false);
 
                 window.__afCloud.getPath('dados').then(function (dados) {
                     if (!dados) return;
@@ -8496,18 +8646,18 @@
                 }
             }
 
-            // Sincronização bilateral periódica e ao retornar ao aplicativo
+            // Rotina invisível: dispara ao retornar para o aplicativo e a cada 4 segundos em segundo plano
             document.addEventListener('visibilitychange', function () {
-                if (!document.hidden && activeProfileUserId && typeof window.__zyonSyncCloudNow === 'function') {
-                    window.__zyonSyncCloudNow(true);
+                if (!document.hidden && activeProfileUserId) {
+                    silentCloudAutoSync(false);
                 }
             });
 
             setInterval(function () {
-                if (activeProfileUserId && typeof window.__zyonSyncCloudNow === 'function') {
-                    window.__zyonSyncCloudNow(true);
+                if (activeProfileUserId) {
+                    silentCloudAutoSync(false);
                 }
-            }, 5000);
+            }, 4000);
         })();
     </script>
 
