@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -109,14 +110,14 @@
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
 
-        /* Balão estilo HQ / RPG do Companheiro Robô */
+        /* Balão compacto estilo HQ / RPG sob demanda */
         .rpg-speech-bubble {
             position: relative;
-            background: #ffffff;
+            background: rgba(255, 255, 255, 0.98);
             color: #0f172a;
-            border: 2.5px solid #10b981;
-            border-radius: 18px;
-            box-shadow: 0 12px 28px rgba(2, 12, 6, 0.28);
+            border: 2px solid #10b981;
+            border-radius: 16px;
+            box-shadow: 0 10px 24px rgba(2, 12, 6, 0.24);
         }
         .rpg-speech-bubble.jarvis-theme {
             border-color: #0284c7;
@@ -124,9 +125,9 @@
         .rpg-speech-bubble::after {
             content: '';
             position: absolute;
-            bottom: -10px;
-            right: 34px;
-            border-width: 10px 9px 0;
+            bottom: -9px;
+            right: 32px;
+            border-width: 9px 8px 0;
             border-style: solid;
             border-color: #10b981 transparent;
             display: block;
@@ -137,7 +138,13 @@
         }
         .rpg-speech-bubble.bubble-left::after {
             right: auto;
-            left: 34px;
+            left: 32px;
+        }
+        #zyonFloatingCompanion {
+            transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1), top 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #zyonFloatingCompanion.is-dragging {
+            transition: none !important;
         }
         @keyframes botIdleFloat {
             0%, 100% { transform: translateY(0px); }
@@ -145,7 +152,11 @@
         }
         @keyframes botHappyBounce {
             0%, 100% { transform: translateY(0px) scale(1); }
-            45% { transform: translateY(-9px) scale(1.04); }
+            45% { transform: translateY(-8px) scale(1.04); }
+        }
+        @keyframes botListeningTilt {
+            0%, 100% { transform: rotate(-4deg) scale(1.03); }
+            50% { transform: rotate(4deg) scale(1.05); }
         }
         @keyframes botWorriedShake {
             0%, 100% { transform: rotate(0deg); }
@@ -158,16 +169,25 @@
             100% { transform: scale(1) rotate(0deg); }
         }
         .bot-anim-idle { animation: botIdleFloat 3.2s ease-in-out infinite; }
-        .bot-anim-happy { animation: botHappyBounce 0.7s ease-in-out infinite; }
+        .bot-anim-happy { animation: botHappyBounce 0.68s ease-in-out infinite; }
+        .bot-anim-listening { animation: botListeningTilt 1.15s ease-in-out infinite; }
         .bot-anim-worried { animation: botWorriedShake 0.45s ease-in-out infinite; }
         .bot-anim-wake { animation: botWakeYawn 0.9s ease-in-out 2; }
         @keyframes mouthTalk {
-            0%, 100% { transform: scaleY(0.6); }
-            50% { transform: scaleY(1.35); }
+            0%, 100% { transform: scaleY(0.55) scaleX(0.92); }
+            50% { transform: scaleY(1.45) scaleX(1.08); }
         }
         .bot-mouth-talking {
             transform-origin: center;
-            animation: mouthTalk 0.24s ease-in-out infinite;
+            animation: mouthTalk 0.22s ease-in-out infinite;
+        }
+        @keyframes earListenPulse {
+            0% { opacity: 0.9; transform: scale(0.95); }
+            100% { opacity: 0; transform: scale(1.55); }
+        }
+        .ear-wave-pulse {
+            transform-origin: center;
+            animation: earListenPulse 1.1s ease-out infinite;
         }
         @keyframes zzzFloat {
             0% { opacity: 0; transform: translateY(4px); }
@@ -922,7 +942,7 @@
                 </div>
 
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Cadastrar conta... ou Como está o tempo?"
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Cadastrar conta... ou Oi Millynha, apareça"
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">
@@ -1586,7 +1606,7 @@
 
     <!-- ==================== MODAL UNIVERSAL ==================== -->
     <div id="universalModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-        <div class="bg-white w-full max-w-md rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90dvh] overflow-y-auto custom-scroll">
+        <div id="universalModalCard" class="bg-white w-full max-w-md rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                 <h3 id="universalModalTitle" class="min-w-0 flex-1 text-base font-extrabold text-slate-900 break-words whitespace-normal leading-snug">Cadastro</h3>
                 <button type="button" id="btnCloseUniversalModal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold cursor-pointer flex-shrink-0">&times;</button>
@@ -1595,37 +1615,41 @@
         </div>
     </div>
 
-    <!-- ==================== COMPANHEIRO ROBÔ 3D FLUTUANTE (APENAS PÓS-LOGIN) ==================== -->
-    <div id="zyonFloatingCompanion" class="hidden fixed z-[90] flex flex-col items-end select-none" style="right: 12px; bottom: 14px; touch-action: none;">
-        <!-- Balãozinho estilo HQ / RPG -->
-        <div id="companionSpeechBubble" class="rpg-speech-bubble w-[262px] sm:w-[292px] p-3 mb-2 transition-all duration-200">
-            <div class="flex items-center justify-between gap-1.5 mb-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span id="companionBubbleBadge" class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-pink-100 text-pink-900">Millynha</span>
-                    <span id="companionWeatherPill" class="text-[9px] font-bold text-slate-500 truncate">☀️ Dia</span>
+    <!-- ==================== COMPANHEIRO ROBÔ 3D FLUTUANTE (APENAS PÓS-LOGIN, BALÃO SOB DEMANDA, SEM X FIXO) ==================== -->
+    <div id="zyonFloatingCompanion" class="hidden fixed z-[95] flex flex-col items-end select-none" style="left: auto; top: auto; right: 12px; bottom: 14px; touch-action: none;">
+        <!-- Balãozinho compacto HQ / RPG (oculto por padrão, abre por comando de voz ou toque no mascote) -->
+        <div id="companionSpeechBubble" class="hidden rpg-speech-bubble w-[235px] sm:w-[265px] p-2.5 mb-1.5 transition-all duration-200">
+            <div class="flex items-center justify-between gap-1 mb-1">
+                <div class="flex items-center gap-1 min-w-0">
+                    <span id="companionBubbleBadge" class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-pink-100 text-pink-900">Millynha</span>
+                    <span id="companionWeatherPill" class="text-[9px] font-bold text-slate-500 truncate">☀️ 27°C</span>
                 </div>
                 <div class="flex items-center gap-1 flex-shrink-0">
                     <button type="button" data-action="open-avatar-settings" title="Configurações do Avatar"
-                        class="text-[9px] font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-md cursor-pointer">
+                        class="text-[9px] font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded cursor-pointer">
                         ⚙️
                     </button>
                     <button type="button" data-action="switch-companion-persona" title="Trocar Millynha / Jarvis"
-                        class="text-[9px] font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-md cursor-pointer">
+                        class="text-[9px] font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded cursor-pointer">
                         ⇄
                     </button>
-                    <button type="button" id="btnHideBubbleOnly" title="Minimizar balão"
-                        class="text-[10px] font-black bg-slate-100 hover:bg-slate-200 text-slate-600 w-5 h-5 rounded-md cursor-pointer">
+                    <button type="button" id="btnDismissCompanionFromMenu" title="Dispensar / Ocultar mascote"
+                        class="text-[9px] font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded cursor-pointer">
+                        ✕
+                    </button>
+                    <button type="button" id="btnHideBubbleOnly" title="Recolher balão"
+                        class="text-[10px] font-black bg-slate-100 hover:bg-slate-200 text-slate-600 w-4 h-4 rounded cursor-pointer">
                         &minus;
                     </button>
                 </div>
             </div>
 
-            <p id="companionSpeechText" class="text-xs font-bold text-slate-800 leading-snug break-words whitespace-normal">
-                Olá! Como posso ajudar hoje?
+            <p id="companionSpeechText" class="text-[11px] font-bold text-slate-800 leading-snug break-words whitespace-normal">
+                Olá! Como posso ajudar?
             </p>
 
             <!-- Ações Rápidas no Balão -->
-            <div id="companionQuickActions" class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5">
+            <div id="companionQuickActions" class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5">
                 <button type="button" data-action="companion-quick-talk"
                     class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">
                     🎙️ Falar
@@ -1636,27 +1660,23 @@
                 </button>
             </div>
 
-            <!-- Confirmação Emotiva ao Fechar (✕) -->
-            <div id="companionDismissConfirmBox" class="hidden mt-2 pt-2 border-t border-rose-100 flex items-center gap-1.5">
+            <!-- Confirmação Emotiva ao Dispensar -->
+            <div id="companionDismissConfirmBox" class="hidden mt-1.5 pt-1.5 border-t border-rose-100 flex items-center gap-1.5">
                 <button type="button" id="btnConfirmDismissYes"
-                    class="flex-1 btn-press bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">
+                    class="flex-1 btn-press bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold py-1 px-2 rounded-lg cursor-pointer">
                     Sim, pode ir
                 </button>
                 <button type="button" id="btnConfirmDismissNo"
-                    class="flex-1 btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">
+                    class="flex-1 btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold py-1 px-2 rounded-lg cursor-pointer">
                     Não, fica aí!
                 </button>
             </div>
         </div>
 
-        <!-- Corpo do Robozinho Arrastável -->
-        <div id="companionDragHandle" class="relative flex flex-col items-center cursor-grab active:cursor-grabbing">
-            <button type="button" id="btnDismissCompanion" title="Fechar assistente"
-                class="absolute -top-1 -right-1 z-10 w-5 h-5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white border border-white/60 text-[10px] font-black flex items-center justify-center shadow cursor-pointer">
-                ✕
-            </button>
-            <span id="companionMoodBadge" class="absolute -top-1 -left-1 z-10 text-xs bg-white/95 rounded-full px-1 shadow">☀️</span>
-            <div id="companionSvgStage" class="w-[98px] h-[108px] drop-shadow-[0_12px_18px_rgba(2,12,6,0.38)] bot-anim-idle"></div>
+        <!-- Corpo do Robozinho 3D Arrastável (sem botão X fixo sobreposto) -->
+        <div id="companionDragHandle" class="relative flex flex-col items-center cursor-grab active:cursor-grabbing" title="Toque para abrir opções ou arraste para mover">
+            <span id="companionMoodBadge" class="absolute -top-0.5 -left-0.5 z-10 text-[10px] bg-white/95 rounded-full px-1 shadow border border-slate-200/80">☀️</span>
+            <div id="companionSvgStage" class="w-[88px] h-[98px] drop-shadow-[0_12px_18px_rgba(2,12,6,0.38)] bot-anim-idle"></div>
         </div>
     </div>
 
@@ -1744,6 +1764,7 @@
             var lastSpokenText = '';
             var activeRecognition = null;
             var isSpeakingNow = false;
+            var isListeningNow = false;
             var voiceSessionActive = false;
 
             var voiceFlow = {
@@ -1807,28 +1828,29 @@
                     avatarPrefs: {
                         persona: 'millynha',
                         visibilityMode: 'permanent',
-                        reactionMode: 'temporary'
+                        reactionMode: 'ondemand'
                     },
                     updatedAt: new Date(0).toISOString()
                 }
             };
 
-            // ==================== MOTOR DO AVATAR ROBÔ 3D (MILLYNHA & JARVIS) ====================
+            // ==================== MOTOR DO AVATAR ROBÔ 3D HIPER-DEFINIDO (MILLYNHA & JARVIS) ====================
             var companionState = {
                 persona: 'millynha',
                 visibilityMode: 'permanent',
-                reactionMode: 'temporary',
+                reactionMode: 'ondemand',
                 mood: 'happy',
                 isSleeping: false,
                 wakingUp: false,
-                bubbleMinimized: false,
+                bubbleOpen: false,
                 awaitingDismissConfirm: false,
+                userDraggedManually: false,
                 tempHideTimer: null,
                 periodicTimer: null,
                 weather: {
                     tempC: 27,
                     label: 'Ensolarado',
-                    tag: '☀️ Sol',
+                    tag: '☀️ 27°C',
                     condition: 'sunny'
                 }
             };
@@ -1883,7 +1905,83 @@
                     .catch(function () {});
             }
 
-            function buildChibiRobot3DSvg(persona, mood, talking, sleeping) {
+            // Desvio automático inteligente para nunca ficar em cima de modais, formulários ou botões importantes
+            function repositionCompanionAwayFromContent() {
+                var rootEl = document.getElementById('zyonFloatingCompanion');
+                var bubbleEl = document.getElementById('companionSpeechBubble');
+                if (!rootEl || rootEl.classList.contains('hidden')) return;
+
+                var vw = window.innerWidth;
+                var vh = window.innerHeight;
+                var compW = rootEl.offsetWidth || 92;
+                var compH = rootEl.offsetHeight || 104;
+                var margin = 12;
+
+                var modalOverlay = document.getElementById('universalModalOverlay');
+                var modalCard = document.getElementById('universalModalCard');
+                var isModalOpen = modalOverlay && !modalOverlay.classList.contains('hidden') && modalCard;
+
+                var candidates = [
+                    { name: 'bottom-right', left: vw - compW - margin, top: vh - compH - margin, leftSide: false },
+                    { name: 'bottom-left', left: margin, top: vh - compH - margin, leftSide: true },
+                    { name: 'top-right', left: vw - compW - margin, top: 68, leftSide: false },
+                    { name: 'top-left', left: margin, top: 68, leftSide: true }
+                ];
+
+                if (isModalOpen) {
+                    var mRect = modalCard.getBoundingClientRect();
+                    var bestSpot = candidates[0];
+                    var bestScore = -999999;
+
+                    candidates.forEach(function (cand) {
+                        var cRight = cand.left + compW;
+                        var cBottom = cand.top + compH;
+                        var overlapW = Math.max(0, Math.min(cRight, mRect.right) - Math.max(cand.left, mRect.left));
+                        var overlapH = Math.max(0, Math.min(cBottom, mRect.bottom) - Math.max(cand.top, mRect.top));
+                        var overlapArea = overlapW * overlapH;
+
+                        var distOutside = 0;
+                        if (cBottom <= mRect.top) distOutside += (mRect.top - cBottom) + 400;
+                        if (cand.top >= mRect.bottom) distOutside += (cand.top - mRect.bottom) + 400;
+
+                        var score = -overlapArea * 10 + distOutside;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestSpot = cand;
+                        }
+                    });
+
+                    rootEl.style.right = 'auto';
+                    rootEl.style.bottom = 'auto';
+                    rootEl.style.left = Math.max(8, Math.min(vw - compW - 8, bestSpot.left)) + 'px';
+                    rootEl.style.top = Math.max(8, Math.min(vh - compH - 8, bestSpot.top)) + 'px';
+                    rootEl.style.alignItems = bestSpot.leftSide ? 'flex-start' : 'flex-end';
+                    if (bubbleEl) bubbleEl.classList.toggle('bubble-left', bestSpot.leftSide);
+                    return;
+                }
+
+                if (!companionState.userDraggedManually) {
+                    var spot = candidates[0];
+                    var orbBtn = document.getElementById('btnVoiceOrb');
+                    if (orbBtn && orbBtn.offsetParent !== null) {
+                        var oRect = orbBtn.getBoundingClientRect();
+                        var ovW = Math.max(0, Math.min(spot.left + compW, oRect.right + 16) - Math.max(spot.left, oRect.left - 16));
+                        var ovH = Math.max(0, Math.min(spot.top + compH, oRect.bottom + 16) - Math.max(spot.top, oRect.top - 16));
+                        if (ovW * ovH > 0) {
+                            spot = candidates[2];
+                        }
+                    }
+                    rootEl.style.right = 'auto';
+                    rootEl.style.bottom = 'auto';
+                    rootEl.style.left = Math.max(8, Math.min(vw - compW - 8, spot.left)) + 'px';
+                    rootEl.style.top = Math.max(8, Math.min(vh - compH - 8, spot.top)) + 'px';
+                    rootEl.style.alignItems = spot.leftSide ? 'flex-start' : 'flex-end';
+                    if (bubbleEl) bubbleEl.classList.toggle('bubble-left', spot.leftSide);
+                }
+            }
+
+            // SVG 3D Chibi Perolado Hiper-Definido com Nome Gravado Diretamente na Lataria do Peito
+            function buildChibiRobot3DSvg(persona, mood, talking, listening, sleeping) {
                 var isJarvis = persona === 'jarvis';
                 var accentMain = isJarvis ? '#38bdf8' : '#f472b6';
                 var accentSec = isJarvis ? '#0284c7' : '#60a5fa';
@@ -1893,29 +1991,31 @@
                 var eyesHtml = '';
                 if (sleeping) {
                     eyesHtml = ''
-                        + '<path d="M36 53 Q43 58 50 53" stroke="' + eyeGlow + '" stroke-width="3" stroke-linecap="round" fill="none"/>'
-                        + '<path d="M62 53 Q69 58 76 53" stroke="' + eyeGlow + '" stroke-width="3" stroke-linecap="round" fill="none"/>';
+                        + '<path d="M36 53 Q43 58 50 53" stroke="' + eyeGlow + '" stroke-width="3.2" stroke-linecap="round" fill="none"/>'
+                        + '<path d="M62 53 Q69 58 76 53" stroke="' + eyeGlow + '" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
                 } else if (mood === 'sad') {
                     eyesHtml = ''
-                        + '<ellipse cx="43" cy="52" rx="5.5" ry="6.5" fill="' + eyeGlow + '"/>'
-                        + '<ellipse cx="69" cy="52" rx="5.5" ry="6.5" fill="' + eyeGlow + '"/>'
-                        + '<path d="M37 44 L48 47" stroke="' + accentMain + '" stroke-width="2.4" stroke-linecap="round"/>'
-                        + '<path d="M75 44 L64 47" stroke="' + accentMain + '" stroke-width="2.4" stroke-linecap="round"/>'
-                        + '<circle cx="38" cy="60" r="2.2" fill="#38bdf8"/>';
+                        + '<ellipse cx="43" cy="52" rx="5.8" ry="6.8" fill="' + eyeGlow + '"/>'
+                        + '<ellipse cx="69" cy="52" rx="5.8" ry="6.8" fill="' + eyeGlow + '"/>'
+                        + '<path d="M36 44 L48 47.5" stroke="' + accentMain + '" stroke-width="2.6" stroke-linecap="round"/>'
+                        + '<path d="M76 44 L64 47.5" stroke="' + accentMain + '" stroke-width="2.6" stroke-linecap="round"/>'
+                        + '<circle cx="38" cy="60.5" r="2.3" fill="#38bdf8"/>';
                 } else if (mood === 'worried') {
                     eyesHtml = ''
-                        + '<ellipse cx="43" cy="51" rx="5.5" ry="6.5" fill="' + eyeGlow + '"/>'
-                        + '<ellipse cx="69" cy="51" rx="5.5" ry="6.5" fill="' + eyeGlow + '"/>'
-                        + '<path d="M37 43 L48 46" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>'
-                        + '<path d="M75 43 L64 46" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>'
-                        + '<path d="M84 41 Q87 46 84 49 Q81 46 84 41 Z" fill="#38bdf8"/>';
+                        + '<ellipse cx="43" cy="51" rx="5.8" ry="6.8" fill="' + eyeGlow + '"/>'
+                        + '<ellipse cx="69" cy="51" rx="5.8" ry="6.8" fill="' + eyeGlow + '"/>'
+                        + '<path d="M36 43 L48 46.5" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/>'
+                        + '<path d="M76 43 L64 46.5" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/>'
+                        + '<path d="M84 40 Q87.5 45.5 84 49 Q80.5 45.5 84 40 Z" fill="#38bdf8"/>';
                 } else {
                     eyesHtml = ''
-                        + '<ellipse cx="43" cy="51" rx="6" ry="7" fill="url(#eyeGrad_' + persona + ')"/>'
-                        + '<circle cx="45" cy="48.5" r="2" fill="#ffffff"/>'
-                        + '<ellipse cx="69" cy="51" rx="6" ry="7" fill="url(#eyeGrad_' + persona + ')"/>'
-                        + '<circle cx="71" cy="48.5" r="2" fill="#ffffff"/>'
-                        + (!isJarvis ? '<path d="M36 47 L33 44 M76 47 L79 44" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>' : '');
+                        + '<ellipse cx="43" cy="51" rx="6.3" ry="7.4" fill="url(#eyeGrad3D_' + persona + ')"/>'
+                        + '<circle cx="45.2" cy="48.2" r="2.2" fill="#ffffff"/>'
+                        + '<circle cx="41.2" cy="53.5" r="1" fill="#ffffff" opacity="0.7"/>'
+                        + '<ellipse cx="69" cy="51" rx="6.3" ry="7.4" fill="url(#eyeGrad3D_' + persona + ')"/>'
+                        + '<circle cx="71.2" cy="48.2" r="2.2" fill="#ffffff"/>'
+                        + '<circle cx="67.2" cy="53.5" r="1" fill="#ffffff" opacity="0.7"/>'
+                        + (!isJarvis ? '<path d="M35.5 46.5 L32 43.5 M76.5 46.5 L80 43.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>' : '');
                 }
 
                 var weatherCond = companionState.weather.condition;
@@ -1923,45 +2023,56 @@
                 var accessoryHtml = '';
                 if (!sleeping && !timeInfo.isNight && (weatherCond === 'sunny' || weatherCond === 'hot')) {
                     accessoryHtml = ''
-                        + '<rect x="33" y="45" width="19" height="11" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" opacity="0.88"/>'
-                        + '<rect x="60" y="45" width="19" height="11" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" opacity="0.88"/>'
-                        + '<line x1="52" y1="49" x2="60" y2="49" stroke="#38bdf8" stroke-width="2"/>';
+                        + '<rect x="33" y="45" width="19" height="11" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" opacity="0.9"/>'
+                        + '<rect x="60" y="45" width="19" height="11" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" opacity="0.9"/>'
+                        + '<line x1="52" y1="49" x2="60" y2="49" stroke="#38bdf8" stroke-width="2.2"/>';
                 } else if (weatherCond === 'cold' || timeInfo.isNight) {
                     accessoryHtml = ''
-                        + '<path d="M37 78 Q56 84 75 78 L73 84 Q56 89 39 84 Z" fill="' + (isJarvis ? '#0284c7' : '#ec4899') + '"/>'
-                        + '<rect x="62" y="81" width="7" height="14" rx="3" fill="' + (isJarvis ? '#38bdf8' : '#f472b6') + '"/>';
+                        + '<path d="M36 78 Q56 84.5 76 78 L74 84 Q56 89.5 38 84 Z" fill="' + (isJarvis ? '#0284c7' : '#ec4899') + '"/>'
+                        + '<rect x="62" y="81" width="7" height="14" rx="3.5" fill="' + (isJarvis ? '#38bdf8' : '#f472b6') + '"/>';
                 }
 
                 var mouthHtml = '';
                 if (sleeping) {
-                    mouthHtml = '<circle cx="56" cy="61" r="2.5" fill="' + eyeGlow + '"/>';
+                    mouthHtml = '<circle cx="56" cy="61.5" r="2.6" fill="' + eyeGlow + '"/>';
                 } else if (mood === 'sad' || mood === 'worried') {
-                    mouthHtml = '<path d="M49 63 Q56 58 63 63" stroke="' + eyeGlow + '" stroke-width="2.5" stroke-linecap="round" fill="none"/>';
+                    mouthHtml = '<path d="M49 63.5 Q56 58 63 63.5" stroke="' + eyeGlow + '" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
                 } else if (talking) {
-                    mouthHtml = '<ellipse class="bot-mouth-talking" cx="56" cy="61" rx="5.5" ry="4" fill="' + eyeGlow + '"/>';
+                    mouthHtml = ''
+                        + '<ellipse class="bot-mouth-talking" cx="56" cy="61.2" rx="6.2" ry="4.4" fill="' + eyeGlow + '"/>'
+                        + '<ellipse class="bot-mouth-talking" cx="56" cy="61.8" rx="3.4" ry="2.2" fill="#0284c7"/>';
+                } else if (listening) {
+                    mouthHtml = '<ellipse cx="56" cy="61" rx="3.5" ry="3.5" fill="' + eyeGlow + '"/>';
                 } else {
-                    mouthHtml = '<path d="M49 59 Q56 65 63 59" stroke="' + eyeGlow + '" stroke-width="2.8" stroke-linecap="round" fill="none"/>';
+                    mouthHtml = '<path d="M48.5 59 Q56 65.5 63.5 59" stroke="' + eyeGlow + '" stroke-width="2.9" stroke-linecap="round" fill="none"/>';
                 }
+
+                var earListeningWaves = listening
+                    ? (
+                        '<circle cx="19" cy="53" r="11" fill="none" stroke="#10b981" stroke-width="2" class="ear-wave-pulse"/>'
+                        + '<circle cx="93" cy="53" r="11" fill="none" stroke="#10b981" stroke-width="2" class="ear-wave-pulse"/>'
+                    )
+                    : '';
 
                 var headTopHtml = isJarvis
                     ? (
                         '<g>'
-                        + '<ellipse cx="56" cy="14" rx="4.5" ry="9" fill="url(#blueAccentGrad)" transform="rotate(-18 56 20)"/>'
-                        + '<ellipse cx="56" cy="12" rx="4.5" ry="10" fill="url(#blueAccentGrad)"/>'
-                        + '<ellipse cx="56" cy="14" rx="4.5" ry="9" fill="url(#blueAccentGrad)" transform="rotate(18 56 20)"/>'
-                        + '<ellipse cx="56" cy="22" rx="8" ry="3.5" fill="#93c5fd"/>'
+                        + '<ellipse cx="56" cy="14" rx="5" ry="9.5" fill="url(#blueCrest3D)" transform="rotate(-20 56 20)"/>'
+                        + '<ellipse cx="56" cy="11.5" rx="5" ry="10.5" fill="url(#blueCrest3D)"/>'
+                        + '<ellipse cx="56" cy="14" rx="5" ry="9.5" fill="url(#blueCrest3D)" transform="rotate(20 56 20)"/>'
+                        + '<ellipse cx="56" cy="22.5" rx="9" ry="4" fill="url(#blueCrest3D)"/>'
                         + '</g>'
                     )
                     : (
                         '<g>'
-                        + '<path d="M28 34 Q14 26 11 45 Q10 53 16 53 Q19 42 27 41 Z" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1"/>'
-                        + '<path d="M84 34 Q98 26 101 45 Q102 53 96 53 Q93 42 85 41 Z" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1"/>'
-                        + '<polygon points="27,32 20,27 21,36" fill="#f472b6"/>'
-                        + '<polygon points="27,32 34,28 32,37" fill="#f472b6"/>'
-                        + '<circle cx="27" cy="32" r="2.5" fill="#fbcfe8"/>'
-                        + '<polygon points="85,32 78,28 80,37" fill="#60a5fa"/>'
-                        + '<polygon points="85,32 92,27 91,36" fill="#60a5fa"/>'
-                        + '<circle cx="85" cy="32" r="2.5" fill="#dbeafe"/>'
+                        + '<path d="M28 34 Q13 25 10 46 Q9 54 16 54 Q19 42 27 41 Z" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1.1"/>'
+                        + '<path d="M84 34 Q99 25 102 46 Q103 54 96 54 Q93 42 85 41 Z" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1.1"/>'
+                        + '<polygon points="27,32 19,26 20.5,36.5" fill="url(#pinkBow3D)"/>'
+                        + '<polygon points="27,32 34.5,27.5 32.5,37.5" fill="url(#pinkBow3D)"/>'
+                        + '<circle cx="27" cy="32" r="2.8" fill="#fce7f3"/>'
+                        + '<polygon points="85,32 77.5,27.5 79.5,37.5" fill="url(#blueCrest3D)"/>'
+                        + '<polygon points="85,32 93,26 91.5,36.5" fill="url(#blueCrest3D)"/>'
+                        + '<circle cx="85" cy="32" r="2.8" fill="#dbeafe"/>'
                         + '</g>'
                     );
 
@@ -1974,60 +2085,77 @@
                 return ''
                     + '<svg viewBox="0 0 112 124" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'
                     + '<defs>'
-                    + '<radialGradient id="pearlBodyGrad" cx="35%" cy="25%" r="75%">'
+                    + '<radialGradient id="porcelain3D" cx="32%" cy="22%" r="78%">'
                     + '<stop offset="0%" stop-color="#ffffff"/>'
-                    + '<stop offset="65%" stop-color="#f1f5f9"/>'
+                    + '<stop offset="52%" stop-color="#f8fafc"/>'
+                    + '<stop offset="82%" stop-color="#e2e8f0"/>'
+                    + '<stop offset="100%" stop-color="#94a3b8"/>'
+                    + '</radialGradient>'
+                    + '<radialGradient id="chestPlate3D" cx="42%" cy="30%" r="72%">'
+                    + '<stop offset="0%" stop-color="#ffffff"/>'
+                    + '<stop offset="68%" stop-color="#f1f5f9"/>'
                     + '<stop offset="100%" stop-color="#cbd5e1"/>'
                     + '</radialGradient>'
-                    + '<linearGradient id="visorDarkGrad" x1="0" y1="0" x2="0" y2="1">'
-                    + '<stop offset="0%" stop-color="#0f172a"/>'
+                    + '<linearGradient id="visorGlass3D" x1="0" y1="0" x2="0" y2="1">'
+                    + '<stop offset="0%" stop-color="#020617"/>'
+                    + '<stop offset="55%" stop-color="#0f172a"/>'
                     + '<stop offset="100%" stop-color="#1e293b"/>'
                     + '</linearGradient>'
-                    + '<radialGradient id="eyeGrad_' + persona + '" cx="45%" cy="40%" r="60%">'
+                    + '<radialGradient id="eyeGrad3D_' + persona + '" cx="45%" cy="38%" r="62%">'
                     + '<stop offset="0%" stop-color="#ffffff"/>'
-                    + '<stop offset="55%" stop-color="' + eyeGlow + '"/>'
+                    + '<stop offset="50%" stop-color="' + eyeGlow + '"/>'
                     + '<stop offset="100%" stop-color="' + accentSec + '"/>'
                     + '</radialGradient>'
-                    + '<linearGradient id="blueAccentGrad" x1="0" y1="0" x2="0" y2="1">'
-                    + '<stop offset="0%" stop-color="#bae6fd"/>'
-                    + '<stop offset="100%" stop-color="#38bdf8"/>'
+                    + '<linearGradient id="blueCrest3D" x1="0" y1="0" x2="0" y2="1">'
+                    + '<stop offset="0%" stop-color="#e0f2fe"/>'
+                    + '<stop offset="50%" stop-color="#7dd3fc"/>'
+                    + '<stop offset="100%" stop-color="#0284c7"/>'
                     + '</linearGradient>'
-                    + '<filter id="engravedTextFilter_' + persona + '" x="-10%" y="-10%" width="120%" height="120%">'
-                    + '<feDropShadow dx="0" dy="0.7" stdDeviation="0.4" flood-color="#ffffff" flood-opacity="0.95"/>'
-                    + '<feDropShadow dx="0" dy="-0.5" stdDeviation="0.4" flood-color="#64748b" flood-opacity="0.65"/>'
+                    + '<linearGradient id="pinkBow3D" x1="0" y1="0" x2="0" y2="1">'
+                    + '<stop offset="0%" stop-color="#fce7f3"/>'
+                    + '<stop offset="50%" stop-color="#f472b6"/>'
+                    + '<stop offset="100%" stop-color="#db2777"/>'
+                    + '</linearGradient>'
+                    + '<filter id="chassisEngrave_' + persona + '" x="-15%" y="-15%" width="130%" height="130%">'
+                    + '<feDropShadow dx="0" dy="0.9" stdDeviation="0.35" flood-color="#ffffff" flood-opacity="1"/>'
+                    + '<feDropShadow dx="0" dy="-0.75" stdDeviation="0.45" flood-color="#475569" flood-opacity="0.75"/>'
                     + '</filter>'
                     + '</defs>'
 
                     + zzzHtml
+                    + earListeningWaves
                     + headTopHtml
 
-                    + '<rect x="19" y="42" width="8" height="22" rx="4" fill="' + (isJarvis ? '#93c5fd' : '#f9a8d4') + '" stroke="#94a3b8" stroke-width="0.8"/>'
-                    + '<rect x="85" y="42" width="8" height="22" rx="4" fill="' + (isJarvis ? '#93c5fd' : '#93c5fd') + '" stroke="#94a3b8" stroke-width="0.8"/>'
+                    + '<rect x="18" y="41" width="9" height="24" rx="4.5" fill="' + (isJarvis ? 'url(#blueCrest3D)' : 'url(#pinkBow3D)') + '" stroke="#64748b" stroke-width="0.9"/>'
+                    + '<rect x="85" y="41" width="9" height="24" rx="4.5" fill="url(#blueCrest3D)" stroke="#64748b" stroke-width="0.9"/>'
 
-                    + '<rect x="24" y="24" width="64" height="54" rx="24" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1.2"/>'
-                    + '<ellipse cx="46" cy="29" rx="14" ry="3.5" fill="#ffffff" opacity="0.85"/>'
+                    + '<rect x="23" y="23" width="66" height="56" rx="25" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1.2"/>'
+                    + '<ellipse cx="45" cy="28.5" rx="16" ry="3.8" fill="#ffffff" opacity="0.92"/>'
 
-                    + '<rect x="30" y="34" width="52" height="36" rx="15" fill="url(#visorDarkGrad)" stroke="#94a3b8" stroke-width="1.4"/>'
-                    + (!sleeping ? '<ellipse cx="37" cy="59" rx="3.5" ry="2" fill="' + accentMain + '" opacity="0.45"/><ellipse cx="75" cy="59" rx="3.5" ry="2" fill="' + accentMain + '" opacity="0.45"/>' : '')
+                    + '<rect x="29" y="33" width="54" height="38" rx="16" fill="url(#visorGlass3D)" stroke="#94a3b8" stroke-width="1.6"/>'
+                    + '<path d="M35 37 Q56 34 77 37" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.24" fill="none"/>'
+                    + (!sleeping ? '<ellipse cx="37" cy="60" rx="3.8" ry="2.1" fill="' + accentMain + '" opacity="0.48"/><ellipse cx="75" cy="60" rx="3.8" ry="2.1" fill="' + accentMain + '" opacity="0.48"/>' : '')
                     + eyesHtml
                     + mouthHtml
                     + accessoryHtml
 
-                    + '<rect x="48" y="77" width="16" height="5" rx="2.5" fill="#94a3b8"/>'
+                    + '<rect x="47" y="78" width="18" height="5.5" rx="2.7" fill="#64748b"/>'
 
                     + '<g>'
-                    + '<rect x="19" y="84" width="10" height="20" rx="5" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1" transform="rotate(12 24 94)"/>'
-                    + '<circle cx="21" cy="105" r="4.5" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1"/>'
-                    + '<rect x="83" y="80" width="10" height="20" rx="5" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1" transform="rotate(-24 88 90)"/>'
-                    + '<circle cx="93" cy="79" r="4.5" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1"/>'
+                    + '<circle cx="29" cy="87" r="4.5" fill="' + (isJarvis ? '#93c5fd' : '#f9a8d4') + '" stroke="#94a3b8" stroke-width="0.8"/>'
+                    + '<rect x="18" y="85" width="10.5" height="21" rx="5.2" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1" transform="rotate(12 23 95)"/>'
+                    + '<circle cx="20" cy="107" r="4.8" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1"/>'
+                    + '<circle cx="83" cy="87" r="4.5" fill="#93c5fd" stroke="#94a3b8" stroke-width="0.8"/>'
+                    + '<rect x="83.5" y="80" width="10.5" height="21" rx="5.2" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1" transform="rotate(-24 88 90)"/>'
+                    + '<circle cx="94" cy="79" r="4.8" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1"/>'
                     + '</g>'
 
-                    + '<rect x="33" y="81" width="46" height="31" rx="15" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1.2"/>'
-                    + '<path d="M36 99 Q56 105 76 99" stroke="#cbd5e1" stroke-width="1" fill="none"/>'
-                    + '<text x="56" y="95.5" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="' + (isJarvis ? '9.5' : '9.2') + '" letter-spacing="0.4" fill="#64748b" filter="url(#engravedTextFilter_' + persona + ')">' + engravedText + '</text>'
+                    + '<rect x="32" y="81.5" width="48" height="32" rx="16" fill="url(#chestPlate3D)" stroke="#94a3b8" stroke-width="1.2"/>'
+                    + '<path d="M35 101 Q56 107.5 77 101" stroke="#94a3b8" stroke-width="1.1" fill="none"/>'
+                    + '<text x="56" y="96.5" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="' + (isJarvis ? '9.8' : '9.4') + '" letter-spacing="0.55" fill="#475569" filter="url(#chassisEngrave_' + persona + ')">' + engravedText + '</text>'
 
-                    + '<rect x="41" y="109" width="11" height="11" rx="5" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1"/>'
-                    + '<rect x="60" y="109" width="11" height="11" rx="5" fill="url(#pearlBodyGrad)" stroke="#cbd5e1" stroke-width="1"/>'
+                    + '<rect x="40.5" y="110" width="11.5" height="11.5" rx="5.5" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1"/>'
+                    + '<rect x="60" y="110" width="11.5" height="11.5" rx="5.5" fill="url(#porcelain3D)" stroke="#94a3b8" stroke-width="1"/>'
                     + '</svg>';
             }
 
@@ -2074,29 +2202,36 @@
 
                 if (badgeEl) {
                     badgeEl.textContent = getCompanionName();
-                    badgeEl.className = 'text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full '
+                    badgeEl.className = 'text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full '
                         + (isJarvis ? 'bg-sky-100 text-sky-900' : 'bg-pink-100 text-pink-900');
                 }
                 if (bubbleEl) {
                     bubbleEl.classList.toggle('jarvis-theme', isJarvis);
-                    bubbleEl.classList.toggle('hidden', !!companionState.bubbleMinimized);
+                    var shouldShowBubble = companionState.bubbleOpen || isSpeakingNow || isListeningNow || companionState.awaitingDismissConfirm || companionState.reactionMode === 'permanent';
+                    bubbleEl.classList.toggle('hidden', !shouldShowBubble);
                 }
 
                 if (weatherPillEl) {
-                    weatherPillEl.textContent = companionState.weather.tag + ' • ' + companionState.weather.label;
+                    weatherPillEl.textContent = companionState.weather.tag;
                 }
 
                 var finEval = evaluateFinancialMoodAndAlert();
                 var activeMood = companionState.awaitingDismissConfirm ? 'sad' : finEval.mood;
                 if (moodBadgeEl) {
-                    moodBadgeEl.textContent = companionState.isSleeping ? '💤' : (companionState.awaitingDismissConfirm ? '😢' : finEval.badge);
+                    moodBadgeEl.textContent = isListeningNow ? '👂' : (companionState.isSleeping ? '💤' : (companionState.awaitingDismissConfirm ? '😢' : finEval.badge));
                 }
 
                 if (stageEl) {
-                    stageEl.innerHTML = buildChibiRobot3DSvg(companionState.persona, activeMood, isSpeakingNow, companionState.isSleeping);
-                    stageEl.className = 'w-[98px] h-[108px] drop-shadow-[0_12px_18px_rgba(2,12,6,0.38)] '
-                        + (companionState.wakingUp ? 'bot-anim-wake' : (activeMood === 'worried' ? 'bot-anim-worried' : (isSpeakingNow ? 'bot-anim-happy' : 'bot-anim-idle')));
+                    stageEl.innerHTML = buildChibiRobot3DSvg(companionState.persona, activeMood, isSpeakingNow, isListeningNow, companionState.isSleeping);
+                    var animClass = 'bot-anim-idle';
+                    if (companionState.wakingUp) animClass = 'bot-anim-wake';
+                    else if (isListeningNow) animClass = 'bot-anim-listening';
+                    else if (isSpeakingNow) animClass = 'bot-anim-happy';
+                    else if (activeMood === 'worried') animClass = 'bot-anim-worried';
+                    stageEl.className = 'w-[88px] h-[98px] drop-shadow-[0_12px_18px_rgba(2,12,6,0.38)] ' + animClass;
                 }
+
+                repositionCompanionAwayFromContent();
             }
 
             function scheduleCompanionVisibilityCycle() {
@@ -2119,24 +2254,21 @@
 
                 if (companionState.visibilityMode === 'temporary') {
                     companionState.tempHideTimer = setTimeout(function () {
-                        if (!isSpeakingNow && !companionState.awaitingDismissConfirm && companionState.visibilityMode === 'temporary') {
+                        if (!isSpeakingNow && !isListeningNow && !companionState.awaitingDismissConfirm && companionState.visibilityMode === 'temporary') {
                             rootEl.classList.add('hidden');
                         }
-                    }, 14000);
+                    }, 12000);
 
                     companionState.periodicTimer = setInterval(function () {
                         if (!isLoginScreenVisible() && state.currentUser && companionState.visibilityMode === 'temporary') {
-                            var tInfo = getTimePeriodGreeting();
-                            var fEval = evaluateFinancialMoodAndAlert();
-                            var msg = fEval.alertText || (tInfo.greeting + '! Estou por aqui se precisar lançar algo ou ver o clima (' + companionState.weather.tag + ').');
-                            showCompanionBubble(msg, false);
                             rootEl.classList.remove('hidden');
+                            renderCompanionVisuals();
                             clearTimeout(companionState.tempHideTimer);
                             companionState.tempHideTimer = setTimeout(function () {
-                                if (!isSpeakingNow && !companionState.awaitingDismissConfirm && companionState.visibilityMode === 'temporary') {
+                                if (!isSpeakingNow && !isListeningNow && !companionState.awaitingDismissConfirm && companionState.visibilityMode === 'temporary') {
                                     rootEl.classList.add('hidden');
                                 }
-                            }, 12000);
+                            }, 10000);
                         }
                     }, 48000);
                 }
@@ -2148,7 +2280,8 @@
                 var confirmBox = document.getElementById('companionDismissConfirmBox');
                 var quickBox = document.getElementById('companionQuickActions');
 
-                if (isLoginScreenVisible() || !state.currentUser || companionState.visibilityMode === 'disabled') return;
+                if (isLoginScreenVisible() || !state.currentUser) return;
+                if (companionState.visibilityMode === 'disabled') return;
 
                 if (companionState.isSleeping) {
                     companionState.isSleeping = false;
@@ -2160,22 +2293,45 @@
                 }
 
                 companionState.awaitingDismissConfirm = false;
-                companionState.bubbleMinimized = false;
+                companionState.bubbleOpen = true;
                 if (confirmBox) confirmBox.classList.add('hidden');
                 if (quickBox) quickBox.classList.remove('hidden');
                 if (txtEl) txtEl.textContent = String(text || '');
                 if (rootEl) rootEl.classList.remove('hidden');
                 renderCompanionVisuals();
 
-                if (companionState.reactionMode === 'temporary' && !keepOpen) {
+                if (companionState.reactionMode !== 'permanent' && !keepOpen) {
                     clearTimeout(companionState.tempHideTimer);
                     companionState.tempHideTimer = setTimeout(function () {
-                        if (!isSpeakingNow && !companionState.awaitingDismissConfirm) {
-                            companionState.bubbleMinimized = true;
+                        if (!isSpeakingNow && !isListeningNow && !companionState.awaitingDismissConfirm && companionState.reactionMode !== 'permanent') {
+                            companionState.bubbleOpen = false;
                             renderCompanionVisuals();
                         }
-                    }, 9500);
+                    }, 8000);
                 }
+            }
+
+            function recallCompanionByVoice(requestedPersona) {
+                if (requestedPersona === 'jarvis' || requestedPersona === 'millynha') {
+                    companionState.persona = requestedPersona;
+                }
+                companionState.visibilityMode = 'permanent';
+                companionState.awaitingDismissConfirm = false;
+                saveUserAvatarPrefs();
+                scheduleCompanionVisibilityCycle();
+                var tInfo = getTimePeriodGreeting();
+                var msg = 'Oi, ' + (state.currentUser ? state.currentUser.name : '') + '! ' + getCompanionName() + ' voltou! ' + tInfo.greeting + ', como posso ajudar?';
+                speakReply(msg, false, true);
+            }
+
+            function dismissCompanionByVoice() {
+                companionState.awaitingDismissConfirm = false;
+                companionState.bubbleOpen = false;
+                companionState.visibilityMode = 'disabled';
+                saveUserAvatarPrefs();
+                var rootEl = document.getElementById('zyonFloatingCompanion');
+                if (rootEl) rootEl.classList.add('hidden');
+                notify(getCompanionName() + ' recolhido. Diga "Oi ' + getCompanionName() + ', apareça" ou toque em "🤖 Avatar" para chamar de volta.');
             }
 
             function saveUserAvatarPrefs() {
@@ -2192,7 +2348,8 @@
                 var prefs = (state.profile && state.profile.avatarPrefs) ? state.profile.avatarPrefs : {};
                 companionState.persona = prefs.persona === 'jarvis' ? 'jarvis' : 'millynha';
                 companionState.visibilityMode = prefs.visibilityMode || 'permanent';
-                companionState.reactionMode = prefs.reactionMode || 'temporary';
+                companionState.reactionMode = prefs.reactionMode || 'ondemand';
+                companionState.bubbleOpen = (companionState.reactionMode === 'permanent');
                 var tInfo = getTimePeriodGreeting();
                 companionState.isSleeping = !!tInfo.isDawn;
                 renderCompanionVisuals();
@@ -2203,20 +2360,20 @@
                     + '<div class="space-y-3">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Escolha seu Assistente Robô</label>'
                     + '<select id="formAvatarPersona" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
-                    + '<option value="millynha"' + (companionState.persona === 'millynha' ? ' selected' : '') + '>🎀 Millynha (Robozinha)</option>'
-                    + '<option value="jarvis"' + (companionState.persona === 'jarvis' ? ' selected' : '') + '>🤖 Jarvis (Robozinho)</option>'
+                    + '<option value="millynha"' + (companionState.persona === 'millynha' ? ' selected' : '') + '>🎀 Millynha (Robozinha 3D)</option>'
+                    + '<option value="jarvis"' + (companionState.persona === 'jarvis' ? ' selected' : '') + '>🤖 Jarvis (Robozinho 3D)</option>'
                     + '</select></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Aparição do Avatar nas Telas</label>'
                     + '<select id="formAvatarVisibility" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
                     + '<option value="permanent"' + (companionState.visibilityMode === 'permanent' ? ' selected' : '') + '>📌 Permanente na tela</option>'
                     + '<option value="temporary"' + (companionState.visibilityMode === 'temporary' ? ' selected' : '') + '>⏱️ Temporário (aparece de vez em quando)</option>'
-                    + '<option value="disabled"' + (companionState.visibilityMode === 'disabled' ? ' selected' : '') + '>🚫 Desativado</option>'
+                    + '<option value="disabled"' + (companionState.visibilityMode === 'disabled' ? ' selected' : '') + '>🚫 Desativado (chame por voz: "Oi Millynha, apareça")</option>'
                     + '</select></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Reações de Clima, Horário &amp; Alertas</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Balão de Conversação</label>'
                     + '<select id="formAvatarReactionMode" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
-                    + '<option value="temporary"' + (companionState.reactionMode === 'temporary' ? ' selected' : '') + '>💬 Temporárias (mostra o balão e recolhe depois)</option>'
-                    + '<option value="permanent"' + (companionState.reactionMode === 'permanent' ? ' selected' : '') + '>📌 Balão sempre visível</option>'
-                    + '<option value="ondemand"' + (companionState.reactionMode === 'ondemand' ? ' selected' : '') + '>🎙️ Somente quando eu perguntar ou tocar</option>'
+                    + '<option value="ondemand"' + (companionState.reactionMode === 'ondemand' ? ' selected' : '') + '>🎙️ Compacto — abre apenas ao falar ou tocar no mascote</option>'
+                    + '<option value="temporary"' + (companionState.reactionMode === 'temporary' ? ' selected' : '') + '>💬 Temporário — fecha automaticamente após falar</option>'
+                    + '<option value="permanent"' + (companionState.reactionMode === 'permanent' ? ' selected' : '') + '>📌 Sempre aberto</option>'
                     + '</select></div>'
                     + '<button type="button" id="btnSaveAvatarSettings" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md cursor-pointer">Salvar Preferências do Avatar</button>'
                     + '</div>';
@@ -2226,20 +2383,20 @@
                         companionState.persona = document.getElementById('formAvatarPersona').value;
                         companionState.visibilityMode = document.getElementById('formAvatarVisibility').value;
                         companionState.reactionMode = document.getElementById('formAvatarReactionMode').value;
-                        companionState.bubbleMinimized = (companionState.reactionMode === 'ondemand');
+                        companionState.bubbleOpen = (companionState.reactionMode === 'permanent');
                         saveUserAvatarPrefs();
                         closeModal();
                         scheduleCompanionVisibilityCycle();
                         if (companionState.visibilityMode !== 'disabled') {
-                            showCompanionBubble('Prontinho! ' + getCompanionName() + ' configurado com sucesso!', false);
+                            showCompanionBubble('Prontinho! ' + getCompanionName() + ' configurado!', false);
                         } else {
-                            notify('Avatar desativado. Você pode reativar a qualquer momento no botão "🤖 Avatar" no topo.');
+                            notify('Avatar desativado. Diga "Oi ' + getCompanionName() + ', apareça" ou toque em "🤖 Avatar" para reativar.');
                         }
                     });
                 });
             }
 
-            // Arrastar o Avatar para Qualquer Canto da Tela (Mouse + Touch)
+            // Arrastar o Avatar para Qualquer Canto da Tela (Mouse + Touch) + Toque para abrir opções
             (function initCompanionDragAndEvents() {
                 var rootEl = document.getElementById('zyonFloatingCompanion');
                 var handleEl = document.getElementById('companionDragHandle');
@@ -2254,6 +2411,7 @@
                     if (ev.target && ev.target.closest('button')) return;
                     isDragging = true;
                     movedDist = 0;
+                    rootEl.classList.add('is-dragging');
                     var pt = ev.touches ? ev.touches[0] : ev;
                     startX = pt.clientX;
                     startY = pt.clientY;
@@ -2272,6 +2430,7 @@
                     var dx = pt.clientX - startX;
                     var dy = pt.clientY - startY;
                     movedDist = Math.hypot(dx, dy);
+                    if (movedDist > 5) companionState.userDraggedManually = true;
                     var maxLeft = Math.max(8, window.innerWidth - rootEl.offsetWidth - 8);
                     var maxTop = Math.max(8, window.innerHeight - rootEl.offsetHeight - 8);
                     var nextLeft = Math.min(maxLeft, Math.max(8, origLeft + dx));
@@ -2287,11 +2446,17 @@
                 var onPointerUp = function () {
                     if (!isDragging) return;
                     isDragging = false;
+                    rootEl.classList.remove('is-dragging');
                     if (movedDist < 6) {
-                        var tInfo = getTimePeriodGreeting();
-                        var fEval = evaluateFinancialMoodAndAlert();
-                        var msg = fEval.alertText || (tInfo.greeting + '! Hoje está ' + companionState.weather.label.toLowerCase() + ' (' + companionState.weather.tag + '). Toque em Falar para conversar!');
-                        showCompanionBubble(msg, false);
+                        if (companionState.bubbleOpen && !companionState.awaitingDismissConfirm) {
+                            companionState.bubbleOpen = false;
+                            renderCompanionVisuals();
+                        } else {
+                            var tInfo = getTimePeriodGreeting();
+                            var fEval = evaluateFinancialMoodAndAlert();
+                            var msg = fEval.alertText || (tInfo.greeting + '! Hoje está ' + companionState.weather.label.toLowerCase() + ' (' + companionState.weather.tag + '). Toque em Falar!');
+                            showCompanionBubble(msg, false);
+                        }
                     }
                 };
 
@@ -2301,12 +2466,13 @@
                 handleEl.addEventListener('touchstart', onPointerDown, { passive: true });
                 window.addEventListener('touchmove', onPointerMove, { passive: true });
                 window.addEventListener('touchend', onPointerUp);
+                window.addEventListener('resize', repositionCompanionAwayFromContent);
 
                 var btnHideBubble = document.getElementById('btnHideBubbleOnly');
                 if (btnHideBubble) {
                     btnHideBubble.addEventListener('click', function (ev) {
                         ev.stopPropagation();
-                        companionState.bubbleMinimized = true;
+                        companionState.bubbleOpen = false;
                         renderCompanionVisuals();
                     });
                 }
@@ -2319,16 +2485,16 @@
                     });
                 }
 
-                var btnDismiss = document.getElementById('btnDismissCompanion');
+                var btnDismissMenu = document.getElementById('btnDismissCompanionFromMenu');
                 var confirmBox = document.getElementById('companionDismissConfirmBox');
                 var quickBox = document.getElementById('companionQuickActions');
                 var txtEl = document.getElementById('companionSpeechText');
 
-                if (btnDismiss) {
-                    btnDismiss.addEventListener('click', function (ev) {
+                if (btnDismissMenu) {
+                    btnDismissMenu.addEventListener('click', function (ev) {
                         ev.stopPropagation();
                         companionState.awaitingDismissConfirm = true;
-                        companionState.bubbleMinimized = false;
+                        companionState.bubbleOpen = true;
                         if (quickBox) quickBox.classList.add('hidden');
                         if (confirmBox) confirmBox.classList.remove('hidden');
                         if (txtEl) txtEl.textContent = 'Poxa... tem certeza que quer que eu vá embora? 😢';
@@ -2340,11 +2506,7 @@
                 if (btnYes) {
                     btnYes.addEventListener('click', function (ev) {
                         ev.stopPropagation();
-                        companionState.awaitingDismissConfirm = false;
-                        companionState.visibilityMode = 'disabled';
-                        saveUserAvatarPrefs();
-                        rootEl.classList.add('hidden');
-                        notify(getCompanionName() + ' foi descansar. Para reativar, toque no botão "🤖 Avatar" no topo da tela ou no Bloco 7!');
+                        dismissCompanionByVoice();
                     });
                 }
 
@@ -2951,7 +3113,7 @@
                 prof.sodexoBalance = sodexoVal;
                 prof.balance = genBal;
                 prof.manualBalanceOverride = !!prof.manualBalanceOverride;
-                prof.avatarPrefs = prof.avatarPrefs || { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary' };
+                prof.avatarPrefs = prof.avatarPrefs || { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'ondemand' };
                 return prof;
             }
 
@@ -2979,7 +3141,7 @@
                     creditCards: [],
                     goals: [],
                     notas: [],
-                    avatarPrefs: { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary' },
+                    avatarPrefs: { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'ondemand' },
                     updatedAt: new Date(0).toISOString()
                 };
             }
@@ -4320,11 +4482,13 @@
                 bodyEl.innerHTML = htmlContent;
                 overlay.classList.remove('hidden');
                 if (typeof onReady === 'function') onReady(bodyEl);
+                setTimeout(repositionCompanionAwayFromContent, 40);
             }
 
             function closeModal() {
                 var overlay = document.getElementById('universalModalOverlay');
                 if (overlay) overlay.classList.add('hidden');
+                setTimeout(repositionCompanionAwayFromContent, 40);
             }
 
             function syncBalanceAndSave() {
@@ -5424,8 +5588,9 @@
                 });
             }
 
-            // ==================== ASSISTENTE POR VOZ MILLYNHA / JARVIS + BALÃO HQ/RPG ====================
+            // ==================== ASSISTENTE POR VOZ MILLYNHA / JARVIS + BALÃO SOB DEMANDA ====================
             function stopRecognitionOnly() {
+                isListeningNow = false;
                 try {
                     if (activeRecognition) {
                         var rec = activeRecognition;
@@ -5438,10 +5603,12 @@
                 } catch (e) {}
                 var ring = document.getElementById('voiceOrbRing');
                 if (ring) ring.classList.add('hidden');
+                renderCompanionVisuals();
             }
 
             function stopAllSpeechImmediately(showConfirmation) {
                 isSpeakingNow = false;
+                isListeningNow = false;
                 voiceSessionActive = false;
                 voiceFlow = { active: false, type: '', step: '', data: {} };
                 try {
@@ -5452,6 +5619,9 @@
                 var title = document.getElementById('voiceStatusTitle');
                 if (orb) orb.classList.remove('orb-speaking');
                 if (title) title.textContent = 'APERTE PARA FALAR';
+                if (companionState.reactionMode !== 'permanent') {
+                    companionState.bubbleOpen = false;
+                }
                 renderCompanionVisuals();
                 if (showConfirmation) {
                     notify(getCompanionName() + ' interrompido.');
@@ -5494,7 +5664,7 @@
                 }
             }
 
-            function speakReply(text, keepConversationTurn) {
+            function speakReply(text, keepConversationTurn, openBubbleWithReply) {
                 lastSpokenText = String(text || '');
                 var box = document.getElementById('voiceTranscriptBox');
                 var content = document.getElementById('voiceTranscriptContent');
@@ -5503,7 +5673,9 @@
                     content.textContent = lastSpokenText;
                 }
 
-                showCompanionBubble(lastSpokenText, !!keepConversationTurn);
+                if (openBubbleWithReply !== false) {
+                    showCompanionBubble(lastSpokenText, !!keepConversationTurn);
+                }
 
                 try {
                     if ('speechSynthesis' in window) {
@@ -5562,20 +5734,20 @@
                     if (voiceFlow.step === 'exp_desc') {
                         voiceFlow.data.description = q.trim();
                         voiceFlow.step = 'exp_amount';
-                        speakReply('Anotado: ' + voiceFlow.data.description + '. Qual é o valor da conta em reais?', true);
+                        speakReply('Anotado: ' + voiceFlow.data.description + '. Qual é o valor da conta em reais?', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_amount') {
                         var amt = parseSpokenMoneyBR(q);
                         if (amt === null || isNaN(amt) || amt < 0) {
-                            speakReply('Não entendi o valor. Diga qualquer valor a partir de 0 reais, por exemplo: 5 reais ou 150 reais.', true);
+                            speakReply('Não entendi o valor. Diga qualquer valor a partir de 0 reais, por exemplo: 5 reais ou 150 reais.', true, true);
                             return;
                         }
                         voiceFlow.data.amount = amt;
                         voiceFlow.step = 'exp_category';
                         var catList = Array.isArray(state.profile.categories) ? state.profile.categories : [];
                         var catNames = catList.length > 0 ? catList.map(function (c) { return c.name; }).join(', ') : 'nenhuma criada ainda, basta dizer o nome da nova categoria';
-                        speakReply('Valor de ' + formatBRLPlain(amt) + '. Em qual categoria devo cadastrar? Suas categorias são: ' + catNames + '.', true);
+                        speakReply('Valor de ' + formatBRLPlain(amt) + '. Em qual categoria devo cadastrar? Suas categorias são: ' + catNames + '.', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_category') {
@@ -5589,14 +5761,14 @@
                         }
                         voiceFlow.data.category = foundCat;
                         voiceFlow.step = 'exp_card';
-                        speakReply('Categoria ' + foundCat.icon + ' ' + foundCat.name + '. Essa conta foi passada em algum cartão de crédito? Se sim, diga o nome do cartão, ou diga Não.', true);
+                        speakReply('Categoria ' + foundCat.icon + ' ' + foundCat.name + '. Essa conta foi passada em algum cartão de crédito? Se sim, diga o nome do cartão, ou diga Não.', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_card') {
                         if (nq === 'nao' || nq === 'nenhum' || nq === 'direto') {
                             voiceFlow.data.card = null;
                             voiceFlow.step = 'exp_installments';
-                            speakReply('Ok, conta direta. Essa conta é recorrente todo mês, parcelada ou única? Diga Recorrente, 1 para única ou o número de parcelas.', true);
+                            speakReply('Ok, conta direta. Essa conta é recorrente todo mês, parcelada ou única? Diga Recorrente, 1 para única ou o número de parcelas.', true, true);
                         } else {
                             var cardName = q.trim();
                             var foundCard = (state.profile.creditCards || []).find(function (c) { return normalizeKey(c.name) === normalizeKey(cardName); });
@@ -5606,7 +5778,7 @@
                             }
                             voiceFlow.data.card = foundCard;
                             voiceFlow.step = 'exp_installments';
-                            speakReply('Cartão ' + foundCard.name + '. É recorrente mensal, única ou em quantas parcelas?', true);
+                            speakReply('Cartão ' + foundCard.name + '. É recorrente mensal, única ou em quantas parcelas?', true, true);
                         }
                         return;
                     }
@@ -5615,13 +5787,13 @@
                             voiceFlow.data.isRecurring = true;
                             voiceFlow.data.installments = 12;
                             voiceFlow.step = 'exp_paid';
-                            speakReply('Conta recorrente mensal configurada! A deste mês já está paga? Responda Sim ou Não.', true);
+                            speakReply('Conta recorrente mensal configurada! A deste mês já está paga? Responda Sim ou Não.', true, true);
                         } else {
                             var mInst = q.match(/(\d+)/);
                             voiceFlow.data.isRecurring = false;
                             voiceFlow.data.installments = mInst ? Math.max(1, Math.min(36, parseInt(mInst[1], 10))) : 1;
                             voiceFlow.step = 'exp_paid';
-                            speakReply('Serão ' + voiceFlow.data.installments + ' parcela(s). A primeira parcela já está paga? Responda Sim ou Não.', true);
+                            speakReply('Serão ' + voiceFlow.data.installments + ' parcela(s). A primeira parcela já está paga? Responda Sim ou Não.', true, true);
                         }
                         return;
                     }
@@ -5630,7 +5802,7 @@
                         voiceFlow.data.paid = isPaid;
                         if (isPaid) {
                             voiceFlow.step = 'exp_source';
-                            speakReply('De qual saldo você está pagando essa conta? Diga: Salário, Vendas ou Sodexo.', true);
+                            speakReply('De qual saldo você está pagando essa conta? Diga: Salário, Vendas ou Sodexo.', true, true);
                             return;
                         }
                         finalizeVoiceExpense('salary');
@@ -5653,25 +5825,25 @@
                         else if (nq.indexOf('outro') > -1) nat = 'other_income';
                         voiceFlow.data.nature = nat;
                         voiceFlow.step = 'rec_desc';
-                        speakReply('Natureza: ' + getReceiptNatureLabel({ nature: nat }) + '. Qual é a descrição deste lançamento?', true);
+                        speakReply('Natureza: ' + getReceiptNatureLabel({ nature: nat }) + '. Qual é a descrição deste lançamento?', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_desc') {
                         voiceFlow.data.description = q.trim();
                         voiceFlow.step = 'rec_amount';
-                        speakReply('Qual é o valor total em reais?', true);
+                        speakReply('Qual é o valor total em reais?', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_amount') {
                         var rAmt = parseSpokenMoneyBR(q);
                         if (rAmt === null || isNaN(rAmt) || rAmt < 0) {
-                            speakReply('Não entendi o valor. Informe qualquer valor a partir de 0 reais, por exemplo: 5 reais.', true);
+                            speakReply('Não entendi o valor. Informe qualquer valor a partir de 0 reais, por exemplo: 5 reais.', true, true);
                             return;
                         }
                         voiceFlow.data.amount = rAmt;
                         if (voiceFlow.data.nature === 'sale') {
                             voiceFlow.step = 'rec_sale_down';
-                            speakReply('Teve algum valor de entrada na venda? Diga o valor ou diga Não.', true);
+                            speakReply('Teve algum valor de entrada na venda? Diga o valor ou diga Não.', true, true);
                             return;
                         }
                         finalizeVoiceReceipt();
@@ -5681,7 +5853,7 @@
                         var dp = parseSpokenMoneyBR(q);
                         voiceFlow.data.downPayment = (nq === 'nao' || nq === 'nenhum' || dp === null) ? 0 : dp;
                         voiceFlow.step = 'rec_sale_card';
-                        speakReply('O restante foi no cartão de crédito? Se sim, diga o nome do cartão, ou diga À vista.', true);
+                        speakReply('O restante foi no cartão de crédito? Se sim, diga o nome do cartão, ou diga À vista.', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_sale_card') {
@@ -5699,7 +5871,7 @@
                         }
                         voiceFlow.data.card = fCard;
                         voiceFlow.step = 'rec_sale_inst';
-                        speakReply('Cartão ' + fCard.name + '. Em quantas parcelas foi essa venda?', true);
+                        speakReply('Cartão ' + fCard.name + '. Em quantas parcelas foi essa venda?', true, true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_sale_inst') {
@@ -5763,7 +5935,7 @@
                 syncBalanceAndSave();
                 renderAll();
                 voiceFlow = { active: false, type: '', step: '', data: {} };
-                speakReply('Pronto! Conta "' + d.description + '" de ' + formatBRLPlain(d.amount) + ' cadastrada em ' + d.category.name + ' com sucesso!', false);
+                speakReply('Pronto! Conta "' + d.description + '" de ' + formatBRLPlain(d.amount) + ' cadastrada em ' + d.category.name + ' com sucesso!', false, true);
             }
 
             function finalizeVoiceReceipt() {
@@ -5785,7 +5957,7 @@
                     syncBalanceAndSave();
                     renderAll();
                     voiceFlow = { active: false, type: '', step: '', data: {} };
-                    speakReply('Recebimento de ' + formatBRLPlain(d.amount) + ' (' + getReceiptNatureLabel(d) + ') registrado e somado ao seu saldo!', false);
+                    speakReply('Recebimento de ' + formatBRLPlain(d.amount) + ' (' + getReceiptNatureLabel(d) + ') registrado e somado ao seu saldo!', false, true);
                     return;
                 }
 
@@ -5880,7 +6052,7 @@
                 syncBalanceAndSave();
                 renderAll();
                 voiceFlow = { active: false, type: '', step: '', data: {} };
-                speakReply('Venda de ' + formatBRLPlain(d.amount) + ' registrada com sucesso!', false);
+                speakReply('Venda de ' + formatBRLPlain(d.amount) + ' registrada com sucesso!', false, true);
             }
 
             function handleAssistantPrompt(rawPrompt) {
@@ -5893,15 +6065,28 @@
                     return;
                 }
 
+                // Comandos de voz para chamar ou dispensar Millynha / Jarvis (todos os usuários)
+                if (nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('volta_aqui') > -1 || nq.indexOf('venha_aqui') > -1 || nq.indexOf('vem_aqui') > -1 || nq.indexOf('cade_voce') > -1 || nq.indexOf('oi_millynha') > -1 || nq.indexOf('oi_milinha') > -1 || nq.indexOf('oi_jarvis') > -1) {
+                    var reqPersona = (nq.indexOf('jarvis') > -1) ? 'jarvis' : ((nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1) ? 'millynha' : null);
+                    recallCompanionByVoice(reqPersona);
+                    return;
+                }
+
+                if ((nq.indexOf('pode_ir') > -1 || nq.indexOf('vai_embora') > -1 || nq.indexOf('va_embora') > -1 || nq.indexOf('pode_descansar') > -1 || nq.indexOf('esconder') > -1 || nq.indexOf('sumir') > -1 || nq.indexOf('fechar_avatar') > -1 || nq.indexOf('fechar_mascote') > -1) && !voiceFlow.active) {
+                    dismissCompanionByVoice();
+                    return;
+                }
+
                 if (voiceFlow.active) {
                     processGuidedVoiceFlow(q);
                     return;
                 }
 
+                // Perguntas sobre clima / tempo
                 if (nq.indexOf('tempo') > -1 || nq.indexOf('clima') > -1 || nq.indexOf('chov') > -1 || nq.indexOf('calor') > -1 || nq.indexOf('frio') > -1 || nq.indexOf('nublad') > -1 || nq.indexOf('sol') > -1) {
                     var w = companionState.weather;
                     var tInfo = getTimePeriodGreeting();
-                    speakReply(tInfo.greeting + '! Hoje o tempo está ' + w.label.toLowerCase() + ' com temperatura em torno de ' + w.tempC + ' graus.', false);
+                    speakReply(tInfo.greeting + '! Hoje o tempo está ' + w.label.toLowerCase() + ' com temperatura em torno de ' + w.tempC + ' graus.', false, true);
                     return;
                 }
 
@@ -5918,38 +6103,38 @@
                 if (nq.indexOf('cadastr') > -1 && (nq.indexOf('receb') > -1 || nq.indexOf('venda') > -1 || nq.indexOf('salari') > -1 || nq.indexOf('sodexo') > -1) || nq.indexOf('registrar_venda') > -1) {
                     if (!checkPermissionAllowed('blockReceipts', 'Cadastrar Recebimento / Venda')) return;
                     voiceFlow = { active: true, type: 'receipt', step: 'rec_nature', data: {} };
-                    speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?', true);
+                    speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?', true, true);
                     return;
                 }
 
                 if (nq.indexOf('cadastr') > -1 || nq.indexOf('nova_conta') > -1 || nq.indexOf('lancar_conta') > -1) {
                     if (!checkPermissionAllowed('blockExpenses', 'Cadastrar Conta')) return;
                     voiceFlow = { active: true, type: 'expense', step: 'exp_desc', data: {} };
-                    speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?', true);
+                    speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?', true, true);
                     return;
                 }
 
                 if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
                     if (audit.openItemsMonth.length === 0) {
-                        speakReply('Você não tem nenhuma conta em aberto neste período (' + getActivePeriodLabel() + ')!', false);
+                        speakReply('Você não tem nenhuma conta em aberto neste período (' + getActivePeriodLabel() + ')!', false, true);
                     } else {
                         var names = audit.openItemsMonth.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRLPlain(x.amount) + ')'; }).join(', ');
-                        speakReply('Neste período você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRLPlain(audit.totalOpenMonth) + ': ' + names + '.', false);
+                        speakReply('Neste período você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRLPlain(audit.totalOpenMonth) + ': ' + names + '.', false, true);
                     }
                     return;
                 }
 
                 if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1 || nq.indexOf('quanto_tenho') > -1) {
-                    speakReply('Seu Total em Caixa é ' + formatBRLPlain(cashNow) + '. Salário: ' + formatBRLPlain(salNow) + ', Vendas Recebidas: ' + formatBRLPlain(salesNow) + ', Sodexo: ' + formatBRLPlain(sodexoNow) + '.', false);
+                    speakReply('Seu Total em Caixa é ' + formatBRLPlain(cashNow) + '. Salário: ' + formatBRLPlain(salNow) + ', Vendas Recebidas: ' + formatBRLPlain(salesNow) + ', Sodexo: ' + formatBRLPlain(sodexoNow) + '.', false, true);
                     return;
                 }
 
                 if (nq.indexOf('dolar') > -1 || nq.indexOf('selic') > -1 || nq.indexOf('cotac') > -1) {
-                    speakReply('Hoje o Dólar Comercial está em ' + marketIndicators.usd + ', Euro em ' + marketIndicators.eur + ' e a Taxa Selic em ' + marketIndicators.selic + ' ao ano.', false);
+                    speakReply('Hoje o Dólar Comercial está em ' + marketIndicators.usd + ', Euro em ' + marketIndicators.eur + ' e a Taxa Selic em ' + marketIndicators.selic + ' ao ano.', false, true);
                     return;
                 }
 
-                speakReply('Eu sou ' + getCompanionName() + '! Posso cadastrar contas ou recebimentos passo a passo, informar seu saldo, listar contas em aberto ou dizer como está o tempo hoje.', false);
+                speakReply('Eu sou ' + getCompanionName() + '! Posso cadastrar contas ou recebimentos passo a passo, informar seu saldo, listar contas em aberto ou dizer como está o tempo hoje.', false, true);
             }
 
             function startPushToTalkListening(forStopInterruptOnly) {
@@ -5971,8 +6156,14 @@
                 var title = document.getElementById('voiceStatusTitle');
 
                 rec.onstart = function () {
+                    isListeningNow = true;
                     if (ring) ring.classList.remove('hidden');
                     if (title && !isSpeakingNow) title.textContent = 'OUVINDO VOCÊ...';
+                    if (!forStopInterruptOnly) {
+                        showCompanionBubble('Estou ouvindo você...', true);
+                    } else {
+                        renderCompanionVisuals();
+                    }
                 };
 
                 rec.onresult = function (e) {
@@ -6006,7 +6197,9 @@
 
                 rec.onend = function () {
                     activeRecognition = null;
+                    isListeningNow = false;
                     if (ring) ring.classList.add('hidden');
+                    renderCompanionVisuals();
                     if (isSpeakingNow && voiceSessionActive) {
                         setTimeout(function () {
                             if (isSpeakingNow && voiceSessionActive) startPushToTalkListening(true);
@@ -6034,7 +6227,7 @@
                     var greetingMsg = tInfo.greeting + ', ' + targetUserObj.name + '! Eu sou ' + getCompanionName() + ', seu assistente financeiro. '
                         + (fEval.alertText ? fEval.alertText : 'Como posso ajudar hoje?');
                     setTimeout(function () {
-                        speakReply(greetingMsg, false);
+                        speakReply(greetingMsg, false, companionState.reactionMode === 'permanent');
                     }, 180);
                 }
             }
@@ -6419,7 +6612,7 @@
                     } else if (act === 'stop-all-speech') {
                         stopAllSpeechImmediately(true);
                     } else if (act === 'replay-last-speech') {
-                        if (lastSpokenText) speakReply(lastSpokenText, false);
+                        if (lastSpokenText) speakReply(lastSpokenText, false, true);
                     } else if (act === 'stop-impersonation') {
                         if (state.loggedInUser) switchActiveProfile(state.loggedInUser, false);
                     } else if (act === 'cycle-font-size') {
