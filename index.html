@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -104,7 +105,7 @@
 </head>
 <body class="app-surface-bg text-slate-900 select-none">
 
-    <!-- ==================== BANNER DE FEEDBACK NÃO BLOQUEANTE (SUBSTITUI ALERT) ==================== -->
+    <!-- ==================== TOAST DE FEEDBACK NÃO BLOQUEANTE ==================== -->
     <div id="zyonToastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] sm:max-w-md bg-[#03150d] border border-emerald-400/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-extrabold">
         <span class="text-emerald-400 text-base">●</span>
         <span id="zyonToastMessage" class="leading-snug">Operação concluída</span>
@@ -781,11 +782,11 @@
                         </div>
                     </div>
 
-                    <!-- DETALHAMENTO MINUCIOSO DO CONTADOR (ITEM POR ITEM) -->
+                    <!-- DETALHAMENTO MINUCIOSO DO CONTADOR (ITEM POR ITEM - UNIFORME PARA TODOS) -->
                     <div id="balanceAuditBox" class="bg-[#020d08]/95 border border-emerald-500/35 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📊 Detalhamento do Contador (Item a Item)</span>
-                            <button type="button" data-action="toggle-audit-details"
+                            <button type="button" data-action="toggle-audit-details" id="btnToggleAuditDetails"
                                 class="text-[10px] font-extrabold text-emerald-300 underline cursor-pointer">
                                 Ver Extrato Detalhado
                             </button>
@@ -806,7 +807,7 @@
                         </button>
                     </div>
 
-                    <!-- Lista Recolhível de Salários & Entradas Recebidas -->
+                    <!-- Lista Recolhível de Salários & Entradas Recebidas com Botão Detalhes -->
                     <div class="bg-[#020d08]/80 border border-emerald-500/25 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <button type="button" data-action="toggle-overview-receipts-collapse"
@@ -853,7 +854,7 @@
                 </div>
             </section>
 
-            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO -->
+            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (COMPLETO & DETALHADO PARA TODOS) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -862,7 +863,7 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-slate-900 truncate">3. Cartões de Crédito</h3>
-                            <p class="text-[11px] text-slate-500 truncate">Prévia compacta e detalhes sob demanda</p>
+                            <p class="text-[11px] text-slate-500 truncate">Faturas, parcelas, limites e detalhamento completo</p>
                         </div>
                     </button>
                     <button type="button" data-action="open-new-card"
@@ -899,7 +900,7 @@
                 </div>
             </section>
 
-            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (100% DAS CONTAS VISÍVEIS) -->
+            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (RESUMO CLARO + DETALHES POR CONTA PARA TODOS) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="categoriesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -1037,6 +1038,7 @@
                 auditDetailsExpanded: false,
                 expandedCardItems: {},
                 expandedReceiptItems: {},
+                expandedExpenseItems: {},
                 profile: {
                     profileId: '',
                     profileName: '',
@@ -1133,6 +1135,12 @@
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;');
+            }
+
+            function getCategoryNameById(catId) {
+                var cats = (state.profile.categories && state.profile.categories.length > 0) ? state.profile.categories : DEFAULT_CATEGORIES;
+                var found = cats.find(function (c) { return c.id === catId; });
+                return found ? ((found.icon || smartCategoryIcon(found.name)) + ' ' + found.name) : 'Sem categoria';
             }
 
             function getDefaultProfileForUser(user) {
@@ -1289,7 +1297,7 @@
                 });
             }
 
-            // AUDITORIA MINUCIOSA DO CONTADOR (SEM DUPLA CONTAGEM E PRESERVANDO JOABE INTACTO)
+            // AUDITORIA UNIFORME DO CONTADOR PARA TODOS OS USUÁRIOS (SEM DISTINÇÃO DE NOME)
             function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
@@ -1298,9 +1306,9 @@
                 var paidItems = [];
                 var openItems = [];
 
-                var totalReceived = 0;
-                var totalSalary = 0;
-                var totalSales = 0;
+                var totalReceivedTx = 0;
+                var totalSalaryTx = 0;
+                var totalSalesTx = 0;
                 var totalPaid = 0;
                 var totalOpen = 0;
 
@@ -1316,9 +1324,9 @@
                     var inPeriod = matchesSelectedPeriod(t.date);
 
                     if (isIncome) {
-                        totalReceived += val;
-                        if (t.type === 'sale') totalSales += val;
-                        else totalSalary += val;
+                        totalReceivedTx += val;
+                        if (t.type === 'sale') totalSalesTx += val;
+                        else totalSalaryTx += val;
                         if (inPeriod) receivedMonth += val;
                         incomeItems.push({
                             title: t.description || t.title || 'Entrada / Recebimento',
@@ -1369,7 +1377,7 @@
                 });
 
                 var manualPool = parseMoney(state.profile.salaryBalance) + parseMoney(state.profile.salesBalance);
-                var effectiveReceived = totalReceived > 0 ? totalReceived : (manualPool > 0 ? manualPool : parseMoney(state.profile.balance));
+                var effectiveReceived = totalReceivedTx > 0 ? totalReceivedTx : (manualPool > 0 ? manualPool : parseMoney(state.profile.balance));
                 var auditedNetCash = Math.round((effectiveReceived - totalPaid) * 100) / 100;
 
                 return {
@@ -1377,9 +1385,9 @@
                     paidItems: paidItems,
                     openItems: openItems,
                     effectiveReceived: effectiveReceived,
-                    totalReceivedTx: totalReceived,
-                    totalSalary: totalSalary,
-                    totalSales: totalSales,
+                    totalReceivedTx: totalReceivedTx,
+                    totalSalaryTx: totalSalaryTx,
+                    totalSalesTx: totalSalesTx,
                     totalPaid: totalPaid,
                     totalOpen: totalOpen,
                     auditedNetCash: auditedNetCash,
@@ -1407,17 +1415,13 @@
                 if (subProfile) subProfile.textContent = state.currentUser.name + ' • ' + periodText;
 
                 var audit = computeDetailedAccountantAudit();
-                var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
-                var isJoabe = (nk === 'joabe');
+                var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
+                    || (state.profile.creditCards && state.profile.creditCards.length > 0);
+                var cashToShow = hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance);
 
-                // Preserva o saldo exato do Joabe sem alterar nada; para Anúbia e demais perfis aplica o saldo auditado real
-                var cashToShow = isJoabe
-                    ? (Number(state.profile.balance) || audit.auditedNetCash)
-                    : audit.auditedNetCash;
-
-                if (!isJoabe && Math.abs((Number(state.profile.balance) || 0) - audit.auditedNetCash) >= 0.01) {
+                if (hasAnyMovement && Math.abs((Number(state.profile.balance) || 0) - audit.auditedNetCash) >= 0.01) {
                     state.profile.balance = audit.auditedNetCash;
-                    saveProfileState(true);
+                    saveProfileState(false);
                 }
 
                 var elMainCash = document.getElementById('mainCashNowDisplay');
@@ -1440,10 +1444,17 @@
                 var elMgmtLeft = document.getElementById('mgmtTotalLeftDisplay');
                 var elOverviewLabel = document.getElementById('overviewPeriodLabel');
 
+                var salDisplayVal = parseMoney(state.profile.salaryBalance) > 0
+                    ? parseMoney(state.profile.salaryBalance)
+                    : Math.max(0, (audit.totalSalaryTx || audit.effectiveReceived) - audit.totalPaid);
+                var salesDisplayVal = parseMoney(state.profile.salesBalance) > 0
+                    ? parseMoney(state.profile.salesBalance)
+                    : audit.totalSalesTx;
+
                 if (elOverviewLabel) elOverviewLabel.textContent = periodText;
                 if (elMgmtCash) elMgmtCash.textContent = formatBRL(cashToShow);
-                if (elMgmtSal) elMgmtSal.textContent = formatBRL(isJoabe ? (parseMoney(state.profile.salaryBalance) || cashToShow) : Math.max(0, (audit.totalSalary || audit.effectiveReceived) - audit.totalPaid));
-                if (elMgmtSales) elMgmtSales.textContent = formatBRL(isJoabe ? parseMoney(state.profile.salesBalance) : audit.totalSales);
+                if (elMgmtSal) elMgmtSal.textContent = formatBRL(salDisplayVal);
+                if (elMgmtSales) elMgmtSales.textContent = formatBRL(salesDisplayVal);
                 if (elMgmtHas) elMgmtHas.textContent = formatBRL(audit.receivedMonth || audit.effectiveReceived);
                 if (elMgmtSpent) elMgmtSpent.textContent = formatBRL(audit.totalPaid);
                 if (elMgmtLeft) elMgmtLeft.textContent = formatBRL(cashToShow);
@@ -1451,6 +1462,10 @@
                 // Detalhamento minucioso do contador item a item
                 var auditTextEl = document.getElementById('balanceAuditSummaryText');
                 var auditBreakdownEl = document.getElementById('balanceAuditBreakdownList');
+                var btnToggleAudit = document.getElementById('btnToggleAuditDetails');
+                if (btnToggleAudit) {
+                    btnToggleAudit.textContent = state.auditDetailsExpanded ? 'Ocultar Extrato' : 'Ver Extrato Detalhado';
+                }
                 if (auditTextEl) {
                     auditTextEl.innerHTML = 'Entradas contabilizadas: <strong class="text-emerald-400">' + formatBRL(audit.effectiveReceived) + '</strong>'
                         + ' &minus; Contas pagas (' + audit.paidItems.length + ' itens): <strong class="text-rose-400">' + formatBRL(audit.totalPaid) + '</strong>'
@@ -1496,8 +1511,12 @@
 
             function renderReceiptsList() {
                 var container = document.getElementById('overviewReceiptsList');
+                var btnScope = document.getElementById('btnToggleAllReceiptsScope');
                 if (!container) return;
                 container.classList.toggle('hidden', !state.overviewReceiptsExpanded);
+                if (btnScope) {
+                    btnScope.textContent = state.overviewReceiptsAllScope ? 'Filtrar mês atual' : 'Ver todos os meses';
+                }
 
                 var txs = (state.profile.transactions || []).filter(function (t) {
                     var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
@@ -1518,14 +1537,18 @@
                         + '<p class="text-xs font-extrabold text-white truncate">' + escapeHtml(t.description || 'Recebimento') + '</p>'
                         + '<p class="text-[11px] text-emerald-300">' + formatBRL(t.amount) + ' • ' + formatDateBR(t.date) + '</p>'
                         + '</div>'
-                        + '<button type="button" data-toggle-receipt-item="' + escapeHtml(t.id) + '" class="bg-emerald-950 border border-emerald-500/35 text-emerald-200 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
+                        + '<button type="button" data-toggle-receipt-item="' + escapeHtml(t.id) + '" class="bg-emerald-950 border border-emerald-500/35 text-emerald-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer flex-shrink-0">'
                         + (exp ? 'Ocultar' : 'Detalhes')
                         + '</button>'
                         + '</div>'
                         + (exp ? (
-                            '<div class="pt-1.5 border-t border-emerald-500/20 flex items-center justify-between text-[11px] text-emerald-200">'
-                            + '<span>Tipo: ' + (t.type === 'sale' ? 'Venda / Extra' : 'Salário / Renda') + '</span>'
-                            + '<button type="button" data-delete-tx="' + escapeHtml(t.id) + '" class="font-bold text-rose-400 hover:text-rose-300 cursor-pointer">Excluir</button>'
+                            '<div class="pt-2 border-t border-emerald-500/20 text-[11px] text-emerald-100 space-y-1.5">'
+                            + '<p>Modalidade: <strong>' + (t.type === 'sale' ? 'Venda / Entrada Extra' : 'Salário / Renda Principal') + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong></p>'
+                            + (t.notes ? '<p>Obs: ' + escapeHtml(t.notes) + '</p>' : '')
+                            + '<div class="flex items-center gap-2 pt-1">'
+                            + '<button type="button" data-edit-receipt="' + escapeHtml(t.id) + '" class="bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>'
+                            + '<button type="button" data-delete-tx="' + escapeHtml(t.id) + '" class="bg-rose-900/80 hover:bg-rose-800 text-rose-200 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
+                            + '</div>'
                             + '</div>'
                         ) : '')
                         + '</div>';
@@ -1544,49 +1567,57 @@
                     var cur = parseMoney(g.currentAmount);
                     var tgt = Math.max(1, parseMoney(g.targetAmount));
                     var pct = Math.min(100, Math.round((cur / tgt) * 100));
-                    return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">'
+                    return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">'
                         + '<div class="flex items-center justify-between gap-2">'
-                        + '<span class="text-xs font-extrabold text-slate-900">' + escapeHtml(g.title || 'Objetivo') + '</span>'
+                        + '<span class="text-xs font-extrabold text-slate-900">🎯 ' + escapeHtml(g.title || 'Objetivo') + '</span>'
                         + '<span class="text-xs font-black text-emerald-700">' + pct + '%</span>'
                         + '</div>'
                         + '<div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-600" style="width:' + pct + '%"></div></div>'
                         + '<div class="flex items-center justify-between text-[11px] text-slate-600">'
-                        + '<span>Guardado: ' + formatBRL(cur) + ' / Meta: ' + formatBRL(tgt) + '</span>'
+                        + '<span>Guardado: <strong>' + formatBRL(cur) + '</strong> / Meta: <strong>' + formatBRL(tgt) + '</strong></span>'
+                        + '<div class="flex items-center gap-2">'
+                        + '<button type="button" data-add-goal-value="' + escapeHtml(g.id) + '" class="bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-lg cursor-pointer">+ Guardar</button>'
                         + '<button type="button" data-delete-goal="' + escapeHtml(g.id) + '" class="text-rose-600 font-bold cursor-pointer">Excluir</button>'
+                        + '</div>'
                         + '</div>'
                         + '</div>';
                 }).join('');
             }
 
+            // 3º BLOCO: CARTÕES DE CRÉDITO COMPLETO E DETALHADO PARA TODOS OS USUÁRIOS
             function renderCreditCardsList() {
                 var container = document.getElementById('creditCardsContainer');
                 if (!container) return;
                 var cards = state.profile.creditCards || [];
                 if (cards.length === 0) {
-                    container.innerHTML = '<p class="text-xs text-slate-500">Nenhum cartão de crédito cadastrado.</p>';
+                    container.innerHTML = '<p class="text-xs text-slate-500">Nenhum cartão de crédito cadastrado. Toque em "+ Novo Cartão" para começar.</p>';
                     return;
                 }
 
                 container.innerHTML = cards.map(function (card) {
                     var items = Array.isArray(card.items) ? card.items : [];
                     var openTotal = 0;
+                    var paidTotal = 0;
                     items.forEach(function (it) {
                         var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
-                        if (!isPaid) openTotal += parseMoney(it.amount);
+                        if (isPaid) paidTotal += parseMoney(it.amount);
+                        else openTotal += parseMoney(it.amount);
                     });
                     var limit = parseMoney(card.limit);
                     var available = Math.max(0, limit - openTotal);
+                    var usedPct = limit > 0 ? Math.min(100, Math.round((openTotal / limit) * 100)) : 0;
 
                     var itemsHtml = items.length === 0
-                        ? '<p class="text-[11px] text-slate-400">Sem lançamentos neste cartão.</p>'
+                        ? '<p class="text-[11px] text-slate-400 py-1">Nenhuma compra ou parcela lançada neste cartão.</p>'
                         : items.map(function (it) {
                             var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
                             var expanded = !!state.expandedCardItems[it.id];
+                            var instText = it.installmentLabel || (it.installments ? ('1/' + it.installments) : '1/1');
                             return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">'
                                 + '<div class="flex items-center justify-between gap-2">'
                                 + '<div class="min-w-0">'
-                                + '<p class="text-xs font-extrabold text-slate-900 truncate">' + (isPaid ? '✅ ' : '') + escapeHtml(it.description || 'Compra') + '</p>'
-                                + '<p class="text-[11px] font-semibold text-slate-600">' + formatBRL(it.amount) + ' • ' + formatDateBR(it.date) + '</p>'
+                                + '<p class="text-xs font-extrabold text-slate-900 truncate">' + (isPaid ? '✅ ' : '⏳ ') + escapeHtml(it.description || 'Compra no cartão') + '</p>'
+                                + '<p class="text-[11px] font-semibold text-slate-600">' + formatBRL(it.amount) + ' • ' + formatDateBR(it.date) + ' • Parc. ' + escapeHtml(instText) + '</p>'
                                 + '</div>'
                                 + '<button type="button" data-toggle-card-item="' + escapeHtml(it.id) + '" class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer flex-shrink-0">'
                                 + (expanded ? 'Ocultar' : 'Detalhes')
@@ -1594,25 +1625,48 @@
                                 + '</div>'
                                 + (expanded ? (
                                     '<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1.5">'
-                                    + '<p>Parcelas: <strong>' + escapeHtml(it.installmentLabel || '1/1') + '</strong> • Situação: <strong>' + (isPaid ? 'Pago' : 'Em aberto') + '</strong></p>'
-                                    + '<div class="flex items-center gap-2 pt-1">'
-                                    + (!isPaid ? '<button type="button" data-pay-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '')
-                                    + '<button type="button" data-delete-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
+                                    + '<div class="grid grid-cols-2 gap-1 bg-slate-50 rounded-lg p-2">'
+                                    + '<span>Parcela: <strong>' + escapeHtml(instText) + '</strong></span>'
+                                    + '<span>Status: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago' : 'Em aberto') + '</strong></span>'
+                                    + '<span>Data: <strong>' + formatDateBR(it.date) + '</strong></span>'
+                                    + '<span>Origem: <strong>' + (it.linkedTxId ? 'Conta Vinculada' : 'Direto no Cartão') + '</strong></span>'
+                                    + '</div>'
+                                    + (it.notes ? '<p class="text-slate-700">Obs: ' + escapeHtml(it.notes) + '</p>' : '')
+                                    + '<div class="flex flex-wrap items-center gap-1.5 pt-1">'
+                                    + '<button type="button" data-toggle-pay-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press ' + (isPaid ? 'bg-amber-100 text-amber-900' : 'bg-emerald-600 text-white') + ' font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">'
+                                    + (isPaid ? '↺ Reabrir' : '✓ Pagar')
+                                    + '</button>'
+                                    + '<button type="button" data-edit-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press bg-slate-200 text-slate-800 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>'
+                                    + '<button type="button" data-delete-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
                                     + '</div>'
                                     + '</div>'
                                 ) : '')
                                 + '</div>';
                         }).join('');
 
-                    return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">'
-                        + '<div class="flex items-center justify-between gap-2">'
-                        + '<div>'
+                    return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">'
+                        + '<div class="flex items-start justify-between gap-2">'
+                        + '<div class="min-w-0">'
                         + '<h4 class="text-xs font-black text-slate-900 uppercase">💳 ' + escapeHtml(card.name || 'Cartão') + '</h4>'
-                        + '<p class="text-[11px] text-slate-600">Fatura aberta: <strong class="text-rose-600">' + formatBRL(openTotal) + '</strong> • Disponível: <strong class="text-emerald-700">' + formatBRL(available) + '</strong></p>'
+                        + '<p class="text-[11px] text-slate-600 mt-0.5">Limite Total: <strong>' + formatBRL(limit) + '</strong>' + (card.dueDay ? ' • Venc. dia <strong>' + escapeHtml(card.dueDay) + '</strong>' : '') + '</p>'
+                        + '<p class="text-[11px] text-slate-600">Fatura Aberta: <strong class="text-rose-600">' + formatBRL(openTotal) + '</strong> • Disponível: <strong class="text-emerald-700">' + formatBRL(available) + '</strong></p>'
                         + '</div>'
-                        + '<button type="button" data-delete-card="' + escapeHtml(card.id) + '" class="text-[11px] font-bold text-rose-600 cursor-pointer">Remover</button>'
+                        + '<div class="flex items-center gap-1.5 flex-shrink-0">'
+                        + '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="text-[11px] font-extrabold text-slate-700 bg-white border border-slate-200 px-2 py-1 rounded-lg cursor-pointer">Editar</button>'
+                        + '<button type="button" data-delete-card="' + escapeHtml(card.id) + '" class="text-[11px] font-bold text-rose-600 px-1.5 py-1 cursor-pointer">Remover</button>'
                         + '</div>'
-                        + '<div class="space-y-1.5">' + itemsHtml + '</div>'
+                        + '</div>'
+                        + (limit > 0 ? (
+                            '<div class="space-y-1">'
+                            + '<div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ' + (usedPct > 85 ? 'bg-rose-500' : 'bg-emerald-600') + '" style="width:' + usedPct + '%"></div></div>'
+                            + '<div class="flex justify-between text-[10px] text-slate-500"><span>Uso do limite: ' + usedPct + '%</span><span>Já pago neste cartão: ' + formatBRL(paidTotal) + '</span></div>'
+                            + '</div>'
+                        ) : '')
+                        + '<div class="grid grid-cols-2 gap-2">'
+                        + '<button type="button" data-add-card-item="' + escapeHtml(card.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">+ Lançar Compra</button>'
+                        + '<button type="button" data-pay-full-card="' + escapeHtml(card.id) + '" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">✓ Pagar Fatura Aberta</button>'
+                        + '</div>'
+                        + '<div class="space-y-1.5 pt-1">' + itemsHtml + '</div>'
                         + '</div>';
                 }).join('');
             }
@@ -1631,11 +1685,15 @@
                         + '<p class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(s.description || 'Venda') + '</p>'
                         + '<p class="text-[11px] text-amber-800 font-semibold">' + formatBRL(s.amount) + ' • ' + formatDateBR(s.date) + '</p>'
                         + '</div>'
+                        + '<div class="flex items-center gap-2">'
+                        + '<button type="button" data-edit-receipt="' + escapeHtml(s.id) + '" class="text-xs font-bold text-slate-700 cursor-pointer">Editar</button>'
                         + '<button type="button" data-delete-tx="' + escapeHtml(s.id) + '" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button>'
+                        + '</div>'
                         + '</div>';
                 }).join('');
             }
 
+            // 5º BLOCO: GASTOS & CATEGORIAS COM RESUMO CLARO + BOTÃO DETALHES EXPANSÍVEL EM CADA CONTA
             function renderCategoriesAndExpenses() {
                 var container = document.getElementById('categoriesListContainer');
                 var sub = document.getElementById('expensesScopeSubtitle');
@@ -1663,10 +1721,17 @@
                     return state.expenseScope === 'all' ? true : matchesSelectedPeriod(t.date);
                 });
 
+                var totalAllExpensesVal = allExpenses.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
+                var totalPaidVal = allExpenses.reduce(function (acc, item) {
+                    var p = (item.paid === true || item.status === 'paid' || item.status === 'Pago');
+                    return acc + (p ? parseMoney(item.amount) : 0);
+                }, 0);
+                var totalOpenVal = Math.max(0, totalAllExpensesVal - totalPaidVal);
+
                 if (sub) {
                     sub.textContent = (state.expenseScope === 'all')
-                        ? 'Exibindo 100% das contas cadastradas (' + allExpenses.length + ' contas)'
-                        : 'Filtrando apenas mês ' + state.periodMonth + '/' + state.periodYear + ' (' + allExpenses.length + ' contas)';
+                        ? '100% das contas (' + allExpenses.length + ') • Total: ' + formatBRL(totalAllExpensesVal)
+                        : 'Mês ' + state.periodMonth + '/' + state.periodYear + ' (' + allExpenses.length + ') • Total: ' + formatBRL(totalAllExpensesVal);
                 }
 
                 var knownCatIds = {};
@@ -1694,24 +1759,50 @@
                     });
                 }
 
-                container.innerHTML = groups.map(function (grp) {
+                var summaryBannerHtml = '<div class="grid grid-cols-3 gap-1.5 bg-slate-900 text-white rounded-2xl p-2.5 text-center">'
+                    + '<div><span class="block text-[9px] uppercase text-slate-400 font-bold">Total Geral</span><span class="text-xs font-black">' + formatBRL(totalAllExpensesVal) + '</span></div>'
+                    + '<div class="border-x border-slate-700"><span class="block text-[9px] uppercase text-emerald-400 font-bold">Já Pago</span><span class="text-xs font-black text-emerald-300">' + formatBRL(totalPaidVal) + '</span></div>'
+                    + '<div><span class="block text-[9px] uppercase text-amber-400 font-bold">Em Aberto</span><span class="text-xs font-black text-amber-300">' + formatBRL(totalOpenVal) + '</span></div>'
+                    + '</div>';
+
+                container.innerHTML = summaryBannerHtml + groups.map(function (grp) {
                     var totalCat = grp.items.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
                     var rows = grp.items.length === 0
                         ? '<p class="text-[11px] text-slate-400">Nenhuma conta nesta categoria.</p>'
                         : grp.items.map(function (tx) {
                             var isPaid = (tx.paid === true || tx.status === 'paid' || tx.status === 'Pago');
-                            return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2">'
+                            var exp = !!state.expandedExpenseItems[tx.id];
+                            return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">'
+                                + '<div class="flex items-center justify-between gap-2">'
                                 + '<div class="min-w-0">'
                                 + '<p class="text-xs font-extrabold text-slate-900 truncate">' + (isPaid ? '✅ ' : '⏳ ') + escapeHtml(tx.description || 'Conta') + '</p>'
-                                + '<p class="text-[11px] text-slate-600">' + formatBRL(tx.amount) + ' • ' + formatDateBR(tx.date) + (tx.cardName ? ' • 💳 ' + escapeHtml(tx.cardName) : '') + '</p>'
+                                + '<p class="text-[11px] text-slate-600">' + formatBRL(tx.amount) + ' • Venc.: <strong>' + formatDateBR(tx.date) + '</strong>' + (tx.cardName ? ' • 💳 ' + escapeHtml(tx.cardName) : '') + '</p>'
                                 + '</div>'
-                                + '<div class="flex items-center gap-1.5 flex-shrink-0">'
+                                + '<div class="flex items-center gap-1 flex-shrink-0">'
                                 + '<button type="button" data-toggle-pay-tx="' + escapeHtml(tx.id) + '" class="btn-press ' + (isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900') + ' text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
                                 + (isPaid ? 'Pago' : 'Pagar')
                                 + '</button>'
-                                + '<button type="button" data-edit-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-slate-100 text-slate-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">Editar</button>'
-                                + '<button type="button" data-delete-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-rose-50 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">X</button>'
+                                + '<button type="button" data-toggle-expense-item="' + escapeHtml(tx.id) + '" class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
+                                + (exp ? 'Ocultar' : 'Detalhes')
+                                + '</button>'
                                 + '</div>'
+                                + '</div>'
+                                + (exp ? (
+                                    '<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1.5">'
+                                    + '<div class="grid grid-cols-2 gap-1 bg-slate-50 rounded-lg p-2">'
+                                    + '<span>Data/Vencimento: <strong>' + formatDateBR(tx.date) + '</strong></span>'
+                                    + '<span>Situação: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago' : 'Em aberto') + '</strong></span>'
+                                    + '<span>Categoria: <strong>' + escapeHtml(getCategoryNameById(tx.categoryId)) + '</strong></span>'
+                                    + '<span>Cartão: <strong>' + (tx.cardName ? ('💳 ' + escapeHtml(tx.cardName)) : 'Conta direta') + '</strong></span>'
+                                    + (tx.installmentLabel ? '<span>Parcela: <strong>' + escapeHtml(tx.installmentLabel) + '</strong></span>' : '')
+                                    + '</div>'
+                                    + (tx.notes ? '<p class="text-slate-700">Observação: ' + escapeHtml(tx.notes) + '</p>' : '')
+                                    + '<div class="flex items-center gap-1.5 pt-1">'
+                                    + '<button type="button" data-edit-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-slate-200 text-slate-800 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar Conta</button>'
+                                    + '<button type="button" data-delete-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
+                                    + '</div>'
+                                    + '</div>'
+                                ) : '')
                                 + '</div>';
                         }).join('');
 
@@ -1775,6 +1866,16 @@
                 if (overlay) overlay.classList.add('hidden');
             }
 
+            function syncBalanceAndSave() {
+                var audit = computeDetailedAccountantAudit();
+                var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
+                    || (state.profile.creditCards && state.profile.creditCards.length > 0);
+                if (hasAnyMovement) {
+                    state.profile.balance = audit.auditedNetCash;
+                }
+                saveProfileState(true);
+            }
+
             function openExpenseFormModal(existingTx) {
                 var cats = (state.profile.categories && state.profile.categories.length > 0)
                     ? state.profile.categories
@@ -1806,8 +1907,14 @@
                     + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Categoria</label>'
                     + '<select id="formExpCat" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">' + catOptions + '</select></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Vincular a Cartão de Crédito (opcional)</label>'
+                    + '<div class="grid grid-cols-2 gap-2">'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Cartão de Crédito</label>'
                     + '<select id="formExpCard" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">' + cardOptions + '</select></div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Parcelas (ex: 1/3)</label>'
+                    + '<input type="text" id="formExpInst" value="' + escapeHtml(existingTx && existingTx.installmentLabel ? existingTx.installmentLabel : '1/1') + '" placeholder="1/1" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '</div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
+                    + '<input type="text" id="formExpNotes" value="' + escapeHtml(existingTx && existingTx.notes ? existingTx.notes : '') + '" placeholder="Detalhes adicionais..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer pt-1">'
                     + '<input type="checkbox" id="formExpPaid"' + (isPaid ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-600">'
                     + '<span>Esta conta já está PAGA (abater do saldo agora)</span>'
@@ -1824,6 +1931,8 @@
                             var date = normalizeDateStr(document.getElementById('formExpDate').value);
                             var catId = document.getElementById('formExpCat').value;
                             var cardId = document.getElementById('formExpCard').value;
+                            var instLabel = String(document.getElementById('formExpInst').value || '1/1').trim();
+                            var notes = String(document.getElementById('formExpNotes').value || '').trim();
                             var paid = document.getElementById('formExpPaid').checked;
 
                             if (!desc || amount <= 0) {
@@ -1842,6 +1951,8 @@
                                 categoryId: catId,
                                 cardId: chosenCard ? chosenCard.id : '',
                                 cardName: chosenCard ? chosenCard.name : '',
+                                installmentLabel: instLabel,
+                                notes: notes,
                                 paid: paid,
                                 status: paid ? 'paid' : 'open'
                             };
@@ -1852,6 +1963,13 @@
                                 state.profile.transactions.unshift(txObj);
                             }
 
+                            // Remove vínculo antigo se trocou de cartão
+                            (state.profile.creditCards || []).forEach(function (c) {
+                                if (!chosenCard || c.id !== chosenCard.id) {
+                                    c.items = (c.items || []).filter(function (it) { return it.linkedTxId !== txId; });
+                                }
+                            });
+
                             if (chosenCard) {
                                 chosenCard.items = Array.isArray(chosenCard.items) ? chosenCard.items : [];
                                 var existingCardItem = chosenCard.items.find(function (it) { return it.linkedTxId === txId; });
@@ -1859,6 +1977,8 @@
                                     existingCardItem.description = desc;
                                     existingCardItem.amount = amount;
                                     existingCardItem.date = date;
+                                    existingCardItem.installmentLabel = instLabel;
+                                    existingCardItem.notes = notes;
                                     existingCardItem.paid = paid;
                                     existingCardItem.status = paid ? 'paid' : 'open';
                                 } else {
@@ -1868,19 +1988,15 @@
                                         description: desc,
                                         amount: amount,
                                         date: date,
-                                        installmentLabel: '1/1',
+                                        installmentLabel: instLabel,
+                                        notes: notes,
                                         paid: paid,
                                         status: paid ? 'paid' : 'open'
                                     });
                                 }
                             }
 
-                            var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
-                            if (nk !== 'joabe') {
-                                var audit = computeDetailedAccountantAudit();
-                                state.profile.balance = audit.auditedNetCash;
-                            }
-                            saveProfileState(true);
+                            syncBalanceAndSave();
                             closeModal();
                             renderAll();
                             notify('Conta salva e sincronizada!');
@@ -1889,56 +2005,155 @@
                 });
             }
 
-            function openReceiptFormModal() {
-                var today = new Date().toISOString().slice(0, 10);
+            function openReceiptFormModal(existingRec) {
+                var today = existingRec ? normalizeDateStr(existingRec.date) : new Date().toISOString().slice(0, 10);
+                var curType = existingRec ? existingRec.type : 'salary';
                 var html = ''
                     + '<div class="space-y-3">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Tipo de Entrada</label>'
                     + '<select id="formRecType" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">'
-                    + '<option value="salary">Salário / Renda Principal</option>'
-                    + '<option value="sale">Venda / Entrada Extra</option>'
+                    + '<option value="salary"' + (curType !== 'sale' ? ' selected' : '') + '>Salário / Renda Principal</option>'
+                    + '<option value="sale"' + (curType === 'sale' ? ' selected' : '') + '>Venda / Entrada Extra</option>'
                     + '</select></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição</label>'
-                    + '<input type="text" id="formRecDesc" placeholder="Ex: Salário Mensal, Venda..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<input type="text" id="formRecDesc" value="' + escapeHtml(existingRec ? existingRec.description : '') + '" placeholder="Ex: Salário Mensal, Venda..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div class="grid grid-cols-2 gap-2">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor (R$)</label>'
-                    + '<input type="text" id="formRecAmount" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<input type="text" id="formRecAmount" value="' + (existingRec ? String(existingRec.amount).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Data</label>'
                     + '<input type="date" id="formRecDate" value="' + today + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '</div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
+                    + '<input type="text" id="formRecNotes" value="' + escapeHtml(existingRec && existingRec.notes ? existingRec.notes : '') + '" placeholder="Detalhes..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<button type="button" id="btnSaveReceiptForm" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md cursor-pointer">Salvar Recebimento</button>'
                     + '</div>';
 
-                openModal('Novo Recebimento / Venda', html, function () {
+                openModal(existingRec ? 'Editar Recebimento' : 'Novo Recebimento / Venda', html, function () {
                     document.getElementById('btnSaveReceiptForm').addEventListener('click', function () {
                         var type = document.getElementById('formRecType').value;
                         var desc = String(document.getElementById('formRecDesc').value || '').trim();
                         var amount = parseMoney(document.getElementById('formRecAmount').value);
                         var date = normalizeDateStr(document.getElementById('formRecDate').value);
+                        var notes = String(document.getElementById('formRecNotes').value || '').trim();
                         if (!desc || amount <= 0) {
                             notify('Preencha a descrição e o valor.');
                             return;
                         }
-                        state.profile.transactions.unshift({
-                            id: 'inc_' + Date.now(),
-                            type: type,
-                            description: desc,
-                            amount: amount,
-                            date: date,
-                            paid: true,
-                            status: 'paid'
-                        });
-                        var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
-                        if (nk === 'joabe') {
-                            state.profile.balance = Math.round(((Number(state.profile.balance) || 0) + amount) * 100) / 100;
+                        if (existingRec) {
+                            existingRec.type = type;
+                            existingRec.description = desc;
+                            existingRec.amount = amount;
+                            existingRec.date = date;
+                            existingRec.notes = notes;
                         } else {
-                            var audit = computeDetailedAccountantAudit();
-                            state.profile.balance = audit.auditedNetCash;
+                            state.profile.transactions.unshift({
+                                id: 'inc_' + Date.now(),
+                                type: type,
+                                description: desc,
+                                amount: amount,
+                                date: date,
+                                notes: notes,
+                                paid: true,
+                                status: 'paid'
+                            });
                         }
-                        saveProfileState(true);
+                        syncBalanceAndSave();
                         closeModal();
                         renderAll();
-                        notify('Recebimento registrado!');
+                        notify('Recebimento salvo!');
+                    });
+                });
+            }
+
+            function openCardItemModal(card, existingItem) {
+                var today = existingItem ? normalizeDateStr(existingItem.date) : new Date().toISOString().slice(0, 10);
+                var isPaid = existingItem ? (existingItem.paid === true || existingItem.status === 'paid' || existingItem.status === 'Pago') : false;
+                var html = ''
+                    + '<div class="space-y-3">'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição da Compra</label>'
+                    + '<input type="text" id="formCiDesc" value="' + escapeHtml(existingItem ? existingItem.description : '') + '" placeholder="Ex: Mercado, Tênis, Parcela..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<div class="grid grid-cols-2 gap-2">'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor (R$)</label>'
+                    + '<input type="text" id="formCiAmount" value="' + (existingItem ? String(existingItem.amount).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Parcelas (ex: 1/3)</label>'
+                    + '<input type="text" id="formCiInst" value="' + escapeHtml(existingItem && existingItem.installmentLabel ? existingItem.installmentLabel : '1/1') + '" placeholder="1/1" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '</div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Data</label>'
+                    + '<input type="date" id="formCiDate" value="' + today + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
+                    + '<input type="text" id="formCiNotes" value="' + escapeHtml(existingItem && existingItem.notes ? existingItem.notes : '') + '" placeholder="Detalhes..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer pt-1">'
+                    + '<input type="checkbox" id="formCiPaid"' + (isPaid ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-600">'
+                    + '<span>Já está PAGO</span>'
+                    + '</label>'
+                    + '<button type="button" id="btnSaveCiForm" class="w-full bg-slate-900 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar no Cartão</button>'
+                    + '</div>';
+
+                openModal((existingItem ? 'Editar Item — ' : 'Nova Compra — ') + card.name, html, function () {
+                    document.getElementById('btnSaveCiForm').addEventListener('click', function () {
+                        var desc = String(document.getElementById('formCiDesc').value || '').trim();
+                        var amount = parseMoney(document.getElementById('formCiAmount').value);
+                        var inst = String(document.getElementById('formCiInst').value || '1/1').trim();
+                        var date = normalizeDateStr(document.getElementById('formCiDate').value);
+                        var notes = String(document.getElementById('formCiNotes').value || '').trim();
+                        var paid = document.getElementById('formCiPaid').checked;
+                        if (!desc || amount <= 0) {
+                            notify('Informe a descrição e o valor.');
+                            return;
+                        }
+                        card.items = Array.isArray(card.items) ? card.items : [];
+                        if (existingItem) {
+                            existingItem.description = desc;
+                            existingItem.amount = amount;
+                            existingItem.installmentLabel = inst;
+                            existingItem.date = date;
+                            existingItem.notes = notes;
+                            existingItem.paid = paid;
+                            existingItem.status = paid ? 'paid' : 'open';
+                            if (existingItem.linkedTxId) {
+                                var linked = (state.profile.transactions || []).find(function (t) { return t.id === existingItem.linkedTxId; });
+                                if (linked) {
+                                    linked.description = desc;
+                                    linked.amount = amount;
+                                    linked.installmentLabel = inst;
+                                    linked.date = date;
+                                    linked.notes = notes;
+                                    linked.paid = paid;
+                                    linked.status = paid ? 'paid' : 'open';
+                                }
+                            }
+                        } else {
+                            var txId = 'tx_' + Date.now();
+                            card.items.unshift({
+                                id: 'ci_' + Date.now(),
+                                linkedTxId: txId,
+                                description: desc,
+                                amount: amount,
+                                installmentLabel: inst,
+                                date: date,
+                                notes: notes,
+                                paid: paid,
+                                status: paid ? 'paid' : 'open'
+                            });
+                            state.profile.transactions.unshift({
+                                id: txId,
+                                type: 'expense',
+                                description: desc,
+                                amount: amount,
+                                date: date,
+                                categoryId: 'cat_cartao',
+                                cardId: card.id,
+                                cardName: card.name,
+                                installmentLabel: inst,
+                                notes: notes,
+                                paid: paid,
+                                status: paid ? 'paid' : 'open'
+                            });
+                        }
+                        syncBalanceAndSave();
+                        closeModal();
+                        renderAll();
+                        notify('Lançamento salvo no cartão!');
                     });
                 });
             }
@@ -1967,8 +2182,9 @@
                 if (!q) return;
                 var nq = normalizeKey(q);
                 var audit = computeDetailedAccountantAudit();
-                var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
-                var cashNow = (nk === 'joabe') ? (Number(state.profile.balance) || audit.auditedNetCash) : audit.auditedNetCash;
+                var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
+                    || (state.profile.creditCards && state.profile.creditCards.length > 0);
+                var cashNow = hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance);
 
                 if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
                     if (audit.openItems.length === 0) {
@@ -2069,7 +2285,7 @@
                         silentCloudAutoSync(true);
                         notify('Sincronizando com Firebase...');
                     } else if (act === 'open-unified-receipt') {
-                        openReceiptFormModal();
+                        openReceiptFormModal(null);
                     } else if (act === 'open-new-expense') {
                         openExpenseFormModal(null);
                     } else if (act === 'set-expense-scope-all') {
@@ -2135,19 +2351,22 @@
                     } else if (act === 'open-new-card') {
                         openModal('Novo Cartão de Crédito',
                             '<div class="space-y-3">'
-                            + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão (Ex: Nubank, Itaú)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<input type="text" id="formNewCardLimit" placeholder="Limite Total (R$)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="number" id="formNewCardDue" placeholder="Dia de vencimento (ex: 10)" min="1" max="31" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<button type="button" id="btnSaveNewCard" class="w-full bg-slate-900 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Cadastrar Cartão</button>'
                             + '</div>',
                             function () {
                                 document.getElementById('btnSaveNewCard').addEventListener('click', function () {
                                     var nm = String(document.getElementById('formNewCardName').value || '').trim();
                                     var lim = parseMoney(document.getElementById('formNewCardLimit').value);
+                                    var due = String(document.getElementById('formNewCardDue').value || '').trim();
                                     if (!nm) return;
-                                    state.profile.creditCards.push({ id: 'card_' + Date.now(), name: nm, limit: lim, items: [] });
+                                    state.profile.creditCards.push({ id: 'card_' + Date.now(), name: nm, limit: lim, dueDay: due, items: [] });
                                     saveProfileState(true);
                                     closeModal();
                                     renderAll();
+                                    notify('Cartão cadastrado!');
                                 });
                             }
                         );
@@ -2202,6 +2421,7 @@
                     return;
                 }
 
+                // Expandir detalhes de recebimentos
                 var toggleRecBtn = target.closest('[data-toggle-receipt-item]');
                 if (toggleRecBtn) {
                     var rid = toggleRecBtn.getAttribute('data-toggle-receipt-item');
@@ -2210,6 +2430,25 @@
                     return;
                 }
 
+                // Editar recebimento/venda
+                var editRecBtn = target.closest('[data-edit-receipt]');
+                if (editRecBtn) {
+                    var erId = editRecBtn.getAttribute('data-edit-receipt');
+                    var erObj = (state.profile.transactions || []).find(function (x) { return x.id === erId; });
+                    if (erObj) openReceiptFormModal(erObj);
+                    return;
+                }
+
+                // Expandir detalhes de cada conta no Menu 5
+                var toggleExpBtn = target.closest('[data-toggle-expense-item]');
+                if (toggleExpBtn) {
+                    var exId = toggleExpBtn.getAttribute('data-toggle-expense-item');
+                    state.expandedExpenseItems[exId] = !state.expandedExpenseItems[exId];
+                    renderCategoriesAndExpenses();
+                    return;
+                }
+
+                // Alternar pagamento de conta
                 var togglePayBtn = target.closest('[data-toggle-pay-tx]');
                 if (togglePayBtn) {
                     var txId = togglePayBtn.getAttribute('data-toggle-pay-tx');
@@ -2226,12 +2465,7 @@
                                 }
                             });
                         });
-                        var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
-                        if (nk !== 'joabe') {
-                            var audit = computeDetailedAccountantAudit();
-                            state.profile.balance = audit.auditedNetCash;
-                        }
-                        saveProfileState(true);
+                        syncBalanceAndSave();
                         renderAll();
                     }
                     return;
@@ -2252,13 +2486,64 @@
                     (state.profile.creditCards || []).forEach(function (card) {
                         card.items = (card.items || []).filter(function (it) { return it.linkedTxId !== dId; });
                     });
-                    var nkDel = normalizeKey(state.currentUser.name || state.currentUser.id);
-                    if (nkDel !== 'joabe') {
-                        var audit = computeDetailedAccountantAudit();
-                        state.profile.balance = audit.auditedNetCash;
-                    }
-                    saveProfileState(true);
+                    syncBalanceAndSave();
                     renderAll();
+                    return;
+                }
+
+                // Ações completas de Cartões de Crédito
+                var addCardItemBtn = target.closest('[data-add-card-item]');
+                if (addCardItemBtn) {
+                    var cAddId = addCardItemBtn.getAttribute('data-add-card-item');
+                    var cAddObj = (state.profile.creditCards || []).find(function (c) { return c.id === cAddId; });
+                    if (cAddObj) openCardItemModal(cAddObj, null);
+                    return;
+                }
+
+                var payFullCardBtn = target.closest('[data-pay-full-card]');
+                if (payFullCardBtn) {
+                    var cPayId = payFullCardBtn.getAttribute('data-pay-full-card');
+                    var cPayObj = (state.profile.creditCards || []).find(function (c) { return c.id === cPayId; });
+                    if (cPayObj) {
+                        (cPayObj.items || []).forEach(function (it) {
+                            it.paid = true;
+                            it.status = 'paid';
+                            if (it.linkedTxId) {
+                                var ltx = (state.profile.transactions || []).find(function (t) { return t.id === it.linkedTxId; });
+                                if (ltx) { ltx.paid = true; ltx.status = 'paid'; }
+                            }
+                        });
+                        syncBalanceAndSave();
+                        renderAll();
+                        notify('Fatura do cartão ' + cPayObj.name + ' marcada como paga!');
+                    }
+                    return;
+                }
+
+                var editCardBtn = target.closest('[data-edit-card]');
+                if (editCardBtn) {
+                    var cEdId = editCardBtn.getAttribute('data-edit-card');
+                    var cEdObj = (state.profile.creditCards || []).find(function (c) { return c.id === cEdId; });
+                    if (cEdObj) {
+                        openModal('Editar Cartão de Crédito',
+                            '<div class="space-y-3">'
+                            + '<input type="text" id="formEditCardName" value="' + escapeHtml(cEdObj.name) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="text" id="formEditCardLimit" value="' + String(cEdObj.limit || 0).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="number" id="formEditCardDue" value="' + escapeHtml(cEdObj.dueDay || '') + '" placeholder="Dia vencimento" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<button type="button" id="btnSaveEditCard" class="w-full bg-slate-900 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Alterações</button>'
+                            + '</div>',
+                            function () {
+                                document.getElementById('btnSaveEditCard').addEventListener('click', function () {
+                                    cEdObj.name = String(document.getElementById('formEditCardName').value || '').trim() || cEdObj.name;
+                                    cEdObj.limit = parseMoney(document.getElementById('formEditCardLimit').value);
+                                    cEdObj.dueDay = String(document.getElementById('formEditCardDue').value || '').trim();
+                                    saveProfileState(true);
+                                    closeModal();
+                                    renderAll();
+                                });
+                            }
+                        );
+                    }
                     return;
                 }
 
@@ -2270,27 +2555,34 @@
                     return;
                 }
 
-                var payCardItemBtn = target.closest('[data-pay-card-item]');
-                if (payCardItemBtn) {
-                    var parts = payCardItemBtn.getAttribute('data-pay-card-item').split(':');
+                var togglePayCardItemBtn = target.closest('[data-toggle-pay-card-item]');
+                if (togglePayCardItemBtn) {
+                    var parts = togglePayCardItemBtn.getAttribute('data-toggle-pay-card-item').split(':');
                     var card = (state.profile.creditCards || []).find(function (c) { return c.id === parts[0]; });
                     if (card) {
                         var item = (card.items || []).find(function (it) { return it.id === parts[1]; });
                         if (item) {
-                            item.paid = true;
-                            item.status = 'paid';
+                            var nextPaidCard = !(item.paid === true || item.status === 'paid' || item.status === 'Pago');
+                            item.paid = nextPaidCard;
+                            item.status = nextPaidCard ? 'paid' : 'open';
                             if (item.linkedTxId) {
                                 var linked = (state.profile.transactions || []).find(function (t) { return t.id === item.linkedTxId; });
-                                if (linked) { linked.paid = true; linked.status = 'paid'; }
+                                if (linked) { linked.paid = nextPaidCard; linked.status = nextPaidCard ? 'paid' : 'open'; }
                             }
-                            var nkCard = normalizeKey(state.currentUser.name || state.currentUser.id);
-                            if (nkCard !== 'joabe') {
-                                var audit = computeDetailedAccountantAudit();
-                                state.profile.balance = audit.auditedNetCash;
-                            }
-                            saveProfileState(true);
+                            syncBalanceAndSave();
                             renderAll();
                         }
+                    }
+                    return;
+                }
+
+                var editCardItemBtn = target.closest('[data-edit-card-item]');
+                if (editCardItemBtn) {
+                    var eParts = editCardItemBtn.getAttribute('data-edit-card-item').split(':');
+                    var eCard = (state.profile.creditCards || []).find(function (c) { return c.id === eParts[0]; });
+                    if (eCard) {
+                        var eItem = (eCard.items || []).find(function (it) { return it.id === eParts[1]; });
+                        if (eItem) openCardItemModal(eCard, eItem);
                     }
                     return;
                 }
@@ -2300,8 +2592,12 @@
                     var dParts = delCardItemBtn.getAttribute('data-delete-card-item').split(':');
                     var dCard = (state.profile.creditCards || []).find(function (c) { return c.id === dParts[0]; });
                     if (dCard) {
+                        var remItem = (dCard.items || []).find(function (it) { return it.id === dParts[1]; });
+                        if (remItem && remItem.linkedTxId) {
+                            state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return t.id !== remItem.linkedTxId; });
+                        }
                         dCard.items = (dCard.items || []).filter(function (it) { return it.id !== dParts[1]; });
-                        saveProfileState(true);
+                        syncBalanceAndSave();
                         renderAll();
                     }
                     return;
@@ -2313,6 +2609,31 @@
                     state.profile.creditCards = (state.profile.creditCards || []).filter(function (c) { return c.id !== cId; });
                     saveProfileState(true);
                     renderAll();
+                    return;
+                }
+
+                var addGoalValBtn = target.closest('[data-add-goal-value]');
+                if (addGoalValBtn) {
+                    var gAddId = addGoalValBtn.getAttribute('data-add-goal-value');
+                    var gObj = (state.profile.goals || []).find(function (g) { return g.id === gAddId; });
+                    if (gObj) {
+                        openModal('Guardar no Objetivo: ' + gObj.title,
+                            '<div class="space-y-3">'
+                            + '<input type="text" id="formAddGoalAmt" placeholder="Valor a adicionar (R$)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<button type="button" id="btnConfirmAddGoal" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Adicionar Valor</button>'
+                            + '</div>',
+                            function () {
+                                document.getElementById('btnConfirmAddGoal').addEventListener('click', function () {
+                                    var addVal = parseMoney(document.getElementById('formAddGoalAmt').value);
+                                    if (addVal <= 0) return;
+                                    gObj.currentAmount = parseMoney(gObj.currentAmount) + addVal;
+                                    saveProfileState(true);
+                                    closeModal();
+                                    renderAll();
+                                });
+                            }
+                        );
+                    }
                     return;
                 }
 
@@ -2338,7 +2659,6 @@
                 }
             });
 
-            // Botões de Cadastro de Usuário e Compartilhamento no Login / Tela Principal
             function openSelfRegisterModal() {
                 openModal('Criar Novo Cadastro',
                     '<div class="space-y-3">'
