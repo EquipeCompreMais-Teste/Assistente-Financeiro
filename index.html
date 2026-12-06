@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1859,6 +1860,16 @@
                 return !scrLogin || !scrLogin.classList.contains('hidden');
             }
 
+            function isVoiceOnlyScreenVisible() {
+                var scrVoice = document.getElementById('screenVoiceOnly');
+                return !!(scrVoice && !scrVoice.classList.contains('hidden'));
+            }
+
+            function isManagementScreenVisible() {
+                var scrMgmt = document.getElementById('screenManagement');
+                return !!(scrMgmt && !scrMgmt.classList.contains('hidden'));
+            }
+
             function getCompanionName() {
                 return companionState.persona === 'jarvis' ? 'Jarvis' : 'Millynha';
             }
@@ -1960,22 +1971,38 @@
                 }
 
                 if (!companionState.userDraggedManually) {
-                    var spot = candidates[0];
-                    var orbBtn = document.getElementById('btnVoiceOrb');
-                    if (orbBtn && orbBtn.offsetParent !== null) {
-                        var oRect = orbBtn.getBoundingClientRect();
-                        var ovW = Math.max(0, Math.min(spot.left + compW, oRect.right + 16) - Math.max(spot.left, oRect.left - 16));
-                        var ovH = Math.max(0, Math.min(spot.top + compH, oRect.bottom + 16) - Math.max(spot.top, oRect.top - 16));
-                        if (ovW * ovH > 0) {
-                            spot = candidates[2];
+                    // Evita sobrepor o orbe de voz, caixa de transcrição, botões principais ou cabeçalhos de blocos
+                    var protectedSelectors = ['#btnVoiceOrb', '#voiceTranscriptBox', '#btnOpenManagement', '#balanceAuditBox', '#universalModalCard'];
+                    var protectedRects = [];
+                    protectedSelectors.forEach(function (sel) {
+                        var el = document.querySelector(sel);
+                        if (el && el.offsetParent !== null) {
+                            protectedRects.push(el.getBoundingClientRect());
                         }
-                    }
+                    });
+
+                    var chosenSpot = candidates[0];
+                    var bestSpotScore = -999999;
+                    candidates.forEach(function (cand, idx) {
+                        var penalty = idx * 15;
+                        protectedRects.forEach(function (r) {
+                            var ovW = Math.max(0, Math.min(cand.left + compW, r.right + 12) - Math.max(cand.left, r.left - 12));
+                            var ovH = Math.max(0, Math.min(cand.top + compH, r.bottom + 12) - Math.max(cand.top, r.top - 12));
+                            penalty += (ovW * ovH) * 5;
+                        });
+                        var score = -penalty;
+                        if (score > bestSpotScore) {
+                            bestSpotScore = score;
+                            chosenSpot = cand;
+                        }
+                    });
+
                     rootEl.style.right = 'auto';
                     rootEl.style.bottom = 'auto';
-                    rootEl.style.left = Math.max(8, Math.min(vw - compW - 8, spot.left)) + 'px';
-                    rootEl.style.top = Math.max(8, Math.min(vh - compH - 8, spot.top)) + 'px';
-                    rootEl.style.alignItems = spot.leftSide ? 'flex-start' : 'flex-end';
-                    if (bubbleEl) bubbleEl.classList.toggle('bubble-left', spot.leftSide);
+                    rootEl.style.left = Math.max(8, Math.min(vw - compW - 8, chosenSpot.left)) + 'px';
+                    rootEl.style.top = Math.max(8, Math.min(vh - compH - 8, chosenSpot.top)) + 'px';
+                    rootEl.style.alignItems = chosenSpot.leftSide ? 'flex-start' : 'flex-end';
+                    if (bubbleEl) bubbleEl.classList.toggle('bubble-left', chosenSpot.leftSide);
                 }
             }
 
@@ -2206,7 +2233,10 @@
                 }
                 if (bubbleEl) {
                     bubbleEl.classList.toggle('jarvis-theme', isJarvis);
-                    var shouldShowBubble = companionState.bubbleOpen || isSpeakingNow || isListeningNow || companionState.awaitingDismissConfirm || companionState.reactionMode === 'permanent';
+                    // Na 1ª tela (#screenVoiceOnly), o balão escrito NÃO aparece (já há caixa de texto abaixo do microfone),
+                    // exceto se o usuário tocar diretamente no mascote para dispensar/configurar. Na 2ª tela, abre normalmente.
+                    var allowBubbleOnThisScreen = isManagementScreenVisible() || companionState.awaitingDismissConfirm || companionState.manualTapOpen;
+                    var shouldShowBubble = allowBubbleOnThisScreen && (companionState.bubbleOpen || isSpeakingNow || isListeningNow || companionState.awaitingDismissConfirm || companionState.reactionMode === 'permanent');
                     bubbleEl.classList.toggle('hidden', !shouldShowBubble);
                 }
 
@@ -2304,6 +2334,7 @@
                     companionState.tempHideTimer = setTimeout(function () {
                         if (!isSpeakingNow && !isListeningNow && !companionState.awaitingDismissConfirm && companionState.reactionMode !== 'permanent') {
                             companionState.bubbleOpen = false;
+                            companionState.manualTapOpen = false;
                             renderCompanionVisuals();
                         }
                     }, 8000);
@@ -2449,8 +2480,10 @@
                     if (movedDist < 6) {
                         if (companionState.bubbleOpen && !companionState.awaitingDismissConfirm) {
                             companionState.bubbleOpen = false;
+                            companionState.manualTapOpen = false;
                             renderCompanionVisuals();
                         } else {
+                            companionState.manualTapOpen = true;
                             var tInfo = getTimePeriodGreeting();
                             var fEval = evaluateFinancialMoodAndAlert();
                             var msg = fEval.alertText || (tInfo.greeting + '! Hoje está ' + companionState.weather.label.toLowerCase() + ' (' + companionState.weather.tag + '). Toque em Falar!');
@@ -2472,6 +2505,7 @@
                     btnHideBubble.addEventListener('click', function (ev) {
                         ev.stopPropagation();
                         companionState.bubbleOpen = false;
+                        companionState.manualTapOpen = false;
                         renderCompanionVisuals();
                     });
                 }
@@ -5620,6 +5654,7 @@
                 if (title) title.textContent = 'APERTE PARA FALAR';
                 if (companionState.reactionMode !== 'permanent') {
                     companionState.bubbleOpen = false;
+                    companionState.manualTapOpen = false;
                 }
                 renderCompanionVisuals();
                 if (showConfirmation) {
@@ -6054,6 +6089,103 @@
                 speakReply('Venda de ' + formatBRLPlain(d.amount) + ' registrada com sucesso!', false, true);
             }
 
+            // ==================== MOTOR INTELIGENTE DE CONSULTAS, AÇÕES CRUD & DICAS FINANCEIRAS ====================
+            function extractNaturalDateFilter(normQ) {
+                var now = new Date();
+                var todayIso = now.toISOString().slice(0, 10);
+                var curYear = now.getFullYear();
+                var curMonth = String(now.getMonth() + 1).padStart(2, '0');
+
+                if (normQ.indexOf('hoje') > -1) {
+                    return { mode: 'exact', iso: todayIso, label: 'hoje (' + formatDateBR(todayIso) + ')' };
+                }
+                if (normQ.indexOf('ontem') > -1) {
+                    var yest = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+                    return { mode: 'exact', iso: yest, label: 'ontem (' + formatDateBR(yest) + ')' };
+                }
+                if (normQ.indexOf('amanha') > -1) {
+                    var tom = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+                    return { mode: 'exact', iso: tom, label: 'amanhã (' + formatDateBR(tom) + ')' };
+                }
+
+                // Período: "de 01/11 a 06/12" ou "dia 10 a dia 20"
+                var rangeFull = normQ.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*(?:a|ate|e)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+                if (rangeFull) {
+                    var y1 = rangeFull[3] ? (rangeFull[3].length === 2 ? '20' + rangeFull[3] : rangeFull[3]) : String(curYear);
+                    var y2 = rangeFull[6] ? (rangeFull[6].length === 2 ? '20' + rangeFull[6] : rangeFull[6]) : String(curYear);
+                    var sIso = y1 + '-' + String(rangeFull[2]).padStart(2, '0') + '-' + String(rangeFull[1]).padStart(2, '0');
+                    var eIso = y2 + '-' + String(rangeFull[5]).padStart(2, '0') + '-' + String(rangeFull[4]).padStart(2, '0');
+                    return { mode: 'range', start: sIso, end: eIso, label: 'no período de ' + formatDateBR(sIso) + ' até ' + formatDateBR(eIso) };
+                }
+
+                var monthsMap = {
+                    'janeiro': '01', 'fevereiro': '02', 'marco': '03', 'abril': '04',
+                    'maio': '05', 'junho': '06', 'julho': '07', 'agosto': '08',
+                    'setembro': '09', 'outubro': '10', 'novembro': '11', 'dezembro': '12'
+                };
+                var monthKeys = Object.keys(monthsMap);
+                for (var i = 0; i < monthKeys.length; i++) {
+                    var mk = monthKeys[i];
+                    if (normQ.indexOf(mk) > -1) {
+                        var yMatch = normQ.match(/20\d{2}/);
+                        var targetY = yMatch ? yMatch[0] : String(curYear);
+                        var mNum = monthsMap[mk];
+                        var dayBeforeMonth = normQ.match(/dia\s*(\d{1,2})\s*(?:de\s*)?/);
+                        if (dayBeforeMonth) {
+                            var exactMDay = targetY + '-' + mNum + '-' + String(dayBeforeMonth[1]).padStart(2, '0');
+                            return { mode: 'exact', iso: exactMDay, label: 'no dia ' + formatDateBR(exactMDay) };
+                        }
+                        return { mode: 'month', ym: targetY + '-' + mNum, label: 'em ' + mk.charAt(0).toUpperCase() + mk.slice(1) + ' de ' + targetY };
+                    }
+                }
+
+                var dayOnly = normQ.match(/dia\s*(\d{1,2})/);
+                if (dayOnly) {
+                    var dPad = String(dayOnly[1]).padStart(2, '0');
+                    var isoDay = curYear + '-' + curMonth + '-' + dPad;
+                    return { mode: 'exact', iso: isoDay, label: 'no dia ' + formatDateBR(isoDay) };
+                }
+
+                return null;
+            }
+
+            function buildSmartFinancialAdvice() {
+                var audit = computeDetailedAccountantAudit();
+                var txs = (state.profile.transactions || []).filter(function (t) { return !isEntryIncome(t); });
+                if (txs.length === 0) {
+                    return 'Você ainda não tem gastos lançados neste perfil. Assim que cadastrar suas contas, analiso suas categorias e te mostro onde economizar mais!';
+                }
+
+                var byCat = {};
+                var totalExp = 0;
+                txs.forEach(function (t) {
+                    var v = parseMoney(t.amount);
+                    totalExp += v;
+                    var cName = getCategoryNameById(t.categoryId).replace(/^[^\wÀ-ÿ]+\s*/, '') || 'Geral';
+                    byCat[cName] = (byCat[cName] || 0) + v;
+                });
+
+                var sortedCats = Object.keys(byCat).map(function (k) {
+                    return { name: k, total: byCat[k], pct: totalExp > 0 ? Math.round((byCat[k] / totalExp) * 100) : 0 };
+                }).sort(function (a, b) { return b.total - a.total; });
+
+                var top1 = sortedCats[0];
+                var top2 = sortedCats[1];
+                var save15 = Math.round(top1.total * 0.15 * 100) / 100;
+
+                var tip = 'Dica financeira personalizada: este período você somou ' + formatBRLPlain(totalExp) + ' em gastos. '
+                    + 'Seu maior peso está em ' + top1.name + ' com ' + formatBRLPlain(top1.total) + ' (' + top1.pct + '% do total)'
+                    + (top2 ? (', seguido por ' + top2.name + ' com ' + formatBRLPlain(top2.total)) : '') + '. '
+                    + 'Se reduzirmos apenas 15% em ' + top1.name + ', já sobram ' + formatBRLPlain(save15) + ' extras no próximo mês';
+
+                if (audit.openItemsMonth.length > 0) {
+                    tip += '. Além disso, lembre-se de quitar as ' + audit.openItemsMonth.length + ' conta(s) em aberto (' + formatBRLPlain(audit.totalOpenMonth) + ') antes do vencimento para evitar juros!';
+                } else {
+                    tip += ', e suas contas do período estão em dia!';
+                }
+                return tip;
+            }
+
             function handleAssistantPrompt(rawPrompt) {
                 var q = String(rawPrompt || '').trim();
                 if (!q) return;
@@ -6063,6 +6195,212 @@
                     stopAllSpeechImmediately(true);
                     return;
                 }
+
+                // Comandos de voz para chamar ou dispensar Millynha / Jarvis (todos os usuários)
+                if (nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('volta_aqui') > -1 || nq.indexOf('venha_aqui') > -1 || nq.indexOf('vem_aqui') > -1 || nq.indexOf('cade_voce') > -1 || nq.indexOf('oi_millynha') > -1 || nq.indexOf('oi_milinha') > -1 || nq.indexOf('oi_jarvis') > -1) {
+                    var reqPersona = (nq.indexOf('jarvis') > -1) ? 'jarvis' : ((nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1) ? 'millynha' : null);
+                    recallCompanionByVoice(reqPersona);
+                    return;
+                }
+
+                if ((nq.indexOf('pode_ir') > -1 || nq.indexOf('vai_embora') > -1 || nq.indexOf('va_embora') > -1 || nq.indexOf('pode_descansar') > -1 || nq.indexOf('esconder') > -1 || nq.indexOf('sumir') > -1 || nq.indexOf('fechar_avatar') > -1 || nq.indexOf('fechar_mascote') > -1) && !voiceFlow.active) {
+                    dismissCompanionByVoice();
+                    return;
+                }
+
+                if (voiceFlow.active) {
+                    processGuidedVoiceFlow(q);
+                    return;
+                }
+
+                var audit = computeDetailedAccountantAudit();
+                var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
+                    || (state.profile.creditCards && state.profile.creditCards.length > 0);
+                var cashNow = state.profile.manualBalanceOverride
+                    ? parseMoney(state.profile.balance)
+                    : (hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance));
+                var salNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.salaryBalance) : audit.netSalaryBucket;
+                var salesNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.salesBalance) : audit.netSalesBucket;
+                var sodexoNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.sodexoBalance) : audit.netSodexoBucket;
+
+                // CONFIRMAÇÃO DISCRETA DE SALDO (2ª ETAPA: APÓS PERGUNTAR QUAL SALDO O USUÁRIO QUER SABER)
+                if (voiceFlow.pendingBalanceConfirm) {
+                    voiceFlow.pendingBalanceConfirm = false;
+                    if (nq.indexOf('salari') > -1) {
+                        speakReply('Seu saldo de Salário disponível é ' + formatBRLPlain(salNow) + '.', false, true);
+                        return;
+                    }
+                    if (nq.indexOf('venda') > -1) {
+                        speakReply('Seu saldo de Vendas Recebidas é ' + formatBRLPlain(salesNow) + '.', false, true);
+                        return;
+                    }
+                    if (nq.indexOf('sodexo') > -1 || nq.indexOf('vale') > -1) {
+                        speakReply('Seu saldo de Sodexo / Vale é ' + formatBRLPlain(sodexoNow) + '.', false, true);
+                        return;
+                    }
+                    if (nq === 'sim' || nq === 'isso' || nq === 'pode' || nq.indexOf('geral') > -1 || nq.indexOf('caixa') > -1 || nq.indexOf('total') > -1) {
+                        speakReply('Seu saldo geral em caixa hoje é ' + formatBRLPlain(cashNow) + '.', false, true);
+                        return;
+                    }
+                    if (nq === 'nao') {
+                        voiceFlow.pendingBalanceConfirm = true;
+                        speakReply('Tudo bem! Qual saldo você quer consultar: Salário, Vendas ou Sodexo?', true, true);
+                        return;
+                    }
+                }
+
+                // PERGUNTA DE SALDO DISCRETA (1ª ETAPA: NUNCA FALA VALORES DIRETO SEM CONFIRMAÇÃO)
+                if (nq.indexOf('saldo') > -1 || nq.indexOf('quanto_tenho') > -1 || nq.indexOf('quanto_eu_tenho') > -1 || nq.indexOf('resumo') > -1) {
+                    if (nq.indexOf('salari') > -1) {
+                        speakReply('Seu saldo de Salário é ' + formatBRLPlain(salNow) + '.', false, true);
+                        return;
+                    }
+                    if (nq.indexOf('venda') > -1) {
+                        speakReply('Seu saldo de Vendas Recebidas é ' + formatBRLPlain(salesNow) + '.', false, true);
+                        return;
+                    }
+                    if (nq.indexOf('sodexo') > -1 || nq.indexOf('vale') > -1) {
+                        speakReply('Seu saldo de Sodexo é ' + formatBRLPlain(sodexoNow) + '.', false, true);
+                        return;
+                    }
+                    voiceFlow.pendingBalanceConfirm = true;
+                    voiceSessionActive = true;
+                    speakReply('Você quer saber qual saldo? O seu saldo geral?', true, true);
+                    return;
+                }
+
+                // DICAS DE ECONOMIA & IMPULSIONAMENTO FINANCEIRO
+                if (nq.indexOf('dica') > -1 || nq.indexOf('economiz') > -1 || nq.indexOf('conselho') > -1 || nq.indexOf('melhorar') > -1 || nq.indexOf('sobrar') > -1) {
+                    speakReply(buildSmartFinancialAdvice(), false, true);
+                    return;
+                }
+
+                // EXCLUIR CONTA POR VOZ ("excluir conta X", "apagar conta X")
+                if ((nq.indexOf('exclu') > -1 || nq.indexOf('apag') > -1 || nq.indexOf('remov') > -1) && (nq.indexOf('conta') > -1 || nq.indexOf('gasto') > -1 || nq.indexOf('lancamento') > -1)) {
+                    if (!checkPermissionAllowed('blockExpenses', 'Excluir Conta por Voz')) return;
+                    var cleanTarget = nq.replace(/(excluir|exclua|apagar|apague|remover|remova|a|o|conta|gasto|lancamento|de|do|da)/g, ' ').trim();
+                    var foundDel = (state.profile.transactions || []).find(function (t) {
+                        return cleanTarget && normalizeKey(t.description || '').indexOf(cleanTarget.replace(/\s+/g, '_')) > -1;
+                    });
+                    if (foundDel) {
+                        if (isEntryPaid(foundDel)) {
+                            applyManualDeltaOnFunding(isEntryIncome(foundDel) ? getReceiptNatureKey(foundDel) : (foundDel.paidFromSource || 'salary'), (isEntryIncome(foundDel) ? -1 : 1) * parseMoney(foundDel.amount));
+                        }
+                        markAsDeletedTombstone(foundDel);
+                        state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return t.id !== foundDel.id; });
+                        syncBalanceAndSave();
+                        renderAll();
+                        speakReply('Pronto! Excluí "' + foundDel.description + '" no valor de ' + formatBRLPlain(foundDel.amount) + '.', false, true);
+                    } else {
+                        speakReply('Não encontrei nenhuma conta com esse nome para excluir. Diga o nome exato da conta.', false, true);
+                    }
+                    return;
+                }
+
+                // ALTERAR DATA DE CONTA POR VOZ ("alterar data da conta X para dia 15")
+                if ((nq.indexOf('alterar_data') > -1 || nq.indexOf('mudar_data') > -1 || nq.indexOf('trocar_data') > -1 || (nq.indexOf('alter') > -1 && nq.indexOf('data') > -1))) {
+                    if (!checkPermissionAllowed('blockExpenses', 'Alterar Data por Voz')) return;
+                    var newDayM = nq.match(/dia\s*(\d{1,2})/);
+                    var targetNamePart = nq.replace(/(alterar|altere|mudar|mude|trocar|troque|a|data|da|do|conta|para|dia|\d+)/g, ' ').trim();
+                    var foundEdit = (state.profile.transactions || []).find(function (t) {
+                        return targetNamePart && normalizeKey(t.description || '').indexOf(targetNamePart.replace(/\s+/g, '_')) > -1;
+                    });
+                    if (foundEdit && newDayM) {
+                        var oldIso = normalizeDateStr(foundEdit.date);
+                        var updatedIso = oldIso.slice(0, 8) + String(newDayM[1]).padStart(2, '0');
+                        foundEdit.date = updatedIso;
+                        syncBalanceAndSave();
+                        renderAll();
+                        speakReply('Feito! Alterei a data de "' + foundEdit.description + '" para ' + formatDateBR(updatedIso) + '.', false, true);
+                    } else {
+                        speakReply('Para alterar a data, diga por exemplo: Alterar data da conta internet para dia 15.', false, true);
+                    }
+                    return;
+                }
+
+                // CONSULTA INTELIGENTE DE GASTOS POR CATEGORIA, PALAVRA-CHAVE, DATA EXATA, MÊS OU PERÍODO
+                if (nq.indexOf('gastei') > -1 || nq.indexOf('gastando') > -1 || nq.indexOf('gasto') > -1 || nq.indexOf('custo') > -1 || nq.indexOf('quanto_foi') > -1 || nq.indexOf('o_que_eu_gastei') > -1 || nq.indexOf('qual_conta') > -1) {
+                    var dateFilter = extractNaturalDateFilter(nq);
+                    var allExpenses = (state.profile.transactions || []).filter(function (t) { return !isEntryIncome(t); });
+
+                    // Extrai possível categoria ou termo (ex: farmácia, mercado, lanche, luz, internet)
+                    var stopWords = ['o', 'que', 'eu', 'gastei', 'gastando', 'gasto', 'com', 'de', 'da', 'do', 'no', 'na', 'nos', 'nas', 'em', 'qual', 'foi', 'meu', 'minha', 'custo', 'quanto', 'to', 'estou', 'conta', 'contas', 'hoje', 'ontem', 'amanha', 'dia', 'periodo', 'ate', 'a', 'e', 'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+                    var keywordTokens = nq.split('_').filter(function (tk) {
+                        return tk && tk.length > 2 && !/^\d+$/.test(tk) && stopWords.indexOf(tk) === -1;
+                    });
+
+                    var matchedItems = allExpenses.filter(function (t) {
+                        var dt = normalizeDateStr(t.date);
+                        if (dateFilter) {
+                            if (dateFilter.mode === 'exact' && dt !== dateFilter.iso) return false;
+                            if (dateFilter.mode === 'month' && dt.indexOf(dateFilter.ym) !== 0) return false;
+                            if (dateFilter.mode === 'range' && !matchesDateRange(dt, dateFilter.start, dateFilter.end)) return false;
+                        }
+                        if (keywordTokens.length > 0) {
+                            var catLabel = normalizeKey(getCategoryNameById(t.categoryId));
+                            var descLabel = normalizeKey(t.description || '');
+                            return keywordTokens.some(function (kw) {
+                                var rootKw = kw.slice(0, Math.max(4, kw.length - 1));
+                                return catLabel.indexOf(rootKw) > -1 || descLabel.indexOf(rootKw) > -1;
+                            });
+                        }
+                        return true;
+                    });
+
+                    var sumMatched = matchedItems.reduce(function (acc, it) { return acc + parseMoney(it.amount); }, 0);
+                    var topicText = keywordTokens.length > 0 ? (' com ' + keywordTokens.join(' ')) : '';
+                    var whenText = dateFilter ? (' ' + dateFilter.label) : '';
+
+                    if (matchedItems.length === 0) {
+                        speakReply('Não encontrei nenhum gasto' + topicText + whenText + '.', false, true);
+                    } else {
+                        var detailsList = matchedItems.slice(0, 4).map(function (it) {
+                            return it.description + ' (' + formatBRLPlain(it.amount) + ' em ' + formatDateBR(it.date) + ')';
+                        }).join(', ');
+                        speakReply('Você gastou ' + formatBRLPlain(sumMatched) + topicText + whenText + ' em ' + matchedItems.length + ' lançamento(s): ' + detailsList + '.', false, true);
+                    }
+                    return;
+                }
+
+                // Perguntas sobre clima / tempo
+                if (nq.indexOf('tempo') > -1 || nq.indexOf('clima') > -1 || nq.indexOf('chov') > -1 || nq.indexOf('calor') > -1 || nq.indexOf('frio') > -1 || nq.indexOf('nublad') > -1 || nq.indexOf('sol') > -1) {
+                    var w = companionState.weather;
+                    var tInfo = getTimePeriodGreeting();
+                    speakReply(tInfo.greeting + '! Hoje o tempo está ' + w.label.toLowerCase() + ' com temperatura em torno de ' + w.tempC + ' graus.', false, true);
+                    return;
+                }
+
+                if (nq.indexOf('cadastr') > -1 && (nq.indexOf('receb') > -1 || nq.indexOf('venda') > -1 || nq.indexOf('salari') > -1 || nq.indexOf('sodexo') > -1) || nq.indexOf('registrar_venda') > -1) {
+                    if (!checkPermissionAllowed('blockReceipts', 'Cadastrar Recebimento / Venda')) return;
+                    voiceFlow = { active: true, type: 'receipt', step: 'rec_nature', data: {} };
+                    speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?', true, true);
+                    return;
+                }
+
+                if (nq.indexOf('cadastr') > -1 || nq.indexOf('nova_conta') > -1 || nq.indexOf('lancar_conta') > -1) {
+                    if (!checkPermissionAllowed('blockExpenses', 'Cadastrar Conta')) return;
+                    voiceFlow = { active: true, type: 'expense', step: 'exp_desc', data: {} };
+                    speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?', true, true);
+                    return;
+                }
+
+                if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
+                    if (audit.openItemsMonth.length === 0) {
+                        speakReply('Você não tem nenhuma conta em aberto neste período (' + getActivePeriodLabel() + ')!', false, true);
+                    } else {
+                        var names = audit.openItemsMonth.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRLPlain(x.amount) + ')'; }).join(', ');
+                        speakReply('Neste período você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRLPlain(audit.totalOpenMonth) + ': ' + names + '.', false, true);
+                    }
+                    return;
+                }
+
+                if (nq.indexOf('dolar') > -1 || nq.indexOf('selic') > -1 || nq.indexOf('cotac') > -1) {
+                    speakReply('Hoje o Dólar Comercial está em ' + marketIndicators.usd + ', Euro em ' + marketIndicators.eur + ' e a Taxa Selic em ' + marketIndicators.selic + ' ao ano.', false, true);
+                    return;
+                }
+
+                speakReply('Estou à disposição! Você pode me perguntar seu saldo, quanto gastou por categoria ou período, pedir dicas de economia, ou pedir para cadastrar, alterar data ou excluir contas.', false, true);
+            }
 
                 // Comandos de voz para chamar ou dispensar Millynha / Jarvis (todos os usuários)
                 if (nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('volta_aqui') > -1 || nq.indexOf('venha_aqui') > -1 || nq.indexOf('vem_aqui') > -1 || nq.indexOf('cade_voce') > -1 || nq.indexOf('oi_millynha') > -1 || nq.indexOf('oi_milinha') > -1 || nq.indexOf('oi_jarvis') > -1) {
