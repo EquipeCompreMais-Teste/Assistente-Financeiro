@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -220,9 +221,9 @@
             var FIREBASE_DADOS_URL = FIREBASE_DB_ROOT + '/dados';
 
             var CORE_DEFAULT_USERS = [
-                { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', status: 'active' },
-                { id: 'anubia', name: 'Anúbia', password: '123', role: 'user', status: 'active' },
-                { id: 'gabriel', name: 'Gabriel', password: '123', role: 'user', status: 'active' }
+                { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', status: 'active', permissions: {} },
+                { id: 'anubia', name: 'Anúbia', password: '123', role: 'user', status: 'active', permissions: {} },
+                { id: 'gabriel', name: 'Gabriel', password: '123', role: 'user', status: 'active', permissions: {} }
             ];
 
             window.__zyonFirebaseDbRoot = FIREBASE_DB_ROOT;
@@ -237,7 +238,7 @@
                 clearTimeout(window.__zyonToastTimer);
                 window.__zyonToastTimer = setTimeout(function () {
                     banner.classList.add('hidden');
-                }, 4000);
+                }, 4200);
             };
 
             window.__zyonNormalizeKey = function (raw) {
@@ -255,7 +256,7 @@
                 var byNameKey = {};
                 CORE_DEFAULT_USERS.forEach(function (u) {
                     var nk = window.__zyonNormalizeKey(u.name) || u.id;
-                    byNameKey[nk] = Object.assign({}, u, { normKey: nk });
+                    byNameKey[nk] = Object.assign({}, u, { normKey: nk, permissions: Object.assign({}, u.permissions || {}) });
                 });
                 try {
                     var raw = window.localStorage.getItem('af_users_registry');
@@ -272,7 +273,8 @@
                                         normKey: nk,
                                         password: u.password ? String(u.password) : (base.password || ''),
                                         status: u.status || base.status || 'active',
-                                        role: u.role || base.role || 'user'
+                                        role: u.role || base.role || 'user',
+                                        permissions: Object.assign({}, base.permissions || {}, u.permissions || {})
                                     });
                                 }
                             });
@@ -282,13 +284,45 @@
                 return Object.keys(byNameKey).map(function (k) { return byNameKey[k]; });
             };
 
-            // Pré-sincronização invisível bilateral ao abrir o app (lê todas as árvores e nunca envia estado vazio)
+            // Pré-sincronização invisível bilateral ao abrir o app
             (function preBootInvisibleCloudSync() {
                 var dbBase = FIREBASE_DADOS_URL;
                 fetch(dbBase + '.json?t=' + Date.now())
                     .then(function (r) { return r && r.ok ? r.json() : null; })
                     .then(function (dados) {
                         var validDados = (dados && typeof dados === 'object') ? dados : {};
+
+                        // Sincroniza lista de usuários e permissões globais definidas pelo Joabe
+                        var globalUsers = validDados.assistente_config_global && validDados.assistente_config_global.users;
+                        var globalPerms = validDados.assistente_config_global && validDados.assistente_config_global.user_permissions;
+                        if (globalUsers || globalPerms) {
+                            var mergedMap = {};
+                            window.__zyonGetCoreUsers().forEach(function (u) {
+                                mergedMap[window.__zyonNormalizeKey(u.name || u.id)] = u;
+                            });
+                            var uArr = Array.isArray(globalUsers) ? globalUsers : (globalUsers && typeof globalUsers === 'object' ? Object.values(globalUsers) : []);
+                            uArr.forEach(function (u) {
+                                if (!u || typeof u !== 'object') return;
+                                var nk = window.__zyonNormalizeKey(u.name || u.id);
+                                if (!nk) return;
+                                var prev = mergedMap[nk] || {};
+                                mergedMap[nk] = Object.assign({}, prev, u, {
+                                    id: prev.id || u.id || nk,
+                                    normKey: nk,
+                                    permissions: Object.assign({}, prev.permissions || {}, u.permissions || {}, (globalPerms && globalPerms[nk]) || {})
+                                });
+                            });
+                            if (globalPerms && typeof globalPerms === 'object') {
+                                Object.keys(globalPerms).forEach(function (pk) {
+                                    var nk = window.__zyonNormalizeKey(pk);
+                                    if (mergedMap[nk]) {
+                                        mergedMap[nk].permissions = Object.assign({}, mergedMap[nk].permissions || {}, globalPerms[pk] || {});
+                                    }
+                                });
+                            }
+                            try { window.localStorage.setItem('af_users_registry', JSON.stringify(Object.values(mergedMap))); } catch (e) {}
+                        }
+
                         var cloudByNorm = {};
                         var buckets = [validDados.perfis_por_nome, validDados.perfis, validDados.backups_perfis];
                         buckets.forEach(function (b) {
@@ -388,7 +422,7 @@
                 var dbBase = FIREBASE_DADOS_URL;
                 Promise.all([
                     fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(dbBase + '/assistente_config_global/user_permissions.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
                     fetch(dbBase + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
                 ]).then(function (res) {
                     if (btnLogin) btnLogin.disabled = false;
@@ -406,14 +440,12 @@
                             id: prev.id || uid,
                             normKey: nk,
                             password: u.password !== undefined ? String(u.password).trim() : (prev.password || ''),
-                            status: u.status || prev.status || 'active'
+                            status: u.status || prev.status || 'active',
+                            permissions: Object.assign({}, prev.permissions || {}, u.permissions || {}, (res[1] && res[1][nk]) || {})
                         });
                     };
                     var arr = Array.isArray(res[0]) ? res[0] : (res[0] && typeof res[0] === 'object' ? Object.values(res[0]) : []);
                     arr.forEach(function (u) { absorb(u, u && u.id); });
-                    if (res[1] && typeof res[1] === 'object') {
-                        Object.keys(res[1]).forEach(function (uid) { absorb(res[1][uid], uid); });
-                    }
                     if (res[2] && typeof res[2] === 'object') {
                         Object.keys(res[2]).forEach(function (k) {
                             var pu = res[2][k];
@@ -617,18 +649,22 @@
                 </div>
 
                 <!-- Botão Único + Novo Recebimento / Venda -->
-                <button type="button" data-action="open-unified-receipt"
+                <button type="button" id="btnMainUnifiedReceipt" data-action="open-unified-receipt"
                     class="btn-press w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-extrabold shadow-md cursor-pointer">
-                    <span>+ Novo Recebimento / Venda (Dinheiro ou Cartão)</span>
+                    <span>+ Novo Recebimento / Venda (Salário, Sodexo, Vendas)</span>
                 </button>
             </div>
 
-            <!-- Botão Painel de Gestão Financeira -->
+            <!-- Botão Painel de Gestão Financeira (controlado por permissão do Administrador Joabe) -->
             <button type="button" id="btnOpenManagement"
                 class="flex-shrink-0 btn-press w-full bg-blue-600 hover:bg-blue-500 border border-blue-400/30 rounded-2xl py-3 px-4 shadow-sm text-center cursor-pointer">
                 <span class="block text-sm font-extrabold text-white">Painel de Gestão financeira</span>
                 <span class="block text-xs font-semibold text-blue-100 mt-0.5">(Clique aqui para ver os detalhes)</span>
             </button>
+
+            <div id="managementLockedNotice" class="hidden flex-shrink-0 bg-slate-900/90 border border-amber-500/40 text-amber-200 rounded-2xl p-3 text-center text-xs font-bold">
+                🔒 Acesso ao Painel Administrativo restrito pelo Administrador. Utilize o Assistente por Voz abaixo.
+            </div>
 
             <!-- Botões Novo Cadastro e Compartilhar -->
             <div class="flex-shrink-0 grid grid-cols-2 gap-2.5">
@@ -681,7 +717,7 @@
                 </div>
 
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Cadastrar conta... ou Quais contas em aberto?"
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Registrar venda de 300 no cartão... ou Contas em aberto?"
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">
@@ -695,6 +731,10 @@
                         <button type="button" data-voice-prompt="Quais contas estão em aberto?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
                             "Contas em aberto?"
+                        </button>
+                        <button type="button" data-voice-prompt="Registrar nova venda"
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
+                            "Registrar venda"
                         </button>
                         <button type="button" data-voice-prompt="Cadastrar nova conta"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
@@ -803,7 +843,7 @@
                                 <span id="mgmtSalaryBalanceDisplay" class="block text-xs sm:text-sm font-black text-white truncate mt-0.5">R$ 0,00</span>
                             </div>
                             <div class="bg-[#020d08]/75 border border-emerald-500/20 rounded-xl px-2.5 py-1.5 min-w-0">
-                                <span class="block text-[9px] font-extrabold uppercase text-amber-300/85">Saldo de Vendas / Extras</span>
+                                <span class="block text-[9px] font-extrabold uppercase text-amber-300/85">Saldo de Vendas / Sodexo / Extras</span>
                                 <span id="mgmtSalesBalanceDisplay" class="block text-xs sm:text-sm font-black text-amber-300 truncate mt-0.5">R$ 0,00</span>
                             </div>
                         </div>
@@ -840,7 +880,7 @@
 
                     <!-- Ações Rápidas -->
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" data-action="open-unified-receipt"
+                        <button type="button" id="btnMgmtUnifiedReceipt" data-action="open-unified-receipt"
                             class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
                             + Recebimento / Venda
                         </button>
@@ -850,7 +890,7 @@
                         </button>
                     </div>
 
-                    <!-- Lista Recolhível de Salários & Entradas Recebidas -->
+                    <!-- Lista Recolhível de Salários, Sodexo & Entradas Recebidas -->
                     <div class="bg-[#020d08]/80 border border-emerald-500/25 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <button type="button" data-action="toggle-overview-receipts-collapse"
@@ -861,7 +901,7 @@
                                     </svg>
                                 </span>
                                 <span id="overviewReceiptsTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 truncate">
-                                    Salários &amp; Entradas Recebidas
+                                    Salários, Sodexo &amp; Entradas
                                 </span>
                             </button>
                             <button type="button" id="btnToggleAllReceiptsScope" data-action="toggle-overview-receipts-scope"
@@ -875,7 +915,7 @@
             </section>
 
             <!-- 2º BLOCO RECOLHÍVEL: OBJETIVOS & CONQUISTAS -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <section id="sectionBlockGoals" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="goalsSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
                         <svg data-collapse-arrow="goalsSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -886,7 +926,7 @@
                             <p class="text-[11px] text-slate-500 truncate">Metas financeiras e reserva inteligente</p>
                         </div>
                     </button>
-                    <button type="button" data-action="open-new-goal"
+                    <button type="button" id="btnNewGoalHeader" data-action="open-new-goal"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0 cursor-pointer">
                         + Novo Objetivo
                     </button>
@@ -897,8 +937,8 @@
                 </div>
             </section>
 
-            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (RASTREABILIDADE COMPLETA + PARCELAS + ORIGEM) -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (RESUMO LIMPO + DETALHES EXPANSÍVEIS) -->
+            <section id="sectionBlockCards" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
                         <svg data-collapse-arrow="creditCardsBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -909,7 +949,7 @@
                             <p id="cardsScopeSubtitle" class="text-[11px] text-slate-500 truncate">Compras, vendas parceladas, parcelas e limites</p>
                         </div>
                     </button>
-                    <button type="button" data-action="open-new-card"
+                    <button type="button" id="btnNewCardHeader" data-action="open-new-card"
                         class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0 cursor-pointer">
                         + Novo Cartão
                     </button>
@@ -934,7 +974,7 @@
             </section>
 
             <!-- 4º BLOCO RECOLHÍVEL: VENDAS & ENTRADAS EXTRAS -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <section id="sectionBlockSales" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="salesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
                         <svg data-collapse-arrow="salesSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -942,10 +982,10 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-slate-900 truncate">4. Vendas &amp; Entradas Extras</h3>
-                            <p class="text-[11px] text-slate-500 truncate">Vendas à vista, no cartão e parcelas vinculadas</p>
+                            <p class="text-[11px] text-slate-500 truncate">Vendas à vista, entradas e vendas parceladas no cartão</p>
                         </div>
                     </button>
-                    <button type="button" data-action="open-unified-receipt"
+                    <button type="button" id="btnNewSaleHeader" data-action="open-unified-sale"
                         class="btn-press bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0 cursor-pointer">
                         + Nova Venda
                     </button>
@@ -956,8 +996,8 @@
                 </div>
             </section>
 
-            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (VISÃO POR RESUMO + DETALHAR SOB DEMANDA) -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (CRUD COMPLETO DE CONTAS E CATEGORIAS) -->
+            <section id="sectionBlockExpenses" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="categoriesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
                         <svg data-collapse-arrow="categoriesSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -968,7 +1008,7 @@
                             <p id="expensesScopeSubtitle" class="text-[11px] text-slate-500 truncate">Resumo por categoria do mês selecionado</p>
                         </div>
                     </button>
-                    <button type="button" data-action="open-new-expense"
+                    <button type="button" id="btnNewExpenseHeader" data-action="open-new-expense"
                         class="btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0 cursor-pointer">
                         + Nova Conta
                     </button>
@@ -991,7 +1031,7 @@
                                 class="btn-press bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                 Detalhar Todas
                             </button>
-                            <button type="button" data-action="open-new-category"
+                            <button type="button" id="btnNewCategoryHeader" data-action="open-new-category"
                                 class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                 + Categoria
                             </button>
@@ -1003,7 +1043,7 @@
             </section>
 
             <!-- 6º BLOCO RECOLHÍVEL: ANOTAÇÕES & LEMBRETES PESSOAIS -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <section id="sectionBlockNotes" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="notesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
                         <svg data-collapse-arrow="notesSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -1014,7 +1054,7 @@
                             <p class="text-[11px] text-slate-500 truncate">Notas sincronizadas automaticamente na nuvem</p>
                         </div>
                     </button>
-                    <button type="button" data-action="open-new-note"
+                    <button type="button" id="btnNewNoteHeader" data-action="open-new-note"
                         class="btn-press bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex-shrink-0 cursor-pointer">
                         + Nova Nota
                     </button>
@@ -1025,16 +1065,16 @@
                 </div>
             </section>
 
-            <!-- 7º BLOCO RECOLHÍVEL: SINCRONIZAÇÃO NUVEM & PERSONIFICAÇÃO DE USUÁRIOS -->
-            <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <!-- 7º BLOCO RECOLHÍVEL: CONTROLE ADMINISTRATIVO DO JOABE, PERMISSÕES & SINCRONIZAÇÃO -->
+            <section id="sectionBlockAdmin" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminSectionBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0">
                         <svg data-collapse-arrow="adminSectionBody" class="w-4 h-4 text-slate-600 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                         </svg>
                         <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold text-slate-900 truncate">7. Sincronização Nuvem &amp; Usuários</h3>
-                            <p class="text-[11px] text-slate-500 truncate">Firebase Realtime Database, Personificação e Backup</p>
+                            <h3 class="text-sm font-extrabold text-slate-900 truncate">7. Painel Admin (Joabe), Permissões &amp; Nuvem</h3>
+                            <p class="text-[11px] text-slate-500 truncate">Bloquear funções/telas de usuários, personificar e backup</p>
                         </div>
                     </div>
                 </button>
@@ -1053,7 +1093,7 @@
                     <p id="cloudSyncStatusLabel" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
                         Conectado a assistente-financeiro-1fba9-default-rtdb.firebaseio.com
                     </p>
-                    <div id="adminUsersListContainer" class="space-y-2"></div>
+                    <div id="adminUsersListContainer" class="space-y-2.5"></div>
                 </div>
             </section>
         </main>
@@ -1081,6 +1121,7 @@
                 { id: 'cat_mercado', name: 'Mercado', icon: '🛒' },
                 { id: 'cat_casa', name: 'Casa / Luz / Água', icon: '🏠' },
                 { id: 'cat_cartao', name: 'Cartão de Crédito', icon: '💳' },
+                { id: 'cat_vendas_cartao', name: 'Vendas no Cartão', icon: '🏷️' },
                 { id: 'cat_saude', name: 'Saúde / Farmácia', icon: '💊' },
                 { id: 'cat_transporte', name: 'Transporte / Combustível', icon: '⛽' },
                 { id: 'cat_educacao', name: 'Educação', icon: '🎓' },
@@ -1089,6 +1130,13 @@
 
             var fontScaleStep = 0;
             var lastSpokenText = '';
+
+            // Estado de diálogo guiado por voz/texto com a Millynha
+            var voiceFlow = {
+                active: false,
+                step: '',
+                data: {}
+            };
 
             var state = {
                 loggedInUser: null,
@@ -1126,7 +1174,35 @@
                 if (typeof window.__zyonToast === 'function') window.__zyonToast(msg);
             }
 
-            // Trava de segurança: impede refresh visual enquanto qualquer modal ou campo de formulário estiver em edição
+            function normalizeKey(str) {
+                return window.__zyonNormalizeKey ? window.__zyonNormalizeKey(str) : String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+            }
+
+            // Verifica se a sessão logada é o Administrador Joabe (tem acesso total irrestrito inclusive ao gerenciar outros perfis)
+            function isSessionAdminJoabe() {
+                if (!state.loggedInUser) return false;
+                return state.loggedInUser.role === 'admin' || normalizeKey(state.loggedInUser.name || state.loggedInUser.id) === 'joabe';
+            }
+
+            // Retorna o objeto de permissões efetivo do usuário atual (se Joabe estiver logado ou personificando, nada é bloqueado)
+            function getEffectivePermissions() {
+                if (isSessionAdminJoabe()) return {};
+                if (!state.currentUser) return {};
+                var users = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : [];
+                var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                var freshUser = users.find(function (u) { return normalizeKey(u.name || u.id) === nk; }) || state.currentUser;
+                return freshUser.permissions || {};
+            }
+
+            function checkPermissionAllowed(permKey, friendlyLabel) {
+                var perms = getEffectivePermissions();
+                if (perms && perms[permKey]) {
+                    notify('🔒 Função "' + friendlyLabel + '" bloqueada pelo Administrador.');
+                    return false;
+                }
+                return true;
+            }
+
             function isUserActivelyEditingOrModalOpen() {
                 var modal = document.getElementById('universalModalOverlay');
                 if (modal && !modal.classList.contains('hidden')) return true;
@@ -1135,10 +1211,6 @@
                     if (ae.id !== 'voiceTextQuestionInput') return true;
                 }
                 return false;
-            }
-
-            function normalizeKey(str) {
-                return window.__zyonNormalizeKey ? window.__zyonNormalizeKey(str) : String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
             }
 
             function formatBRL(val) {
@@ -1160,7 +1232,6 @@
                 return isNaN(n) ? 0 : n;
             }
 
-            // Reconhece todos os formatos históricos de status pago no Firebase/localStorage
             function isEntryPaid(obj) {
                 if (!obj || typeof obj !== 'object') return false;
                 if (obj.paid === true || obj.pago === true || obj.quitado === true || obj.isPaid === true) return true;
@@ -1171,13 +1242,22 @@
             function isEntryIncome(obj) {
                 if (!obj || typeof obj !== 'object') return false;
                 var tp = normalizeKey(obj.type || obj.tipo || obj.kind || '');
-                return tp === 'income' || tp === 'salary' || tp === 'salario' || tp === 'sale' || tp === 'venda' || tp === 'receita' || tp === 'entrada';
+                return tp === 'income' || tp === 'salary' || tp === 'salario' || tp === 'sodexo' || tp === 'sale' || tp === 'venda' || tp === 'receita' || tp === 'entrada' || tp === 'other_income';
             }
 
             function isEntrySale(obj) {
                 if (!obj || typeof obj !== 'object') return false;
                 var tp = normalizeKey(obj.type || obj.tipo || obj.kind || '');
                 return tp === 'sale' || tp === 'venda';
+            }
+
+            function getReceiptNatureLabel(obj) {
+                var nat = normalizeKey(obj.nature || obj.type || obj.tipo || '');
+                if (nat === 'salary' || nat === 'salario') return 'Salário';
+                if (nat === 'sodexo') return 'Sodexo / Vale';
+                if (nat === 'sale' || nat === 'venda') return 'Vendas';
+                if (nat === 'other_income' || nat === 'outros') return 'Outros';
+                return obj.natureLabel || 'Recebimento';
             }
 
             function smartCategoryIcon(name) {
@@ -1188,6 +1268,7 @@
                 if (n.indexOf('combust') > -1 || n.indexOf('gasol') > -1 || n.indexOf('carro') > -1 || n.indexOf('uber') > -1 || n.indexOf('transp') > -1) return '⛽';
                 if (n.indexOf('educ') > -1 || n.indexOf('escol') > -1 || n.indexOf('facul') > -1 || n.indexOf('curso') > -1) return '🎓';
                 if (n.indexOf('pet') > -1 || n.indexOf('cachorr') > -1 || n.indexOf('gato') > -1) return '🐾';
+                if (n.indexOf('venda') > -1) return '🏷️';
                 if (n.indexOf('cartao') > -1 || n.indexOf('fatura') > -1) return '💳';
                 if (n.indexOf('roupa') > -1 || n.indexOf('loja') > -1 || n.indexOf('compr') > -1) return '🛍️';
                 if (n.indexOf('aliment') > -1 || n.indexOf('lanch') > -1 || n.indexOf('restaur') > -1) return '🍽️';
@@ -1269,6 +1350,11 @@
                     return created;
                 }
 
+                if (tx.linkedSaleId || tx.fromCardSale) {
+                    var saleCat = categoriesList.find(function (c) { return c.id === 'cat_vendas_cartao' || normalizeKey(c.name).indexOf('venda') > -1; });
+                    if (saleCat) return saleCat;
+                }
+
                 if (tx.cardId || tx.cardName || tx.cartao) {
                     var cardCat = categoriesList.find(function (c) { return c.id === 'cat_cartao' || normalizeKey(c.name).indexOf('cartao') > -1; });
                     if (cardCat) return cardCat;
@@ -1277,22 +1363,24 @@
                 return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || categoriesList[0];
             }
 
-            // Hidratação retrocompatível completa (categorias, cartões incluindo Renner, vendas, notas e rastreabilidade)
             function hydrateProfileData(prof) {
                 if (!prof || typeof prof !== 'object') return prof;
 
-                var baseCats = (Array.isArray(prof.categories) && prof.categories.length > 0)
+                var hasCustomCats = Array.isArray(prof.categories) && prof.categories.length > 0;
+                var baseCats = hasCustomCats
                     ? prof.categories.map(function (c) {
                         return Object.assign({}, c, { icon: c.icon || smartCategoryIcon(c.name) });
                     })
                     : DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); });
 
-                DEFAULT_CATEGORIES.forEach(function (dc) {
-                    var exists = baseCats.some(function (c) {
-                        return c.id === dc.id || normalizeKey(c.name) === normalizeKey(dc.name);
+                if (!hasCustomCats) {
+                    DEFAULT_CATEGORIES.forEach(function (dc) {
+                        var exists = baseCats.some(function (c) {
+                            return c.id === dc.id || normalizeKey(c.name) === normalizeKey(dc.name);
+                        });
+                        if (!exists) baseCats.push(Object.assign({}, dc));
                     });
-                    if (!exists) baseCats.push(Object.assign({}, dc));
-                });
+                }
 
                 var txs = Array.isArray(prof.transactions)
                     ? prof.transactions
@@ -1341,6 +1429,7 @@
                             originLabel: it.originLabel || it.origem || (it.linkedSaleId ? 'Venda no Cartão' : (it.linkedTxId ? 'Conta Vinculada' : 'Lançamento no Cartão')),
                             description: it.description || it.title || it.descricao || 'Compra no cartão',
                             amount: parseMoney(it.amount || it.valor),
+                            downPayment: parseMoney(it.downPayment || 0),
                             date: normalizeDateStr(it.date || it.dueDate || it.data),
                             installmentLabel: it.installmentLabel || it.parcela || (it.installments ? ('1/' + it.installments) : '1/1'),
                             notes: it.notes || it.obs || '',
@@ -1389,21 +1478,22 @@
                         t.cardName = targetCard.name;
                         var alreadyInCard = targetCard.items.some(function (it) {
                             return (it.linkedTxId && it.linkedTxId === t.id)
-                                || (it.linkedSaleId && it.linkedSaleId === t.id)
+                                || (it.linkedSaleId && (it.linkedSaleId === t.id || it.linkedSaleId === t.linkedSaleId))
                                 || (normalizeKey(it.description) === normalizeKey(t.description)
                                     && Math.abs(parseMoney(it.amount) - parseMoney(t.amount)) < 0.01
                                     && normalizeDateStr(it.date) === normalizeDateStr(t.date));
                         });
                         if (!alreadyInCard) {
                             var paidFlag = isEntryPaid(t);
-                            var saleFlag = isEntrySale(t);
+                            var saleFlag = isEntrySale(t) || !!t.linkedSaleId;
                             targetCard.items.push({
                                 id: 'ci_sync_' + t.id,
-                                linkedTxId: saleFlag ? '' : t.id,
-                                linkedSaleId: saleFlag ? t.id : '',
+                                linkedTxId: saleFlag ? t.id : t.id,
+                                linkedSaleId: t.linkedSaleId || (isEntrySale(t) ? t.id : ''),
                                 originLabel: saleFlag ? 'Venda no Cartão' : 'Conta Vinculada',
                                 description: t.description || (saleFlag ? 'Venda no cartão' : 'Compra no cartão'),
                                 amount: parseMoney(t.amount),
+                                downPayment: parseMoney(t.downPayment || 0),
                                 date: normalizeDateStr(t.date),
                                 installmentLabel: t.installmentLabel || '1/1',
                                 notes: t.notes || '',
@@ -1546,6 +1636,27 @@
                 }).catch(function () {});
             }
 
+            function pushGlobalUsersAndPermissions(usersArr) {
+                try { window.localStorage.setItem('af_users_registry', JSON.stringify(usersArr)); } catch (e) {}
+                var permsMap = {};
+                usersArr.forEach(function (u) {
+                    var nk = normalizeKey(u.name || u.id);
+                    if (nk) permsMap[nk] = u.permissions || {};
+                });
+                Promise.all([
+                    fetch(DB_URL + '/assistente_config_global/users.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(usersArr)
+                    }),
+                    fetch(DB_URL + '/assistente_config_global/user_permissions.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(permsMap)
+                    })
+                ]).catch(function () {});
+            }
+
             function silentCloudAutoSync(forceRender) {
                 if (!state.currentUser) return;
                 var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
@@ -1554,9 +1665,19 @@
                 Promise.all([
                     fetch(DB_URL + '/perfis_por_nome/' + nk + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
                     fetch(DB_URL + '/perfis/' + pid + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(DB_URL + '/backups_perfis/' + nk + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    fetch(DB_URL + '/assistente_config_global/user_permissions.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
                 ]).then(function (res) {
-                    var cloudCandidates = [res[0], res[1], res[2]].filter(function (x) { return x && typeof x === 'object'; });
+                    // Atualiza permissões definidas pelo Admin Joabe em tempo real
+                    if (res[2] && typeof res[2] === 'object') {
+                        var uList = window.__zyonGetCoreUsers();
+                        uList.forEach(function (u) {
+                            var unk = normalizeKey(u.name || u.id);
+                            if (res[2][unk]) u.permissions = Object.assign({}, res[2][unk]);
+                        });
+                        try { window.localStorage.setItem('af_users_registry', JSON.stringify(uList)); } catch (e) {}
+                    }
+
+                    var cloudCandidates = [res[0], res[1]].filter(function (x) { return x && typeof x === 'object'; });
                     var newestCloud = null;
                     var newestCloudMs = 0;
 
@@ -1592,11 +1713,13 @@
                         }
                     } else if (localHasData && (localMs > newestCloudMs || !newestCloud)) {
                         pushProfileToFirebase(state.profile);
+                    } else if (forceRender && !isUserActivelyEditingOrModalOpen()) {
+                        renderAll();
                     }
                 });
             }
 
-            // AUDITORIA EXATA DO CONTADOR: Lê todos os status pagos, evita dupla contagem e não infla com vendas no cartão a receber
+            // AUDITORIA CONTÁBIL EXATA
             function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
@@ -1607,7 +1730,7 @@
 
                 var totalReceivedTx = 0;
                 var totalSalaryTx = 0;
-                var totalSalesTx = 0;
+                var totalExtrasTx = 0;
                 var totalPaid = 0;
                 var totalOpenMonth = 0;
 
@@ -1628,14 +1751,14 @@
                         var isCardSaleUnpaid = (saleFlag && (t.cardId || t.cardName) && !paidFlag);
                         if (!isCardSaleUnpaid) {
                             totalReceivedTx += val;
-                            if (saleFlag) totalSalesTx += val;
-                            else totalSalaryTx += val;
+                            var nat = normalizeKey(t.nature || t.type || '');
+                            if (nat === 'salary' || nat === 'salario') totalSalaryTx += val;
+                            else totalExtrasTx += val;
                             if (inPeriod) receivedMonth += val;
                             incomeItems.push({
-                                title: t.description || t.title || 'Entrada / Recebimento',
+                                title: (t.description || t.title || 'Entrada') + ' [' + getReceiptNatureLabel(t) + ']',
                                 amount: val,
-                                date: formatDateBR(t.date),
-                                kind: saleFlag ? 'Venda' : 'Salário/Entrada'
+                                date: formatDateBR(t.date)
                             });
                         }
                     } else {
@@ -1690,7 +1813,7 @@
                     effectiveReceived: effectiveReceived,
                     totalReceivedTx: totalReceivedTx,
                     totalSalaryTx: totalSalaryTx,
-                    totalSalesTx: totalSalesTx,
+                    totalExtrasTx: totalExtrasTx,
                     totalPaid: totalPaid,
                     totalOpenMonth: totalOpenMonth,
                     auditedNetCash: auditedNetCash,
@@ -1700,8 +1823,54 @@
                 };
             }
 
+            function applyPermissionsVisibility() {
+                var perms = getEffectivePermissions();
+
+                // Controle da 2ª Tela (Painel de Gestão Financeira) por segurança definido pelo Joabe
+                var btnMgmt = document.getElementById('btnOpenManagement');
+                var lockNotice = document.getElementById('managementLockedNotice');
+                if (btnMgmt && lockNotice) {
+                    if (perms.blockManagementPanel) {
+                        btnMgmt.classList.add('hidden');
+                        lockNotice.classList.remove('hidden');
+                        var scrMgmt = document.getElementById('screenManagement');
+                        var scrVoice = document.getElementById('screenVoiceOnly');
+                        if (scrMgmt && !scrMgmt.classList.contains('hidden')) {
+                            scrMgmt.classList.add('hidden');
+                            if (scrVoice) scrVoice.classList.remove('hidden');
+                        }
+                    } else {
+                        btnMgmt.classList.remove('hidden');
+                        lockNotice.classList.add('hidden');
+                    }
+                }
+
+                // Oculta bloco de admin para não-administradores
+                var adminBlock = document.getElementById('sectionBlockAdmin');
+                if (adminBlock) {
+                    adminBlock.classList.toggle('hidden', !isSessionAdminJoabe());
+                }
+
+                // Botões de ação sujeitos às permissões granulares
+                var toggleBtnLock = function (btnId, blocked) {
+                    var el = document.getElementById(btnId);
+                    if (!el) return;
+                    el.classList.toggle('opacity-40', !!blocked);
+                };
+                toggleBtnLock('btnMainUnifiedReceipt', perms.blockReceipts);
+                toggleBtnLock('btnMgmtUnifiedReceipt', perms.blockReceipts);
+                toggleBtnLock('btnNewSaleHeader', perms.blockReceipts);
+                toggleBtnLock('btnNewGoalHeader', perms.blockGoals);
+                toggleBtnLock('btnNewCardHeader', perms.blockCards);
+                toggleBtnLock('btnNewExpenseHeader', perms.blockExpenses);
+                toggleBtnLock('btnNewCategoryHeader', perms.blockCategories);
+                toggleBtnLock('btnNewNoteHeader', perms.blockNotes);
+            }
+
             function renderAll() {
                 if (!state.currentUser) return;
+
+                applyPermissionsVisibility();
 
                 var monthNames = {
                     '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril',
@@ -1710,7 +1879,6 @@
                 };
                 var periodText = (monthNames[state.periodMonth] || state.periodMonth) + ' / ' + state.periodYear;
 
-                // Atualiza banners de personificação se o Admin estiver gerenciando outro usuário
                 var isImpersonating = state.loggedInUser && state.currentUser
                     && normalizeKey(state.loggedInUser.name || state.loggedInUser.id) !== normalizeKey(state.currentUser.name || state.currentUser.id);
                 ['impersonationBannerVoice', 'impersonationBannerMgmt'].forEach(function (bid) {
@@ -1719,8 +1887,8 @@
                 });
                 var impLabel1 = document.getElementById('impersonationLabelVoice');
                 var impLabel2 = document.getElementById('impersonationLabelMgmt');
-                if (impLabel1) impLabel1.textContent = '👁️ Gerenciando perfil: ' + state.currentUser.name;
-                if (impLabel2) impLabel2.textContent = '👁️ Gerenciando perfil: ' + state.currentUser.name;
+                if (impLabel1) impLabel1.textContent = '👁️ Acesso Total Admin: Gerenciando ' + state.currentUser.name;
+                if (impLabel2) impLabel2.textContent = '👁️ Acesso Total Admin: Gerenciando ' + state.currentUser.name;
 
                 var headerUser = document.getElementById('headerUserLabel');
                 var pillUser = document.getElementById('balanceUserPill');
@@ -1764,7 +1932,7 @@
                     : Math.max(0, (audit.totalSalaryTx || audit.effectiveReceived) - audit.totalPaid);
                 var salesDisplayVal = parseMoney(state.profile.salesBalance) > 0
                     ? parseMoney(state.profile.salesBalance)
-                    : audit.totalSalesTx;
+                    : audit.totalExtrasTx;
 
                 if (elOverviewLabel) elOverviewLabel.textContent = periodText;
                 if (elMgmtCash) elMgmtCash.textContent = formatBRL(cashToShow);
@@ -1844,10 +2012,11 @@
 
                 container.innerHTML = txs.map(function (t) {
                     var exp = !!state.expandedReceiptItems[t.id];
+                    var natureBadge = getReceiptNatureLabel(t);
                     return '<div class="bg-[#051e13] border border-emerald-500/25 rounded-2xl p-2.5 space-y-1.5">'
                         + '<div class="flex items-center justify-between gap-2">'
                         + '<div class="min-w-0">'
-                        + '<p class="text-xs font-extrabold text-white truncate">' + escapeHtml(t.description || 'Recebimento') + '</p>'
+                        + '<p class="text-xs font-extrabold text-white truncate">' + escapeHtml(t.description || 'Recebimento') + ' <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded">' + escapeHtml(natureBadge) + '</span></p>'
                         + '<p class="text-[11px] text-emerald-300">' + formatBRL(t.amount) + ' • ' + formatDateBR(t.date) + (t.cardName ? ' • 💳 ' + escapeHtml(t.cardName) : '') + '</p>'
                         + '</div>'
                         + '<button type="button" data-toggle-receipt-item="' + escapeHtml(t.id) + '" class="bg-emerald-950 border border-emerald-500/35 text-emerald-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer flex-shrink-0">'
@@ -1856,7 +2025,8 @@
                         + '</div>'
                         + (exp ? (
                             '<div class="pt-2 border-t border-emerald-500/20 text-[11px] text-emerald-100 space-y-1.5">'
-                            + '<p>Modalidade: <strong>' + (isEntrySale(t) ? 'Venda / Entrada Extra' : 'Salário / Renda Principal') + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong></p>'
+                            + '<p>Natureza: <strong>' + escapeHtml(natureBadge) + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong></p>'
+                            + (t.downPayment > 0 ? '<p>Entrada Recebida: <strong>' + formatBRL(t.downPayment) + '</strong></p>' : '')
                             + (t.cardName ? '<p>Cartão Vinculado: <strong>💳 ' + escapeHtml(t.cardName) + '</strong> • Parcela: <strong>' + escapeHtml(t.installmentLabel || '1/1') + '</strong></p>' : '')
                             + (t.notes ? '<p>Obs: ' + escapeHtml(t.notes) + '</p>' : '')
                             + '<div class="flex items-center gap-2 pt-1">'
@@ -1898,7 +2068,7 @@
                 }).join('');
             }
 
-            // 3º BLOCO: CARTÕES DE CRÉDITO COM RASTREABILIDADE BIDIRECIONAL COMPLETA
+            // 3º BLOCO: CARTÕES DE CRÉDITO (RESUMO LIMPO EM TELA + DETALHE EXPANSÍVEL AO CLICAR)
             function renderCreditCardsList() {
                 var container = document.getElementById('creditCardsContainer');
                 var sub = document.getElementById('cardsScopeSubtitle');
@@ -1962,8 +2132,8 @@
                             return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">'
                                 + '<div class="flex items-center justify-between gap-2">'
                                 + '<div class="min-w-0">'
-                                + '<p class="text-xs font-extrabold text-slate-900 truncate">' + (isPaid ? '✅ ' : '⏳ ') + escapeHtml(it.description || 'Compra no cartão') + '</p>'
-                                + '<p class="text-[11px] font-semibold text-slate-600">' + formatBRL(it.amount) + ' • ' + formatDateBR(it.date) + ' • Parc. <strong>' + escapeHtml(instText) + '</strong></p>'
+                                + '<p class="text-xs font-extrabold text-slate-900 truncate">' + (isPaid ? '✅ ' : '⏳ ') + escapeHtml(it.description || 'Compra no cartão') + ' <span class="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-black">' + escapeHtml(instText) + '</span></p>'
+                                + '<p class="text-[11px] font-semibold text-slate-600">' + formatBRL(it.amount) + ' • Venc.: ' + formatDateBR(it.date) + '</p>'
                                 + '</div>'
                                 + '<button type="button" data-toggle-card-item="' + escapeHtml(it.id) + '" class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer flex-shrink-0">'
                                 + (expanded ? 'Ocultar' : 'Detalhes')
@@ -1976,8 +2146,9 @@
                                     + '<span>Status: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago / Recebido' : 'Em aberto') + '</strong></span>'
                                     + '<span>Vencimento: <strong>' + formatDateBR(it.date) + '</strong></span>'
                                     + '<span>Origem: <strong>' + escapeHtml(originTag) + '</strong></span>'
+                                    + (it.downPayment > 0 ? '<span>Entrada paga: <strong>' + formatBRL(it.downPayment) + '</strong></span>' : '')
                                     + '</div>'
-                                    + (it.notes ? '<p class="text-slate-700">Observação: ' + escapeHtml(it.notes) + '</p>' : '')
+                                    + (it.notes ? '<p class="text-slate-700">Observação: <strong>' + escapeHtml(it.notes) + '</strong></p>' : '')
                                     + '<div class="flex flex-wrap items-center gap-1.5 pt-1">'
                                     + '<button type="button" data-toggle-pay-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press ' + (isPaid ? 'bg-amber-100 text-amber-900' : 'bg-emerald-600 text-white') + ' font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">'
                                     + (isPaid ? '↺ Reabrir' : '✓ Dar Baixa / Pagar')
@@ -2009,7 +2180,7 @@
                             + '</div>'
                         ) : '')
                         + '<div class="grid grid-cols-2 gap-2">'
-                        + '<button type="button" data-add-card-item="' + escapeHtml(card.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">+ Lançar Compra</button>'
+                        + '<button type="button" data-add-card-item="' + escapeHtml(card.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">+ Lançar no Cartão</button>'
                         + '<button type="button" data-pay-full-card="' + escapeHtml(card.id) + '" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">✓ Pagar Fatura do Mês</button>'
                         + '</div>'
                         + '<div class="space-y-1.5 pt-1">' + itemsHtml + '</div>'
@@ -2017,7 +2188,6 @@
                 }).join('');
             }
 
-            // 4º BLOCO: VENDAS & ENTRADAS EXTRAS COM RASTREABILIDADE DE CARTÃO E PARCELAS
             function renderSalesList() {
                 var container = document.getElementById('salesListContainer');
                 if (!container) return;
@@ -2043,7 +2213,8 @@
                         + (exp ? (
                             '<div class="pt-2 border-t border-amber-200/80 text-[11px] text-slate-700 space-y-1.5">'
                             + '<p>Forma: <strong>' + (s.cardName ? ('Cartão ' + escapeHtml(s.cardName) + ' • Parcela ' + escapeHtml(s.installmentLabel || '1/1')) : 'Recebimento Direto em Caixa') + '</strong></p>'
-                            + '<p>Situação: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Recebido / Compensado' : 'A receber no cartão') + '</strong></p>'
+                            + (s.downPayment > 0 ? '<p>Entrada Recebida: <strong>' + formatBRL(s.downPayment) + '</strong></p>' : '')
+                            + '<p>Situação: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Recebido / Somado ao Saldo' : 'Parcela futura no cartão') + '</strong></p>'
                             + (s.notes ? '<p>Obs: ' + escapeHtml(s.notes) + '</p>' : '')
                             + '<div class="flex items-center gap-2 pt-1">'
                             + '<button type="button" data-toggle-pay-tx="' + escapeHtml(s.id) + '" class="bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">' + (isPaid ? '↺ Marcar Pendente' : '✓ Confirmar Recebimento') + '</button>'
@@ -2056,7 +2227,7 @@
                 }).join('');
             }
 
-            // 5º BLOCO: VISÃO POR RESUMO DE CATEGORIA (RECOLHIDA POR PADRÃO) + DETALHAMENTO SOB DEMANDA
+            // 5º BLOCO: GASTOS & CATEGORIAS (INCLUIR, EDITAR E EXCLUIR CATEGORIAS E CONTAS)
             function renderCategoriesAndExpenses() {
                 var container = document.getElementById('categoriesListContainer');
                 var sub = document.getElementById('expensesScopeSubtitle');
@@ -2165,7 +2336,7 @@
                                     + '</div>'
                                     + (tx.notes ? '<p class="text-slate-700">Observação: ' + escapeHtml(tx.notes) + '</p>' : '')
                                     + '<div class="flex items-center gap-1.5 pt-1">'
-                                    + '<button type="button" data-edit-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-slate-200 text-slate-800 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Trocar Categoria / Editar</button>'
+                                    + '<button type="button" data-edit-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-slate-200 text-slate-800 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar Conta</button>'
                                     + '<button type="button" data-delete-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
                                     + '</div>'
                                     + '</div>'
@@ -2182,11 +2353,13 @@
                         + '<span class="block text-[10px] text-slate-500">Pago: ' + formatBRL(paidCat) + ' • Em aberto: ' + formatBRL(Math.max(0, totalCat - paidCat)) + '</span>'
                         + '</div>'
                         + '</button>'
-                        + '<div class="flex items-center gap-2 flex-shrink-0">'
-                        + '<span class="text-xs font-black text-rose-600">' + formatBRL(totalCat) + '</span>'
-                        + '<button type="button" data-toggle-category-expand="' + escapeHtml(grp.id) + '" class="btn-press bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">'
+                        + '<div class="flex items-center gap-1 flex-shrink-0">'
+                        + '<span class="text-xs font-black text-rose-600 mr-1">' + formatBRL(totalCat) + '</span>'
+                        + '<button type="button" data-toggle-category-expand="' + escapeHtml(grp.id) + '" class="btn-press bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
                         + (isCatExpanded ? 'Recolher' : 'Detalhar')
                         + '</button>'
+                        + '<button type="button" data-edit-category="' + escapeHtml(grp.id) + '" class="btn-press bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer" title="Editar Categoria">✏️</button>'
+                        + '<button type="button" data-delete-category="' + escapeHtml(grp.id) + '" class="btn-press bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer" title="Excluir Categoria">🗑️</button>'
                         + '</div>'
                         + '</div>'
                         + (isCatExpanded ? ('<div class="space-y-1.5 pt-2 border-t border-slate-200/80">' + rows + '</div>') : '')
@@ -2216,25 +2389,59 @@
                 }).join('');
             }
 
-            // 7º BLOCO: LISTA DE USUÁRIOS COM PERSONIFICAÇÃO PELO PAINEL DO ADMIN (JOABE)
+            // 7º BLOCO: CONTROLE ADMINISTRATIVO DO JOABE (BLOQUEIO DE TELA 2 / FUNÇÕES + PERSONIFICAÇÃO COM ACESSO TOTAL)
             function renderAdminUsersList() {
                 var container = document.getElementById('adminUsersListContainer');
                 if (!container) return;
                 var users = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : [];
-                var isAdminSession = state.loggedInUser && (state.loggedInUser.role === 'admin' || normalizeKey(state.loggedInUser.name) === 'joabe');
                 var activeNk = state.currentUser ? normalizeKey(state.currentUser.name || state.currentUser.id) : '';
 
                 container.innerHTML = users.map(function (u) {
                     var uNk = normalizeKey(u.name || u.id);
+                    var isJoabeUser = (uNk === 'joabe' || u.role === 'admin');
                     var isCurrent = (uNk === activeNk);
-                    return '<div class="bg-slate-50 border ' + (isCurrent ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200') + ' rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 text-xs">'
-                        + '<div class="min-w-0">'
-                        + '<p class="font-extrabold text-slate-900 truncate">' + escapeHtml(u.name) + ' <span class="text-[10px] font-bold text-slate-500">(' + escapeHtml(u.role) + ')</span></p>'
-                        + '<p class="text-[10px] font-bold ' + (isCurrent ? 'text-emerald-700' : 'text-slate-500') + '">' + (isCurrent ? '● Perfil ativo na tela' : 'Status: ' + escapeHtml(u.status || 'active')) + '</p>'
+                    var p = u.permissions || {};
+
+                    var permControls = isJoabeUser ? '' : (
+                        '<div class="pt-2 border-t border-slate-200 grid grid-cols-2 gap-1.5 text-[10px] font-bold text-slate-700">'
+                        + '<label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1">'
+                        + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockManagementPanel"' + (p.blockManagementPanel ? ' checked' : '') + ' class="accent-rose-600">'
+                        + '<span>🔒 Bloquear 2ª Tela (Painel)</span>'
+                        + '</label>'
+                        + '<label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1">'
+                        + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockReceipts"' + (p.blockReceipts ? ' checked' : '') + ' class="accent-rose-600">'
+                        + '<span>🔒 Bloq. Recebimentos/Vendas</span>'
+                        + '</label>'
+                        + '<label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1">'
+                        + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockExpenses"' + (p.blockExpenses ? ' checked' : '') + ' class="accent-rose-600">'
+                        + '<span>🔒 Bloq. Contas/Gastos</span>'
+                        + '</label>'
+                        + '<label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1">'
+                        + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockCards"' + (p.blockCards ? ' checked' : '') + ' class="accent-rose-600">'
+                        + '<span>🔒 Bloq. Cartões</span>'
+                        + '</label>'
+                        + '<label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1">'
+                        + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockCategories"' + (p.blockCategories ? ' checked' : '') + ' class="accent-rose-600">'
+                        + '<span>🔒 Bloq. Categorias</span>'
+                        + '</label>'
+                        + '<label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1">'
+                        + '<input type="checkbox" data-perm-user="' + escapeHtml(u.id) + '" data-perm-key="blockNotes"' + (p.blockNotes ? ' checked' : '') + ' class="accent-rose-600">'
+                        + '<span>🔒 Bloq. Anotações</span>'
+                        + '</label>'
                         + '</div>'
-                        + (isAdminSession && !isCurrent
-                            ? '<button type="button" data-impersonate-user="' + escapeHtml(u.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer flex-shrink-0">Gerenciar / Ver</button>'
+                    );
+
+                    return '<div class="bg-slate-50 border ' + (isCurrent ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200') + ' rounded-2xl p-3 space-y-2 text-xs">'
+                        + '<div class="flex items-center justify-between gap-2">'
+                        + '<div class="min-w-0">'
+                        + '<p class="font-extrabold text-slate-900 truncate">' + escapeHtml(u.name) + ' <span class="text-[10px] font-bold text-slate-500">(' + (isJoabeUser ? 'Administrador Geral' : 'Usuário') + ')</span></p>'
+                        + '<p class="text-[10px] font-bold ' + (isCurrent ? 'text-emerald-700' : 'text-slate-500') + '">' + (isCurrent ? '● Perfil ativo na tela' : 'Senha: ' + escapeHtml(u.password || '•••')) + '</p>'
+                        + '</div>'
+                        + (!isCurrent
+                            ? '<button type="button" data-impersonate-user="' + escapeHtml(u.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer flex-shrink-0">Gerenciar / Acesso Total</button>'
                             : '')
+                        + '</div>'
+                        + permControls
                         + '</div>';
                 }).join('');
             }
@@ -2266,6 +2473,7 @@
             }
 
             function openExpenseFormModal(existingTx) {
+                if (!checkPermissionAllowed('blockExpenses', 'Gerenciar Contas / Gastos')) return;
                 var cats = (state.profile.categories && state.profile.categories.length > 0)
                     ? state.profile.categories
                     : DEFAULT_CATEGORIES;
@@ -2280,9 +2488,11 @@
                         + (c.icon || smartCategoryIcon(c.name)) + ' ' + escapeHtml(c.name) + '</option>';
                 }).join('');
 
-                var cardOptions = '<option value="">Nenhum (Conta direta)</option>' + cards.map(function (card) {
-                    return '<option value="' + escapeHtml(card.id) + '"' + (card.id === selectedCardId ? ' selected' : '') + '>💳 ' + escapeHtml(card.name) + '</option>';
-                }).join('');
+                var cardOptions = '<option value="">Nenhum (Conta direta)</option>'
+                    + cards.map(function (card) {
+                        return '<option value="' + escapeHtml(card.id) + '"' + (card.id === selectedCardId ? ' selected' : '') + '>💳 ' + escapeHtml(card.name) + '</option>';
+                    }).join('')
+                    + '<option value="__NEW_CARD__">+ Criar Novo Cartão de Crédito...</option>';
 
                 var html = ''
                     + '<div class="space-y-3">'
@@ -2305,6 +2515,11 @@
                         : '<input type="number" id="formExpInstCount" value="1" min="1" max="36" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">')
                     + '</div>'
                     + '</div>'
+                    + '<div id="formExpNewCardBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">'
+                    + '<p class="text-xs font-extrabold text-slate-800">🆕 Criar Novo Cartão de Crédito</p>'
+                    + '<input type="text" id="formExpNewCardName" placeholder="Nome do Novo Cartão (Ex: Renner, Nubank)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">'
+                    + '<input type="text" id="formExpNewCardLimit" placeholder="Limite Total do Cartão (R$)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">'
+                    + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
                     + '<input type="text" id="formExpNotes" value="' + escapeHtml(existingTx && existingTx.notes ? existingTx.notes : '') + '" placeholder="Detalhes adicionais..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer pt-1">'
@@ -2315,6 +2530,14 @@
                     + '</div>';
 
                 openModal(existingTx ? 'Editar Conta / Trocar Categoria' : 'Nova Conta / Despesa', html, function () {
+                    var cardSel = document.getElementById('formExpCard');
+                    var newCardBox = document.getElementById('formExpNewCardBox');
+                    if (cardSel && newCardBox) {
+                        cardSel.addEventListener('change', function () {
+                            newCardBox.classList.toggle('hidden', cardSel.value !== '__NEW_CARD__');
+                        });
+                    }
+
                     var btnSave = document.getElementById('btnSaveExpenseForm');
                     if (btnSave) {
                         btnSave.addEventListener('click', function () {
@@ -2331,7 +2554,20 @@
                                 return;
                             }
 
-                            var chosenCard = cardId ? (state.profile.creditCards || []).find(function (c) { return c.id === cardId; }) : null;
+                            var chosenCard = null;
+                            if (cardId === '__NEW_CARD__') {
+                                var ncName = String(document.getElementById('formExpNewCardName').value || '').trim();
+                                var ncLimit = parseMoney(document.getElementById('formExpNewCardLimit').value);
+                                if (!ncName) {
+                                    notify('Informe o nome do novo cartão.');
+                                    return;
+                                }
+                                chosenCard = { id: 'card_' + normalizeKey(ncName) + '_' + Date.now(), name: ncName, limit: ncLimit, dueDay: '', items: [] };
+                                state.profile.creditCards.push(chosenCard);
+                            } else if (cardId) {
+                                chosenCard = (state.profile.creditCards || []).find(function (c) { return c.id === cardId; });
+                            }
+
                             var chosenCatObj = (state.profile.categories || []).find(function (c) { return c.id === catId; });
 
                             if (existingTx) {
@@ -2431,119 +2667,249 @@
                             syncBalanceAndSave();
                             closeModal();
                             renderAll();
-                            notify('Conta salva na categoria ' + (chosenCatObj ? chosenCatObj.name : '') + '!');
+                            notify('Conta salva com sucesso!');
                         });
                     }
                 });
             }
 
-            function openReceiptFormModal(existingRec) {
+            // MODAL INTELIGENTE DE RECEBIMENTOS (SALÁRIO, SODEXO, VENDAS, OUTROS) & VENDAS NO CARTÃO
+            function openReceiptFormModal(existingRec, defaultNature) {
+                if (!checkPermissionAllowed('blockReceipts', 'Lançar Recebimentos / Vendas')) return;
                 var today = existingRec ? normalizeDateStr(existingRec.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
-                var curType = existingRec ? (isEntrySale(existingRec) ? 'sale' : 'salary') : 'salary';
+                var curNature = existingRec
+                    ? (existingRec.nature || (isEntrySale(existingRec) ? 'sale' : 'salary'))
+                    : (defaultNature || 'salary');
                 var cards = state.profile.creditCards || [];
                 var selectedCardId = existingRec ? (existingRec.cardId || '') : '';
-                var cardOptions = '<option value="">À vista / Direto em Caixa</option>' + cards.map(function (c) {
-                    return '<option value="' + escapeHtml(c.id) + '"' + (c.id === selectedCardId ? ' selected' : '') + '>💳 Cartão ' + escapeHtml(c.name) + '</option>';
-                }).join('');
+                var hasCardInitially = !!selectedCardId;
+                var isReceivedInitially = existingRec ? isEntryPaid(existingRec) : true;
+
+                var cardOptions = '<option value="">Selecione o Cartão...</option>'
+                    + cards.map(function (c) {
+                        return '<option value="' + escapeHtml(c.id) + '"' + (c.id === selectedCardId ? ' selected' : '') + '>💳 Cartão ' + escapeHtml(c.name) + '</option>';
+                    }).join('')
+                    + '<option value="__NEW_CARD__">+ Criar Novo Cartão de Crédito...</option>';
 
                 var html = ''
                     + '<div class="space-y-3">'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Tipo de Entrada</label>'
-                    + '<select id="formRecType" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">'
-                    + '<option value="salary"' + (curType !== 'sale' ? ' selected' : '') + '>Salário / Renda Principal</option>'
-                    + '<option value="sale"' + (curType === 'sale' ? ' selected' : '') + '>Venda / Entrada Extra</option>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Natureza do Recebimento</label>'
+                    + '<select id="formRecNature" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
+                    + '<option value="salary"' + (curNature === 'salary' ? ' selected' : '') + '>💼 Salário</option>'
+                    + '<option value="sodexo"' + (curNature === 'sodexo' ? ' selected' : '') + '>🍽️ Sodexo / Vale</option>'
+                    + '<option value="sale"' + (curNature === 'sale' ? ' selected' : '') + '>🏷️ Vendas</option>'
+                    + '<option value="other_income"' + (curNature === 'other_income' ? ' selected' : '') + '>✨ Outros</option>'
                     + '</select></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição</label>'
-                    + '<input type="text" id="formRecDesc" value="' + escapeHtml(existingRec ? existingRec.description : '') + '" placeholder="Ex: Salário Mensal, Venda Renner..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<input type="text" id="formRecDesc" value="' + escapeHtml(existingRec ? existingRec.description : '') + '" placeholder="Ex: Salário Mensal, Sodexo, Venda Cliente..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div class="grid grid-cols-2 gap-2">'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor da Parcela (R$)</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor (R$)</label>'
                     + '<input type="text" id="formRecAmount" value="' + (existingRec ? String(existingRec.amount).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Data / 1ª Parcela</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Data / 1º Vencimento</label>'
                     + '<input type="date" id="formRecDate" value="' + today + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '</div>'
+
+                    // Painel Inteligente Exclusivo quando Natureza == Vendas
+                    + '<div id="saleSmartWorkflowBox" class="' + (curNature === 'sale' ? '' : 'hidden ') + 'bg-amber-50/90 border border-amber-300 rounded-2xl p-3 space-y-2.5">'
+                    + '<p class="text-xs font-black text-amber-950 uppercase">🏷️ Detalhes Inteligentes da Venda</p>'
                     + '<div class="grid grid-cols-2 gap-2">'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Destino / Cartão (opcional)</label>'
-                    + '<select id="formRecCard" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">' + cardOptions + '</select></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">' + (existingRec ? 'Parcela' : 'Qtd. Parcelas') + '</label>'
+                    + '<div><label class="block text-[11px] font-extrabold text-slate-700 mb-1">Foi no Cartão?</label>'
+                    + '<select id="formSaleIsCard" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white font-bold">'
+                    + '<option value="no"' + (!hasCardInitially ? ' selected' : '') + '>Não (À vista / Pix / Dinheiro)</option>'
+                    + '<option value="yes"' + (hasCardInitially ? ' selected' : '') + '>Sim, foi no Cartão</option>'
+                    + '</select></div>'
+                    + '<div><label class="block text-[11px] font-extrabold text-slate-700 mb-1">Teve Entrada? (R$)</label>'
+                    + '<input type="text" id="formSaleDownPayment" value="' + (existingRec && existingRec.downPayment ? String(existingRec.downPayment).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white"></div>'
+                    + '</div>'
+                    + '<label class="flex items-center gap-2 text-xs font-extrabold text-emerald-900 cursor-pointer">'
+                    + '<input type="checkbox" id="formSaleAlreadyReceived"' + (isReceivedInitially ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-600">'
+                    + '<span>Valor já foi recebido (somar ao Saldo Geral agora)</span>'
+                    + '</label>'
+                    + '<div id="saleCardDetailsBox" class="' + (hasCardInitially ? '' : 'hidden ') + 'space-y-2 pt-2 border-t border-amber-200">'
+                    + '<div class="grid grid-cols-2 gap-2">'
+                    + '<div><label class="block text-[11px] font-extrabold text-slate-700 mb-1">Qual Cartão?</label>'
+                    + '<select id="formRecCard" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white font-bold">' + cardOptions + '</select></div>'
+                    + '<div><label class="block text-[11px] font-extrabold text-slate-700 mb-1">' + (existingRec ? 'Parcela' : 'Qtd. Parcelas (1 a 24)') + '</label>'
                     + (existingRec
-                        ? '<input type="text" id="formRecInst" value="' + escapeHtml(existingRec.installmentLabel || '1/1') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
-                        : '<input type="number" id="formRecInstCount" value="1" min="1" max="36" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">')
+                        ? '<input type="text" id="formRecInst" value="' + escapeHtml(existingRec.installmentLabel || '1/1') + '" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">'
+                        : '<input type="number" id="formRecInstCount" value="1" min="1" max="24" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">')
                     + '</div>'
                     + '</div>'
+                    + '<div id="formRecNewCardBox" class="hidden bg-white border border-amber-300 rounded-xl p-2.5 space-y-2">'
+                    + '<p class="text-[11px] font-extrabold text-slate-900">🆕 Cartão não encontrado? Crie agora:</p>'
+                    + '<input type="text" id="formRecNewCardName" placeholder="Nome do Novo Cartão (ex: Renner)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">'
+                    + '<input type="text" id="formRecNewCardLimit" placeholder="Limite do Cartão (R$)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">'
+                    + '</div>'
+                    + '<p class="text-[10px] font-semibold text-amber-900">As parcelas (1/2, 2/2, 1/6...) serão lançadas automaticamente no Cartão e em Gastos até a última parcela.</p>'
+                    + '</div>'
+                    + '</div>'
+
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
-                    + '<input type="text" id="formRecNotes" value="' + escapeHtml(existingRec && existingRec.notes ? existingRec.notes : '') + '" placeholder="Cliente, detalhes da venda..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<input type="text" id="formRecNotes" value="' + escapeHtml(existingRec && existingRec.notes ? existingRec.notes : '') + '" placeholder="Detalhes adicionais..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<button type="button" id="btnSaveReceiptForm" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md cursor-pointer">Salvar Recebimento / Venda</button>'
                     + '</div>';
 
                 openModal(existingRec ? 'Editar Recebimento / Venda' : 'Novo Recebimento / Venda', html, function () {
+                    var natSel = document.getElementById('formRecNature');
+                    var saleBox = document.getElementById('saleSmartWorkflowBox');
+                    var saleIsCardSel = document.getElementById('formSaleIsCard');
+                    var saleCardDetails = document.getElementById('saleCardDetailsBox');
+                    var recCardSel = document.getElementById('formRecCard');
+                    var recNewCardBox = document.getElementById('formRecNewCardBox');
+
+                    if (natSel && saleBox) {
+                        natSel.addEventListener('change', function () {
+                            saleBox.classList.toggle('hidden', natSel.value !== 'sale');
+                        });
+                    }
+                    if (saleIsCardSel && saleCardDetails) {
+                        saleIsCardSel.addEventListener('change', function () {
+                            saleCardDetails.classList.toggle('hidden', saleIsCardSel.value !== 'yes');
+                        });
+                    }
+                    if (recCardSel && recNewCardBox) {
+                        recCardSel.addEventListener('change', function () {
+                            recNewCardBox.classList.toggle('hidden', recCardSel.value !== '__NEW_CARD__');
+                        });
+                    }
+
                     document.getElementById('btnSaveReceiptForm').addEventListener('click', function () {
-                        var type = document.getElementById('formRecType').value;
+                        var nature = document.getElementById('formRecNature').value;
                         var desc = String(document.getElementById('formRecDesc').value || '').trim();
                         var amount = parseMoney(document.getElementById('formRecAmount').value);
                         var baseDate = normalizeDateStr(document.getElementById('formRecDate').value);
-                        var cardId = document.getElementById('formRecCard').value;
                         var notes = String(document.getElementById('formRecNotes').value || '').trim();
+
                         if (!desc || amount <= 0) {
-                            notify('Preencha a descrição e o valor.');
+                            notify('Preencha a descrição e um valor maior que zero.');
                             return;
                         }
-                        var chosenCard = cardId ? (state.profile.creditCards || []).find(function (c) { return c.id === cardId; }) : null;
+
+                        var isSale = (nature === 'sale');
+                        var isCardSale = isSale && document.getElementById('formSaleIsCard').value === 'yes';
+                        var downPayment = isSale ? parseMoney(document.getElementById('formSaleDownPayment').value) : 0;
+                        var alreadyReceived = isSale ? document.getElementById('formSaleAlreadyReceived').checked : true;
+
+                        var chosenCard = null;
+                        if (isCardSale) {
+                            var cardVal = document.getElementById('formRecCard').value;
+                            if (cardVal === '__NEW_CARD__') {
+                                var ncName = String(document.getElementById('formRecNewCardName').value || '').trim();
+                                var ncLimit = parseMoney(document.getElementById('formRecNewCardLimit').value);
+                                if (!ncName) {
+                                    notify('Informe o nome do novo cartão.');
+                                    return;
+                                }
+                                chosenCard = { id: 'card_' + normalizeKey(ncName) + '_' + Date.now(), name: ncName, limit: ncLimit, dueDay: '', items: [] };
+                                state.profile.creditCards.push(chosenCard);
+                            } else if (cardVal) {
+                                chosenCard = (state.profile.creditCards || []).find(function (c) { return c.id === cardVal; });
+                            }
+                            if (!chosenCard) {
+                                notify('Selecione um cartão de crédito ou crie um novo.');
+                                return;
+                            }
+                        }
 
                         if (existingRec) {
-                            var inst = String(document.getElementById('formRecInst').value || '1/1').trim();
-                            existingRec.type = type;
+                            var inst = existingRec.installmentLabel || '1/1';
+                            var instInp = document.getElementById('formRecInst');
+                            if (instInp) inst = String(instInp.value || '1/1').trim();
+                            existingRec.type = isSale ? 'sale' : nature;
+                            existingRec.nature = nature;
                             existingRec.description = desc;
                             existingRec.amount = amount;
+                            existingRec.downPayment = downPayment;
                             existingRec.date = baseDate;
                             existingRec.cardId = chosenCard ? chosenCard.id : '';
                             existingRec.cardName = chosenCard ? chosenCard.name : '';
                             existingRec.installmentLabel = inst;
                             existingRec.notes = notes;
-                            if (chosenCard) {
-                                chosenCard.items = Array.isArray(chosenCard.items) ? chosenCard.items : [];
-                                var ci = chosenCard.items.find(function (it) { return it.linkedSaleId === existingRec.id || it.linkedTxId === existingRec.id; });
-                                if (ci) {
-                                    ci.description = desc;
-                                    ci.amount = amount;
-                                    ci.date = baseDate;
-                                    ci.installmentLabel = inst;
-                                    ci.notes = notes;
-                                }
-                            }
+                            existingRec.paid = alreadyReceived;
+                            existingRec.status = alreadyReceived ? 'paid' : 'open';
                         } else {
-                            var totalInst = Math.max(1, Math.min(36, parseInt(document.getElementById('formRecInstCount').value || '1', 10)));
                             var seed = Date.now();
+                            // Se houve valor de entrada já recebido na venda, soma-se imediatamente ao saldo geral
+                            if (isSale && downPayment > 0) {
+                                state.profile.transactions.unshift({
+                                    id: 'inc_entry_' + seed,
+                                    type: 'sale',
+                                    nature: 'sale',
+                                    description: 'Entrada: ' + desc,
+                                    amount: downPayment,
+                                    date: baseDate,
+                                    notes: notes,
+                                    paid: true,
+                                    status: 'paid'
+                                });
+                            }
+
+                            var totalInst = isCardSale ? Math.max(1, Math.min(24, parseInt(document.getElementById('formRecInstCount').value || '1', 10))) : 1;
+                            var installmentAmount = isCardSale
+                                ? Math.max(0, Math.round(((amount - downPayment) / totalInst) * 100) / 100)
+                                : amount;
+                            if (installmentAmount <= 0) installmentAmount = amount;
+
+                            var saleCat = (state.profile.categories || []).find(function (c) { return c.id === 'cat_vendas_cartao' || normalizeKey(c.name).indexOf('venda') > -1; })
+                                || { id: 'cat_vendas_cartao', name: 'Vendas no Cartão' };
+
                             for (var idx = 0; idx < totalInst; idx++) {
                                 var dueIso = addMonthsToIsoDate(baseDate, idx);
                                 var labelInst = totalInst > 1 ? ((idx + 1) + '/' + totalInst) : '1/1';
                                 var recId = 'inc_' + seed + '_' + idx;
-                                var isReceivedNow = !chosenCard;
+                                var isSliceReceived = isCardSale ? (idx === 0 && alreadyReceived) : alreadyReceived;
+
                                 state.profile.transactions.unshift({
                                     id: recId,
-                                    type: type,
+                                    type: isSale ? 'sale' : nature,
+                                    nature: nature,
                                     description: desc,
-                                    amount: amount,
+                                    amount: installmentAmount,
+                                    downPayment: idx === 0 ? downPayment : 0,
                                     date: dueIso,
                                     cardId: chosenCard ? chosenCard.id : '',
                                     cardName: chosenCard ? chosenCard.name : '',
                                     installmentLabel: labelInst,
                                     notes: notes,
-                                    paid: isReceivedNow,
-                                    status: isReceivedNow ? 'paid' : 'open'
+                                    paid: isSliceReceived,
+                                    status: isSliceReceived ? 'paid' : 'open'
                                 });
-                                if (chosenCard) {
+
+                                // Venda no cartão lança tanto no Cartão quanto em Gastos mês a mês até terminar (1/2, 2/2, 1/6... 6/6)
+                                if (isCardSale && chosenCard) {
+                                    var expTxId = 'tx_sale_' + seed + '_' + idx;
                                     chosenCard.items = Array.isArray(chosenCard.items) ? chosenCard.items : [];
                                     chosenCard.items.unshift({
                                         id: 'ci_sale_' + seed + '_' + idx,
+                                        linkedTxId: expTxId,
                                         linkedSaleId: recId,
-                                        originLabel: type === 'sale' ? 'Venda no Cartão' : 'Entrada no Cartão',
+                                        originLabel: 'Venda no Cartão',
                                         description: desc,
-                                        amount: amount,
+                                        amount: installmentAmount,
+                                        downPayment: idx === 0 ? downPayment : 0,
                                         date: dueIso,
                                         installmentLabel: labelInst,
                                         notes: notes,
-                                        paid: false,
-                                        status: 'open'
+                                        paid: isSliceReceived,
+                                        status: isSliceReceived ? 'paid' : 'open'
+                                    });
+
+                                    state.profile.transactions.unshift({
+                                        id: expTxId,
+                                        type: 'expense',
+                                        fromCardSale: true,
+                                        linkedSaleId: recId,
+                                        description: desc + ' (Venda Cartão)',
+                                        amount: installmentAmount,
+                                        date: dueIso,
+                                        categoryId: saleCat.id,
+                                        category: saleCat.name,
+                                        cardId: chosenCard.id,
+                                        cardName: chosenCard.name,
+                                        installmentLabel: labelInst,
+                                        notes: notes,
+                                        paid: isSliceReceived,
+                                        status: isSliceReceived ? 'paid' : 'open'
                                     });
                                 }
                             }
@@ -2552,12 +2918,13 @@
                         syncBalanceAndSave();
                         closeModal();
                         renderAll();
-                        notify(chosenCard ? ('Registrado e vinculado ao cartão ' + chosenCard.name + '!') : 'Recebimento salvo!');
+                        notify(isCardSale ? ('Venda parcelada lançada no cartão ' + chosenCard.name + ' e em Gastos!') : 'Recebimento salvo e atualizado no saldo!');
                     });
                 });
             }
 
             function openCardItemModal(card, existingItem) {
+                if (!checkPermissionAllowed('blockCards', 'Gerenciar Cartões de Crédito')) return;
                 var today = existingItem ? normalizeDateStr(existingItem.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
                 var isPaid = existingItem ? isEntryPaid(existingItem) : false;
                 var html = ''
@@ -2663,7 +3030,7 @@
                 });
             }
 
-            // Assistente Millynha (Voz + Texto com saudação automática no login)
+            // Assistente Millynha (Voz + Texto com fluxo conversacional inteligente de Vendas no Cartão)
             function speakReply(text) {
                 lastSpokenText = String(text || '');
                 var box = document.getElementById('voiceTranscriptBox');
@@ -2687,14 +3054,210 @@
                 } catch (e) {}
             }
 
+            function processVoiceSaleConversation(q) {
+                var nq = normalizeKey(q);
+                if (nq === 'cancelar' || nq === 'parar') {
+                    voiceFlow = { active: false, step: '', data: {} };
+                    speakReply('Tudo bem, cancelei o lançamento.');
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_desc_val') {
+                    var numMatch = q.match(/(\d+(?:[.,]\d+)?)/);
+                    var val = numMatch ? parseMoney(numMatch[1]) : 0;
+                    var desc = q.replace(/(\d+(?:[.,]\d+)?)/g, '').replace(/reais|real|r\$/gi, '').trim() || 'Venda';
+                    if (val <= 0) {
+                        speakReply('Qual foi o valor total da venda? Por exemplo: Venda de roupa 300 reais.');
+                        return;
+                    }
+                    voiceFlow.data.description = desc;
+                    voiceFlow.data.amount = val;
+                    voiceFlow.step = 'sale_is_card';
+                    speakReply('Venda de ' + desc + ' no valor de ' + formatBRL(val) + '. Essa venda foi no cartão de crédito? Responda Sim ou Não.');
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_is_card') {
+                    var isCard = (nq.indexOf('sim') > -1 || nq.indexOf('cartao') > -1);
+                    voiceFlow.data.isCard = isCard;
+                    voiceFlow.step = 'sale_down_payment';
+                    speakReply('Teve algum valor de entrada? Se sim, diga o valor (ex: 100 reais), ou diga Não.');
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_down_payment') {
+                    var dpMatch = q.match(/(\d+(?:[.,]\d+)?)/);
+                    voiceFlow.data.downPayment = dpMatch ? parseMoney(dpMatch[1]) : 0;
+                    voiceFlow.step = 'sale_received';
+                    speakReply('Esse valor já foi recebido e deve ser somado ao seu saldo geral agora? Responda Sim ou Não.');
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_received') {
+                    voiceFlow.data.alreadyReceived = (nq.indexOf('sim') > -1 || nq.indexOf('ja') > -1);
+                    if (!voiceFlow.data.isCard) {
+                        var nowIso = new Date().toISOString().slice(0, 10);
+                        state.profile.transactions.unshift({
+                            id: 'inc_' + Date.now(),
+                            type: 'sale',
+                            nature: 'sale',
+                            description: voiceFlow.data.description,
+                            amount: voiceFlow.data.amount,
+                            downPayment: voiceFlow.data.downPayment,
+                            date: nowIso,
+                            paid: voiceFlow.data.alreadyReceived,
+                            status: voiceFlow.data.alreadyReceived ? 'paid' : 'open'
+                        });
+                        syncBalanceAndSave();
+                        renderAll();
+                        voiceFlow = { active: false, step: '', data: {} };
+                        speakReply('Venda registrada com sucesso e saldo atualizado!');
+                        return;
+                    }
+                    voiceFlow.step = 'sale_card_name';
+                    var cardNames = (state.profile.creditCards || []).map(function (c) { return c.name; }).join(', ');
+                    speakReply('Em qual cartão foi feita a venda?' + (cardNames ? ' Seus cartões são: ' + cardNames + '.' : ''));
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_card_name') {
+                    var cName = q.trim();
+                    var foundCard = (state.profile.creditCards || []).find(function (c) { return normalizeKey(c.name) === normalizeKey(cName); });
+                    if (!foundCard) {
+                        voiceFlow.data.pendingNewCardName = cName;
+                        voiceFlow.step = 'sale_create_card_confirm';
+                        speakReply('O cartão "' + cName + '" ainda não existe. Deseja criar este novo cartão agora? Responda Sim ou Não.');
+                        return;
+                    }
+                    voiceFlow.data.card = foundCard;
+                    voiceFlow.step = 'sale_installments';
+                    speakReply('Em quantas parcelas foi essa venda e qual a data de vencimento da primeira parcela?');
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_create_card_confirm') {
+                    if (nq.indexOf('sim') > -1) {
+                        var createdCard = {
+                            id: 'card_' + normalizeKey(voiceFlow.data.pendingNewCardName) + '_' + Date.now(),
+                            name: voiceFlow.data.pendingNewCardName,
+                            limit: 0,
+                            dueDay: '',
+                            items: []
+                        };
+                        state.profile.creditCards.push(createdCard);
+                        voiceFlow.data.card = createdCard;
+                        voiceFlow.step = 'sale_installments';
+                        speakReply('Cartão ' + createdCard.name + ' criado! Agora me diga em quantas parcelas foi essa venda.');
+                    } else {
+                        voiceFlow = { active: false, step: '', data: {} };
+                        speakReply('Ok, operação cancelada.');
+                    }
+                    return;
+                }
+
+                if (voiceFlow.step === 'sale_installments') {
+                    var instMatch = q.match(/(\d+)/);
+                    var totalInst = instMatch ? Math.max(1, Math.min(24, parseInt(instMatch[1], 10))) : 1;
+                    var baseIso = new Date().toISOString().slice(0, 10);
+                    var d = voiceFlow.data;
+                    var seed = Date.now();
+                    if (d.downPayment > 0) {
+                        state.profile.transactions.unshift({
+                            id: 'inc_entry_' + seed,
+                            type: 'sale',
+                            nature: 'sale',
+                            description: 'Entrada: ' + d.description,
+                            amount: d.downPayment,
+                            date: baseIso,
+                            paid: true,
+                            status: 'paid'
+                        });
+                    }
+                    var sliceVal = Math.max(0, Math.round(((d.amount - d.downPayment) / totalInst) * 100) / 100) || d.amount;
+                    var saleCat = (state.profile.categories || []).find(function (c) { return c.id === 'cat_vendas_cartao'; }) || { id: 'cat_vendas_cartao', name: 'Vendas no Cartão' };
+
+                    for (var i = 0; i < totalInst; i++) {
+                        var dueIso = addMonthsToIsoDate(baseIso, i);
+                        var lbl = totalInst > 1 ? ((i + 1) + '/' + totalInst) : '1/1';
+                        var recId = 'inc_' + seed + '_' + i;
+                        var expId = 'tx_sale_' + seed + '_' + i;
+                        var isRec = (i === 0 && d.alreadyReceived);
+                        state.profile.transactions.unshift({
+                            id: recId,
+                            type: 'sale',
+                            nature: 'sale',
+                            description: d.description,
+                            amount: sliceVal,
+                            downPayment: i === 0 ? d.downPayment : 0,
+                            date: dueIso,
+                            cardId: d.card.id,
+                            cardName: d.card.name,
+                            installmentLabel: lbl,
+                            paid: isRec,
+                            status: isRec ? 'paid' : 'open'
+                        });
+                        d.card.items.unshift({
+                            id: 'ci_sale_' + seed + '_' + i,
+                            linkedTxId: expId,
+                            linkedSaleId: recId,
+                            originLabel: 'Venda no Cartão',
+                            description: d.description,
+                            amount: sliceVal,
+                            date: dueIso,
+                            installmentLabel: lbl,
+                            paid: isRec,
+                            status: isRec ? 'paid' : 'open'
+                        });
+                        state.profile.transactions.unshift({
+                            id: expId,
+                            type: 'expense',
+                            fromCardSale: true,
+                            linkedSaleId: recId,
+                            description: d.description + ' (Venda Cartão)',
+                            amount: sliceVal,
+                            date: dueIso,
+                            categoryId: saleCat.id,
+                            category: saleCat.name,
+                            cardId: d.card.id,
+                            cardName: d.card.name,
+                            installmentLabel: lbl,
+                            paid: isRec,
+                            status: isRec ? 'paid' : 'open'
+                        });
+                    }
+                    syncBalanceAndSave();
+                    renderAll();
+                    voiceFlow = { active: false, step: '', data: {} };
+                    speakReply('Perfeito! Venda lançada em ' + totalInst + ' parcela(s) no cartão ' + d.card.name + ' e também em Gastos até a parcela ' + totalInst + '/' + totalInst + '.');
+                }
+            }
+
             function handleAssistantPrompt(rawPrompt) {
                 var q = String(rawPrompt || '').trim();
                 if (!q) return;
+
+                if (voiceFlow.active) {
+                    processVoiceSaleConversation(q);
+                    return;
+                }
+
                 var nq = normalizeKey(q);
                 var audit = computeDetailedAccountantAudit();
                 var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
                     || (state.profile.creditCards && state.profile.creditCards.length > 0);
                 var cashNow = hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance);
+
+                if (nq.indexOf('venda') > -1) {
+                    if (!checkPermissionAllowed('blockReceipts', 'Registrar Venda')) return;
+                    voiceFlow = { active: true, step: 'sale_desc_val', data: {} };
+                    var numMatch = q.match(/(\d+(?:[.,]\d+)?)/);
+                    if (numMatch) {
+                        processVoiceSaleConversation(q);
+                    } else {
+                        speakReply('Vamos registrar sua venda! Qual foi o item vendido e o valor total? (Ou diga "cancelar")');
+                    }
+                    return;
+                }
 
                 if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
                     if (audit.openItemsMonth.length === 0) {
@@ -2717,7 +3280,7 @@
                     return;
                 }
 
-                speakReply('Entendi! Você pode dizer "Contas em aberto", "Cadastrar conta" ou "Resumo do mês", ou abrir o Painel de Gestão financeira.');
+                speakReply('Entendi! Você pode dizer "Registrar venda", "Contas em aberto", "Cadastrar conta" ou "Resumo do mês".');
             }
 
             function switchActiveProfile(targetUserObj, greetUser) {
@@ -2772,6 +3335,23 @@
                 }
             })();
 
+            // Delegação de mudança nos checkboxes de permissão do Painel Admin do Joabe
+            document.addEventListener('change', function (ev) {
+                var permChk = ev.target.closest('[data-perm-user]');
+                if (permChk && isSessionAdminJoabe()) {
+                    var uid = permChk.getAttribute('data-perm-user');
+                    var pKey = permChk.getAttribute('data-perm-key');
+                    var users = window.__zyonGetCoreUsers();
+                    var targetU = users.find(function (u) { return u.id === uid; });
+                    if (targetU) {
+                        targetU.permissions = targetU.permissions || {};
+                        targetU.permissions[pKey] = permChk.checked;
+                        pushGlobalUsersAndPermissions(users);
+                        notify('Permissão atualizada para ' + targetU.name + '!');
+                    }
+                }
+            });
+
             document.addEventListener('click', function (ev) {
                 var target = ev.target;
 
@@ -2793,7 +3373,7 @@
                     return;
                 }
 
-                // Personificação pelo Admin (Joabe)
+                // Personificação pelo Admin (Joabe) com Acesso Total irrestrito ao painel do usuário
                 var impBtn = target.closest('[data-impersonate-user]');
                 if (impBtn) {
                     var targetUid = impBtn.getAttribute('data-impersonate-user');
@@ -2801,7 +3381,7 @@
                     var foundU = allUsers.find(function (u) { return u.id === targetUid; });
                     if (foundU) {
                         switchActiveProfile(foundU, false);
-                        notify('Gerenciando perfil de ' + foundU.name);
+                        notify('Acesso Total Admin ativo no perfil de ' + foundU.name);
                     }
                     return;
                 }
@@ -2830,7 +3410,9 @@
                         silentCloudAutoSync(true);
                         notify('Sincronizando com Firebase...');
                     } else if (act === 'open-unified-receipt') {
-                        openReceiptFormModal(null);
+                        openReceiptFormModal(null, 'salary');
+                    } else if (act === 'open-unified-sale') {
+                        openReceiptFormModal(null, 'sale');
                     } else if (act === 'open-new-expense') {
                         openExpenseFormModal(null);
                     } else if (act === 'set-expense-scope-all') {
@@ -2871,7 +3453,7 @@
                             + '<input type="text" id="formEditTotalBal" value="' + String(curBal).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                             + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Salário / Renda Principal (R$)</label>'
                             + '<input type="text" id="formEditSal" value="' + String(curSal).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
-                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Saldo de Vendas / Extras (R$)</label>'
+                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Saldo de Vendas / Sodexo / Extras (R$)</label>'
                             + '<input type="text" id="formEditSales" value="' + String(curSales).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                             + '<button type="button" id="btnSaveManualBal" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Saldos</button>'
                             + '</div>',
@@ -2888,6 +3470,7 @@
                             }
                         );
                     } else if (act === 'open-new-category') {
+                        if (!checkPermissionAllowed('blockCategories', 'Gerenciar Categorias')) return;
                         openModal('Nova Categoria',
                             '<div class="space-y-3">'
                             + '<input type="text" id="formNewCatName" placeholder="Ex: Farmácia, Pet, Internet..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
@@ -2903,10 +3486,12 @@
                                     saveProfileState(true);
                                     closeModal();
                                     renderAll();
+                                    notify('Categoria criada!');
                                 });
                             }
                         );
                     } else if (act === 'open-new-card') {
+                        if (!checkPermissionAllowed('blockCards', 'Gerenciar Cartões')) return;
                         openModal('Novo Cartão de Crédito',
                             '<div class="space-y-3">'
                             + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão (Ex: Renner, Nubank, Itaú)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
@@ -2929,6 +3514,7 @@
                             }
                         );
                     } else if (act === 'open-new-goal') {
+                        if (!checkPermissionAllowed('blockGoals', 'Gerenciar Objetivos')) return;
                         openModal('Novo Objetivo Financeiro',
                             '<div class="space-y-3">'
                             + '<input type="text" id="formGoalTitle" placeholder="Título do Objetivo" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
@@ -2950,6 +3536,7 @@
                             }
                         );
                     } else if (act === 'open-new-note') {
+                        if (!checkPermissionAllowed('blockNotes', 'Gerenciar Anotações')) return;
                         openModal('Nova Anotação',
                             '<div class="space-y-3">'
                             + '<input type="text" id="formNoteTitle" placeholder="Título da anotação" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
@@ -2976,6 +3563,65 @@
                         a.download = 'zyon-finance-backup-' + (state.profile.normKey || 'perfil') + '.json';
                         a.click();
                     }
+                    return;
+                }
+
+                // Editar Categoria
+                var editCatBtn = target.closest('[data-edit-category]');
+                if (editCatBtn) {
+                    if (!checkPermissionAllowed('blockCategories', 'Editar Categoria')) return;
+                    var ecId = editCatBtn.getAttribute('data-edit-category');
+                    var ecObj = (state.profile.categories || []).find(function (c) { return c.id === ecId; });
+                    if (ecObj) {
+                        openModal('Editar Categoria',
+                            '<div class="space-y-3">'
+                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Nome da Categoria</label>'
+                            + '<input type="text" id="formEditCatName" value="' + escapeHtml(ecObj.name) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Ícone (Emoji)</label>'
+                            + '<input type="text" id="formEditCatIcon" value="' + escapeHtml(ecObj.icon || smartCategoryIcon(ecObj.name)) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                            + '<button type="button" id="btnSaveEditCat" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Categoria</button>'
+                            + '</div>',
+                            function () {
+                                document.getElementById('btnSaveEditCat').addEventListener('click', function () {
+                                    var newName = String(document.getElementById('formEditCatName').value || '').trim();
+                                    var newIcon = String(document.getElementById('formEditCatIcon').value || '').trim();
+                                    if (!newName) return;
+                                    ecObj.name = newName;
+                                    ecObj.icon = newIcon || smartCategoryIcon(newName);
+                                    (state.profile.transactions || []).forEach(function (t) {
+                                        if (t.categoryId === ecObj.id) t.category = newName;
+                                    });
+                                    saveProfileState(true);
+                                    closeModal();
+                                    renderAll();
+                                    notify('Categoria atualizada!');
+                                });
+                            }
+                        );
+                    }
+                    return;
+                }
+
+                // Excluir Categoria
+                var delCatBtn = target.closest('[data-delete-category]');
+                if (delCatBtn) {
+                    if (!checkPermissionAllowed('blockCategories', 'Excluir Categoria')) return;
+                    var dcId = delCatBtn.getAttribute('data-delete-category');
+                    if ((state.profile.categories || []).length <= 1) {
+                        notify('Mantenha pelo menos uma categoria cadastrada.');
+                        return;
+                    }
+                    state.profile.categories = (state.profile.categories || []).filter(function (c) { return c.id !== dcId; });
+                    var fallbackCat = state.profile.categories[0];
+                    (state.profile.transactions || []).forEach(function (t) {
+                        if (t.categoryId === dcId && fallbackCat) {
+                            t.categoryId = fallbackCat.id;
+                            t.category = fallbackCat.name;
+                        }
+                    });
+                    saveProfileState(true);
+                    renderAll();
+                    notify('Categoria excluída!');
                     return;
                 }
 
@@ -3024,6 +3670,8 @@
                     var txId = togglePayBtn.getAttribute('data-toggle-pay-tx');
                     var tx = (state.profile.transactions || []).find(function (x) { return x.id === txId; });
                     if (tx) {
+                        if (isEntryIncome(tx) && !checkPermissionAllowed('blockReceipts', 'Alterar Recebimento')) return;
+                        if (!isEntryIncome(tx) && !checkPermissionAllowed('blockExpenses', 'Alterar Conta')) return;
                         var nextPaid = !isEntryPaid(tx);
                         tx.paid = nextPaid;
                         tx.status = nextPaid ? 'paid' : 'open';
@@ -3052,12 +3700,18 @@
                 var delTxBtn = target.closest('[data-delete-tx]');
                 if (delTxBtn) {
                     var dId = delTxBtn.getAttribute('data-delete-tx');
-                    state.profile.transactions = (state.profile.transactions || []).filter(function (x) { return x.id !== dId; });
+                    var targetTx = (state.profile.transactions || []).find(function (x) { return x.id === dId; });
+                    if (targetTx) {
+                        if (isEntryIncome(targetTx) && !checkPermissionAllowed('blockReceipts', 'Excluir Recebimento')) return;
+                        if (!isEntryIncome(targetTx) && !checkPermissionAllowed('blockExpenses', 'Excluir Conta')) return;
+                    }
+                    state.profile.transactions = (state.profile.transactions || []).filter(function (x) { return x.id !== dId && x.linkedSaleId !== dId; });
                     (state.profile.creditCards || []).forEach(function (card) {
                         card.items = (card.items || []).filter(function (it) { return it.linkedTxId !== dId && it.linkedSaleId !== dId; });
                     });
                     syncBalanceAndSave();
                     renderAll();
+                    notify('Registro excluído!');
                     return;
                 }
 
@@ -3071,6 +3725,7 @@
 
                 var payFullCardBtn = target.closest('[data-pay-full-card]');
                 if (payFullCardBtn) {
+                    if (!checkPermissionAllowed('blockCards', 'Pagar Fatura')) return;
                     var cPayId = payFullCardBtn.getAttribute('data-pay-full-card');
                     var cPayObj = (state.profile.creditCards || []).find(function (c) { return c.id === cPayId; });
                     if (cPayObj) {
@@ -3078,11 +3733,12 @@
                             if (state.cardsScope === 'month' && !matchesSelectedPeriod(it.date)) return;
                             it.paid = true;
                             it.status = 'paid';
-                            var linkedId = it.linkedTxId || it.linkedSaleId;
-                            if (linkedId) {
-                                var ltx = (state.profile.transactions || []).find(function (t) { return t.id === linkedId; });
-                                if (ltx) { ltx.paid = true; ltx.status = 'paid'; }
-                            }
+                            [it.linkedTxId, it.linkedSaleId].forEach(function (lid) {
+                                if (lid) {
+                                    var ltx = (state.profile.transactions || []).find(function (t) { return t.id === lid; });
+                                    if (ltx) { ltx.paid = true; ltx.status = 'paid'; }
+                                }
+                            });
                         });
                         syncBalanceAndSave();
                         renderAll();
@@ -3093,6 +3749,7 @@
 
                 var editCardBtn = target.closest('[data-edit-card]');
                 if (editCardBtn) {
+                    if (!checkPermissionAllowed('blockCards', 'Editar Cartão')) return;
                     var cEdId = editCardBtn.getAttribute('data-edit-card');
                     var cEdObj = (state.profile.creditCards || []).find(function (c) { return c.id === cEdId; });
                     if (cEdObj) {
@@ -3128,6 +3785,7 @@
 
                 var togglePayCardItemBtn = target.closest('[data-toggle-pay-card-item]');
                 if (togglePayCardItemBtn) {
+                    if (!checkPermissionAllowed('blockCards', 'Alterar Status no Cartão')) return;
                     var parts = togglePayCardItemBtn.getAttribute('data-toggle-pay-card-item').split(':');
                     var card = (state.profile.creditCards || []).find(function (c) { return c.id === parts[0]; });
                     if (card) {
@@ -3136,11 +3794,12 @@
                             var nextPaidCard = !isEntryPaid(item);
                             item.paid = nextPaidCard;
                             item.status = nextPaidCard ? 'paid' : 'open';
-                            var linkedId = item.linkedTxId || item.linkedSaleId;
-                            if (linkedId) {
-                                var linked = (state.profile.transactions || []).find(function (t) { return t.id === linkedId; });
-                                if (linked) { linked.paid = nextPaidCard; linked.status = nextPaidCard ? 'paid' : 'open'; }
-                            }
+                            [item.linkedTxId, item.linkedSaleId].forEach(function (lid) {
+                                if (lid) {
+                                    var linked = (state.profile.transactions || []).find(function (t) { return t.id === lid; });
+                                    if (linked) { linked.paid = nextPaidCard; linked.status = nextPaidCard ? 'paid' : 'open'; }
+                                }
+                            });
                             syncBalanceAndSave();
                             renderAll();
                         }
@@ -3161,13 +3820,15 @@
 
                 var delCardItemBtn = target.closest('[data-delete-card-item]');
                 if (delCardItemBtn) {
+                    if (!checkPermissionAllowed('blockCards', 'Excluir Item do Cartão')) return;
                     var dParts = delCardItemBtn.getAttribute('data-delete-card-item').split(':');
                     var dCard = (state.profile.creditCards || []).find(function (c) { return c.id === dParts[0]; });
                     if (dCard) {
                         var remItem = (dCard.items || []).find(function (it) { return it.id === dParts[1]; });
-                        var remLinkedId = remItem && (remItem.linkedTxId || remItem.linkedSaleId);
-                        if (remLinkedId) {
-                            state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return t.id !== remLinkedId; });
+                        if (remItem) {
+                            state.profile.transactions = (state.profile.transactions || []).filter(function (t) {
+                                return t.id !== remItem.linkedTxId && t.id !== remItem.linkedSaleId;
+                            });
                         }
                         dCard.items = (dCard.items || []).filter(function (it) { return it.id !== dParts[1]; });
                         syncBalanceAndSave();
@@ -3178,6 +3839,7 @@
 
                 var delCardBtn = target.closest('[data-delete-card]');
                 if (delCardBtn) {
+                    if (!checkPermissionAllowed('blockCards', 'Remover Cartão')) return;
                     var cId = delCardBtn.getAttribute('data-delete-card');
                     state.profile.creditCards = (state.profile.creditCards || []).filter(function (c) { return c.id !== cId; });
                     saveProfileState(true);
@@ -3187,6 +3849,7 @@
 
                 var addGoalValBtn = target.closest('[data-add-goal-value]');
                 if (addGoalValBtn) {
+                    if (!checkPermissionAllowed('blockGoals', 'Alterar Objetivo')) return;
                     var gAddId = addGoalValBtn.getAttribute('data-add-goal-value');
                     var gObj = (state.profile.goals || []).find(function (g) { return g.id === gAddId; });
                     if (gObj) {
@@ -3212,6 +3875,7 @@
 
                 var delGoalBtn = target.closest('[data-delete-goal]');
                 if (delGoalBtn) {
+                    if (!checkPermissionAllowed('blockGoals', 'Excluir Objetivo')) return;
                     var gId = delGoalBtn.getAttribute('data-delete-goal');
                     state.profile.goals = (state.profile.goals || []).filter(function (g) { return g.id !== gId; });
                     saveProfileState(true);
@@ -3221,6 +3885,7 @@
 
                 var delNoteBtn = target.closest('[data-delete-note]');
                 if (delNoteBtn) {
+                    if (!checkPermissionAllowed('blockNotes', 'Excluir Anotação')) return;
                     var nId = delNoteBtn.getAttribute('data-delete-note');
                     state.profile.notas = (state.profile.notas || []).filter(function (n, idx) {
                         var curId = (n && n.id) ? n.id : String(idx);
@@ -3248,15 +3913,10 @@
                                 return;
                             }
                             var nk = normalizeKey(nm);
-                            var newUser = { id: nk, name: nm, password: pw, role: 'user', status: 'active' };
+                            var newUser = { id: nk, name: nm, password: pw, role: 'user', status: 'active', permissions: {} };
                             var list = window.__zyonGetCoreUsers();
                             list.push(newUser);
-                            try { window.localStorage.setItem('af_users_registry', JSON.stringify(list)); } catch (e) {}
-                            fetch(DB_URL + '/assistente_config_global/users.json', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(list)
-                            }).catch(function () {});
+                            pushGlobalUsersAndPermissions(list);
                             closeModal();
                             window.__zyonCompleteLogin(newUser, true);
                         });
@@ -3343,6 +4003,7 @@
             var btnOpenMgmt = document.getElementById('btnOpenManagement');
             if (btnOpenMgmt) {
                 btnOpenMgmt.addEventListener('click', function () {
+                    if (!checkPermissionAllowed('blockManagementPanel', 'Acesso ao Painel Administrativo')) return;
                     document.getElementById('screenVoiceOnly').classList.add('hidden');
                     document.getElementById('screenManagement').classList.remove('hidden');
                     renderAll();
@@ -3363,6 +4024,7 @@
                 btnLogout.addEventListener('click', function () {
                     state.loggedInUser = null;
                     state.currentUser = null;
+                    voiceFlow = { active: false, step: '', data: {} };
                     try { window.sessionStorage.removeItem('af_active_session_user_id'); } catch (e) {}
                     document.getElementById('screenVoiceOnly').classList.add('hidden');
                     document.getElementById('screenManagement').classList.add('hidden');
