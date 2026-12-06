@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1420,6 +1421,7 @@
                     sodexoBalance: 0,
                     manualBalanceOverride: false,
                     deletedIds: {},
+                    deletedCategoryIds: {},
                     categories: DEFAULT_CATEGORIES.slice(),
                     transactions: [],
                     creditCards: [],
@@ -1494,11 +1496,106 @@
                 return isNaN(n) ? 0 : n;
             }
 
-            function isEntryPaid(obj) {
-                if (!obj || typeof obj !== 'object') return false;
-                if (obj.paid === true || obj.pago === true || obj.quitado === true || obj.isPaid === true) return true;
-                var st = normalizeKey(obj.status || obj.situacao || obj.paymentStatus || '');
-                return st === 'paid' || st === 'pago' || st === 'quitado' || st === 'compensado' || st === 'recebido';
+            // Parser inteligente de valores monetários em Português (aceita R$ 0,00 até qualquer valor, dígitos ou por extenso)
+            function parseSpokenMoneyBR(rawInput) {
+                if (typeof rawInput === 'number') return isNaN(rawInput) || rawInput < 0 ? null : rawInput;
+                var str = String(rawInput || '').trim().toLowerCase();
+                if (!str) return null;
+
+                var norm = str
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/r\$\s*/g, '')
+                    .trim();
+
+                // 1. Verifica explicitamente "zero" ou "0"
+                if (/^(zero|0([,.]0+)?)\s*(real|reais|centavo|centavos)?$/.test(norm)) {
+                    return 0;
+                }
+
+                // 2. Extrai dígitos mesmo acompanhados de palavras ("5 reais", "12,50 reais", "R$ 5", "50 centavos")
+                var numMatch = norm.match(/(\d+(?:[.,]\d{1,2})?)/);
+                if (numMatch) {
+                    var val = parseMoney(numMatch[1]);
+                    if (!isNaN(val) && val >= 0) {
+                        if (norm.indexOf('centavo') > -1 && norm.indexOf('real') === -1 && norm.indexOf('reais') === -1 && val < 100 && numMatch[1].indexOf(',') === -1 && numMatch[1].indexOf('.') === -1) {
+                            return Math.round(val) / 100;
+                        }
+                        return val;
+                    }
+                }
+
+                // 3. Converte números escritos por extenso em português ("cinco reais", "vinte e cinco reais", "mil e duzentos reais", etc.)
+                var tokens = norm.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+                var units = {
+                    'zero': 0, 'um': 1, 'uma': 1, 'dois': 2, 'duas': 2, 'tres': 3,
+                    'quatro': 4, 'cinco': 5, 'seis': 6, 'meia': 6, 'sete': 7, 'oito': 8, 'nove': 9,
+                    'dez': 10, 'onze': 11, 'doze': 12, 'treze': 13, 'quatorze': 14, 'catorze': 14,
+                    'quinze': 15, 'dezesseis': 16, 'dezessete': 17, 'dezoito': 18, 'dezenove': 19
+                };
+                var tens = {
+                    'vinte': 20, 'trinta': 30, 'quarenta': 40, 'cinquenta': 50,
+                    'sessenta': 60, 'setenta': 70, 'oitenta': 80, 'noventa': 90
+                };
+                var hundreds = {
+                    'cem': 100, 'cento': 100, 'duzentos': 200, 'duzentas': 200,
+                    'trezentos': 300, 'trezentas': 300, 'quatrocentos': 400, 'quatrocentas': 400,
+                    'quinhentos': 500, 'quinhentas': 500, 'seiscentos': 600, 'seiscentas': 600,
+                    'setecentos': 700, 'setecentas': 700, 'oitocentos': 800, 'oitocentas': 800,
+                    'novecentos': 900, 'novecentas': 900
+                };
+
+                var parseWordChunk = function (wordList) {
+                    var total = 0;
+                    var current = 0;
+                    var foundAny = false;
+                    for (var i = 0; i < wordList.length; i++) {
+                        var w = wordList[i];
+                        if (w === 'e' || w === 'de') continue;
+                        if (units.hasOwnProperty(w)) {
+                            current += units[w];
+                            foundAny = true;
+                        } else if (tens.hasOwnProperty(w)) {
+                            current += tens[w];
+                            foundAny = true;
+                        } else if (hundreds.hasOwnProperty(w)) {
+                            current += hundreds[w];
+                            foundAny = true;
+                        } else if (w === 'mil') {
+                            current = (current === 0 ? 1 : current) * 1000;
+                            total += current;
+                            current = 0;
+                            foundAny = true;
+                        } else if (w === 'milhao' || w === 'milhoes') {
+                            current = (current === 0 ? 1 : current) * 1000000;
+                            total += current;
+                            current = 0;
+                            foundAny = true;
+                        }
+                    }
+                    return foundAny ? (total + current) : null;
+                };
+
+                var reaisIdx = tokens.findIndex(function (t) { return t === 'real' || t === 'reais'; });
+                var centavosIdx = tokens.findIndex(function (t) { return t === 'centavo' || t === 'centavos'; });
+
+                if (reaisIdx > -1) {
+                    var reaisPart = parseWordChunk(tokens.slice(0, reaisIdx));
+                    var centsPart = 0;
+                    if (centavosIdx > reaisIdx) {
+                        var cVal = parseWordChunk(tokens.slice(reaisIdx + 1, centavosIdx));
+                        if (cVal !== null) centsPart = cVal / 100;
+                    }
+                    if (reaisPart !== null) return Math.round((reaisPart + centsPart) * 100) / 100;
+                } else if (centavosIdx > -1) {
+                    var onlyCents = parseWordChunk(tokens.slice(0, centavosIdx));
+                    if (onlyCents !== null) return Math.round(onlyCents) / 100;
+                } else {
+                    var wholeWords = parseWordChunk(tokens);
+                    if (wholeWords !== null) return wholeWords;
+                }
+
+                return null;
             }
 
             function isEntryIncome(obj) {
@@ -1636,11 +1733,22 @@
                 if (sig) state.profile.deletedIds[sig] = true;
             }
 
-            function resolveTransactionCategory(tx, categoriesList) {
+            function isCategoryDeleted(catId, catName, deletedCatMap) {
+                if (!deletedCatMap || typeof deletedCatMap !== 'object') return false;
+                if (catId && (deletedCatMap[String(catId)] || deletedCatMap[normalizeKey(catId)])) return true;
+                if (catName && deletedCatMap[normalizeKey(catName)]) return true;
+                return false;
+            }
+
+            function resolveTransactionCategory(tx, categoriesList, deletedCatMap) {
                 var rawId = String(tx.categoryId || '').trim();
                 var rawName = String(tx.category || tx.categoria || tx.categoryName || tx.cat || '').trim();
                 var slugId = normalizeKey(rawId.replace(/^cat_/, ''));
                 var slugName = normalizeKey(rawName);
+
+                if (isCategoryDeleted(rawId, rawName, deletedCatMap)) {
+                    return categoriesList.length > 0 ? categoriesList[0] : { id: '', name: 'Sem Categoria', icon: '📌' };
+                }
 
                 if (rawId) {
                     var byExactId = categoriesList.find(function (c) { return c.id === rawId; });
@@ -1678,7 +1786,7 @@
                     if (cardCat) return cardCat;
                 }
 
-                return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || categoriesList[0];
+                return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || (categoriesList.length > 0 ? categoriesList[0] : { id: '', name: 'Sem Categoria', icon: '📌' });
             }
 
             function hydrateProfileData(prof) {
@@ -1687,12 +1795,19 @@
                 var tombstones = (prof.deletedIds && typeof prof.deletedIds === 'object') ? prof.deletedIds : {};
                 prof.deletedIds = tombstones;
 
-                var hasCustomCats = Array.isArray(prof.categories) && prof.categories.length > 0;
-                var baseCats = hasCustomCats
-                    ? prof.categories.map(function (c) {
+                var deletedCats = (prof.deletedCategoryIds && typeof prof.deletedCategoryIds === 'object') ? prof.deletedCategoryIds : {};
+                prof.deletedCategoryIds = deletedCats;
+
+                var hasExplicitCategoriesProp = Array.isArray(prof.categories);
+                var baseCats = hasExplicitCategoriesProp
+                    ? prof.categories.filter(function (c) {
+                        return c && !isCategoryDeleted(c.id, c.name, deletedCats);
+                    }).map(function (c) {
                         return Object.assign({}, c, { icon: c.icon || smartCategoryIcon(c.name) });
                     })
-                    : DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); });
+                    : DEFAULT_CATEGORIES.filter(function (c) {
+                        return !isCategoryDeleted(c.id, c.name, deletedCats);
+                    }).map(function (c) { return Object.assign({}, c); });
 
                 var rawTxs = Array.isArray(prof.transactions)
                     ? prof.transactions
@@ -1712,7 +1827,7 @@
                     seenTxIds[t.id] = true;
 
                     if (!isEntryIncome(t)) {
-                        var resolvedCat = resolveTransactionCategory(t, baseCats);
+                        var resolvedCat = resolveTransactionCategory(t, baseCats, deletedCats);
                         if (resolvedCat) {
                             t.categoryId = resolvedCat.id;
                             t.category = resolvedCat.name;
@@ -1847,7 +1962,7 @@
             }
 
             function getCategoryNameById(catId) {
-                var cats = (state.profile.categories && state.profile.categories.length > 0) ? state.profile.categories : DEFAULT_CATEGORIES;
+                var cats = Array.isArray(state.profile.categories) ? state.profile.categories : [];
                 var found = cats.find(function (c) { return c.id === catId; });
                 return found ? ((found.icon || smartCategoryIcon(found.name)) + ' ' + found.name) : 'Geral';
             }
@@ -1864,6 +1979,7 @@
                     sodexoBalance: 0,
                     manualBalanceOverride: false,
                     deletedIds: {},
+                    deletedCategoryIds: {},
                     categories: DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
                     transactions: [],
                     creditCards: [],
@@ -1877,9 +1993,10 @@
                 if (!incoming || typeof incoming !== 'object') return hydrateProfileData(base);
                 var merged = Object.assign({}, base, incoming);
                 merged.deletedIds = Object.assign({}, base.deletedIds || {}, incoming.deletedIds || {});
-                merged.categories = (Array.isArray(incoming.categories) && incoming.categories.length > 0)
+                merged.deletedCategoryIds = Object.assign({}, base.deletedCategoryIds || {}, incoming.deletedCategoryIds || {});
+                merged.categories = Array.isArray(incoming.categories)
                     ? incoming.categories
-                    : (Array.isArray(base.categories) && base.categories.length > 0 ? base.categories : DEFAULT_CATEGORIES.slice());
+                    : (Array.isArray(base.categories) ? base.categories : DEFAULT_CATEGORIES.slice());
                 merged.transactions = Array.isArray(incoming.transactions) ? incoming.transactions : (Array.isArray(base.transactions) ? base.transactions : []);
                 merged.creditCards = Array.isArray(incoming.creditCards) ? incoming.creditCards : (Array.isArray(base.creditCards) ? base.creditCards : []);
                 merged.goals = Array.isArray(incoming.goals) ? incoming.goals : (Array.isArray(base.goals) ? base.goals : []);
@@ -1957,16 +2074,20 @@
                 var pid = prof.profileId || nk;
                 var statusEl = document.getElementById('cloudSyncStatusLabel');
 
+                var payload = Object.assign({}, prof, {
+                    categories: Array.isArray(prof.categories) && prof.categories.length === 0 ? ['__EMPTY__'] : prof.categories
+                });
+
                 Promise.all([
                     fetch(DB_URL + '/perfis_por_nome/' + nk + '.json', {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(prof)
+                        body: JSON.stringify(payload)
                     }),
                     fetch(DB_URL + '/perfis/' + pid + '.json', {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(prof)
+                        body: JSON.stringify(payload)
                     })
                 ]).then(function (responses) {
                     if (responses[0] && responses[0].ok && statusEl) {
@@ -1974,6 +2095,14 @@
                         statusEl.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 break-words whitespace-normal leading-snug';
                     }
                 }).catch(function () {});
+            }
+
+            function normalizeIncomingCloudCategories(rawProf) {
+                if (!rawProf || typeof rawProf !== 'object') return rawProf;
+                if (Array.isArray(rawProf.categories) && rawProf.categories.length === 1 && rawProf.categories[0] === '__EMPTY__') {
+                    rawProf.categories = [];
+                }
+                return rawProf;
             }
 
             function pushGlobalUsersAndPermissions(usersArr) {
@@ -2016,7 +2145,7 @@
                         try { window.localStorage.setItem('af_users_registry', JSON.stringify(uList)); } catch (e) {}
                     }
 
-                    var cloudCandidates = [res[0], res[1]].filter(function (x) { return x && typeof x === 'object'; });
+                    var cloudCandidates = [res[0], res[1]].filter(function (x) { return x && typeof x === 'object'; }).map(normalizeIncomingCloudCategories);
                     var newestCloud = null;
                     var newestCloudMs = 0;
 
@@ -2038,7 +2167,8 @@
                         || (state.profile.goals && state.profile.goals.length > 0)
                         || Number(state.profile.balance || 0) !== 0
                         || !!state.profile.manualBalanceOverride
-                        || (state.profile.deletedIds && Object.keys(state.profile.deletedIds).length > 0);
+                        || (state.profile.deletedIds && Object.keys(state.profile.deletedIds).length > 0)
+                        || (state.profile.deletedCategoryIds && Object.keys(state.profile.deletedCategoryIds).length > 0);
 
                     if (newestCloud && newestCloudMs > localMs) {
                         state.profile = mergeProfileData(state.profile, newestCloud);
@@ -2361,8 +2491,6 @@
                     return;
                 }
 
-                // EXPORTAÇÃO GERAL COMPLETA
-                var audit = computeDetailedAccountantAudit();
                 var hGen = ['Seção', 'Descrição', 'Categoria / Natureza', 'Valor', 'Data', 'Situação', 'Detalhes'];
                 var rowsGen = [
                     ['SALDOS', 'Total em Caixa no Momento', 'Consolidado', formatBRLPlain(state.profile.balance), '-', 'Atual', 'Salário: ' + formatBRLPlain(state.profile.salaryBalance) + ' | Vendas: ' + formatBRLPlain(state.profile.salesBalance) + ' | Sodexo: ' + formatBRLPlain(state.profile.sodexoBalance)]
@@ -2727,13 +2855,11 @@
                     }
                 }
 
-                var cats = (state.profile.categories && state.profile.categories.length > 0)
-                    ? state.profile.categories.slice()
-                    : DEFAULT_CATEGORIES.slice();
+                var cats = Array.isArray(state.profile.categories) ? state.profile.categories.slice() : [];
 
                 var anyExpanded = cats.some(function (c) { return !!state.expandedCategories[c.id]; });
                 if (btnExpandAll) {
-                    btnExpandAll.classList.toggle('hidden', state.expenseViewMode !== 'category');
+                    btnExpandAll.classList.toggle('hidden', state.expenseViewMode !== 'category' || cats.length === 0);
                     btnExpandAll.textContent = anyExpanded ? 'Recolher Todas' : 'Detalhar Todas';
                 }
 
@@ -2763,6 +2889,14 @@
                         ? '<p class="text-xs text-slate-500 text-center py-3">Nenhuma conta encontrada neste filtro.</p>'
                         : scopedExpenses.map(function (tx) { return buildExpenseRowHtml(tx, true); }).join('');
                     container.innerHTML = summaryBannerHtml + '<div class="space-y-2">' + flatHtml + '</div>';
+                    return;
+                }
+
+                if (cats.length === 0) {
+                    var uncatHtml = scopedExpenses.length > 0
+                        ? ('<div class="space-y-2 pt-1">' + scopedExpenses.map(function (tx) { return buildExpenseRowHtml(tx, false); }).join('') + '</div>')
+                        : '<p class="text-xs text-slate-500 text-center py-3">Nenhuma categoria cadastrada. Toque em <strong>"+ Categoria"</strong> para criar uma nova categoria.</p>';
+                    container.innerHTML = summaryBannerHtml + uncatHtml;
                     return;
                 }
 
@@ -3092,9 +3226,11 @@
 
             function openMoveCategoryModal(tx) {
                 if (!checkPermissionAllowed('blockExpenses', 'Mover Conta de Categoria')) return;
-                var cats = (state.profile.categories && state.profile.categories.length > 0)
-                    ? state.profile.categories
-                    : DEFAULT_CATEGORIES;
+                var cats = Array.isArray(state.profile.categories) ? state.profile.categories : [];
+                if (cats.length === 0) {
+                    notify('Crie uma categoria primeiro em "+ Categoria".');
+                    return;
+                }
                 var optionsHtml = cats.map(function (c) {
                     return '<option value="' + escapeHtml(c.id) + '"' + (c.id === tx.categoryId ? ' selected' : '') + '>'
                         + (c.icon || smartCategoryIcon(c.name)) + ' ' + escapeHtml(c.name) + '</option>';
@@ -3175,11 +3311,9 @@
             // MODAL DE CONTA / DESPESA
             function openExpenseFormModal(existingTx) {
                 if (!checkPermissionAllowed('blockExpenses', 'Gerenciar Contas / Gastos')) return;
-                var cats = (state.profile.categories && state.profile.categories.length > 0)
-                    ? state.profile.categories
-                    : DEFAULT_CATEGORIES;
+                var cats = Array.isArray(state.profile.categories) ? state.profile.categories : [];
                 var cards = state.profile.creditCards || [];
-                var selectedCatId = existingTx ? existingTx.categoryId : cats[0].id;
+                var selectedCatId = existingTx ? existingTx.categoryId : (cats[0] ? cats[0].id : '__NEW_CAT__');
                 var selectedCardId = existingTx ? (existingTx.cardId || '') : '';
                 var today = existingTx ? normalizeDateStr(existingTx.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
                 var isPaid = existingTx ? isEntryPaid(existingTx) : false;
@@ -3191,7 +3325,8 @@
                 var catOptions = cats.map(function (c) {
                     return '<option value="' + escapeHtml(c.id) + '"' + (c.id === selectedCatId ? ' selected' : '') + '>'
                         + (c.icon || smartCategoryIcon(c.name)) + ' ' + escapeHtml(c.name) + '</option>';
-                }).join('');
+                }).join('')
+                    + '<option value="__NEW_CAT__"' + (cats.length === 0 ? ' selected' : '') + '>+ Criar Nova Categoria...</option>';
 
                 var cardOptions = '<option value="">Nenhum (Conta direta)</option>'
                     + cards.map(function (card) {
@@ -3211,6 +3346,10 @@
                     + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Categoria</label>'
                     + '<select id="formExpCat" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">' + catOptions + '</select></div>'
+                    + '<div id="formExpNewCatBox" class="' + (cats.length === 0 ? '' : 'hidden ') + 'bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1.5">'
+                    + '<p class="text-xs font-extrabold text-emerald-900">🆕 Nome da Nova Categoria</p>'
+                    + '<input type="text" id="formExpNewCatName" placeholder="Ex: Casa, Mercado, Saúde..." class="w-full border border-emerald-300 rounded-xl px-3 py-2 text-xs bg-white">'
+                    + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Cartão de Crédito (opcional)</label>'
                     + '<select id="formExpCard" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">' + cardOptions + '</select></div>'
 
@@ -3253,6 +3392,14 @@
                     + '</div>';
 
                 openModal(existingTx ? 'Editar / Ajustar Conta' : 'Nova Conta / Despesa', html, function () {
+                    var catSel = document.getElementById('formExpCat');
+                    var newCatBox = document.getElementById('formExpNewCatBox');
+                    if (catSel && newCatBox) {
+                        catSel.addEventListener('change', function () {
+                            newCatBox.classList.toggle('hidden', catSel.value !== '__NEW_CAT__');
+                        });
+                    }
+
                     var recTypeSel = document.getElementById('formExpRecurrenceType');
                     var instCountBox = document.getElementById('formExpInstallmentCountBox');
                     var recHint = document.getElementById('formExpRecurringHint');
@@ -3296,6 +3443,17 @@
                             return;
                         }
 
+                        var chosenCatObj = null;
+                        if (catId === '__NEW_CAT__') {
+                            var newCatNm = String(document.getElementById('formExpNewCatName').value || '').trim() || 'Geral';
+                            chosenCatObj = { id: 'cat_' + normalizeKey(newCatNm) + '_' + Date.now(), name: newCatNm, icon: smartCategoryIcon(newCatNm) };
+                            state.profile.categories = Array.isArray(state.profile.categories) ? state.profile.categories : [];
+                            state.profile.categories.push(chosenCatObj);
+                            catId = chosenCatObj.id;
+                        } else {
+                            chosenCatObj = (state.profile.categories || []).find(function (c) { return c.id === catId; });
+                        }
+
                         var chosenCard = null;
                         if (cardId === '__NEW_CARD__') {
                             var ncName = String(document.getElementById('formExpNewCardName').value || '').trim();
@@ -3309,8 +3467,6 @@
                         } else if (cardId) {
                             chosenCard = (state.profile.creditCards || []).find(function (c) { return c.id === cardId; });
                         }
-
-                        var chosenCatObj = (state.profile.categories || []).find(function (c) { return c.id === catId; });
 
                         if (existingTx) {
                             var wasPaid = isEntryPaid(existingTx);
@@ -3432,7 +3588,7 @@
                             }
                         }
 
-                        state.expandedCategories[catId] = true;
+                        if (catId) state.expandedCategories[catId] = true;
                         syncBalanceAndSave();
                         closeModal();
                         renderAll();
@@ -3715,7 +3871,7 @@
                                 var installmentAmount = Math.round((effectiveRem / totalInst) * 100) / 100;
 
                                 var saleCat = (state.profile.categories || []).find(function (c) { return c.id === 'cat_vendas_cartao' || normalizeKey(c.name).indexOf('venda') > -1; })
-                                    || { id: 'cat_vendas_cartao', name: 'Vendas no Cartão' };
+                                    || { id: '', name: 'Vendas no Cartão' };
 
                                 for (var idx = 0; idx < totalInst; idx++) {
                                     var dueIso = addMonthsToIsoDate(baseDate, idx);
@@ -3868,6 +4024,10 @@
                             return;
                         }
                         card.items = Array.isArray(card.items) ? card.items : [];
+                        var cardCat = (state.profile.categories || []).find(function (c) { return c.id === 'cat_cartao' || normalizeKey(c.name).indexOf('cartao') > -1; })
+                            || (state.profile.categories && state.profile.categories[0])
+                            || { id: '', name: 'Cartão de Crédito' };
+
                         if (existingItem) {
                             var instInp = document.getElementById('formCiInst');
                             var inst = recMode === 'installments' && instInp ? String(instInp.value || '1/1').trim() : '1/1';
@@ -3928,8 +4088,8 @@
                                     description: desc,
                                     amount: amount,
                                     date: dueIso,
-                                    categoryId: 'cat_cartao',
-                                    category: 'Cartão de Crédito',
+                                    categoryId: cardCat.id,
+                                    category: cardCat.name,
                                     cardId: card.id,
                                     cardName: card.name,
                                     installmentLabel: labelInst,
@@ -4066,20 +4226,22 @@
                         return;
                     }
                     if (voiceFlow.step === 'exp_amount') {
-                        var amt = parseMoney(q);
-                        if (amt <= 0) {
-                            speakReply('Não entendi o valor. Diga o valor em reais, por exemplo: 150 reais.', true);
+                        var amt = parseSpokenMoneyBR(q);
+                        if (amt === null || isNaN(amt) || amt < 0) {
+                            speakReply('Não entendi o valor. Diga qualquer valor a partir de 0 reais, por exemplo: 5 reais ou 150 reais.', true);
                             return;
                         }
                         voiceFlow.data.amount = amt;
                         voiceFlow.step = 'exp_category';
-                        var catNames = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return c.name; }).join(', ');
+                        var catList = Array.isArray(state.profile.categories) ? state.profile.categories : [];
+                        var catNames = catList.length > 0 ? catList.map(function (c) { return c.name; }).join(', ') : 'nenhuma criada ainda, basta dizer o nome da nova categoria';
                         speakReply('Valor de ' + formatBRLPlain(amt) + '. Em qual categoria devo cadastrar? Suas categorias são: ' + catNames + '.', true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_category') {
                         var cName = q.trim();
-                        var cats = state.profile.categories || [];
+                        state.profile.categories = Array.isArray(state.profile.categories) ? state.profile.categories : [];
+                        var cats = state.profile.categories;
                         var foundCat = cats.find(function (c) { return normalizeKey(c.name) === normalizeKey(cName) || normalizeKey(c.name).indexOf(normalizeKey(cName)) > -1; });
                         if (!foundCat) {
                             foundCat = { id: 'cat_' + normalizeKey(cName) + '_' + Date.now(), name: cName, icon: smartCategoryIcon(cName) };
@@ -4161,9 +4323,9 @@
                         return;
                     }
                     if (voiceFlow.step === 'rec_amount') {
-                        var rAmt = parseMoney(q);
-                        if (rAmt <= 0) {
-                            speakReply('Por favor, informe um valor maior que zero.', true);
+                        var rAmt = parseSpokenMoneyBR(q);
+                        if (rAmt === null || isNaN(rAmt) || rAmt < 0) {
+                            speakReply('Não entendi o valor. Informe qualquer valor a partir de 0 reais, por exemplo: 5 reais.', true);
                             return;
                         }
                         voiceFlow.data.amount = rAmt;
@@ -4176,8 +4338,8 @@
                         return;
                     }
                     if (voiceFlow.step === 'rec_sale_down') {
-                        var dp = parseMoney(q);
-                        voiceFlow.data.downPayment = (nq === 'nao' || nq === 'nenhum') ? 0 : dp;
+                        var dp = parseSpokenMoneyBR(q);
+                        voiceFlow.data.downPayment = (nq === 'nao' || nq === 'nenhum' || dp === null) ? 0 : dp;
                         voiceFlow.step = 'rec_sale_card';
                         speakReply('O restante foi no cartão de crédito? Se sim, diga o nome do cartão, ou diga À vista.', true);
                         return;
@@ -4304,7 +4466,7 @@
                 var rem = Math.max(0, Math.round((d.amount - dp) * 100) / 100) || d.amount;
                 var totalInst = d.installments || 1;
                 var sliceVal = Math.round((rem / totalInst) * 100) / 100;
-                var saleCat = (state.profile.categories || []).find(function (c) { return c.id === 'cat_vendas_cartao'; }) || { id: 'cat_vendas_cartao', name: 'Vendas no Cartão' };
+                var saleCat = (state.profile.categories || []).find(function (c) { return c.id === 'cat_vendas_cartao'; }) || { id: '', name: 'Vendas no Cartão' };
 
                 for (var idx = 0; idx < totalInst; idx++) {
                     var dueIso = addMonthsToIsoDate(baseDate, idx);
@@ -4560,7 +4722,6 @@
                     });
                 }
 
-                // Filtros dedicados do Bloco 2 (Recebimentos)
                 var recM = document.getElementById('recFilterMonth');
                 var recY = document.getElementById('recFilterYear');
                 var recSt = document.getElementById('recFilterStatus');
@@ -4578,7 +4739,6 @@
                     recSt.addEventListener('change', function () { state.recFilterStatus = recSt.value; renderReceiptsMenu(); });
                 }
 
-                // Filtros dedicados do Bloco 3 (Contas)
                 var expM = document.getElementById('expFilterMonth');
                 var expY = document.getElementById('expFilterYear');
                 var expSt = document.getElementById('expFilterStatus');
@@ -4731,7 +4891,7 @@
                         state.expenseViewMode = 'detail';
                         renderCategoriesAndExpenses();
                     } else if (act === 'toggle-all-categories-expand') {
-                        var cats = state.profile.categories || DEFAULT_CATEGORIES;
+                        var cats = state.profile.categories || [];
                         var anyExp = cats.some(function (c) { return !!state.expandedCategories[c.id]; });
                         cats.forEach(function (c) { state.expandedCategories[c.id] = !anyExp; });
                         renderCategoriesAndExpenses();
@@ -4822,6 +4982,7 @@
                                     if (!nm) return;
                                     var ic = String(iconInp.value || '').trim() || smartCategoryIcon(nm);
                                     var newId = 'cat_' + normalizeKey(nm) + '_' + Date.now();
+                                    state.profile.categories = Array.isArray(state.profile.categories) ? state.profile.categories : [];
                                     state.profile.categories.push({ id: newId, name: nm, icon: ic });
                                     state.expandedCategories[newId] = true;
                                     saveProfileState(true);
@@ -4955,32 +5116,39 @@
                     if (!checkPermissionAllowed('blockCategories', 'Excluir Categoria / Contas')) return;
                     var dcId = delCatBtn.getAttribute('data-delete-category');
                     var dcObj = (state.profile.categories || []).find(function (c) { return c.id === dcId; });
-                    var catTitle = dcObj ? dcObj.name : 'Categoria';
-                    var itemsInThisCat = (state.profile.transactions || []).filter(function (t) { return !isEntryIncome(t) && t.categoryId === dcId; });
+                    var catTitle = dcObj ? dcObj.name : dcId;
+                    var dcNorm = normalizeKey(catTitle);
+                    var itemsInThisCat = (state.profile.transactions || []).filter(function (t) {
+                        if (isEntryIncome(t)) return false;
+                        return t.categoryId === dcId || normalizeKey(t.category || t.categoria || '') === dcNorm;
+                    });
                     var countInCat = itemsInThisCat.length;
 
-                    openModal('Excluir: ' + catTitle,
+                    openModal('Excluir Categoria: ' + catTitle,
                         '<div class="space-y-3">'
-                        + '<p class="text-xs text-slate-700 break-words whitespace-normal leading-relaxed">O que você deseja excluir na categoria <strong>' + escapeHtml(catTitle) + '</strong> (' + countInCat + ' conta(s) vinculadas)?</p>'
-                        + '<button type="button" id="btnDelOnlyCatExpenses" class="w-full btn-press bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs py-3 px-3 rounded-2xl cursor-pointer">🗑️ Excluir Apenas as Contas desta Categoria (' + countInCat + ')</button>'
-                        + '<button type="button" id="btnDelCatAndExpenses" class="w-full btn-press bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-3 px-3 rounded-2xl cursor-pointer">⚠️ Excluir a Categoria E Todas as Contas Dela</button>'
+                        + '<p class="text-xs text-slate-700 break-words whitespace-normal leading-relaxed">O que você deseja excluir em <strong>' + escapeHtml(catTitle) + '</strong> (' + countInCat + ' conta(s) vinculadas)?</p>'
+                        + '<button type="button" id="btnDelCatAndExpenses" class="w-full btn-press bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-3 px-3 rounded-2xl cursor-pointer">🗑️ Remover Categoria Permanentemente' + (countInCat > 0 ? ' E Suas ' + countInCat + ' Conta(s)' : '') + '</button>'
+                        + (countInCat > 0 ? '<button type="button" id="btnDelOnlyCatExpenses" class="w-full btn-press bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs py-3 px-3 rounded-2xl cursor-pointer">🧹 Excluir Apenas as ' + countInCat + ' Conta(s) desta Categoria</button>' : '')
                         + '</div>',
                         function () {
-                            document.getElementById('btnDelOnlyCatExpenses').addEventListener('click', function () {
-                                var removedIds = {};
-                                itemsInThisCat.forEach(function (t) {
-                                    removedIds[t.id] = true;
-                                    markAsDeletedTombstone(t);
+                            var btnOnlyExp = document.getElementById('btnDelOnlyCatExpenses');
+                            if (btnOnlyExp) {
+                                btnOnlyExp.addEventListener('click', function () {
+                                    var removedIds = {};
+                                    itemsInThisCat.forEach(function (t) {
+                                        removedIds[t.id] = true;
+                                        markAsDeletedTombstone(t);
+                                    });
+                                    state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return !removedIds[t.id]; });
+                                    (state.profile.creditCards || []).forEach(function (card) {
+                                        card.items = (card.items || []).filter(function (it) { return !removedIds[it.linkedTxId]; });
+                                    });
+                                    syncBalanceAndSave();
+                                    closeModal();
+                                    renderAll();
+                                    notify('Contas da categoria "' + catTitle + '" excluídas permanentemente!');
                                 });
-                                state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return !removedIds[t.id]; });
-                                (state.profile.creditCards || []).forEach(function (card) {
-                                    card.items = (card.items || []).filter(function (it) { return !removedIds[it.linkedTxId]; });
-                                });
-                                syncBalanceAndSave();
-                                closeModal();
-                                renderAll();
-                                notify('Contas da categoria "' + catTitle + '" excluídas permanentemente!');
-                            });
+                            }
 
                             document.getElementById('btnDelCatAndExpenses').addEventListener('click', function () {
                                 var removedIds = {};
@@ -4992,13 +5160,22 @@
                                 (state.profile.creditCards || []).forEach(function (card) {
                                     card.items = (card.items || []).filter(function (it) { return !removedIds[it.linkedTxId]; });
                                 });
-                                if ((state.profile.categories || []).length > 1) {
-                                    state.profile.categories = (state.profile.categories || []).filter(function (c) { return c.id !== dcId; });
+                                state.profile.deletedCategoryIds = state.profile.deletedCategoryIds || {};
+                                if (dcId) {
+                                    state.profile.deletedCategoryIds[String(dcId)] = true;
+                                    state.profile.deletedCategoryIds[normalizeKey(dcId)] = true;
                                 }
+                                if (dcNorm) {
+                                    state.profile.deletedCategoryIds[dcNorm] = true;
+                                }
+                                state.profile.categories = (state.profile.categories || []).filter(function (c) {
+                                    return c.id !== dcId && normalizeKey(c.name) !== dcNorm;
+                                });
+                                delete state.expandedCategories[dcId];
                                 syncBalanceAndSave();
                                 closeModal();
                                 renderAll();
-                                notify('Categoria "' + catTitle + '" e suas contas foram excluídas!');
+                                notify('Categoria "' + catTitle + '" removida permanentemente!');
                             });
                         }
                     );
