@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -109,7 +110,7 @@
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
 
-        /* Balão compacto estilo HQ / RPG sob demanda */
+        /* Balão compacto estilo HQ / RPG sob demanda (exclusivo da 2ª tela) */
         .rpg-speech-bubble {
             position: relative;
             background: rgba(255, 255, 255, 0.98);
@@ -941,7 +942,7 @@
                 </div>
 
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Cadastrar conta... ou Oi Millynha, apareça"
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Qual meu saldo? ou O que gastei com farmácia hoje?"
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">
@@ -956,15 +957,15 @@
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
                             "Cadastrar conta"
                         </button>
-                        <button type="button" data-voice-prompt="Cadastrar recebimento"
+                        <button type="button" data-voice-prompt="Me dê uma dica para economizar"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
-                            "Cadastrar recebimento"
+                            "Dica de economia"
                         </button>
                         <button type="button" data-voice-prompt="Como está o tempo hoje?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
                             "Como está o tempo?"
                         </button>
-                        <button type="button" data-voice-prompt="Resumo das minhas finanças"
+                        <button type="button" data-voice-prompt="Qual meu saldo hoje?"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
                             "Qual meu saldo?"
                         </button>
@@ -1614,9 +1615,9 @@
         </div>
     </div>
 
-    <!-- ==================== COMPANHEIRO ROBÔ 3D FLUTUANTE (APENAS PÓS-LOGIN, BALÃO SOB DEMANDA, SEM X FIXO) ==================== -->
+    <!-- ==================== COMPANHEIRO ROBÔ 3D FLUTUANTE (APENAS PÓS-LOGIN, BALÃO EXCLUSIVO DA 2ª TELA, SEM X FIXO) ==================== -->
     <div id="zyonFloatingCompanion" class="hidden fixed z-[95] flex flex-col items-end select-none" style="left: auto; top: auto; right: 12px; bottom: 14px; touch-action: none;">
-        <!-- Balãozinho compacto HQ / RPG (oculto por padrão, abre por comando de voz ou toque no mascote) -->
+        <!-- Balãozinho compacto HQ / RPG (oculto na 1ª tela; abre sob demanda na 2ª tela) -->
         <div id="companionSpeechBubble" class="hidden rpg-speech-bubble w-[235px] sm:w-[265px] p-2.5 mb-1.5 transition-all duration-200">
             <div class="flex items-center justify-between gap-1 mb-1">
                 <div class="flex items-center gap-1 min-w-0">
@@ -1673,7 +1674,7 @@
         </div>
 
         <!-- Corpo do Robozinho 3D Arrastável (sem botão X fixo sobreposto) -->
-        <div id="companionDragHandle" class="relative flex flex-col items-center cursor-grab active:cursor-grabbing" title="Toque para abrir opções ou arraste para mover">
+        <div id="companionDragHandle" class="relative flex flex-col items-center cursor-grab active:cursor-grabbing" title="Toque para interagir ou arraste para mover">
             <span id="companionMoodBadge" class="absolute -top-0.5 -left-0.5 z-10 text-[10px] bg-white/95 rounded-full px-1 shadow border border-slate-200/80">☀️</span>
             <div id="companionSvgStage" class="w-[88px] h-[98px] drop-shadow-[0_12px_18px_rgba(2,12,6,0.38)] bot-anim-idle"></div>
         </div>
@@ -1768,6 +1769,7 @@
 
             var voiceFlow = {
                 active: false,
+                pendingBalanceConfirm: false,
                 type: '',
                 step: '',
                 data: {}
@@ -1842,6 +1844,7 @@
                 isSleeping: false,
                 wakingUp: false,
                 bubbleOpen: false,
+                manualTapOpen: false,
                 awaitingDismissConfirm: false,
                 userDraggedManually: false,
                 tempHideTimer: null,
@@ -1857,11 +1860,6 @@
             function isLoginScreenVisible() {
                 var scrLogin = document.getElementById('screenLogin');
                 return !scrLogin || !scrLogin.classList.contains('hidden');
-            }
-
-            function isVoiceOnlyScreenVisible() {
-                var scrVoice = document.getElementById('screenVoiceOnly');
-                return !!(scrVoice && !scrVoice.classList.contains('hidden'));
             }
 
             function isManagementScreenVisible() {
@@ -1914,7 +1912,6 @@
                     .catch(function () {});
             }
 
-            // Desvio automático inteligente para nunca ficar em cima de modais, formulários ou botões importantes
             function repositionCompanionAwayFromContent() {
                 var rootEl = document.getElementById('zyonFloatingCompanion');
                 var bubbleEl = document.getElementById('companionSpeechBubble');
@@ -1970,7 +1967,6 @@
                 }
 
                 if (!companionState.userDraggedManually) {
-                    // Evita sobrepor o orbe de voz, caixa de transcrição, botões principais ou cabeçalhos de blocos
                     var protectedSelectors = ['#btnVoiceOrb', '#voiceTranscriptBox', '#btnOpenManagement', '#balanceAuditBox', '#universalModalCard'];
                     var protectedRects = [];
                     protectedSelectors.forEach(function (sel) {
@@ -2233,7 +2229,7 @@
                 if (bubbleEl) {
                     bubbleEl.classList.toggle('jarvis-theme', isJarvis);
                     // Na 1ª tela (#screenVoiceOnly), o balão escrito NÃO aparece (já há caixa de texto abaixo do microfone),
-                    // exceto se o usuário tocar diretamente no mascote para dispensar/configurar. Na 2ª tela, abre normalmente.
+                    // exceto se o usuário tocar diretamente no mascote para dispensar/configurar. Na 2ª tela (#screenManagement), abre normalmente.
                     var allowBubbleOnThisScreen = isManagementScreenVisible() || companionState.awaitingDismissConfirm || companionState.manualTapOpen;
                     var shouldShowBubble = allowBubbleOnThisScreen && (companionState.bubbleOpen || isSpeakingNow || isListeningNow || companionState.awaitingDismissConfirm || companionState.reactionMode === 'permanent');
                     bubbleEl.classList.toggle('hidden', !shouldShowBubble);
@@ -2356,6 +2352,7 @@
             function dismissCompanionByVoice() {
                 companionState.awaitingDismissConfirm = false;
                 companionState.bubbleOpen = false;
+                companionState.manualTapOpen = false;
                 companionState.visibilityMode = 'disabled';
                 saveUserAvatarPrefs();
                 var rootEl = document.getElementById('zyonFloatingCompanion');
@@ -2398,11 +2395,11 @@
                     + '<option value="temporary"' + (companionState.visibilityMode === 'temporary' ? ' selected' : '') + '>⏱️ Temporário (aparece de vez em quando)</option>'
                     + '<option value="disabled"' + (companionState.visibilityMode === 'disabled' ? ' selected' : '') + '>🚫 Desativado (chame por voz: "Oi Millynha, apareça")</option>'
                     + '</select></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Balão de Conversação</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Balão de Conversação (2ª Tela)</label>'
                     + '<select id="formAvatarReactionMode" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
                     + '<option value="ondemand"' + (companionState.reactionMode === 'ondemand' ? ' selected' : '') + '>🎙️ Compacto — abre apenas ao falar ou tocar no mascote</option>'
                     + '<option value="temporary"' + (companionState.reactionMode === 'temporary' ? ' selected' : '') + '>💬 Temporário — fecha automaticamente após falar</option>'
-                    + '<option value="permanent"' + (companionState.reactionMode === 'permanent' ? ' selected' : '') + '>📌 Sempre aberto</option>'
+                    + '<option value="permanent"' + (companionState.reactionMode === 'permanent' ? ' selected' : '') + '>📌 Sempre aberto na 2ª tela</option>'
                     + '</select></div>'
                     + '<button type="button" id="btnSaveAvatarSettings" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md cursor-pointer">Salvar Preferências do Avatar</button>'
                     + '</div>';
@@ -2425,7 +2422,6 @@
                 });
             }
 
-            // Arrastar o Avatar para Qualquer Canto da Tela (Mouse + Touch) + Toque para abrir opções
             (function initCompanionDragAndEvents() {
                 var rootEl = document.getElementById('zyonFloatingCompanion');
                 var handleEl = document.getElementById('companionDragHandle');
@@ -5620,7 +5616,7 @@
                 });
             }
 
-            // ==================== ASSISTENTE POR VOZ MILLYNHA / JARVIS + BALÃO SOB DEMANDA ====================
+            // ==================== ASSISTENTE POR VOZ MILLYNHA / JARVIS + BALÃO EXCLUSIVO DA 2ª TELA ====================
             function stopRecognitionOnly() {
                 isListeningNow = false;
                 try {
@@ -5642,7 +5638,7 @@
                 isSpeakingNow = false;
                 isListeningNow = false;
                 voiceSessionActive = false;
-                voiceFlow = { active: false, type: '', step: '', data: {} };
+                voiceFlow = { active: false, pendingBalanceConfirm: false, type: '', step: '', data: {} };
                 try {
                     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
                 } catch (e) {}
@@ -5734,7 +5730,7 @@
                             isSpeakingNow = false;
                             if (orb) orb.classList.remove('orb-speaking');
                             renderCompanionVisuals();
-                            if (voiceSessionActive && (keepConversationTurn || voiceFlow.active)) {
+                            if (voiceSessionActive && (keepConversationTurn || voiceFlow.active || voiceFlow.pendingBalanceConfirm)) {
                                 startPushToTalkListening(false);
                             } else {
                                 voiceSessionActive = false;
@@ -5746,7 +5742,7 @@
                             isSpeakingNow = false;
                             if (orb) orb.classList.remove('orb-speaking');
                             renderCompanionVisuals();
-                            if (!voiceFlow.active) {
+                            if (!voiceFlow.active && !voiceFlow.pendingBalanceConfirm) {
                                 voiceSessionActive = false;
                                 stopRecognitionOnly();
                             }
@@ -5967,7 +5963,7 @@
                 state.expandedCategories[d.category.id] = true;
                 syncBalanceAndSave();
                 renderAll();
-                voiceFlow = { active: false, type: '', step: '', data: {} };
+                voiceFlow = { active: false, pendingBalanceConfirm: false, type: '', step: '', data: {} };
                 speakReply('Pronto! Conta "' + d.description + '" de ' + formatBRLPlain(d.amount) + ' cadastrada em ' + d.category.name + ' com sucesso!', false, true);
             }
 
@@ -5989,7 +5985,7 @@
                     });
                     syncBalanceAndSave();
                     renderAll();
-                    voiceFlow = { active: false, type: '', step: '', data: {} };
+                    voiceFlow = { active: false, pendingBalanceConfirm: false, type: '', step: '', data: {} };
                     speakReply('Recebimento de ' + formatBRLPlain(d.amount) + ' (' + getReceiptNatureLabel(d) + ') registrado e somado ao seu saldo!', false, true);
                     return;
                 }
@@ -6084,7 +6080,7 @@
                 }
                 syncBalanceAndSave();
                 renderAll();
-                voiceFlow = { active: false, type: '', step: '', data: {} };
+                voiceFlow = { active: false, pendingBalanceConfirm: false, type: '', step: '', data: {} };
                 speakReply('Venda de ' + formatBRLPlain(d.amount) + ' registrada com sucesso!', false, true);
             }
 
@@ -6107,7 +6103,6 @@
                     return { mode: 'exact', iso: tom, label: 'amanhã (' + formatDateBR(tom) + ')' };
                 }
 
-                // Período: "de 01/11 a 06/12" ou "dia 10 a dia 20"
                 var rangeFull = normQ.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*(?:a|ate|e)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
                 if (rangeFull) {
                     var y1 = rangeFull[3] ? (rangeFull[3].length === 2 ? '20' + rangeFull[3] : rangeFull[3]) : String(curYear);
@@ -6248,7 +6243,7 @@
                     }
                 }
 
-                // PERGUNTA DE SALDO DISCRETA (1ª ETAPA: NUNCA FALA VALORES DIRETO SEM CONFIRMAÇÃO)
+                // PERGUNTA DE SALDO DISCRETA (1ª ETAPA: NUNCA FALA VALORES ALEATORIAMENTE SEM CONFIRMAÇÃO)
                 if (nq.indexOf('saldo') > -1 || nq.indexOf('quanto_tenho') > -1 || nq.indexOf('quanto_eu_tenho') > -1 || nq.indexOf('resumo') > -1) {
                     if (nq.indexOf('salari') > -1) {
                         speakReply('Seu saldo de Salário é ' + formatBRLPlain(salNow) + '.', false, true);
@@ -6322,7 +6317,6 @@
                     var dateFilter = extractNaturalDateFilter(nq);
                     var allExpenses = (state.profile.transactions || []).filter(function (t) { return !isEntryIncome(t); });
 
-                    // Extrai possível categoria ou termo (ex: farmácia, mercado, lanche, luz, internet)
                     var stopWords = ['o', 'que', 'eu', 'gastei', 'gastando', 'gasto', 'com', 'de', 'da', 'do', 'no', 'na', 'nos', 'nas', 'em', 'qual', 'foi', 'meu', 'minha', 'custo', 'quanto', 'to', 'estou', 'conta', 'contas', 'hoje', 'ontem', 'amanha', 'dia', 'periodo', 'ate', 'a', 'e', 'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
                     var keywordTokens = nq.split('_').filter(function (tk) {
                         return tk && tk.length > 2 && !/^\d+$/.test(tk) && stopWords.indexOf(tk) === -1;
@@ -6371,14 +6365,14 @@
 
                 if (nq.indexOf('cadastr') > -1 && (nq.indexOf('receb') > -1 || nq.indexOf('venda') > -1 || nq.indexOf('salari') > -1 || nq.indexOf('sodexo') > -1) || nq.indexOf('registrar_venda') > -1) {
                     if (!checkPermissionAllowed('blockReceipts', 'Cadastrar Recebimento / Venda')) return;
-                    voiceFlow = { active: true, type: 'receipt', step: 'rec_nature', data: {} };
+                    voiceFlow = { active: true, pendingBalanceConfirm: false, type: 'receipt', step: 'rec_nature', data: {} };
                     speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?', true, true);
                     return;
                 }
 
                 if (nq.indexOf('cadastr') > -1 || nq.indexOf('nova_conta') > -1 || nq.indexOf('lancar_conta') > -1) {
                     if (!checkPermissionAllowed('blockExpenses', 'Cadastrar Conta')) return;
-                    voiceFlow = { active: true, type: 'expense', step: 'exp_desc', data: {} };
+                    voiceFlow = { active: true, pendingBalanceConfirm: false, type: 'expense', step: 'exp_desc', data: {} };
                     speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?', true, true);
                     return;
                 }
@@ -6399,78 +6393,6 @@
                 }
 
                 speakReply('Estou à disposição! Você pode me perguntar seu saldo, quanto gastou por categoria ou período, pedir dicas de economia, ou pedir para cadastrar, alterar data ou excluir contas.', false, true);
-            }
-
-                // Comandos de voz para chamar ou dispensar Millynha / Jarvis (todos os usuários)
-                if (nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('volta_aqui') > -1 || nq.indexOf('venha_aqui') > -1 || nq.indexOf('vem_aqui') > -1 || nq.indexOf('cade_voce') > -1 || nq.indexOf('oi_millynha') > -1 || nq.indexOf('oi_milinha') > -1 || nq.indexOf('oi_jarvis') > -1) {
-                    var reqPersona = (nq.indexOf('jarvis') > -1) ? 'jarvis' : ((nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1) ? 'millynha' : null);
-                    recallCompanionByVoice(reqPersona);
-                    return;
-                }
-
-                if ((nq.indexOf('pode_ir') > -1 || nq.indexOf('vai_embora') > -1 || nq.indexOf('va_embora') > -1 || nq.indexOf('pode_descansar') > -1 || nq.indexOf('esconder') > -1 || nq.indexOf('sumir') > -1 || nq.indexOf('fechar_avatar') > -1 || nq.indexOf('fechar_mascote') > -1) && !voiceFlow.active) {
-                    dismissCompanionByVoice();
-                    return;
-                }
-
-                if (voiceFlow.active) {
-                    processGuidedVoiceFlow(q);
-                    return;
-                }
-
-                // Perguntas sobre clima / tempo
-                if (nq.indexOf('tempo') > -1 || nq.indexOf('clima') > -1 || nq.indexOf('chov') > -1 || nq.indexOf('calor') > -1 || nq.indexOf('frio') > -1 || nq.indexOf('nublad') > -1 || nq.indexOf('sol') > -1) {
-                    var w = companionState.weather;
-                    var tInfo = getTimePeriodGreeting();
-                    speakReply(tInfo.greeting + '! Hoje o tempo está ' + w.label.toLowerCase() + ' com temperatura em torno de ' + w.tempC + ' graus.', false, true);
-                    return;
-                }
-
-                var audit = computeDetailedAccountantAudit();
-                var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
-                    || (state.profile.creditCards && state.profile.creditCards.length > 0);
-                var cashNow = state.profile.manualBalanceOverride
-                    ? parseMoney(state.profile.balance)
-                    : (hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance));
-                var salNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.salaryBalance) : audit.netSalaryBucket;
-                var salesNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.salesBalance) : audit.netSalesBucket;
-                var sodexoNow = state.profile.manualBalanceOverride ? parseMoney(state.profile.sodexoBalance) : audit.netSodexoBucket;
-
-                if (nq.indexOf('cadastr') > -1 && (nq.indexOf('receb') > -1 || nq.indexOf('venda') > -1 || nq.indexOf('salari') > -1 || nq.indexOf('sodexo') > -1) || nq.indexOf('registrar_venda') > -1) {
-                    if (!checkPermissionAllowed('blockReceipts', 'Cadastrar Recebimento / Venda')) return;
-                    voiceFlow = { active: true, type: 'receipt', step: 'rec_nature', data: {} };
-                    speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?', true, true);
-                    return;
-                }
-
-                if (nq.indexOf('cadastr') > -1 || nq.indexOf('nova_conta') > -1 || nq.indexOf('lancar_conta') > -1) {
-                    if (!checkPermissionAllowed('blockExpenses', 'Cadastrar Conta')) return;
-                    voiceFlow = { active: true, type: 'expense', step: 'exp_desc', data: {} };
-                    speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?', true, true);
-                    return;
-                }
-
-                if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
-                    if (audit.openItemsMonth.length === 0) {
-                        speakReply('Você não tem nenhuma conta em aberto neste período (' + getActivePeriodLabel() + ')!', false, true);
-                    } else {
-                        var names = audit.openItemsMonth.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRLPlain(x.amount) + ')'; }).join(', ');
-                        speakReply('Neste período você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRLPlain(audit.totalOpenMonth) + ': ' + names + '.', false, true);
-                    }
-                    return;
-                }
-
-                if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1 || nq.indexOf('quanto_tenho') > -1) {
-                    speakReply('Seu Total em Caixa é ' + formatBRLPlain(cashNow) + '. Salário: ' + formatBRLPlain(salNow) + ', Vendas Recebidas: ' + formatBRLPlain(salesNow) + ', Sodexo: ' + formatBRLPlain(sodexoNow) + '.', false, true);
-                    return;
-                }
-
-                if (nq.indexOf('dolar') > -1 || nq.indexOf('selic') > -1 || nq.indexOf('cotac') > -1) {
-                    speakReply('Hoje o Dólar Comercial está em ' + marketIndicators.usd + ', Euro em ' + marketIndicators.eur + ' e a Taxa Selic em ' + marketIndicators.selic + ' ao ano.', false, true);
-                    return;
-                }
-
-                speakReply('Eu sou ' + getCompanionName() + '! Posso cadastrar contas ou recebimentos passo a passo, informar seu saldo, listar contas em aberto ou dizer como está o tempo hoje.', false, true);
             }
 
             function startPushToTalkListening(forStopInterruptOnly) {
@@ -6526,7 +6448,7 @@
 
                 rec.onerror = function () {
                     stopRecognitionOnly();
-                    if (!isSpeakingNow && !voiceFlow.active) {
+                    if (!isSpeakingNow && !voiceFlow.active && !voiceFlow.pendingBalanceConfirm) {
                         voiceSessionActive = false;
                     }
                 };
