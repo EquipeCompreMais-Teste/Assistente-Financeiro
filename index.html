@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -216,7 +217,8 @@
 
             var CORE_DEFAULT_USERS = [
                 { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', status: 'active' },
-                { id: 'anubia', name: 'Anúbia', password: '123', role: 'user', status: 'active' }
+                { id: 'anubia', name: 'Anúbia', password: '123', role: 'user', status: 'active' },
+                { id: 'gabriel', name: 'Gabriel', password: '123', role: 'user', status: 'active' }
             ];
 
             window.__zyonFirebaseDbRoot = FIREBASE_DB_ROOT;
@@ -573,7 +575,7 @@
                         <span id="mainTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
                     </div>
                     <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
-                        <span class="block text-[9px] font-bold uppercase text-slate-400">Total Gasto</span>
+                        <span class="block text-[9px] font-bold uppercase text-slate-400">Total Gasto (Mês)</span>
                         <span id="mainTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
                     </div>
                     <div class="min-w-0 pl-0.5">
@@ -713,7 +715,7 @@
                     <!-- Seletor de Período -->
                     <div class="bg-[#020d08]/90 border border-emerald-500/25 rounded-2xl p-2.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período de Referência</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período de Referência (Mês / Ano)</span>
                             <button type="button" data-action="toggle-privacy"
                                 class="btn-press bg-white/10 hover:bg-white/20 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold cursor-pointer">
                                 👁️ Privacidade
@@ -765,14 +767,14 @@
                         </div>
                     </div>
 
-                    <!-- Quadro do Mês: Recebido no Mês | Total Gasto | Quanto Sobrou -->
+                    <!-- Quadro do Mês: Recebido no Mês | Total Gasto no Mês | Quanto Sobrou -->
                     <div class="grid grid-cols-3 gap-1.5 bg-[#020d08]/85 border border-emerald-500/20 rounded-2xl p-2.5">
                         <div class="min-w-0">
                             <span class="block text-[9px] font-extrabold uppercase text-slate-400">Recebido no Mês</span>
                             <span id="mgmtTotalHasDisplay" class="block text-xs sm:text-sm font-black text-emerald-400 truncate mt-0.5">R$ 0,00</span>
                         </div>
                         <div class="min-w-0 border-x border-emerald-500/15 px-1.5">
-                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Total Gasto</span>
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Gasto no Mês</span>
                             <span id="mgmtTotalSpentDisplay" class="block text-xs sm:text-sm font-black text-rose-400 truncate mt-0.5">R$ 0,00</span>
                         </div>
                         <div class="min-w-0 pl-0.5">
@@ -853,7 +855,7 @@
                 </div>
             </section>
 
-            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (COMPLETO & DETALHADO PARA TODOS) -->
+            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (COMPLETO, RETROCOMPATÍVEL & FILTRADO POR MÊS) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -862,7 +864,7 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-slate-900 truncate">3. Cartões de Crédito</h3>
-                            <p class="text-[11px] text-slate-500 truncate">Faturas, parcelas, limites e detalhamento completo</p>
+                            <p id="cardsScopeSubtitle" class="text-[11px] text-slate-500 truncate">Faturas do mês selecionado e parcelas futuras separadas</p>
                         </div>
                     </button>
                     <button type="button" data-action="open-new-card"
@@ -872,6 +874,19 @@
                 </div>
 
                 <div id="creditCardsBody" class="space-y-3 pt-1">
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btnFilterCardsMonth" data-action="set-cards-scope-month"
+                                class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                Fatura do Mês Selecionado
+                            </button>
+                            <button type="button" id="btnFilterCardsAll" data-action="set-cards-scope-all"
+                                class="btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                Todas as Parcelas
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="creditCardsContainer" class="space-y-3"></div>
                 </div>
             </section>
@@ -899,7 +914,7 @@
                 </div>
             </section>
 
-            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (RESUMO CLARO + DETALHES POR CONTA PARA TODOS) -->
+            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (CATEGORIAS ORIGINAIS + FILTRO POR MÊS / PARCELAS) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="categoriesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -908,7 +923,7 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-slate-900 truncate">5. Gastos &amp; Categorias</h3>
-                            <p id="expensesScopeSubtitle" class="text-[11px] text-slate-500 truncate">Exibindo 100% das contas cadastradas</p>
+                            <p id="expensesScopeSubtitle" class="text-[11px] text-slate-500 truncate">Contas do mês selecionado nas suas categorias</p>
                         </div>
                     </button>
                     <button type="button" data-action="open-new-expense"
@@ -920,13 +935,13 @@
                 <div id="categoriesSectionBody" class="space-y-3 pt-1">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2">
                         <div class="flex items-center gap-1.5">
-                            <button type="button" id="btnFilterExpensesAll" data-action="set-expense-scope-all"
-                                class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Todas as Contas (100%)
-                            </button>
                             <button type="button" id="btnFilterExpensesMonth" data-action="set-expense-scope-month"
+                                class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                Mês Selecionado
+                            </button>
+                            <button type="button" id="btnFilterExpensesAll" data-action="set-expense-scope-all"
                                 class="btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Só Mês Selecionado
+                                Todos os Meses
                             </button>
                         </div>
                         <button type="button" data-action="open-new-category"
@@ -1007,7 +1022,7 @@
         </div>
     </div>
 
-    <!-- ==================== MOTOR PRINCIPAL DA APLICAÇÃO ==================== -->
+    <!-- ==================== MOTOR PRINCIPAL UNIFICADO DA APLICAÇÃO ==================== -->
     <script>
         (function () {
             'use strict';
@@ -1031,7 +1046,8 @@
                 periodMonth: String(new Date().getMonth() + 1).padStart(2, '0'),
                 periodYear: String(new Date().getFullYear()),
                 privacyMasked: false,
-                expenseScope: 'all',
+                expenseScope: 'month', // Padrão: Mês Selecionado (evita trazer parcela 2/2 do próximo mês na visão atual)
+                cardsScope: 'month',   // Padrão: Fatura do Mês Selecionado (evita somar parcelas futuras na fatura atual)
                 overviewReceiptsExpanded: false,
                 overviewReceiptsAllScope: false,
                 auditDetailsExpanded: false,
@@ -1058,7 +1074,7 @@
                 if (typeof window.__zyonToast === 'function') window.__zyonToast(msg);
             }
 
-            // Bloqueia qualquer refresh visual enquanto um modal ou formulário estiver sendo editado
+            // Bloqueia refresh visual enquanto modal ou campo de formulário estiver em edição
             function isUserActivelyEditingOrModalOpen() {
                 var modal = document.getElementById('universalModalOverlay');
                 if (modal && !modal.classList.contains('hidden')) return true;
@@ -1122,6 +1138,19 @@
                 return iso || '-';
             }
 
+            function addMonthsToIsoDate(isoDate, monthsToAdd) {
+                var iso = normalizeDateStr(isoDate);
+                var m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!m) return iso;
+                var y = parseInt(m[1], 10);
+                var mo = parseInt(m[2], 10) - 1 + monthsToAdd;
+                var day = parseInt(m[3], 10);
+                var dt = new Date(y, mo, 1);
+                var maxDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+                dt.setDate(Math.min(day, maxDay));
+                return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+            }
+
             function matchesSelectedPeriod(dateStr) {
                 var iso = normalizeDateStr(dateStr);
                 var targetPrefix = state.periodYear + '-' + state.periodMonth;
@@ -1136,10 +1165,194 @@
                     .replace(/"/g, '&quot;');
             }
 
+            // 1) HIDRATAÇÃO INTELIGENTE DE CATEGORIAS ORIGINAIS (SEM JOGAR EM "OUTRAS CONTAS")
+            function resolveTransactionCategory(tx, categoriesList) {
+                var rawId = String(tx.categoryId || '').trim();
+                var rawName = String(tx.category || tx.categoria || tx.categoryName || tx.cat || '').trim();
+                var slugId = normalizeKey(rawId.replace(/^cat_/, ''));
+                var slugName = normalizeKey(rawName);
+
+                // 1. Correspondência exata por ID
+                if (rawId) {
+                    var byExactId = categoriesList.find(function (c) { return c.id === rawId; });
+                    if (byExactId) return byExactId;
+                }
+
+                // 2. Correspondência por nome ou slug normalizado (ex: "Mercado" <-> "cat_mercado" ou "mercado")
+                var searchKey = slugName || slugId;
+                if (searchKey) {
+                    var bySlug = categoriesList.find(function (c) {
+                        var cNameKey = normalizeKey(c.name);
+                        var cIdKey = normalizeKey(String(c.id || '').replace(/^cat_/, ''));
+                        return cNameKey === searchKey || cIdKey === searchKey
+                            || (cNameKey && searchKey && (cNameKey.indexOf(searchKey) === 0 || searchKey.indexOf(cNameKey) === 0));
+                    });
+                    if (bySlug) return bySlug;
+
+                    // 3. Se a conta veio com uma categoria customizada histórica ainda não listada, cria automaticamente
+                    var label = rawName || rawId.replace(/^cat_/, '').replace(/_/g, ' ');
+                    label = label.charAt(0).toUpperCase() + label.slice(1);
+                    var created = {
+                        id: rawId || ('cat_' + searchKey),
+                        name: label,
+                        icon: smartCategoryIcon(label)
+                    };
+                    categoriesList.push(created);
+                    return created;
+                }
+
+                // 4. Se tem cartão vinculado e sem categoria explícita, vai para Cartão de Crédito
+                if (tx.cardId || tx.cardName || tx.cartao) {
+                    var cardCat = categoriesList.find(function (c) { return c.id === 'cat_cartao' || normalizeKey(c.name).indexOf('cartao') > -1; });
+                    if (cardCat) return cardCat;
+                }
+
+                // 5. Fallback para Lazer / Outros padrão
+                return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || categoriesList[0];
+            }
+
+            // 3) HIDRATAÇÃO RETROCOMPATÍVEL DE TODOS OS CARTÕES E COMPRAS DE CARTÃO
+            function hydrateProfileData(prof) {
+                if (!prof || typeof prof !== 'object') return prof;
+
+                // Garante array de categorias
+                var baseCats = (Array.isArray(prof.categories) && prof.categories.length > 0)
+                    ? prof.categories.map(function (c) {
+                        return Object.assign({}, c, { icon: c.icon || smartCategoryIcon(c.name) });
+                    })
+                    : DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); });
+
+                // Garante categorias essenciais
+                DEFAULT_CATEGORIES.forEach(function (dc) {
+                    var exists = baseCats.some(function (c) {
+                        return c.id === dc.id || normalizeKey(c.name) === normalizeKey(dc.name);
+                    });
+                    if (!exists) baseCats.push(Object.assign({}, dc));
+                });
+
+                var txs = Array.isArray(prof.transactions) ? prof.transactions : [];
+                txs.forEach(function (t) {
+                    if (!t || typeof t !== 'object') return;
+                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
+                    if (!isIncome) {
+                        var resolvedCat = resolveTransactionCategory(t, baseCats);
+                        if (resolvedCat) {
+                            t.categoryId = resolvedCat.id;
+                            t.category = resolvedCat.name;
+                        }
+                    }
+                });
+                prof.categories = baseCats;
+
+                // Hidrata cartões de crédito de múltiplas fontes históricas (items, expenses, compras, lancamentos e transações vinculadas)
+                var rawCards = Array.isArray(prof.creditCards)
+                    ? prof.creditCards
+                    : (prof.creditCards && typeof prof.creditCards === 'object' ? Object.values(prof.creditCards) : []);
+
+                var cardsByNorm = {};
+                rawCards.forEach(function (c, idx) {
+                    if (!c || typeof c !== 'object') return;
+                    var cName = String(c.name || c.cardName || c.nome || ('Cartão ' + (idx + 1))).trim();
+                    var cNorm = normalizeKey(cName) || ('card_' + idx);
+                    var rawItems = [];
+                    if (Array.isArray(c.items)) rawItems = rawItems.concat(c.items);
+                    if (Array.isArray(c.expenses)) rawItems = rawItems.concat(c.expenses);
+                    if (Array.isArray(c.compras)) rawItems = rawItems.concat(c.compras);
+                    if (Array.isArray(c.lancamentos)) rawItems = rawItems.concat(c.lancamentos);
+
+                    var seenItemIds = {};
+                    var cleanItems = [];
+                    rawItems.forEach(function (it, iIdx) {
+                        if (!it || typeof it !== 'object') return;
+                        var itId = it.id || ('ci_' + cNorm + '_' + iIdx);
+                        if (seenItemIds[itId]) return;
+                        seenItemIds[itId] = true;
+                        cleanItems.push({
+                            id: itId,
+                            linkedTxId: it.linkedTxId || it.txId || '',
+                            description: it.description || it.title || it.descricao || 'Compra no cartão',
+                            amount: parseMoney(it.amount || it.valor),
+                            date: normalizeDateStr(it.date || it.dueDate || it.data),
+                            installmentLabel: it.installmentLabel || it.parcela || (it.installments ? ('1/' + it.installments) : '1/1'),
+                            notes: it.notes || it.obs || '',
+                            paid: (it.paid === true || it.status === 'paid' || it.status === 'Pago'),
+                            status: (it.paid === true || it.status === 'paid' || it.status === 'Pago') ? 'paid' : 'open'
+                        });
+                    });
+
+                    cardsByNorm[cNorm] = {
+                        id: c.id || ('card_' + cNorm),
+                        name: cName,
+                        limit: parseMoney(c.limit || c.limite || c.totalLimit),
+                        dueDay: c.dueDay || c.vencimento || '',
+                        items: cleanItems
+                    };
+                });
+
+                // Vincula contas em `transactions` que pertencem a cartões (por cardId, cardName, cartao, paymentMethod)
+                txs.forEach(function (t) {
+                    if (!t || typeof t !== 'object') return;
+                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
+                    if (isIncome) return;
+
+                    var cardRefName = String(t.cardName || t.cartao || (t.paymentMethod === 'credit_card' ? (t.card || 'Cartão de Crédito') : '')).trim();
+                    var cardRefId = String(t.cardId || '').trim();
+                    if (!cardRefName && !cardRefId) return;
+
+                    var targetCard = null;
+                    Object.keys(cardsByNorm).forEach(function (k) {
+                        var cd = cardsByNorm[k];
+                        if ((cardRefId && cd.id === cardRefId) || (cardRefName && normalizeKey(cd.name) === normalizeKey(cardRefName))) {
+                            targetCard = cd;
+                        }
+                    });
+
+                    if (!targetCard && cardRefName) {
+                        var newNorm = normalizeKey(cardRefName);
+                        targetCard = {
+                            id: cardRefId || ('card_' + newNorm),
+                            name: cardRefName,
+                            limit: 0,
+                            dueDay: '',
+                            items: []
+                        };
+                        cardsByNorm[newNorm] = targetCard;
+                    }
+
+                    if (targetCard) {
+                        t.cardId = targetCard.id;
+                        t.cardName = targetCard.name;
+                        var alreadyInCard = targetCard.items.some(function (it) {
+                            return (it.linkedTxId && it.linkedTxId === t.id)
+                                || (normalizeKey(it.description) === normalizeKey(t.description)
+                                    && Math.abs(parseMoney(it.amount) - parseMoney(t.amount)) < 0.01
+                                    && normalizeDateStr(it.date) === normalizeDateStr(t.date));
+                        });
+                        if (!alreadyInCard) {
+                            var isPaid = (t.paid === true || t.status === 'paid' || t.status === 'Pago');
+                            targetCard.items.push({
+                                id: 'ci_sync_' + t.id,
+                                linkedTxId: t.id,
+                                description: t.description || 'Compra no cartão',
+                                amount: parseMoney(t.amount),
+                                date: normalizeDateStr(t.date),
+                                installmentLabel: t.installmentLabel || '1/1',
+                                notes: t.notes || '',
+                                paid: isPaid,
+                                status: isPaid ? 'paid' : 'open'
+                            });
+                        }
+                    }
+                });
+
+                prof.creditCards = Object.keys(cardsByNorm).map(function (k) { return cardsByNorm[k]; });
+                return prof;
+            }
+
             function getCategoryNameById(catId) {
                 var cats = (state.profile.categories && state.profile.categories.length > 0) ? state.profile.categories : DEFAULT_CATEGORIES;
                 var found = cats.find(function (c) { return c.id === catId; });
-                return found ? ((found.icon || smartCategoryIcon(found.name)) + ' ' + found.name) : 'Sem categoria';
+                return found ? ((found.icon || smartCategoryIcon(found.name)) + ' ' + found.name) : 'Geral';
             }
 
             function getDefaultProfileForUser(user) {
@@ -1151,7 +1364,7 @@
                     balance: 0,
                     salaryBalance: 0,
                     salesBalance: 0,
-                    categories: DEFAULT_CATEGORIES.slice(),
+                    categories: DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
                     transactions: [],
                     creditCards: [],
                     goals: [],
@@ -1161,7 +1374,7 @@
             }
 
             function mergeProfileData(base, incoming) {
-                if (!incoming || typeof incoming !== 'object') return base;
+                if (!incoming || typeof incoming !== 'object') return hydrateProfileData(base);
                 var merged = Object.assign({}, base, incoming);
                 merged.categories = (Array.isArray(incoming.categories) && incoming.categories.length > 0)
                     ? incoming.categories
@@ -1170,7 +1383,7 @@
                 merged.creditCards = Array.isArray(incoming.creditCards) ? incoming.creditCards : (Array.isArray(base.creditCards) ? base.creditCards : []);
                 merged.goals = Array.isArray(incoming.goals) ? incoming.goals : (Array.isArray(base.goals) ? base.goals : []);
                 merged.notas = Array.isArray(incoming.notas) ? incoming.notas : (Array.isArray(base.notas) ? base.notas : []);
-                return merged;
+                return hydrateProfileData(merged);
             }
 
             function loadLocalProfile(user) {
@@ -1200,12 +1413,13 @@
                 best.profileId = user.id || nk;
                 best.profileName = user.name || best.profileName;
                 best.normKey = nk;
-                return best;
+                return hydrateProfileData(best);
             }
 
             function saveProfileState(touchTimestamp) {
                 if (!state.currentUser) return;
                 var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                state.profile = hydrateProfileData(state.profile);
                 state.profile.profileId = state.currentUser.id || nk;
                 state.profile.profileName = state.currentUser.name || state.profile.profileName;
                 state.profile.normKey = nk;
@@ -1296,20 +1510,20 @@
                 });
             }
 
-            // AUDITORIA UNIFORME DO CONTADOR PARA TODOS OS USUÁRIOS (SEM DISTINÇÃO DE NOME)
+            // AUDITORIA UNIFORME DO CONTADOR PARA TODOS OS USUÁRIOS DO GRUPO
             function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
 
                 var incomeItems = [];
                 var paidItems = [];
-                var openItems = [];
+                var openItemsMonth = [];
 
                 var totalReceivedTx = 0;
                 var totalSalaryTx = 0;
                 var totalSalesTx = 0;
                 var totalPaid = 0;
-                var totalOpen = 0;
+                var totalOpenMonth = 0;
 
                 var receivedMonth = 0;
                 var spentMonth = 0;
@@ -1345,9 +1559,9 @@
                                 date: formatDateBR(t.date),
                                 source: t.cardName ? ('Cartão ' + t.cardName) : 'Conta direta'
                             });
-                        } else {
-                            totalOpen += val;
-                            openItems.push({
+                        } else if (inPeriod) {
+                            totalOpenMonth += val;
+                            openItemsMonth.push({
                                 title: t.description || t.title || 'Conta em aberto',
                                 amount: val,
                                 date: formatDateBR(t.date)
@@ -1382,13 +1596,13 @@
                 return {
                     incomeItems: incomeItems,
                     paidItems: paidItems,
-                    openItems: openItems,
+                    openItemsMonth: openItemsMonth,
                     effectiveReceived: effectiveReceived,
                     totalReceivedTx: totalReceivedTx,
                     totalSalaryTx: totalSalaryTx,
                     totalSalesTx: totalSalesTx,
                     totalPaid: totalPaid,
-                    totalOpen: totalOpen,
+                    totalOpenMonth: totalOpenMonth,
                     auditedNetCash: auditedNetCash,
                     receivedMonth: receivedMonth,
                     spentMonth: spentMonth,
@@ -1431,7 +1645,7 @@
 
                 if (elMainCash) elMainCash.textContent = formatBRL(cashToShow);
                 if (elMainHas) elMainHas.textContent = formatBRL(audit.receivedMonth || audit.effectiveReceived);
-                if (elMainSpent) elMainSpent.textContent = formatBRL(audit.totalPaid);
+                if (elMainSpent) elMainSpent.textContent = formatBRL(audit.spentMonth);
                 if (elMainLeft) elMainLeft.textContent = formatBRL(cashToShow);
                 if (elMainTag) elMainTag.textContent = 'Referência: ' + periodText;
 
@@ -1455,7 +1669,7 @@
                 if (elMgmtSal) elMgmtSal.textContent = formatBRL(salDisplayVal);
                 if (elMgmtSales) elMgmtSales.textContent = formatBRL(salesDisplayVal);
                 if (elMgmtHas) elMgmtHas.textContent = formatBRL(audit.receivedMonth || audit.effectiveReceived);
-                if (elMgmtSpent) elMgmtSpent.textContent = formatBRL(audit.totalPaid);
+                if (elMgmtSpent) elMgmtSpent.textContent = formatBRL(audit.spentMonth);
                 if (elMgmtLeft) elMgmtLeft.textContent = formatBRL(cashToShow);
 
                 // Detalhamento minucioso do contador item a item
@@ -1469,7 +1683,7 @@
                     auditTextEl.innerHTML = 'Entradas contabilizadas: <strong class="text-emerald-400">' + formatBRL(audit.effectiveReceived) + '</strong>'
                         + ' &minus; Contas pagas (' + audit.paidItems.length + ' itens): <strong class="text-rose-400">' + formatBRL(audit.totalPaid) + '</strong>'
                         + ' = Saldo Real em Caixa: <strong class="text-white">' + formatBRL(cashToShow) + '</strong>'
-                        + (audit.openItems.length > 0 ? ' <span class="text-amber-300">(+ ' + audit.openItems.length + ' contas em aberto somando ' + formatBRL(audit.totalOpen) + ' ainda não abatidas)</span>' : '');
+                        + (audit.openItemsMonth.length > 0 ? ' <span class="text-amber-300">(+ ' + audit.openItemsMonth.length + ' contas em aberto neste mês somando ' + formatBRL(audit.totalOpenMonth) + ')</span>' : '');
                 }
 
                 if (auditBreakdownEl) {
@@ -1490,9 +1704,9 @@
                             rowsHtml += '<div class="flex justify-between text-rose-200"><span>&minus; ' + escapeHtml(p.title) + ' (' + p.date + ')</span><span class="font-bold">' + formatBRL(p.amount) + '</span></div>';
                         });
                     }
-                    if (audit.openItems.length > 0) {
-                        rowsHtml += '<p class="font-extrabold text-amber-300 uppercase text-[10px] pt-1.5">⏳ Contas em Aberto (não descontadas do caixa):</p>';
-                        audit.openItems.forEach(function (op) {
+                    if (audit.openItemsMonth.length > 0) {
+                        rowsHtml += '<p class="font-extrabold text-amber-300 uppercase text-[10px] pt-1.5">⏳ Contas em Aberto no Mês ' + state.periodMonth + '/' + state.periodYear + ':</p>';
+                        audit.openItemsMonth.forEach(function (op) {
                             rowsHtml += '<div class="flex justify-between text-amber-200"><span>• ' + escapeHtml(op.title) + ' (' + op.date + ')</span><span class="font-bold">' + formatBRL(op.amount) + '</span></div>';
                         });
                     }
@@ -1583,35 +1797,67 @@
                 }).join('');
             }
 
-            // 3º BLOCO: CARTÕES DE CRÉDITO COMPLETO E DETALHADO PARA TODOS OS USUÁRIOS
+            // 3º BLOCO: CARTÕES DE CRÉDITO COMPLETO, RETROCOMPATÍVEL & FILTRADO POR MÊS
             function renderCreditCardsList() {
                 var container = document.getElementById('creditCardsContainer');
+                var sub = document.getElementById('cardsScopeSubtitle');
+                var btnMonth = document.getElementById('btnFilterCardsMonth');
+                var btnAll = document.getElementById('btnFilterCardsAll');
                 if (!container) return;
+
+                if (btnMonth && btnAll) {
+                    if (state.cardsScope === 'month') {
+                        btnMonth.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
+                        btnAll.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
+                    } else {
+                        btnAll.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
+                        btnMonth.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
+                    }
+                }
+
                 var cards = state.profile.creditCards || [];
+                if (sub) {
+                    sub.textContent = (state.cardsScope === 'month')
+                        ? 'Faturas do mês ' + state.periodMonth + '/' + state.periodYear + ' (' + cards.length + ' cartões)'
+                        : 'Todas as parcelas futuras e atuais (' + cards.length + ' cartões)';
+                }
+
                 if (cards.length === 0) {
                     container.innerHTML = '<p class="text-xs text-slate-500">Nenhum cartão de crédito cadastrado. Toque em "+ Novo Cartão" para começar.</p>';
                     return;
                 }
 
                 container.innerHTML = cards.map(function (card) {
-                    var items = Array.isArray(card.items) ? card.items : [];
-                    var openTotal = 0;
-                    var paidTotal = 0;
-                    items.forEach(function (it) {
-                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
-                        if (isPaid) paidTotal += parseMoney(it.amount);
-                        else openTotal += parseMoney(it.amount);
-                    });
-                    var limit = parseMoney(card.limit);
-                    var available = Math.max(0, limit - openTotal);
-                    var usedPct = limit > 0 ? Math.min(100, Math.round((openTotal / limit) * 100)) : 0;
+                    var allItems = Array.isArray(card.items) ? card.items : [];
+                    var visibleItems = (state.cardsScope === 'month')
+                        ? allItems.filter(function (it) { return matchesSelectedPeriod(it.date); })
+                        : allItems;
 
-                    var itemsHtml = items.length === 0
-                        ? '<p class="text-[11px] text-slate-400 py-1">Nenhuma compra ou parcela lançada neste cartão.</p>'
-                        : items.map(function (it) {
+                    // O limite comprometido considera todas as parcelas em aberto do cartão
+                    var totalOpenCommitted = 0;
+                    allItems.forEach(function (it) {
+                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
+                        if (!isPaid) totalOpenCommitted += parseMoney(it.amount);
+                    });
+
+                    var periodOpen = 0;
+                    var periodPaid = 0;
+                    visibleItems.forEach(function (it) {
+                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
+                        if (isPaid) periodPaid += parseMoney(it.amount);
+                        else periodOpen += parseMoney(it.amount);
+                    });
+
+                    var limit = parseMoney(card.limit);
+                    var available = Math.max(0, limit - totalOpenCommitted);
+                    var usedPct = limit > 0 ? Math.min(100, Math.round((totalOpenCommitted / limit) * 100)) : 0;
+
+                    var itemsHtml = visibleItems.length === 0
+                        ? '<p class="text-[11px] text-slate-400 py-1">Nenhuma parcela ou compra neste período.</p>'
+                        : visibleItems.map(function (it) {
                             var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
                             var expanded = !!state.expandedCardItems[it.id];
-                            var instText = it.installmentLabel || (it.installments ? ('1/' + it.installments) : '1/1');
+                            var instText = it.installmentLabel || '1/1';
                             return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">'
                                 + '<div class="flex items-center justify-between gap-2">'
                                 + '<div class="min-w-0">'
@@ -1627,7 +1873,7 @@
                                     + '<div class="grid grid-cols-2 gap-1 bg-slate-50 rounded-lg p-2">'
                                     + '<span>Parcela: <strong>' + escapeHtml(instText) + '</strong></span>'
                                     + '<span>Status: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago' : 'Em aberto') + '</strong></span>'
-                                    + '<span>Data: <strong>' + formatDateBR(it.date) + '</strong></span>'
+                                    + '<span>Vencimento: <strong>' + formatDateBR(it.date) + '</strong></span>'
                                     + '<span>Origem: <strong>' + (it.linkedTxId ? 'Conta Vinculada' : 'Direto no Cartão') + '</strong></span>'
                                     + '</div>'
                                     + (it.notes ? '<p class="text-slate-700">Obs: ' + escapeHtml(it.notes) + '</p>' : '')
@@ -1648,7 +1894,7 @@
                         + '<div class="min-w-0">'
                         + '<h4 class="text-xs font-black text-slate-900 uppercase">💳 ' + escapeHtml(card.name || 'Cartão') + '</h4>'
                         + '<p class="text-[11px] text-slate-600 mt-0.5">Limite Total: <strong>' + formatBRL(limit) + '</strong>' + (card.dueDay ? ' • Venc. dia <strong>' + escapeHtml(card.dueDay) + '</strong>' : '') + '</p>'
-                        + '<p class="text-[11px] text-slate-600">Fatura Aberta: <strong class="text-rose-600">' + formatBRL(openTotal) + '</strong> • Disponível: <strong class="text-emerald-700">' + formatBRL(available) + '</strong></p>'
+                        + '<p class="text-[11px] text-slate-600">Fatura (' + (state.cardsScope === 'month' ? state.periodMonth + '/' + state.periodYear : 'Total') + '): <strong class="text-rose-600">' + formatBRL(periodOpen) + '</strong> • Disponível: <strong class="text-emerald-700">' + formatBRL(available) + '</strong></p>'
                         + '</div>'
                         + '<div class="flex items-center gap-1.5 flex-shrink-0">'
                         + '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="text-[11px] font-extrabold text-slate-700 bg-white border border-slate-200 px-2 py-1 rounded-lg cursor-pointer">Editar</button>'
@@ -1658,12 +1904,12 @@
                         + (limit > 0 ? (
                             '<div class="space-y-1">'
                             + '<div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ' + (usedPct > 85 ? 'bg-rose-500' : 'bg-emerald-600') + '" style="width:' + usedPct + '%"></div></div>'
-                            + '<div class="flex justify-between text-[10px] text-slate-500"><span>Uso do limite: ' + usedPct + '%</span><span>Já pago neste cartão: ' + formatBRL(paidTotal) + '</span></div>'
+                            + '<div class="flex justify-between text-[10px] text-slate-500"><span>Comprometido total: ' + usedPct + '% (' + formatBRL(totalOpenCommitted) + ')</span><span>Pago no período: ' + formatBRL(periodPaid) + '</span></div>'
                             + '</div>'
                         ) : '')
                         + '<div class="grid grid-cols-2 gap-2">'
                         + '<button type="button" data-add-card-item="' + escapeHtml(card.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">+ Lançar Compra</button>'
-                        + '<button type="button" data-pay-full-card="' + escapeHtml(card.id) + '" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">✓ Pagar Fatura Aberta</button>'
+                        + '<button type="button" data-pay-full-card="' + escapeHtml(card.id) + '" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold py-2 px-2.5 rounded-xl cursor-pointer">✓ Pagar Fatura do Mês</button>'
                         + '</div>'
                         + '<div class="space-y-1.5 pt-1">' + itemsHtml + '</div>'
                         + '</div>';
@@ -1692,7 +1938,7 @@
                 }).join('');
             }
 
-            // 5º BLOCO: GASTOS & CATEGORIAS COM RESUMO CLARO + BOTÃO DETALHES EXPANSÍVEL EM CADA CONTA
+            // 5º BLOCO: GASTOS & CATEGORIAS (CATEGORIAS ORIGINAIS HIDRATADAS + FILTRO RIGOROSO POR MÊS/PARCELA)
             function renderCategoriesAndExpenses() {
                 var container = document.getElementById('categoriesListContainer');
                 var sub = document.getElementById('expensesScopeSubtitle');
@@ -1701,12 +1947,12 @@
                 if (!container) return;
 
                 if (btnAll && btnMonth) {
-                    if (state.expenseScope === 'all') {
-                        btnAll.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                        btnMonth.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                    } else {
+                    if (state.expenseScope === 'month') {
                         btnMonth.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
                         btnAll.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
+                    } else {
+                        btnAll.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
+                        btnMonth.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
                     }
                 }
 
@@ -1714,52 +1960,42 @@
                     ? state.profile.categories.slice()
                     : DEFAULT_CATEGORIES.slice();
 
-                var allExpenses = (state.profile.transactions || []).filter(function (t) {
+                var scopedExpenses = (state.profile.transactions || []).filter(function (t) {
                     var isExpense = !(t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
                     if (!isExpense) return false;
-                    return state.expenseScope === 'all' ? true : matchesSelectedPeriod(t.date);
+                    return state.expenseScope === 'month' ? matchesSelectedPeriod(t.date) : true;
                 });
 
-                var totalAllExpensesVal = allExpenses.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
-                var totalPaidVal = allExpenses.reduce(function (acc, item) {
+                var totalScopedVal = scopedExpenses.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
+                var totalPaidVal = scopedExpenses.reduce(function (acc, item) {
                     var p = (item.paid === true || item.status === 'paid' || item.status === 'Pago');
                     return acc + (p ? parseMoney(item.amount) : 0);
                 }, 0);
-                var totalOpenVal = Math.max(0, totalAllExpensesVal - totalPaidVal);
+                var totalOpenVal = Math.max(0, totalScopedVal - totalPaidVal);
 
                 if (sub) {
-                    sub.textContent = (state.expenseScope === 'all')
-                        ? '100% das contas (' + allExpenses.length + ') • Total: ' + formatBRL(totalAllExpensesVal)
-                        : 'Mês ' + state.periodMonth + '/' + state.periodYear + ' (' + allExpenses.length + ') • Total: ' + formatBRL(totalAllExpensesVal);
+                    sub.textContent = (state.expenseScope === 'month')
+                        ? 'Mês ' + state.periodMonth + '/' + state.periodYear + ' (' + scopedExpenses.length + ' contas) • Total: ' + formatBRL(totalScopedVal)
+                        : 'Todos os meses (' + scopedExpenses.length + ' contas) • Total: ' + formatBRL(totalScopedVal);
                 }
 
-                var knownCatIds = {};
-                cats.forEach(function (c) { knownCatIds[c.id] = true; });
-
-                var orphanExpenses = allExpenses.filter(function (t) {
-                    return !t.categoryId || !knownCatIds[t.categoryId];
-                });
-
                 var groups = cats.map(function (c) {
+                    var cNorm = normalizeKey(c.name);
+                    var itemsInCat = scopedExpenses.filter(function (t) {
+                        if (t.categoryId === c.id) return true;
+                        var tCatKey = normalizeKey(t.category || t.categoria || t.categoryName || '');
+                        return tCatKey && tCatKey === cNorm;
+                    });
                     return {
                         id: c.id,
                         name: c.name,
                         icon: c.icon || smartCategoryIcon(c.name),
-                        items: allExpenses.filter(function (t) { return t.categoryId === c.id; })
+                        items: itemsInCat
                     };
                 });
 
-                if (orphanExpenses.length > 0) {
-                    groups.push({
-                        id: 'cat_uncategorized_rescue',
-                        name: 'Outras Contas / Sem Categoria Vinculada',
-                        icon: '📋',
-                        items: orphanExpenses
-                    });
-                }
-
                 var summaryBannerHtml = '<div class="grid grid-cols-3 gap-1.5 bg-slate-900 text-white rounded-2xl p-2.5 text-center">'
-                    + '<div><span class="block text-[9px] uppercase text-slate-400 font-bold">Total Geral</span><span class="text-xs font-black">' + formatBRL(totalAllExpensesVal) + '</span></div>'
+                    + '<div><span class="block text-[9px] uppercase text-slate-400 font-bold">Total (' + (state.expenseScope === 'month' ? state.periodMonth + '/' + state.periodYear : 'Geral') + ')</span><span class="text-xs font-black">' + formatBRL(totalScopedVal) + '</span></div>'
                     + '<div class="border-x border-slate-700"><span class="block text-[9px] uppercase text-emerald-400 font-bold">Já Pago</span><span class="text-xs font-black text-emerald-300">' + formatBRL(totalPaidVal) + '</span></div>'
                     + '<div><span class="block text-[9px] uppercase text-amber-400 font-bold">Em Aberto</span><span class="text-xs font-black text-amber-300">' + formatBRL(totalOpenVal) + '</span></div>'
                     + '</div>';
@@ -1767,7 +2003,7 @@
                 container.innerHTML = summaryBannerHtml + groups.map(function (grp) {
                     var totalCat = grp.items.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
                     var rows = grp.items.length === 0
-                        ? '<p class="text-[11px] text-slate-400">Nenhuma conta nesta categoria.</p>'
+                        ? '<p class="text-[11px] text-slate-400">Nenhuma conta nesta categoria neste período.</p>'
                         : grp.items.map(function (tx) {
                             var isPaid = (tx.paid === true || tx.status === 'paid' || tx.status === 'Pago');
                             var exp = !!state.expandedExpenseItems[tx.id];
@@ -1775,7 +2011,9 @@
                                 + '<div class="flex items-center justify-between gap-2">'
                                 + '<div class="min-w-0">'
                                 + '<p class="text-xs font-extrabold text-slate-900 truncate">' + (isPaid ? '✅ ' : '⏳ ') + escapeHtml(tx.description || 'Conta') + '</p>'
-                                + '<p class="text-[11px] text-slate-600">' + formatBRL(tx.amount) + ' • Venc.: <strong>' + formatDateBR(tx.date) + '</strong>' + (tx.cardName ? ' • 💳 ' + escapeHtml(tx.cardName) : '') + '</p>'
+                                + '<p class="text-[11px] text-slate-600">' + formatBRL(tx.amount) + ' • Venc.: <strong>' + formatDateBR(tx.date) + '</strong>'
+                                + (tx.installmentLabel && tx.installmentLabel !== '1/1' ? ' • Parc. <strong>' + escapeHtml(tx.installmentLabel) + '</strong>' : '')
+                                + (tx.cardName ? ' • 💳 ' + escapeHtml(tx.cardName) : '') + '</p>'
                                 + '</div>'
                                 + '<div class="flex items-center gap-1 flex-shrink-0">'
                                 + '<button type="button" data-toggle-pay-tx="' + escapeHtml(tx.id) + '" class="btn-press ' + (isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900') + ' text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
@@ -1875,6 +2113,7 @@
                 saveProfileState(true);
             }
 
+            // Cadastro / Edição de Conta com suporte automático a múltiplas parcelas (1/2 no mês atual, 2/2 no próximo mês)
             function openExpenseFormModal(existingTx) {
                 var cats = (state.profile.categories && state.profile.categories.length > 0)
                     ? state.profile.categories
@@ -1882,7 +2121,7 @@
                 var cards = state.profile.creditCards || [];
                 var selectedCatId = existingTx ? existingTx.categoryId : cats[0].id;
                 var selectedCardId = existingTx ? (existingTx.cardId || '') : '';
-                var today = existingTx ? normalizeDateStr(existingTx.date) : new Date().toISOString().slice(0, 10);
+                var today = existingTx ? normalizeDateStr(existingTx.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
                 var isPaid = existingTx ? (existingTx.paid === true || existingTx.status === 'paid' || existingTx.status === 'Pago') : false;
 
                 var catOptions = cats.map(function (c) {
@@ -1897,11 +2136,11 @@
                 var html = ''
                     + '<div class="space-y-3">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição da Conta</label>'
-                    + '<input type="text" id="formExpDesc" value="' + escapeHtml(existingTx ? existingTx.description : '') + '" placeholder="Ex: Conta de Luz, Farmácia..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<input type="text" id="formExpDesc" value="' + escapeHtml(existingTx ? existingTx.description : '') + '" placeholder="Ex: Conta de Luz, Mercado, Parcela..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div class="grid grid-cols-2 gap-2">'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor (R$)</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor da Parcela (R$)</label>'
                     + '<input type="text" id="formExpAmount" value="' + (existingTx ? String(existingTx.amount).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Data / Vencimento</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">1º Vencimento</label>'
                     + '<input type="date" id="formExpDate" value="' + today + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Categoria</label>'
@@ -1909,14 +2148,17 @@
                     + '<div class="grid grid-cols-2 gap-2">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Cartão de Crédito</label>'
                     + '<select id="formExpCard" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">' + cardOptions + '</select></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Parcelas (ex: 1/3)</label>'
-                    + '<input type="text" id="formExpInst" value="' + escapeHtml(existingTx && existingTx.installmentLabel ? existingTx.installmentLabel : '1/1') + '" placeholder="1/1" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">' + (existingTx ? 'Parcela (ex: 1/2)' : 'Qtd. Parcelas (meses)') + '</label>'
+                    + (existingTx
+                        ? '<input type="text" id="formExpInst" value="' + escapeHtml(existingTx.installmentLabel || '1/1') + '" placeholder="1/1" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                        : '<input type="number" id="formExpInstCount" value="1" min="1" max="36" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">')
+                    + '</div>'
                     + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
                     + '<input type="text" id="formExpNotes" value="' + escapeHtml(existingTx && existingTx.notes ? existingTx.notes : '') + '" placeholder="Detalhes adicionais..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer pt-1">'
                     + '<input type="checkbox" id="formExpPaid"' + (isPaid ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-600">'
-                    + '<span>Esta conta já está PAGA (abater do saldo agora)</span>'
+                    + '<span>1ª parcela / conta já está PAGA</span>'
                     + '</label>'
                     + '<button type="button" id="btnSaveExpenseForm" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md cursor-pointer">Salvar Conta</button>'
                     + '</div>';
@@ -1927,10 +2169,9 @@
                         btnSave.addEventListener('click', function () {
                             var desc = String(document.getElementById('formExpDesc').value || '').trim();
                             var amount = parseMoney(document.getElementById('formExpAmount').value);
-                            var date = normalizeDateStr(document.getElementById('formExpDate').value);
+                            var baseDate = normalizeDateStr(document.getElementById('formExpDate').value);
                             var catId = document.getElementById('formExpCat').value;
                             var cardId = document.getElementById('formExpCard').value;
-                            var instLabel = String(document.getElementById('formExpInst').value || '1/1').trim();
                             var notes = String(document.getElementById('formExpNotes').value || '').trim();
                             var paid = document.getElementById('formExpPaid').checked;
 
@@ -1940,72 +2181,110 @@
                             }
 
                             var chosenCard = cardId ? (state.profile.creditCards || []).find(function (c) { return c.id === cardId; }) : null;
-                            var txId = existingTx ? existingTx.id : ('tx_' + Date.now());
-                            var txObj = {
-                                id: txId,
-                                type: 'expense',
-                                description: desc,
-                                amount: amount,
-                                date: date,
-                                categoryId: catId,
-                                cardId: chosenCard ? chosenCard.id : '',
-                                cardName: chosenCard ? chosenCard.name : '',
-                                installmentLabel: instLabel,
-                                notes: notes,
-                                paid: paid,
-                                status: paid ? 'paid' : 'open'
-                            };
+                            var chosenCatObj = (state.profile.categories || []).find(function (c) { return c.id === catId; });
 
                             if (existingTx) {
+                                var instLabel = String(document.getElementById('formExpInst').value || '1/1').trim();
+                                var txId = existingTx.id;
+                                var txObj = {
+                                    id: txId,
+                                    type: 'expense',
+                                    description: desc,
+                                    amount: amount,
+                                    date: baseDate,
+                                    categoryId: catId,
+                                    category: chosenCatObj ? chosenCatObj.name : '',
+                                    cardId: chosenCard ? chosenCard.id : '',
+                                    cardName: chosenCard ? chosenCard.name : '',
+                                    installmentLabel: instLabel,
+                                    notes: notes,
+                                    paid: paid,
+                                    status: paid ? 'paid' : 'open'
+                                };
                                 state.profile.transactions = state.profile.transactions.map(function (t) { return t.id === txId ? txObj : t; });
-                            } else {
-                                state.profile.transactions.unshift(txObj);
-                            }
 
-                            // Remove vínculo antigo se trocou de cartão
-                            (state.profile.creditCards || []).forEach(function (c) {
-                                if (!chosenCard || c.id !== chosenCard.id) {
-                                    c.items = (c.items || []).filter(function (it) { return it.linkedTxId !== txId; });
+                                (state.profile.creditCards || []).forEach(function (c) {
+                                    if (!chosenCard || c.id !== chosenCard.id) {
+                                        c.items = (c.items || []).filter(function (it) { return it.linkedTxId !== txId; });
+                                    }
+                                });
+
+                                if (chosenCard) {
+                                    chosenCard.items = Array.isArray(chosenCard.items) ? chosenCard.items : [];
+                                    var existingCardItem = chosenCard.items.find(function (it) { return it.linkedTxId === txId; });
+                                    if (existingCardItem) {
+                                        existingCardItem.description = desc;
+                                        existingCardItem.amount = amount;
+                                        existingCardItem.date = baseDate;
+                                        existingCardItem.installmentLabel = instLabel;
+                                        existingCardItem.notes = notes;
+                                        existingCardItem.paid = paid;
+                                        existingCardItem.status = paid ? 'paid' : 'open';
+                                    } else {
+                                        chosenCard.items.unshift({
+                                            id: 'ci_' + Date.now(),
+                                            linkedTxId: txId,
+                                            description: desc,
+                                            amount: amount,
+                                            date: baseDate,
+                                            installmentLabel: instLabel,
+                                            notes: notes,
+                                            paid: paid,
+                                            status: paid ? 'paid' : 'open'
+                                        });
+                                    }
                                 }
-                            });
-
-                            if (chosenCard) {
-                                chosenCard.items = Array.isArray(chosenCard.items) ? chosenCard.items : [];
-                                var existingCardItem = chosenCard.items.find(function (it) { return it.linkedTxId === txId; });
-                                if (existingCardItem) {
-                                    existingCardItem.description = desc;
-                                    existingCardItem.amount = amount;
-                                    existingCardItem.date = date;
-                                    existingCardItem.installmentLabel = instLabel;
-                                    existingCardItem.notes = notes;
-                                    existingCardItem.paid = paid;
-                                    existingCardItem.status = paid ? 'paid' : 'open';
-                                } else {
-                                    chosenCard.items.unshift({
-                                        id: 'ci_' + Date.now(),
-                                        linkedTxId: txId,
+                            } else {
+                                var totalInstallments = Math.max(1, Math.min(36, parseInt(document.getElementById('formExpInstCount').value || '1', 10)));
+                                var seed = Date.now();
+                                for (var idx = 0; idx < totalInstallments; idx++) {
+                                    var dueIso = addMonthsToIsoDate(baseDate, idx);
+                                    var labelInst = totalInstallments > 1 ? ((idx + 1) + '/' + totalInstallments) : '1/1';
+                                    var isInstPaid = (idx === 0) ? paid : false;
+                                    var newTxId = 'tx_' + seed + '_' + idx;
+                                    state.profile.transactions.unshift({
+                                        id: newTxId,
+                                        type: 'expense',
                                         description: desc,
                                         amount: amount,
-                                        date: date,
-                                        installmentLabel: instLabel,
+                                        date: dueIso,
+                                        categoryId: catId,
+                                        category: chosenCatObj ? chosenCatObj.name : '',
+                                        cardId: chosenCard ? chosenCard.id : '',
+                                        cardName: chosenCard ? chosenCard.name : '',
+                                        installmentLabel: labelInst,
                                         notes: notes,
-                                        paid: paid,
-                                        status: paid ? 'paid' : 'open'
+                                        paid: isInstPaid,
+                                        status: isInstPaid ? 'paid' : 'open'
                                     });
+                                    if (chosenCard) {
+                                        chosenCard.items = Array.isArray(chosenCard.items) ? chosenCard.items : [];
+                                        chosenCard.items.unshift({
+                                            id: 'ci_' + seed + '_' + idx,
+                                            linkedTxId: newTxId,
+                                            description: desc,
+                                            amount: amount,
+                                            date: dueIso,
+                                            installmentLabel: labelInst,
+                                            notes: notes,
+                                            paid: isInstPaid,
+                                            status: isInstPaid ? 'paid' : 'open'
+                                        });
+                                    }
                                 }
                             }
 
                             syncBalanceAndSave();
                             closeModal();
                             renderAll();
-                            notify('Conta salva e sincronizada!');
+                            notify('Conta salva na categoria ' + (chosenCatObj ? chosenCatObj.name : '') + '!');
                         });
                     }
                 });
             }
 
             function openReceiptFormModal(existingRec) {
-                var today = existingRec ? normalizeDateStr(existingRec.date) : new Date().toISOString().slice(0, 10);
+                var today = existingRec ? normalizeDateStr(existingRec.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
                 var curType = existingRec ? existingRec.type : 'salary';
                 var html = ''
                     + '<div class="space-y-3">'
@@ -2065,25 +2344,28 @@
             }
 
             function openCardItemModal(card, existingItem) {
-                var today = existingItem ? normalizeDateStr(existingItem.date) : new Date().toISOString().slice(0, 10);
+                var today = existingItem ? normalizeDateStr(existingItem.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
                 var isPaid = existingItem ? (existingItem.paid === true || existingItem.status === 'paid' || existingItem.status === 'Pago') : false;
                 var html = ''
                     + '<div class="space-y-3">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição da Compra</label>'
                     + '<input type="text" id="formCiDesc" value="' + escapeHtml(existingItem ? existingItem.description : '') + '" placeholder="Ex: Mercado, Tênis, Parcela..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div class="grid grid-cols-2 gap-2">'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor (R$)</label>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor da Parcela (R$)</label>'
                     + '<input type="text" id="formCiAmount" value="' + (existingItem ? String(existingItem.amount).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Parcelas (ex: 1/3)</label>'
-                    + '<input type="text" id="formCiInst" value="' + escapeHtml(existingItem && existingItem.installmentLabel ? existingItem.installmentLabel : '1/1') + '" placeholder="1/1" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">' + (existingItem ? 'Parcela (ex: 1/2)' : 'Qtd. Parcelas (meses)') + '</label>'
+                    + (existingItem
+                        ? '<input type="text" id="formCiInst" value="' + escapeHtml(existingItem.installmentLabel || '1/1') + '" placeholder="1/1" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                        : '<input type="number" id="formCiInstCount" value="1" min="1" max="36" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">')
                     + '</div>'
-                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Data</label>'
+                    + '</div>'
+                    + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">1º Vencimento</label>'
                     + '<input type="date" id="formCiDate" value="' + today + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação (opcional)</label>'
                     + '<input type="text" id="formCiNotes" value="' + escapeHtml(existingItem && existingItem.notes ? existingItem.notes : '') + '" placeholder="Detalhes..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer pt-1">'
                     + '<input type="checkbox" id="formCiPaid"' + (isPaid ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-600">'
-                    + '<span>Já está PAGO</span>'
+                    + '<span>1ª parcela já está PAGA</span>'
                     + '</label>'
                     + '<button type="button" id="btnSaveCiForm" class="w-full bg-slate-900 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar no Cartão</button>'
                     + '</div>';
@@ -2092,8 +2374,7 @@
                     document.getElementById('btnSaveCiForm').addEventListener('click', function () {
                         var desc = String(document.getElementById('formCiDesc').value || '').trim();
                         var amount = parseMoney(document.getElementById('formCiAmount').value);
-                        var inst = String(document.getElementById('formCiInst').value || '1/1').trim();
-                        var date = normalizeDateStr(document.getElementById('formCiDate').value);
+                        var baseDate = normalizeDateStr(document.getElementById('formCiDate').value);
                         var notes = String(document.getElementById('formCiNotes').value || '').trim();
                         var paid = document.getElementById('formCiPaid').checked;
                         if (!desc || amount <= 0) {
@@ -2102,10 +2383,11 @@
                         }
                         card.items = Array.isArray(card.items) ? card.items : [];
                         if (existingItem) {
+                            var inst = String(document.getElementById('formCiInst').value || '1/1').trim();
                             existingItem.description = desc;
                             existingItem.amount = amount;
                             existingItem.installmentLabel = inst;
-                            existingItem.date = date;
+                            existingItem.date = baseDate;
                             existingItem.notes = notes;
                             existingItem.paid = paid;
                             existingItem.status = paid ? 'paid' : 'open';
@@ -2115,44 +2397,52 @@
                                     linked.description = desc;
                                     linked.amount = amount;
                                     linked.installmentLabel = inst;
-                                    linked.date = date;
+                                    linked.date = baseDate;
                                     linked.notes = notes;
                                     linked.paid = paid;
                                     linked.status = paid ? 'paid' : 'open';
                                 }
                             }
                         } else {
-                            var txId = 'tx_' + Date.now();
-                            card.items.unshift({
-                                id: 'ci_' + Date.now(),
-                                linkedTxId: txId,
-                                description: desc,
-                                amount: amount,
-                                installmentLabel: inst,
-                                date: date,
-                                notes: notes,
-                                paid: paid,
-                                status: paid ? 'paid' : 'open'
-                            });
-                            state.profile.transactions.unshift({
-                                id: txId,
-                                type: 'expense',
-                                description: desc,
-                                amount: amount,
-                                date: date,
-                                categoryId: 'cat_cartao',
-                                cardId: card.id,
-                                cardName: card.name,
-                                installmentLabel: inst,
-                                notes: notes,
-                                paid: paid,
-                                status: paid ? 'paid' : 'open'
-                            });
+                            var totalInst = Math.max(1, Math.min(36, parseInt(document.getElementById('formCiInstCount').value || '1', 10)));
+                            var seed = Date.now();
+                            for (var idx = 0; idx < totalInst; idx++) {
+                                var dueIso = addMonthsToIsoDate(baseDate, idx);
+                                var labelInst = totalInst > 1 ? ((idx + 1) + '/' + totalInst) : '1/1';
+                                var isInstPaid = (idx === 0) ? paid : false;
+                                var txId = 'tx_' + seed + '_' + idx;
+                                card.items.unshift({
+                                    id: 'ci_' + seed + '_' + idx,
+                                    linkedTxId: txId,
+                                    description: desc,
+                                    amount: amount,
+                                    installmentLabel: labelInst,
+                                    date: dueIso,
+                                    notes: notes,
+                                    paid: isInstPaid,
+                                    status: isInstPaid ? 'paid' : 'open'
+                                });
+                                state.profile.transactions.unshift({
+                                    id: txId,
+                                    type: 'expense',
+                                    description: desc,
+                                    amount: amount,
+                                    date: dueIso,
+                                    categoryId: 'cat_cartao',
+                                    category: 'Cartão de Crédito',
+                                    cardId: card.id,
+                                    cardName: card.name,
+                                    installmentLabel: labelInst,
+                                    notes: notes,
+                                    paid: isInstPaid,
+                                    status: isInstPaid ? 'paid' : 'open'
+                                });
+                            }
                         }
                         syncBalanceAndSave();
                         closeModal();
                         renderAll();
-                        notify('Lançamento salvo no cartão!');
+                        notify('Lançamento salvo no cartão ' + card.name + '!');
                     });
                 });
             }
@@ -2186,11 +2476,11 @@
                 var cashNow = hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance);
 
                 if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
-                    if (audit.openItems.length === 0) {
-                        speakReply('Você não tem nenhuma conta em aberto no momento!');
+                    if (audit.openItemsMonth.length === 0) {
+                        speakReply('Você não tem nenhuma conta em aberto neste mês (' + state.periodMonth + '/' + state.periodYear + ')!');
                     } else {
-                        var names = audit.openItems.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRL(x.amount) + ')'; }).join(', ');
-                        speakReply('Você tem ' + audit.openItems.length + ' conta(s) em aberto totalizando ' + formatBRL(audit.totalOpen) + ': ' + names + '.');
+                        var names = audit.openItemsMonth.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRL(x.amount) + ')'; }).join(', ');
+                        speakReply('Neste mês você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRL(audit.totalOpenMonth) + ': ' + names + '.');
                     }
                     return;
                 }
@@ -2202,7 +2492,7 @@
                 }
 
                 if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1) {
-                    speakReply('Seu saldo em caixa é ' + formatBRL(cashNow) + '. Entradas consideradas: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
+                    speakReply('Seu saldo real em caixa é ' + formatBRL(cashNow) + '. Entradas consideradas: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
                     return;
                 }
 
@@ -2293,6 +2583,12 @@
                     } else if (act === 'set-expense-scope-month') {
                         state.expenseScope = 'month';
                         renderCategoriesAndExpenses();
+                    } else if (act === 'set-cards-scope-month') {
+                        state.cardsScope = 'month';
+                        renderCreditCardsList();
+                    } else if (act === 'set-cards-scope-all') {
+                        state.cardsScope = 'all';
+                        renderCreditCardsList();
                     } else if (act === 'toggle-audit-details') {
                         state.auditDetailsExpanded = !state.auditDetailsExpanded;
                         renderAll();
@@ -2340,7 +2636,7 @@
                                 document.getElementById('btnSaveNewCat').addEventListener('click', function () {
                                     var nm = String(document.getElementById('formNewCatName').value || '').trim();
                                     if (!nm) return;
-                                    state.profile.categories.push({ id: 'cat_' + Date.now(), name: nm, icon: smartCategoryIcon(nm) });
+                                    state.profile.categories.push({ id: 'cat_' + normalizeKey(nm) + '_' + Date.now(), name: nm, icon: smartCategoryIcon(nm) });
                                     saveProfileState(true);
                                     closeModal();
                                     renderAll();
@@ -2361,7 +2657,7 @@
                                     var lim = parseMoney(document.getElementById('formNewCardLimit').value);
                                     var due = String(document.getElementById('formNewCardDue').value || '').trim();
                                     if (!nm) return;
-                                    state.profile.creditCards.push({ id: 'card_' + Date.now(), name: nm, limit: lim, dueDay: due, items: [] });
+                                    state.profile.creditCards.push({ id: 'card_' + normalizeKey(nm) + '_' + Date.now(), name: nm, limit: lim, dueDay: due, items: [] });
                                     saveProfileState(true);
                                     closeModal();
                                     renderAll();
@@ -2505,6 +2801,7 @@
                     var cPayObj = (state.profile.creditCards || []).find(function (c) { return c.id === cPayId; });
                     if (cPayObj) {
                         (cPayObj.items || []).forEach(function (it) {
+                            if (state.cardsScope === 'month' && !matchesSelectedPeriod(it.date)) return;
                             it.paid = true;
                             it.status = 'paid';
                             if (it.linkedTxId) {
@@ -2514,7 +2811,7 @@
                         });
                         syncBalanceAndSave();
                         renderAll();
-                        notify('Fatura do cartão ' + cPayObj.name + ' marcada como paga!');
+                        notify('Fatura do mês do cartão ' + cPayObj.name + ' marcada como paga!');
                     }
                     return;
                 }
