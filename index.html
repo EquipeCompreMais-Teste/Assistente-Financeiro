@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -108,6 +109,17 @@
         .orb-speaking { animation: speakingWave 0.85s ease-in-out infinite; }
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        @media print {
+            body * { visibility: hidden !important; }
+            #printReportArea, #printReportArea * { visibility: visible !important; }
+            #printReportArea {
+                display: block !important;
+                position: fixed;
+                left: 0; top: 0; width: 100%;
+                background: #ffffff; color: #000000;
+                padding: 20px; z-index: 99999;
+            }
+        }
     </style>
 </head>
 <body class="app-surface-bg text-slate-900 select-none overflow-x-hidden">
@@ -117,6 +129,9 @@
         <span class="text-emerald-400 text-base flex-shrink-0">●</span>
         <span id="zyonToastMessage" class="min-w-0 flex-1 break-words whitespace-normal leading-snug">Operação concluída</span>
     </div>
+
+    <!-- ==================== ÁREA OCULTA PARA IMPRESSÃO / PDF ==================== -->
+    <div id="printReportArea" class="hidden"></div>
 
     <!-- ==================== TELA 1: LOGIN & BIOMETRIA ==================== -->
     <div id="screenLogin" class="min-h-dvh w-full login-bg text-white flex flex-col justify-between p-4 sm:p-5">
@@ -147,7 +162,7 @@
                             </svg>
                         </div>
                         <span class="text-sm font-extrabold leading-tight text-white">Biometria Digital</span>
-                        <span id="fingerprintSubLabel" class="text-[11px] text-blue-100 mt-1">Toque para validar</span>
+                        <span class="text-[11px] text-blue-100 mt-1">Toque para validar</span>
                     </button>
 
                     <button type="button" id="btnBiometricFace"
@@ -158,7 +173,7 @@
                             </svg>
                         </div>
                         <span class="text-sm font-extrabold leading-tight text-white">Biometria Facial</span>
-                        <span id="facialSubLabel" class="text-[11px] text-indigo-100 mt-1">Toque para validar</span>
+                        <span class="text-[11px] text-indigo-100 mt-1">Toque para validar</span>
                     </button>
                 </div>
             </div>
@@ -292,7 +307,6 @@
                     .then(function (r) { return r && r.ok ? r.json() : null; })
                     .then(function (dados) {
                         var validDados = (dados && typeof dados === 'object') ? dados : {};
-
                         var globalUsers = validDados.assistente_config_global && validDados.assistente_config_global.users;
                         var globalPerms = validDados.assistente_config_global && validDados.assistente_config_global.user_permissions;
                         if (globalUsers || globalPerms) {
@@ -322,37 +336,6 @@
                             }
                             try { window.localStorage.setItem('af_users_registry', JSON.stringify(Object.values(mergedMap))); } catch (e) {}
                         }
-
-                        var cloudByNorm = {};
-                        var buckets = [validDados.perfis_por_nome, validDados.perfis, validDados.backups_perfis];
-                        buckets.forEach(function (b) {
-                            if (!b || typeof b !== 'object') return;
-                            Object.keys(b).forEach(function (k) {
-                                var item = b[k];
-                                if (!item || typeof item !== 'object') return;
-                                var nk = window.__zyonNormalizeKey(item.profileName || item.normKey || k);
-                                if (!nk) return;
-                                var cMs = item.updatedAt ? Date.parse(item.updatedAt) : 0;
-                                if (!cloudByNorm[nk] || cMs > cloudByNorm[nk].ms) {
-                                    cloudByNorm[nk] = { item: item, ms: isNaN(cMs) ? 0 : cMs };
-                                }
-                            });
-                        });
-
-                        Object.keys(cloudByNorm).forEach(function (nk) {
-                            var entry = cloudByNorm[nk];
-                            var localRaw = null;
-                            try { localRaw = window.localStorage.getItem('af_profile_name_' + nk); } catch (e) {}
-                            var localObj = null;
-                            try { localObj = localRaw ? JSON.parse(localRaw) : null; } catch (e) {}
-                            var localMs = (localObj && localObj.updatedAt) ? Date.parse(localObj.updatedAt) : 0;
-                            if (entry.ms > (isNaN(localMs) ? 0 : localMs)) {
-                                try {
-                                    window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(entry.item));
-                                    if (entry.item.profileId) window.localStorage.setItem('af_profile_' + entry.item.profileId, JSON.stringify(entry.item));
-                                } catch (e) {}
-                            }
-                        });
                     })
                     .catch(function () {});
             })();
@@ -631,7 +614,7 @@
                 </div>
             </div>
 
-            <!-- Cartão Principal: Total em Caixa + Salário do Mês + Vendas Recebidas + Sodexo -->
+            <!-- Cartão Principal: Total em Caixa + Salário + Vendas + Sodexo -->
             <div class="w-full bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] text-white rounded-3xl p-4 shadow-lg border border-emerald-500/25 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-extrabold tracking-wider uppercase text-slate-400">Visão Geral &amp; Saldos</span>
@@ -725,12 +708,12 @@
                 </button>
             </div>
 
-            <!-- Orbe Central de Voz Natural (Millynha) -->
+            <!-- Orbe Central de Voz (Push-to-Talk) -->
             <div class="flex-1 w-full flex flex-col items-center justify-center py-2 text-center space-y-2.5">
                 <div class="relative flex items-center justify-center">
                     <div id="voiceOrbRing" class="hidden absolute w-32 h-32 rounded-full bg-emerald-500/25 orb-listening-ring"></div>
                     <button type="button" id="btnVoiceOrb"
-                        class="btn-press relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white cursor-pointer">
+                        class="btn-press relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl flex flex-col items-center justify-center border-4 border-white cursor-pointer" title="Aperte para falar com Millynha">
                         <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
@@ -739,8 +722,16 @@
                 </div>
 
                 <div class="space-y-1 max-w-xs">
-                    <h3 id="voiceStatusTitle" class="text-sm font-black text-slate-900 uppercase tracking-tight">MILLYNHA OUVINDO</h3>
-                    <p class="text-xs text-slate-500">Converse naturalmente com <span class="font-bold text-slate-700">Millynha</span> (diga "Parar" ou "OK, obrigado" para interromper a fala)</p>
+                    <h3 id="voiceStatusTitle" class="text-sm font-black text-slate-900 uppercase tracking-tight">APERTE PARA FALAR</h3>
+                    <p class="text-xs text-slate-500 break-words whitespace-normal">Toque no microfone para conversar com <span class="font-bold text-slate-700">Millynha</span> (diga <span class="font-bold text-slate-700">"OK, obrigado"</span> para parar)</p>
+                </div>
+
+                <!-- Botão dedicado embaixo para Parar de Falar -->
+                <div class="flex items-center justify-center gap-2">
+                    <button type="button" id="btnStopVoiceMain" data-action="stop-all-speech"
+                        class="btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-2 rounded-full shadow-md flex items-center gap-1.5 cursor-pointer">
+                        <span>⏹ Parar de Falar</span>
+                    </button>
                 </div>
 
                 <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text space-y-2">
@@ -791,7 +782,7 @@
         </main>
     </div>
 
-    <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA (8 BLOCOS EQUILIBRADOS) ==================== -->
+    <!-- ==================== TELA 3: PAINEL DE GESTÃO FINANCEIRA (7 BLOCOS COMPLETOS) ==================== -->
     <div id="screenManagement" class="hidden min-h-dvh w-full app-surface-bg flex flex-col">
         <header class="w-full bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-3 sm:px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-md">
             <button type="button" id="btnBackToVoice"
@@ -820,7 +811,7 @@
 
         <main class="max-w-md sm:max-w-lg w-full mx-auto px-3.5 sm:px-4 py-4 space-y-3.5 pb-12">
 
-            <!-- 1º BLOCO RECOLHÍVEL: VISÃO GERAL, INDICADORES & SALDOS -->
+            <!-- 1º BLOCO RECOLHÍVEL: VISÃO GERAL, INDICADORES, SALDOS & EXPORTAÇÃO GERAL -->
             <section class="w-full bg-gradient-to-br from-[#03150d] via-[#072417] to-[#020c08] border border-emerald-500/25 text-white rounded-3xl p-4 shadow-md space-y-3">
                 <button type="button" data-collapse-target="overviewConsolidatedBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -868,10 +859,10 @@
                         </div>
                     </div>
 
-                    <!-- Seletor de Período -->
+                    <!-- Seletor de Período Global -->
                     <div class="bg-[#020d08]/90 border border-emerald-500/25 rounded-2xl p-2.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período de Referência</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Período Geral de Referência</span>
                             <button type="button" data-action="toggle-privacy"
                                 class="btn-press bg-white/10 hover:bg-white/20 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold cursor-pointer flex-shrink-0">
                                 👁️ Privacidade
@@ -956,7 +947,17 @@
                         <div id="balanceAuditBreakdownList" class="hidden pt-2 border-t border-emerald-500/20 space-y-1.5 max-h-60 overflow-y-auto custom-scroll text-[11px]"></div>
                     </div>
 
-                    <!-- Ações Rápidas -->
+                    <!-- Exportação Geral (Excel e PDF) & Ações Rápidas -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-export-scope="general" data-export-format="excel"
+                            class="btn-press min-w-0 bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold py-2.5 px-2.5 rounded-xl text-center cursor-pointer">
+                            📊 Excel Geral
+                        </button>
+                        <button type="button" data-export-scope="general" data-export-format="pdf"
+                            class="btn-press min-w-0 bg-rose-950/90 hover:bg-rose-900 border border-rose-400/40 text-rose-200 text-xs font-extrabold py-2.5 px-2.5 rounded-xl text-center cursor-pointer">
+                            📄 PDF Geral
+                        </button>
+                    </div>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" id="btnMgmtUnifiedReceipt" data-action="open-unified-receipt"
                             class="btn-press min-w-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
@@ -979,7 +980,7 @@
                         </svg>
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-extrabold text-slate-900 break-words whitespace-normal leading-snug">2. Recebimentos &amp; Entradas</h3>
-                            <p id="receiptsMenuSubtitle" class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Salário, Sodexo, Vendas e Outros (incluir, editar, excluir)</p>
+                            <p id="receiptsMenuSubtitle" class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Filtre por mês, ano, recebidos ou a receber</p>
                         </div>
                     </button>
                     <button type="button" id="btnReceiptsMenuAdd" data-action="open-unified-receipt"
@@ -989,21 +990,51 @@
                 </div>
 
                 <div id="receiptsMenuBody" class="space-y-3 pt-1">
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <button type="button" id="btnReceiptsScopeMonth" data-action="set-receipts-scope-month"
-                                class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Mês Selecionado
-                            </button>
-                            <button type="button" id="btnReceiptsScopeAll" data-action="set-receipts-scope-all"
-                                class="btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Todos os Meses
+                    <!-- Filtros de Mês, Ano e Status (Recebidos / A Receber) -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <select id="recFilterMonth" aria-label="Filtrar mês de recebimentos"
+                                class="w-full min-w-0 bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-slate-800">
+                                <option value="ALL">Todos Meses</option>
+                                <option value="01">Jan</option>
+                                <option value="02">Fev</option>
+                                <option value="03">Mar</option>
+                                <option value="04">Abr</option>
+                                <option value="05">Mai</option>
+                                <option value="06">Jun</option>
+                                <option value="07">Jul</option>
+                                <option value="08">Ago</option>
+                                <option value="09">Set</option>
+                                <option value="10">Out</option>
+                                <option value="11">Nov</option>
+                                <option value="12">Dez</option>
+                            </select>
+                            <select id="recFilterYear" aria-label="Filtrar ano de recebimentos"
+                                class="w-full min-w-0 bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-slate-800"></select>
+                            <select id="recFilterStatus" aria-label="Filtrar situação de recebimentos"
+                                class="w-full min-w-0 bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-slate-800">
+                                <option value="all">Todos</option>
+                                <option value="received">✅ Recebidos</option>
+                                <option value="pending">⏳ A Receber</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" data-export-scope="receipts" data-export-format="excel"
+                                    class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                    📊 Excel
+                                </button>
+                                <button type="button" data-export-scope="receipts" data-export-format="pdf"
+                                    class="btn-press bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                    📄 PDF
+                                </button>
+                            </div>
+                            <button type="button" data-action="delete-scoped-receipts"
+                                class="btn-press bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                🗑️ Excluir Filtro
                             </button>
                         </div>
-                        <button type="button" data-action="delete-scoped-receipts"
-                            class="btn-press bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                            🗑️ Excluir do Filtro
-                        </button>
                     </div>
 
                     <div id="receiptsMenuSummaryBanner"></div>
@@ -1020,7 +1051,7 @@
                         </svg>
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-extrabold text-slate-900 break-words whitespace-normal leading-snug">3. Gastos &amp; Categorias</h3>
-                            <p id="expensesScopeSubtitle" class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Visão por categoria ou detalhe de conta</p>
+                            <p id="expensesScopeSubtitle" class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Filtre por mês, ano, pagas ou a pagar</p>
                         </div>
                     </button>
                     <button type="button" id="btnNewExpenseHeader" data-action="open-new-expense"
@@ -1030,7 +1061,8 @@
                 </div>
 
                 <div id="categoriesSectionBody" class="space-y-3 pt-1">
-                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 border border-slate-200 rounded-2xl p-1.5">
+                    <!-- Alternador de Visão: Por Categoria vs Por Detalhe de Conta -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
                         <button type="button" id="btnViewModeCategory" data-action="set-expense-view-category"
                             class="btn-press min-w-0 bg-emerald-700 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl cursor-pointer">
                             📂 Por Categoria
@@ -1041,24 +1073,52 @@
                         </button>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-2">
-                        <div class="flex flex-wrap items-center gap-1">
-                            <button type="button" id="btnFilterExpensesMonth" data-action="set-expense-scope-month"
-                                class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Mês Atual
-                            </button>
-                            <button type="button" id="btnFilterExpensesAll" data-action="set-expense-scope-all"
-                                class="btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Todos
-                            </button>
+                    <!-- Filtros de Mês, Ano e Status (Pagas / A Pagar) -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <select id="expFilterMonth" aria-label="Filtrar mês de contas"
+                                class="w-full min-w-0 bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-slate-800">
+                                <option value="ALL">Todos Meses</option>
+                                <option value="01">Jan</option>
+                                <option value="02">Fev</option>
+                                <option value="03">Mar</option>
+                                <option value="04">Abr</option>
+                                <option value="05">Mai</option>
+                                <option value="06">Jun</option>
+                                <option value="07">Jul</option>
+                                <option value="08">Ago</option>
+                                <option value="09">Set</option>
+                                <option value="10">Out</option>
+                                <option value="11">Nov</option>
+                                <option value="12">Dez</option>
+                            </select>
+                            <select id="expFilterYear" aria-label="Filtrar ano de contas"
+                                class="w-full min-w-0 bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-slate-800"></select>
+                            <select id="expFilterStatus" aria-label="Filtrar situação de contas"
+                                class="w-full min-w-0 bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-slate-800">
+                                <option value="all">Todas</option>
+                                <option value="paid">✅ Pagas</option>
+                                <option value="open">⏳ A Pagar</option>
+                            </select>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1">
-                            <button type="button" id="btnToggleAllCategoriesExpand" data-action="toggle-all-categories-expand"
-                                class="btn-press bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                                Detalhar Todas
-                            </button>
+
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" id="btnToggleAllCategoriesExpand" data-action="toggle-all-categories-expand"
+                                    class="btn-press bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                    Detalhar Todas
+                                </button>
+                                <button type="button" data-export-scope="expenses" data-export-format="excel"
+                                    class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                    📊 Excel
+                                </button>
+                                <button type="button" data-export-scope="expenses" data-export-format="pdf"
+                                    class="btn-press bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                    📄 PDF
+                                </button>
+                            </div>
                             <button type="button" id="btnNewCategoryHeader" data-action="open-new-category"
-                                class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                class="btn-press bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
                                 + Categoria
                             </button>
                         </div>
@@ -1087,15 +1147,27 @@
                 </div>
 
                 <div id="creditCardsBody" class="space-y-3 pt-1">
-                    <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-2">
-                        <button type="button" id="btnFilterCardsMonth" data-action="set-cards-scope-month"
-                            class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                            Fatura do Mês
-                        </button>
-                        <button type="button" id="btnFilterCardsAll" data-action="set-cards-scope-all"
-                            class="btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
-                            Todas as Parcelas
-                        </button>
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="btnFilterCardsMonth" data-action="set-cards-scope-month"
+                                class="btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                Fatura do Mês
+                            </button>
+                            <button type="button" id="btnFilterCardsAll" data-action="set-cards-scope-all"
+                                class="btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                Todas Parcelas
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-export-scope="cards" data-export-format="excel"
+                                class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-extrabold px-2 py-1.5 rounded-xl cursor-pointer">
+                                📊 Excel
+                            </button>
+                            <button type="button" data-export-scope="cards" data-export-format="pdf"
+                                class="btn-press bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2 py-1.5 rounded-xl cursor-pointer">
+                                📄 PDF
+                            </button>
+                        </div>
                     </div>
 
                     <div id="creditCardsContainer" class="space-y-3"></div>
@@ -1121,6 +1193,16 @@
                 </div>
 
                 <div id="goalsSectionBody" class="space-y-3 pt-1">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <button type="button" data-export-scope="goals" data-export-format="excel"
+                            class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                            📊 Excel
+                        </button>
+                        <button type="button" data-export-scope="goals" data-export-format="pdf"
+                            class="btn-press bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                            📄 PDF
+                        </button>
+                    </div>
                     <div id="goalsListContainer" class="space-y-2.5"></div>
                 </div>
             </section>
@@ -1134,7 +1216,7 @@
                         </svg>
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-extrabold text-slate-900 break-words whitespace-normal leading-snug">6. Anotações &amp; Lembretes</h3>
-                            <p class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Notas sincronizadas automaticamente na nuvem</p>
+                            <p class="text-[11px] text-slate-500 break-words whitespace-normal leading-snug">Notas editáveis sincronizadas na nuvem</p>
                         </div>
                     </button>
                     <button type="button" id="btnNewNoteHeader" data-action="open-new-note"
@@ -1144,6 +1226,16 @@
                 </div>
 
                 <div id="notesSectionBody" class="space-y-2.5 pt-1">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <button type="button" data-export-scope="notes" data-export-format="excel"
+                            class="btn-press bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                            📊 Excel
+                        </button>
+                        <button type="button" data-export-scope="notes" data-export-format="pdf"
+                            class="btn-press bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[10px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                            📄 PDF
+                        </button>
+                    </div>
                     <div id="notesListContainer" class="space-y-2"></div>
                 </div>
             </section>
@@ -1171,6 +1263,16 @@
                         <button type="button" data-action="export-backup-json"
                             class="btn-press min-w-0 bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl cursor-pointer">
                             💾 Backup JSON
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-export-scope="users" data-export-format="excel"
+                            class="btn-press min-w-0 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold py-2 px-3 rounded-xl cursor-pointer">
+                            📊 Excel Usuários
+                        </button>
+                        <button type="button" data-export-scope="users" data-export-format="pdf"
+                            class="btn-press min-w-0 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold py-2 px-3 rounded-xl cursor-pointer">
+                            📄 PDF Usuários
                         </button>
                     </div>
                     <p id="cloudSyncStatusLabel" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 break-words whitespace-normal leading-snug">
@@ -1277,6 +1379,7 @@
             var lastSpokenText = '';
             var activeRecognition = null;
             var isSpeakingNow = false;
+            var voiceSessionActive = false;
 
             var voiceFlow = {
                 active: false,
@@ -1285,14 +1388,21 @@
                 data: {}
             };
 
+            var curMonthDefault = String(new Date().getMonth() + 1).padStart(2, '0');
+            var curYearDefault = String(new Date().getFullYear());
+
             var state = {
                 loggedInUser: null,
                 currentUser: null,
-                periodMonth: String(new Date().getMonth() + 1).padStart(2, '0'),
-                periodYear: String(new Date().getFullYear()),
+                periodMonth: curMonthDefault,
+                periodYear: curYearDefault,
+                recFilterMonth: curMonthDefault,
+                recFilterYear: curYearDefault,
+                recFilterStatus: 'all',
+                expFilterMonth: curMonthDefault,
+                expFilterYear: curYearDefault,
+                expFilterStatus: 'all',
                 privacyMasked: false,
-                receiptsScope: 'month',
-                expenseScope: 'month',
                 expenseViewMode: 'category',
                 cardsScope: 'month',
                 auditDetailsExpanded: false,
@@ -1310,6 +1420,7 @@
                     salesBalance: 0,
                     sodexoBalance: 0,
                     manualBalanceOverride: false,
+                    deletedIds: {},
                     categories: DEFAULT_CATEGORIES.slice(),
                     transactions: [],
                     creditCards: [],
@@ -1362,6 +1473,11 @@
 
             function formatBRL(val) {
                 if (state.privacyMasked) return 'R$ •••••';
+                var n = Number(val) || 0;
+                return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            function formatBRLPlain(val) {
                 var n = Number(val) || 0;
                 return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
             }
@@ -1476,12 +1592,49 @@
                 return iso.indexOf(targetPrefix) === 0;
             }
 
+            function matchesMonthYearFilter(dateStr, fMonth, fYear) {
+                var iso = normalizeDateStr(dateStr);
+                var m = iso.match(/^(\d{4})-(\d{2})/);
+                if (!m) return (fMonth === 'ALL' && fYear === 'ALL');
+                var yOk = (fYear === 'ALL') || (m[1] === fYear);
+                var mOk = (fMonth === 'ALL') || (m[2] === fMonth);
+                return yOk && mOk;
+            }
+
             function escapeHtml(str) {
                 return String(str || '')
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;');
+            }
+
+            function buildItemSignature(obj) {
+                if (!obj || typeof obj !== 'object') return '';
+                var d = normalizeKey(obj.description || obj.title || obj.descricao || '');
+                var a = Math.round(parseMoney(obj.amount || obj.valor) * 100);
+                var dt = normalizeDateStr(obj.date || obj.dueDate || obj.data || '');
+                return 'sig_' + d + '_' + a + '_' + dt;
+            }
+
+            function isTombstoned(obj, tombstoneMap) {
+                if (!obj || typeof obj !== 'object' || !tombstoneMap) return false;
+                if (obj.id && tombstoneMap[String(obj.id)]) return true;
+                if (obj.linkedTxId && tombstoneMap[String(obj.linkedTxId)]) return true;
+                if (obj.linkedSaleId && tombstoneMap[String(obj.linkedSaleId)]) return true;
+                var sig = buildItemSignature(obj);
+                if (sig && tombstoneMap[sig]) return true;
+                return false;
+            }
+
+            function markAsDeletedTombstone(obj) {
+                state.profile.deletedIds = state.profile.deletedIds || {};
+                if (!obj || typeof obj !== 'object') return;
+                if (obj.id) state.profile.deletedIds[String(obj.id)] = true;
+                if (obj.linkedTxId) state.profile.deletedIds[String(obj.linkedTxId)] = true;
+                if (obj.linkedSaleId) state.profile.deletedIds[String(obj.linkedSaleId)] = true;
+                var sig = buildItemSignature(obj);
+                if (sig) state.profile.deletedIds[sig] = true;
             }
 
             function resolveTransactionCategory(tx, categoriesList) {
@@ -1532,6 +1685,9 @@
             function hydrateProfileData(prof) {
                 if (!prof || typeof prof !== 'object') return prof;
 
+                var tombstones = (prof.deletedIds && typeof prof.deletedIds === 'object') ? prof.deletedIds : {};
+                prof.deletedIds = tombstones;
+
                 var hasCustomCats = Array.isArray(prof.categories) && prof.categories.length > 0;
                 var baseCats = hasCustomCats
                     ? prof.categories.map(function (c) {
@@ -1539,12 +1695,23 @@
                     })
                     : DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); });
 
-                var txs = Array.isArray(prof.transactions)
+                var rawTxs = Array.isArray(prof.transactions)
                     ? prof.transactions
-                    : (prof.transactions && typeof prof.transactions === 'object' ? Object.values(prof.transactions) : []);
+                    : (prof.transactions && typeof prof.transactions === 'object' ? Object.keys(prof.transactions).map(function (k) {
+                        var item = prof.transactions[k];
+                        if (item && typeof item === 'object' && !item.id) item.id = k;
+                        return item;
+                    }) : []);
 
-                txs.forEach(function (t) {
+                var txs = [];
+                var seenTxIds = {};
+                rawTxs.forEach(function (t, idx) {
                     if (!t || typeof t !== 'object') return;
+                    if (!t.id) t.id = 'legacy_tx_' + idx + '_' + buildItemSignature(t);
+                    if (isTombstoned(t, tombstones)) return;
+                    if (seenTxIds[t.id]) return;
+                    seenTxIds[t.id] = true;
+
                     if (!isEntryIncome(t)) {
                         var resolvedCat = resolveTransactionCategory(t, baseCats);
                         if (resolvedCat) {
@@ -1552,6 +1719,7 @@
                             t.category = resolvedCat.name;
                         }
                     }
+                    txs.push(t);
                 });
                 prof.transactions = txs;
                 prof.categories = baseCats;
@@ -1563,6 +1731,7 @@
                 var cardsByNorm = {};
                 rawCards.forEach(function (c, idx) {
                     if (!c || typeof c !== 'object') return;
+                    if (c.id && tombstones[String(c.id)]) return;
                     var cName = String(c.name || c.cardName || c.nome || ('Cartão ' + (idx + 1))).trim();
                     var cNorm = normalizeKey(cName) || ('card_' + idx);
                     var rawItems = [];
@@ -1575,7 +1744,9 @@
                     var cleanItems = [];
                     rawItems.forEach(function (it, iIdx) {
                         if (!it || typeof it !== 'object') return;
-                        var itId = it.id || ('ci_' + cNorm + '_' + iIdx);
+                        var itId = it.id || ('ci_' + cNorm + '_' + iIdx + '_' + buildItemSignature(it));
+                        it.id = itId;
+                        if (isTombstoned(it, tombstones)) return;
                         if (seenItemIds[itId]) return;
                         seenItemIds[itId] = true;
                         var paidFlag = isEntryPaid(it);
@@ -1646,7 +1817,7 @@
                         if (!alreadyInCard) {
                             var paidFlag = isEntryPaid(t);
                             var saleFlag = isEntrySale(t) || !!t.linkedSaleId;
-                            targetCard.items.push({
+                            var syncIt = {
                                 id: 'ci_sync_' + t.id,
                                 linkedTxId: t.id,
                                 linkedSaleId: t.linkedSaleId || (isEntrySale(t) ? t.id : ''),
@@ -1662,7 +1833,8 @@
                                 paidFromSource: t.paidFromSource || 'salary',
                                 paid: paidFlag,
                                 status: paidFlag ? 'paid' : 'open'
-                            });
+                            };
+                            if (!isTombstoned(syncIt, tombstones)) targetCard.items.push(syncIt);
                         }
                     }
                 });
@@ -1692,6 +1864,7 @@
                     salesBalance: 0,
                     sodexoBalance: 0,
                     manualBalanceOverride: false,
+                    deletedIds: {},
                     categories: DEFAULT_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
                     transactions: [],
                     creditCards: [],
@@ -1704,6 +1877,7 @@
             function mergeProfileData(base, incoming) {
                 if (!incoming || typeof incoming !== 'object') return hydrateProfileData(base);
                 var merged = Object.assign({}, base, incoming);
+                merged.deletedIds = Object.assign({}, base.deletedIds || {}, incoming.deletedIds || {});
                 merged.categories = (Array.isArray(incoming.categories) && incoming.categories.length > 0)
                     ? incoming.categories
                     : (Array.isArray(base.categories) && base.categories.length > 0 ? base.categories : DEFAULT_CATEGORIES.slice());
@@ -1864,7 +2038,8 @@
                         || (state.profile.notas && state.profile.notas.length > 0)
                         || (state.profile.goals && state.profile.goals.length > 0)
                         || Number(state.profile.balance || 0) !== 0
-                        || !!state.profile.manualBalanceOverride;
+                        || !!state.profile.manualBalanceOverride
+                        || (state.profile.deletedIds && Object.keys(state.profile.deletedIds).length > 0);
 
                     if (newestCloud && newestCloudMs > localMs) {
                         state.profile = mergeProfileData(state.profile, newestCloud);
@@ -2010,6 +2185,224 @@
                     spentMonth: spentMonth,
                     leftMonth: receivedMonth - spentMonth
                 };
+            }
+
+            // ==================== SISTEMA DE EXPORTAÇÃO EXCEL (.XLS) E PDF ====================
+            function triggerExcelDownload(filename, title, headers, rows) {
+                var tableHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">'
+                    + '<head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px}th{background:#064e3b;color:#ffffff;font-weight:bold;padding:8px;border:1px solid #cbd5e1}td{padding:6px 8px;border:1px solid #cbd5e1}</style></head>'
+                    + '<body><h3>' + escapeHtml(title) + ' — ' + escapeHtml(state.currentUser ? state.currentUser.name : 'Usuário') + '</h3>'
+                    + '<table><thead><tr>' + headers.map(function (h) { return '<th>' + escapeHtml(h) + '</th>'; }).join('') + '</tr></thead>'
+                    + '<tbody>' + rows.map(function (r) {
+                        return '<tr>' + r.map(function (cell) { return '<td>' + escapeHtml(cell) + '</td>'; }).join('') + '</tr>';
+                    }).join('') + '</tbody></table></body></html>';
+
+                var blob = new Blob(['\ufeff' + tableHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = filename + '.xls';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                notify('Planilha Excel "' + filename + '.xls" exportada!');
+            }
+
+            function triggerPdfPrint(title, sectionsHtml) {
+                var area = document.getElementById('printReportArea');
+                if (!area) return;
+                area.innerHTML = ''
+                    + '<div style="font-family:Arial,sans-serif;color:#0f172a;">'
+                    + '<div style="border-bottom:2px solid #059669;padding-bottom:10px;margin-bottom:14px;">'
+                    + '<h1 style="margin:0;font-size:18px;color:#064e3b;">Zyon Finance — ' + escapeHtml(title) + '</h1>'
+                    + '<p style="margin:4px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(state.currentUser ? state.currentUser.name : '') + '</strong> • Gerado em ' + new Date().toLocaleString('pt-BR') + '</p>'
+                    + '</div>'
+                    + sectionsHtml
+                    + '</div>';
+                area.classList.remove('hidden');
+                setTimeout(function () {
+                    window.print();
+                    area.classList.add('hidden');
+                }, 120);
+            }
+
+            function buildTableHtmlForPdf(sectionTitle, headers, rows) {
+                return '<h3 style="margin:14px 0 6px;font-size:14px;color:#0f172a;">' + escapeHtml(sectionTitle) + '</h3>'
+                    + '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px;">'
+                    + '<thead><tr>' + headers.map(function (h) {
+                        return '<th style="background:#064e3b;color:#fff;padding:6px;border:1px solid #cbd5e1;text-align:left;">' + escapeHtml(h) + '</th>';
+                    }).join('') + '</tr></thead>'
+                    + '<tbody>' + (rows.length === 0
+                        ? '<tr><td colspan="' + headers.length + '" style="padding:6px;border:1px solid #cbd5e1;color:#64748b;">Nenhum registro encontrado.</td></tr>'
+                        : rows.map(function (r) {
+                            return '<tr>' + r.map(function (c) {
+                                return '<td style="padding:5px 6px;border:1px solid #cbd5e1;">' + escapeHtml(c) + '</td>';
+                            }).join('') + '</tr>';
+                        }).join(''))
+                    + '</tbody></table>';
+            }
+
+            function getFilteredReceiptsList() {
+                return (state.profile.transactions || []).filter(function (t) {
+                    if (!isEntryIncome(t)) return false;
+                    if (!matchesMonthYearFilter(t.date, state.recFilterMonth, state.recFilterYear)) return false;
+                    var isRec = isEntryPaid(t);
+                    if (state.recFilterStatus === 'received' && !isRec) return false;
+                    if (state.recFilterStatus === 'pending' && isRec) return false;
+                    return true;
+                });
+            }
+
+            function getFilteredExpensesList() {
+                return (state.profile.transactions || []).filter(function (t) {
+                    if (isEntryIncome(t)) return false;
+                    if (!matchesMonthYearFilter(t.date, state.expFilterMonth, state.expFilterYear)) return false;
+                    var isPaid = isEntryPaid(t);
+                    if (state.expFilterStatus === 'paid' && !isPaid) return false;
+                    if (state.expFilterStatus === 'open' && isPaid) return false;
+                    return true;
+                });
+            }
+
+            function handleScopedExport(scope, format) {
+                var uSlug = state.profile.normKey || 'usuario';
+                if (scope === 'receipts') {
+                    var listR = getFilteredReceiptsList();
+                    var hR = ['Descrição', 'Natureza', 'Valor', 'Data', 'Situação', 'Cartão / Parcela', 'Observação'];
+                    var rowsR = listR.map(function (t) {
+                        return [
+                            t.description || 'Recebimento',
+                            getReceiptNatureLabel(t),
+                            formatBRLPlain(t.amount),
+                            formatDateBR(t.date),
+                            isEntryPaid(t) ? 'Recebido' : 'A Receber',
+                            t.cardName ? (t.cardName + ' (' + (t.installmentLabel || '1/1') + ')') : '-',
+                            t.notes || '-'
+                        ];
+                    });
+                    if (format === 'excel') triggerExcelDownload('zyon-recebimentos-' + uSlug, 'Relatório de Recebimentos & Entradas', hR, rowsR);
+                    else triggerPdfPrint('Relatório de Recebimentos & Entradas', buildTableHtmlForPdf('Recebimentos Filtrados (' + rowsR.length + ')', hR, rowsR));
+                    return;
+                }
+
+                if (scope === 'expenses') {
+                    var listE = getFilteredExpensesList();
+                    var hE = ['Descrição', 'Categoria', 'Valor', 'Vencimento', 'Situação', 'Modalidade', 'Cartão', 'Pago Via', 'Observação'];
+                    var rowsE = listE.map(function (t) {
+                        return [
+                            t.description || 'Conta',
+                            getCategoryNameById(t.categoryId),
+                            formatBRLPlain(t.amount),
+                            formatDateBR(t.date),
+                            isEntryPaid(t) ? 'Paga' : 'A Pagar',
+                            t.isRecurring ? 'Recorrente Mensal' : ('Parcela ' + (t.installmentLabel || '1/1')),
+                            t.cardName || 'Direta',
+                            isEntryPaid(t) ? getFundingSourceLabel(t.paidFromSource) : '-',
+                            t.notes || '-'
+                        ];
+                    });
+                    if (format === 'excel') triggerExcelDownload('zyon-contas-' + uSlug, 'Relatório de Contas & Gastos', hE, rowsE);
+                    else triggerPdfPrint('Relatório de Contas & Gastos', buildTableHtmlForPdf('Contas Filtradas (' + rowsE.length + ')', hE, rowsE));
+                    return;
+                }
+
+                if (scope === 'cards') {
+                    var hC = ['Cartão', 'Descrição', 'Valor', 'Vencimento', 'Parcela', 'Situação', 'Origem', 'Observação'];
+                    var rowsC = [];
+                    (state.profile.creditCards || []).forEach(function (card) {
+                        (card.items || []).forEach(function (it) {
+                            if (state.cardsScope === 'month' && !matchesSelectedPeriod(it.date)) return;
+                            rowsC.push([
+                                card.name,
+                                it.description || 'Compra',
+                                formatBRLPlain(it.amount),
+                                formatDateBR(it.date),
+                                it.isRecurring ? 'Recorrente' : (it.installmentLabel || '1/1'),
+                                isEntryPaid(it) ? 'Pago' : 'Em Aberto',
+                                it.originLabel || 'Cartão',
+                                it.notes || '-'
+                            ]);
+                        });
+                    });
+                    if (format === 'excel') triggerExcelDownload('zyon-cartoes-' + uSlug, 'Relatório de Cartões de Crédito', hC, rowsC);
+                    else triggerPdfPrint('Relatório de Cartões de Crédito', buildTableHtmlForPdf('Lançamentos nos Cartões (' + rowsC.length + ')', hC, rowsC));
+                    return;
+                }
+
+                if (scope === 'goals') {
+                    var hG = ['Objetivo', 'Guardado', 'Meta', 'Progresso'];
+                    var rowsG = (state.profile.goals || []).map(function (g) {
+                        var cur = parseMoney(g.currentAmount);
+                        var tgt = Math.max(1, parseMoney(g.targetAmount));
+                        return [g.title || 'Objetivo', formatBRLPlain(cur), formatBRLPlain(tgt), Math.min(100, Math.round((cur / tgt) * 100)) + '%'];
+                    });
+                    if (format === 'excel') triggerExcelDownload('zyon-objetivos-' + uSlug, 'Relatório de Objetivos Financeiros', hG, rowsG);
+                    else triggerPdfPrint('Relatório de Objetivos Financeiros', buildTableHtmlForPdf('Objetivos & Metas', hG, rowsG));
+                    return;
+                }
+
+                if (scope === 'notes') {
+                    var hN = ['Título', 'Conteúdo'];
+                    var rowsN = (state.profile.notas || []).map(function (n, idx) {
+                        return [typeof n === 'string' ? ('Nota #' + (idx + 1)) : (n.title || 'Nota'), typeof n === 'string' ? n : (n.content || n.text || '')];
+                    });
+                    if (format === 'excel') triggerExcelDownload('zyon-anotacoes-' + uSlug, 'Anotações & Lembretes', hN, rowsN);
+                    else triggerPdfPrint('Anotações & Lembretes', buildTableHtmlForPdf('Anotações Salvas', hN, rowsN));
+                    return;
+                }
+
+                if (scope === 'users') {
+                    var hU = ['Usuário', 'Perfil', 'Status', 'Senha'];
+                    var rowsU = (window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : []).map(function (u) {
+                        return [u.name, u.role === 'admin' ? 'Administrador Geral' : 'Usuário', u.status || 'active', u.password || '***'];
+                    });
+                    if (format === 'excel') triggerExcelDownload('zyon-usuarios-admin', 'Controle de Usuários', hU, rowsU);
+                    else triggerPdfPrint('Controle de Usuários', buildTableHtmlForPdf('Usuários do Sistema', hU, rowsU));
+                    return;
+                }
+
+                // EXPORTAÇÃO GERAL COMPLETA
+                var audit = computeDetailedAccountantAudit();
+                var hGen = ['Seção', 'Descrição', 'Categoria / Natureza', 'Valor', 'Data', 'Situação', 'Detalhes'];
+                var rowsGen = [
+                    ['SALDOS', 'Total em Caixa no Momento', 'Consolidado', formatBRLPlain(state.profile.balance), '-', 'Atual', 'Salário: ' + formatBRLPlain(state.profile.salaryBalance) + ' | Vendas: ' + formatBRLPlain(state.profile.salesBalance) + ' | Sodexo: ' + formatBRLPlain(state.profile.sodexoBalance)]
+                ];
+                (state.profile.transactions || []).forEach(function (t) {
+                    var isInc = isEntryIncome(t);
+                    rowsGen.push([
+                        isInc ? 'RECEBIMENTO' : 'CONTA / GASTO',
+                        t.description || '-',
+                        isInc ? getReceiptNatureLabel(t) : getCategoryNameById(t.categoryId),
+                        formatBRLPlain(t.amount),
+                        formatDateBR(t.date),
+                        isEntryPaid(t) ? (isInc ? 'Recebido' : 'Paga') : (isInc ? 'A Receber' : 'A Pagar'),
+                        (t.cardName ? 'Cartão: ' + t.cardName + ' ' : '') + (t.installmentLabel || '') + (t.notes ? ' | ' + t.notes : '')
+                    ]);
+                });
+                (state.profile.creditCards || []).forEach(function (c) {
+                    (c.items || []).forEach(function (it) {
+                        rowsGen.push([
+                            'CARTÃO: ' + c.name,
+                            it.description || '-',
+                            it.originLabel || 'Cartão',
+                            formatBRLPlain(it.amount),
+                            formatDateBR(it.date),
+                            isEntryPaid(it) ? 'Pago' : 'Em Aberto',
+                            'Parcela ' + (it.installmentLabel || '1/1')
+                        ]);
+                    });
+                });
+
+                if (format === 'excel') {
+                    triggerExcelDownload('zyon-relatorio-geral-' + uSlug, 'Relatório Financeiro Geral Completo', hGen, rowsGen);
+                } else {
+                    var summaryHtml = '<p style="font-size:12px;margin-bottom:10px;"><strong>Total em Caixa:</strong> ' + formatBRLPlain(state.profile.balance)
+                        + ' | <strong>Salário:</strong> ' + formatBRLPlain(state.profile.salaryBalance)
+                        + ' | <strong>Vendas:</strong> ' + formatBRLPlain(state.profile.salesBalance)
+                        + ' | <strong>Sodexo:</strong> ' + formatBRLPlain(state.profile.sodexoBalance) + '</p>';
+                    triggerPdfPrint('Relatório Financeiro Geral Completo', summaryHtml + buildTableHtmlForPdf('Movimentação Consolidada (' + rowsGen.length + ' registros)', hGen, rowsGen));
+                }
             }
 
             function applyPermissionsVisibility() {
@@ -2195,32 +2588,19 @@
                 renderAdminUsersList();
             }
 
-            // 2º BLOCO: MENU COMPLETO DE RECEBIMENTOS & ENTRADAS (INCLUIR, EDITAR, EXCLUIR)
+            // 2º BLOCO: MENU COMPLETO DE RECEBIMENTOS & ENTRADAS
             function renderReceiptsMenu() {
                 var container = document.getElementById('receiptsMenuListContainer');
                 var summaryEl = document.getElementById('receiptsMenuSummaryBanner');
                 var subEl = document.getElementById('receiptsMenuSubtitle');
-                var btnMonth = document.getElementById('btnReceiptsScopeMonth');
-                var btnAll = document.getElementById('btnReceiptsScopeAll');
                 if (!container) return;
 
-                if (btnMonth && btnAll) {
-                    if (state.receiptsScope === 'month') {
-                        btnMonth.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                        btnAll.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                    } else {
-                        btnAll.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                        btnMonth.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                    }
-                }
-
-                var scopedReceipts = (state.profile.transactions || []).filter(function (t) {
-                    if (!isEntryIncome(t)) return false;
-                    return state.receiptsScope === 'month' ? matchesSelectedPeriod(t.date) : true;
-                });
-
+                var scopedReceipts = getFilteredReceiptsList();
                 if (subEl) {
-                    subEl.textContent = (state.receiptsScope === 'month' ? 'Mês ' + state.periodMonth + '/' + state.periodYear : 'Todos os meses') + ' (' + scopedReceipts.length + ' lançamento(s))';
+                    var mLbl = state.recFilterMonth === 'ALL' ? 'Todos meses' : state.recFilterMonth;
+                    var yLbl = state.recFilterYear === 'ALL' ? 'Todos anos' : state.recFilterYear;
+                    var stLbl = state.recFilterStatus === 'received' ? 'Recebidos' : (state.recFilterStatus === 'pending' ? 'A Receber' : 'Todos');
+                    subEl.textContent = mLbl + '/' + yLbl + ' • ' + stLbl + ' (' + scopedReceipts.length + ' registro(s))';
                 }
 
                 var totalRecReceived = 0;
@@ -2234,13 +2614,13 @@
                 if (summaryEl) {
                     summaryEl.innerHTML = '<div class="grid grid-cols-3 gap-1.5 bg-emerald-950 text-white rounded-2xl p-2.5 text-center">'
                         + '<div class="min-w-0"><span class="block text-[9px] uppercase text-emerald-300 font-bold">Total</span><span class="text-xs font-black break-words whitespace-normal">' + formatBRL(totalRecReceived + totalRecPending) + '</span></div>'
-                        + '<div class="min-w-0 border-x border-emerald-800"><span class="block text-[9px] uppercase text-emerald-400 font-bold">Recebido</span><span class="text-xs font-black text-emerald-300 break-words whitespace-normal">' + formatBRL(totalRecReceived) + '</span></div>'
+                        + '<div class="min-w-0 border-x border-emerald-800"><span class="block text-[9px] uppercase text-emerald-400 font-bold">Recebidos</span><span class="text-xs font-black text-emerald-300 break-words whitespace-normal">' + formatBRL(totalRecReceived) + '</span></div>'
                         + '<div class="min-w-0"><span class="block text-[9px] uppercase text-amber-300 font-bold">A Receber</span><span class="text-xs font-black text-amber-300 break-words whitespace-normal">' + formatBRL(totalRecPending) + '</span></div>'
                         + '</div>';
                 }
 
                 if (scopedReceipts.length === 0) {
-                    container.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">Nenhum recebimento ou venda cadastrado neste filtro.</p>';
+                    container.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">Nenhum recebimento ou venda encontrado neste filtro.</p>';
                     return;
                 }
 
@@ -2250,14 +2630,14 @@
                     var isReceived = isEntryPaid(t);
                     var isSale = isEntrySale(t);
                     return '<div class="' + (isSale ? 'bg-amber-50/70 border-amber-200' : 'bg-emerald-50/60 border-emerald-200') + ' border rounded-2xl p-2.5 space-y-1.5">'
-                        + '<div class="flex items-start justify-between gap-2">'
-                        + '<div class="min-w-0 flex-1 space-y-0.5">'
+                        + '<div class="flex flex-col gap-1.5">'
+                        + '<div class="min-w-0 space-y-0.5">'
                         + '<p class="text-xs font-extrabold text-slate-900 break-words whitespace-normal leading-snug">' + (isReceived ? '✅ ' : '⏳ ') + escapeHtml(t.description || 'Recebimento')
                         + ' <span class="text-[10px] bg-white border border-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-black">' + escapeHtml(natureBadge) + '</span></p>'
                         + '<p class="text-[11px] font-semibold text-slate-700 break-words whitespace-normal leading-snug">' + formatBRL(t.amount) + ' • Data: <strong>' + formatDateBR(t.date) + '</strong>'
                         + (t.cardName ? ' • 💳 ' + escapeHtml(t.cardName) + ' (' + escapeHtml(t.installmentLabel || '1/1') + ')' : '') + '</p>'
                         + '</div>'
-                        + '<div class="flex flex-wrap items-center justify-end gap-1 flex-shrink-0">'
+                        + '<div class="flex flex-wrap items-center gap-1">'
                         + '<button type="button" data-toggle-pay-tx="' + escapeHtml(t.id) + '" class="btn-press ' + (isReceived ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900') + ' text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
                         + (isReceived ? 'Recebido' : 'Receber')
                         + '</button>'
@@ -2265,14 +2645,14 @@
                         + '<button type="button" data-toggle-receipt-item="' + escapeHtml(t.id) + '" class="btn-press bg-blue-50 text-blue-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
                         + (exp ? 'Ocultar' : 'Detalhes')
                         + '</button>'
-                        + '<button type="button" data-delete-tx="' + escapeHtml(t.id) + '" class="btn-press bg-rose-50 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer" title="Excluir">🗑️</button>'
+                        + '<button type="button" data-delete-tx="' + escapeHtml(t.id) + '" class="btn-press bg-rose-50 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer" title="Excluir">🗑️ Excluir</button>'
                         + '</div>'
                         + '</div>'
                         + (exp ? (
                             '<div class="pt-2 border-t border-slate-200/80 text-[11px] text-slate-700 space-y-1.5">'
-                            + '<p>Natureza: <strong>' + escapeHtml(natureBadge) + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong> • Status: <strong>' + (isReceived ? 'Recebido em Caixa' : 'Pendente / Parcela no Cartão') + '</strong></p>'
+                            + '<p class="break-words whitespace-normal leading-snug">Natureza: <strong>' + escapeHtml(natureBadge) + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong> • Status: <strong>' + (isReceived ? 'Recebido em Caixa' : 'A Receber / Parcela no Cartão') + '</strong></p>'
                             + (t.downPayment > 0 ? '<p>Entrada Recebida: <strong>' + formatBRL(t.downPayment) + '</strong></p>' : '')
-                            + (t.cardName ? '<p>Cartão Vinculado: <strong>💳 ' + escapeHtml(t.cardName) + '</strong> • Parcela: <strong>' + escapeHtml(t.installmentLabel || '1/1') + '</strong></p>' : '')
+                            + (t.cardName ? '<p class="break-words whitespace-normal leading-snug">Cartão Vinculado: <strong>💳 ' + escapeHtml(t.cardName) + '</strong> • Parcela: <strong>' + escapeHtml(t.installmentLabel || '1/1') + '</strong></p>' : '')
                             + (t.notes ? '<p class="break-words whitespace-normal leading-snug">Observação: ' + escapeHtml(t.notes) + '</p>' : '')
                             + '</div>'
                         ) : '')
@@ -2280,7 +2660,7 @@
                 }).join('');
             }
 
-            // Renderiza um card individual de conta
+            // Card individual de conta
             function buildExpenseRowHtml(tx, showCategoryBadge) {
                 var isPaid = isEntryPaid(tx);
                 var exp = !!state.expandedExpenseItems[tx.id];
@@ -2302,7 +2682,7 @@
                     + '</div>'
                     + '<div class="flex flex-wrap items-center gap-1 pt-0.5">'
                     + '<button type="button" data-toggle-pay-tx="' + escapeHtml(tx.id) + '" class="btn-press ' + (isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900') + ' text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
-                    + (isPaid ? 'Pago' : 'Pagar')
+                    + (isPaid ? 'Paga' : 'Pagar')
                     + '</button>'
                     + '<button type="button" data-move-tx-category="' + escapeHtml(tx.id) + '" class="btn-press bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">'
                     + '⇄ Mover'
@@ -2314,15 +2694,15 @@
                     + (exp ? 'Ocultar' : 'Detalhes')
                     + '</button>'
                     + '<button type="button" data-delete-tx="' + escapeHtml(tx.id) + '" class="btn-press bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer" title="Excluir Conta">'
-                    + '🗑️'
+                    + '🗑️ Excluir'
                     + '</button>'
                     + '</div>'
                     + '</div>'
                     + (exp ? (
                         '<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">'
-                        + '<p>Vencimento: <strong>' + formatDateBR(tx.date) + '</strong> • Situação: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago' : 'Em aberto') + '</strong></p>'
-                        + '<p>Categoria: <strong>' + escapeHtml(getCategoryNameById(tx.categoryId)) + '</strong> • Cartão: <strong>' + (tx.cardName ? ('💳 ' + escapeHtml(tx.cardName)) : 'Conta direta') + '</strong></p>'
-                        + '<p>Modalidade: <strong>' + (tx.isRecurring ? '🔁 Recorrente Mensal' : ('Parcela ' + escapeHtml(tx.installmentLabel || '1/1'))) + '</strong>' + (isPaid ? ' • Pago com: <strong>' + escapeHtml(getFundingSourceLabel(tx.paidFromSource)) + '</strong>' : '') + '</p>'
+                        + '<p class="break-words whitespace-normal leading-snug">Vencimento: <strong>' + formatDateBR(tx.date) + '</strong> • Situação: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Paga' : 'A Pagar') + '</strong></p>'
+                        + '<p class="break-words whitespace-normal leading-snug">Categoria: <strong>' + escapeHtml(getCategoryNameById(tx.categoryId)) + '</strong> • Cartão: <strong>' + (tx.cardName ? ('💳 ' + escapeHtml(tx.cardName)) : 'Conta direta') + '</strong></p>'
+                        + '<p class="break-words whitespace-normal leading-snug">Modalidade: <strong>' + (tx.isRecurring ? '🔁 Recorrente Mensal' : ('Parcela ' + escapeHtml(tx.installmentLabel || '1/1'))) + '</strong>' + (isPaid ? ' • Pago com: <strong>' + escapeHtml(getFundingSourceLabel(tx.paidFromSource)) + '</strong>' : '') + '</p>'
                         + (tx.notes ? '<p class="text-slate-700 break-words whitespace-normal leading-snug">Observação: ' + escapeHtml(tx.notes) + '</p>' : '')
                         + '</div>'
                     ) : '')
@@ -2333,8 +2713,6 @@
             function renderCategoriesAndExpenses() {
                 var container = document.getElementById('categoriesListContainer');
                 var sub = document.getElementById('expensesScopeSubtitle');
-                var btnAll = document.getElementById('btnFilterExpensesAll');
-                var btnMonth = document.getElementById('btnFilterExpensesMonth');
                 var btnExpandAll = document.getElementById('btnToggleAllCategoriesExpand');
                 var btnViewCat = document.getElementById('btnViewModeCategory');
                 var btnViewDet = document.getElementById('btnViewModeDetail');
@@ -2350,16 +2728,6 @@
                     }
                 }
 
-                if (btnAll && btnMonth) {
-                    if (state.expenseScope === 'month') {
-                        btnMonth.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                        btnAll.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                    } else {
-                        btnAll.className = 'btn-press bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                        btnMonth.className = 'btn-press bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer';
-                    }
-                }
-
                 var cats = (state.profile.categories && state.profile.categories.length > 0)
                     ? state.profile.categories.slice()
                     : DEFAULT_CATEGORIES.slice();
@@ -2370,10 +2738,7 @@
                     btnExpandAll.textContent = anyExpanded ? 'Recolher Todas' : 'Detalhar Todas';
                 }
 
-                var scopedExpenses = (state.profile.transactions || []).filter(function (t) {
-                    if (isEntryIncome(t)) return false;
-                    return state.expenseScope === 'month' ? matchesSelectedPeriod(t.date) : true;
-                });
+                var scopedExpenses = getFilteredExpensesList();
 
                 var totalScopedVal = scopedExpenses.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
                 var totalPaidVal = scopedExpenses.reduce(function (acc, item) {
@@ -2382,19 +2747,21 @@
                 var totalOpenVal = Math.max(0, totalScopedVal - totalPaidVal);
 
                 if (sub) {
-                    var modeTxt = state.expenseViewMode === 'category' ? 'Por Categoria' : 'Por Detalhe';
-                    sub.textContent = modeTxt + ' • ' + (state.expenseScope === 'month' ? state.periodMonth + '/' + state.periodYear : 'Todos os meses') + ' (' + scopedExpenses.length + ' contas)';
+                    var mLbl = state.expFilterMonth === 'ALL' ? 'Todos meses' : state.expFilterMonth;
+                    var yLbl = state.expFilterYear === 'ALL' ? 'Todos anos' : state.expFilterYear;
+                    var stLbl = state.expFilterStatus === 'paid' ? 'Pagas' : (state.expFilterStatus === 'open' ? 'A Pagar' : 'Todas');
+                    sub.textContent = mLbl + '/' + yLbl + ' • ' + stLbl + ' (' + scopedExpenses.length + ' contas)';
                 }
 
                 var summaryBannerHtml = '<div class="grid grid-cols-3 gap-1.5 bg-slate-900 text-white rounded-2xl p-2.5 text-center">'
                     + '<div class="min-w-0"><span class="block text-[9px] uppercase text-slate-400 font-bold">Total</span><span class="text-xs font-black break-words whitespace-normal">' + formatBRL(totalScopedVal) + '</span></div>'
-                    + '<div class="min-w-0 border-x border-slate-700"><span class="block text-[9px] uppercase text-emerald-400 font-bold">Já Pago</span><span class="text-xs font-black text-emerald-300 break-words whitespace-normal">' + formatBRL(totalPaidVal) + '</span></div>'
-                    + '<div class="min-w-0"><span class="block text-[9px] uppercase text-amber-400 font-bold">Em Aberto</span><span class="text-xs font-black text-amber-300 break-words whitespace-normal">' + formatBRL(totalOpenVal) + '</span></div>'
+                    + '<div class="min-w-0 border-x border-slate-700"><span class="block text-[9px] uppercase text-emerald-400 font-bold">Pagas</span><span class="text-xs font-black text-emerald-300 break-words whitespace-normal">' + formatBRL(totalPaidVal) + '</span></div>'
+                    + '<div class="min-w-0"><span class="block text-[9px] uppercase text-amber-400 font-bold">A Pagar</span><span class="text-xs font-black text-amber-300 break-words whitespace-normal">' + formatBRL(totalOpenVal) + '</span></div>'
                     + '</div>';
 
                 if (state.expenseViewMode === 'detail') {
                     var flatHtml = scopedExpenses.length === 0
-                        ? '<p class="text-xs text-slate-500 text-center py-3">Nenhuma conta lançada neste período.</p>'
+                        ? '<p class="text-xs text-slate-500 text-center py-3">Nenhuma conta encontrada neste filtro.</p>'
                         : scopedExpenses.map(function (tx) { return buildExpenseRowHtml(tx, true); }).join('');
                     container.innerHTML = summaryBannerHtml + '<div class="space-y-2">' + flatHtml + '</div>';
                     return;
@@ -2423,7 +2790,7 @@
                     var isCatExpanded = !!state.expandedCategories[grp.id];
 
                     var rows = grp.items.length === 0
-                        ? '<p class="text-[11px] text-slate-400">Nenhuma conta nesta categoria neste período.</p>'
+                        ? '<p class="text-[11px] text-slate-400">Nenhuma conta nesta categoria neste filtro.</p>'
                         : grp.items.map(function (tx) { return buildExpenseRowHtml(tx, false); }).join('');
 
                     return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">'
@@ -2433,7 +2800,7 @@
                         + '<span class="text-base mt-0.5 flex-shrink-0">' + grp.icon + '</span>'
                         + '<div class="min-w-0 flex-1 space-y-0.5">'
                         + '<span class="block text-xs font-extrabold text-slate-900 break-words whitespace-normal leading-snug">' + escapeHtml(grp.name) + ' <span class="text-slate-500 font-bold">(' + grp.items.length + ')</span></span>'
-                        + '<span class="block text-[10px] text-slate-500 break-words whitespace-normal leading-snug">Pago: ' + formatBRL(paidCat) + ' • Aberto: ' + formatBRL(Math.max(0, totalCat - paidCat)) + '</span>'
+                        + '<span class="block text-[10px] text-slate-500 break-words whitespace-normal leading-snug">Pagas: ' + formatBRL(paidCat) + ' • A Pagar: ' + formatBRL(Math.max(0, totalCat - paidCat)) + '</span>'
                         + '</div>'
                         + '</button>'
                         + '<span class="text-xs font-black text-rose-600 flex-shrink-0">' + formatBRL(totalCat) + '</span>'
@@ -2526,8 +2893,8 @@
                                 + '</div>'
                                 + (expanded ? (
                                     '<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1.5">'
-                                    + '<p>Modalidade: <strong>' + (it.isRecurring ? '🔁 Recorrente Mensal' : 'Parcela ' + escapeHtml(instText)) + '</strong> • Status: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago / Recebido' : 'Em aberto') + '</strong></p>'
-                                    + '<p>Vencimento: <strong>' + formatDateBR(it.date) + '</strong> • Origem: <strong>' + escapeHtml(originTag) + '</strong></p>'
+                                    + '<p class="break-words whitespace-normal leading-snug">Modalidade: <strong>' + (it.isRecurring ? '🔁 Recorrente Mensal' : 'Parcela ' + escapeHtml(instText)) + '</strong> • Status: <strong class="' + (isPaid ? 'text-emerald-700' : 'text-amber-700') + '">' + (isPaid ? 'Pago / Recebido' : 'Em aberto') + '</strong></p>'
+                                    + '<p class="break-words whitespace-normal leading-snug">Vencimento: <strong>' + formatDateBR(it.date) + '</strong> • Origem: <strong>' + escapeHtml(originTag) + '</strong></p>'
                                     + (isPaid ? '<p>Pago com: <strong>' + escapeHtml(getFundingSourceLabel(it.paidFromSource)) + '</strong></p>' : '')
                                     + (it.downPayment > 0 ? '<p>Entrada paga: <strong>' + formatBRL(it.downPayment) + '</strong></p>' : '')
                                     + (it.notes ? '<p class="text-slate-700 break-words whitespace-normal leading-snug">Observação: <strong>' + escapeHtml(it.notes) + '</strong></p>' : '')
@@ -2536,7 +2903,7 @@
                                     + (isPaid ? '↺ Reabrir' : '✓ Dar Baixa')
                                     + '</button>'
                                     + '<button type="button" data-edit-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press bg-slate-200 text-slate-800 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>'
-                                    + '<button type="button" data-delete-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
+                                    + '<button type="button" data-delete-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="btn-press bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">🗑️ Excluir</button>'
                                     + '</div>'
                                     + '</div>'
                                 ) : '')
@@ -2593,6 +2960,7 @@
                         + '<span>Guardado: <strong>' + formatBRL(cur) + '</strong> / Meta: <strong>' + formatBRL(tgt) + '</strong></span>'
                         + '<div class="flex items-center gap-2">'
                         + '<button type="button" data-add-goal-value="' + escapeHtml(g.id) + '" class="bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-lg cursor-pointer">+ Guardar</button>'
+                        + '<button type="button" data-edit-goal="' + escapeHtml(g.id) + '" class="bg-slate-200 text-slate-800 font-extrabold px-2 py-0.5 rounded-lg cursor-pointer">Editar</button>'
                         + '<button type="button" data-delete-goal="' + escapeHtml(g.id) + '" class="text-rose-600 font-bold cursor-pointer">Excluir</button>'
                         + '</div>'
                         + '</div>'
@@ -2600,7 +2968,7 @@
                 }).join('');
             }
 
-            // 6º BLOCO: ANOTAÇÕES
+            // 6º BLOCO: ANOTAÇÕES (COM EDITAR E EXCLUIR)
             function renderNotesList() {
                 var container = document.getElementById('notesListContainer');
                 if (!container) return;
@@ -2616,7 +2984,10 @@
                     return '<div class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3 space-y-1">'
                         + '<div class="flex items-start justify-between gap-2">'
                         + '<span class="min-w-0 flex-1 text-xs font-extrabold text-indigo-950 break-words whitespace-normal leading-snug">' + escapeHtml(title) + '</span>'
-                        + '<button type="button" data-delete-note="' + escapeHtml(id) + '" class="text-[11px] font-bold text-rose-600 cursor-pointer flex-shrink-0">Excluir</button>'
+                        + '<div class="flex items-center gap-2 flex-shrink-0">'
+                        + '<button type="button" data-edit-note="' + escapeHtml(id) + '" class="text-[11px] font-extrabold text-indigo-700 cursor-pointer">Editar</button>'
+                        + '<button type="button" data-delete-note="' + escapeHtml(id) + '" class="text-[11px] font-bold text-rose-600 cursor-pointer">Excluir</button>'
+                        + '</div>'
                         + '</div>'
                         + '<p class="text-xs text-slate-700 whitespace-pre-wrap break-words select-text">' + escapeHtml(text) + '</p>'
                         + '</div>';
@@ -3575,26 +3946,42 @@
                         syncBalanceAndSave();
                         closeModal();
                         renderAll();
-                        notify('Lançamento salvo no cartão ' + card.name + '!');
+                        notify('Lançamento no cartão salvo!');
                     });
                 });
             }
 
-            // ==================== ASSISTENTE MILLYNHA: ESCUTA NATURAL & APRESENTAÇÃO DISCRETA ====================
+            // ==================== ASSISTENTE MILLYNHA: ACIONAMENTO POR BOTÃO & PARADA IMEDIATA ====================
+            function stopRecognitionOnly() {
+                if (activeRecognition) {
+                    try { activeRecognition.onend = null; } catch (e) {}
+                    try { activeRecognition.stop(); } catch (e) {}
+                    activeRecognition = null;
+                }
+                var ring = document.getElementById('voiceOrbRing');
+                var title = document.getElementById('voiceStatusTitle');
+                if (ring) ring.classList.add('hidden');
+                if (title && !isSpeakingNow) title.textContent = 'APERTE PARA FALAR';
+            }
+
             function stopAllSpeechImmediately(silentAck) {
+                voiceSessionActive = false;
                 try {
                     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
                 } catch (e) {}
                 isSpeakingNow = false;
+                stopRecognitionOnly();
                 var orb = document.getElementById('btnVoiceOrb');
+                var title = document.getElementById('voiceStatusTitle');
                 if (orb) orb.classList.remove('orb-speaking');
+                if (title) title.textContent = 'APERTE PARA FALAR';
                 voiceFlow = { active: false, type: '', step: '', data: {} };
                 if (silentAck) {
                     var box = document.getElementById('voiceTranscriptBox');
                     var content = document.getElementById('voiceTranscriptContent');
                     if (box && content) {
                         box.classList.remove('hidden');
-                        content.textContent = '⏹ Fala interrompida. Estou por aqui quando precisar!';
+                        content.textContent = '⏹ Fala interrompida. Aperte o microfone quando quiser falar novamente.';
                     }
                 }
             }
@@ -3605,16 +3992,19 @@
                     || normText === 'pare'
                     || normText === 'ok_obrigado'
                     || normText === 'ok_obrigada'
+                    || normText === 'ta_bom_obrigado'
+                    || normText === 'ta_bom_obrigada'
                     || normText === 'obrigado'
                     || normText === 'obrigada'
                     || normText === 'chega'
                     || normText === 'silencio'
                     || normText === 'cancelar'
                     || normText.indexOf('ok_obrigad') > -1
+                    || normText.indexOf('ta_bom_obrigad') > -1
                     || normText.indexOf('pode_parar') > -1;
             }
 
-            function speakReply(text) {
+            function speakReply(text, keepConversationTurn) {
                 lastSpokenText = String(text || '');
                 var box = document.getElementById('voiceTranscriptBox');
                 var content = document.getElementById('voiceTranscriptContent');
@@ -3629,17 +4019,33 @@
                         u.lang = 'pt-BR';
                         u.rate = 1.05;
                         var orb = document.getElementById('btnVoiceOrb');
+                        var title = document.getElementById('voiceStatusTitle');
                         u.onstart = function () {
                             isSpeakingNow = true;
                             if (orb) orb.classList.add('orb-speaking');
+                            if (title) title.textContent = 'MILLYNHA FALANDO...';
+                            if (voiceSessionActive && !activeRecognition) {
+                                startPushToTalkListening(true);
+                            }
                         };
                         u.onend = function () {
                             isSpeakingNow = false;
                             if (orb) orb.classList.remove('orb-speaking');
+                            if (voiceSessionActive && (keepConversationTurn || voiceFlow.active)) {
+                                startPushToTalkListening(false);
+                            } else {
+                                voiceSessionActive = false;
+                                stopRecognitionOnly();
+                                if (title) title.textContent = 'APERTE PARA FALAR';
+                            }
                         };
                         u.onerror = function () {
                             isSpeakingNow = false;
                             if (orb) orb.classList.remove('orb-speaking');
+                            if (!voiceFlow.active) {
+                                voiceSessionActive = false;
+                                stopRecognitionOnly();
+                            }
                         };
                         window.speechSynthesis.speak(u);
                     }
@@ -3657,19 +4063,19 @@
                     if (voiceFlow.step === 'exp_desc') {
                         voiceFlow.data.description = q.trim();
                         voiceFlow.step = 'exp_amount';
-                        speakReply('Anotado: ' + voiceFlow.data.description + '. Qual é o valor da conta em reais?');
+                        speakReply('Anotado: ' + voiceFlow.data.description + '. Qual é o valor da conta em reais?', true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_amount') {
                         var amt = parseMoney(q);
                         if (amt <= 0) {
-                            speakReply('Não entendi o valor. Diga o valor em reais, por exemplo: 150 reais.');
+                            speakReply('Não entendi o valor. Diga o valor em reais, por exemplo: 150 reais.', true);
                             return;
                         }
                         voiceFlow.data.amount = amt;
                         voiceFlow.step = 'exp_category';
                         var catNames = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return c.name; }).join(', ');
-                        speakReply('Valor de ' + formatBRL(amt) + '. Em qual categoria devo cadastrar? Suas categorias são: ' + catNames + '.');
+                        speakReply('Valor de ' + formatBRLPlain(amt) + '. Em qual categoria devo cadastrar? Suas categorias são: ' + catNames + '.', true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_category') {
@@ -3682,14 +4088,14 @@
                         }
                         voiceFlow.data.category = foundCat;
                         voiceFlow.step = 'exp_card';
-                        speakReply('Categoria ' + foundCat.icon + ' ' + foundCat.name + '. Essa conta foi passada em algum cartão de crédito? Se sim, diga o nome do cartão, ou diga Não.');
+                        speakReply('Categoria ' + foundCat.icon + ' ' + foundCat.name + '. Essa conta foi passada em algum cartão de crédito? Se sim, diga o nome do cartão, ou diga Não.', true);
                         return;
                     }
                     if (voiceFlow.step === 'exp_card') {
                         if (nq === 'nao' || nq === 'nenhum' || nq === 'direto') {
                             voiceFlow.data.card = null;
                             voiceFlow.step = 'exp_installments';
-                            speakReply('Ok, conta direta. Essa conta é recorrente todo mês, parcelada ou única? Diga Recorrente, 1 para única ou o número de parcelas.');
+                            speakReply('Ok, conta direta. Essa conta é recorrente todo mês, parcelada ou única? Diga Recorrente, 1 para única ou o número de parcelas.', true);
                         } else {
                             var cardName = q.trim();
                             var foundCard = (state.profile.creditCards || []).find(function (c) { return normalizeKey(c.name) === normalizeKey(cardName); });
@@ -3699,7 +4105,7 @@
                             }
                             voiceFlow.data.card = foundCard;
                             voiceFlow.step = 'exp_installments';
-                            speakReply('Cartão ' + foundCard.name + '. É recorrente mensal, única ou em quantas parcelas?');
+                            speakReply('Cartão ' + foundCard.name + '. É recorrente mensal, única ou em quantas parcelas?', true);
                         }
                         return;
                     }
@@ -3708,13 +4114,13 @@
                             voiceFlow.data.isRecurring = true;
                             voiceFlow.data.installments = 12;
                             voiceFlow.step = 'exp_paid';
-                            speakReply('Conta recorrente mensal configurada! A deste mês já está paga? Responda Sim ou Não.');
+                            speakReply('Conta recorrente mensal configurada! A deste mês já está paga? Responda Sim ou Não.', true);
                         } else {
                             var mInst = q.match(/(\d+)/);
                             voiceFlow.data.isRecurring = false;
                             voiceFlow.data.installments = mInst ? Math.max(1, Math.min(36, parseInt(mInst[1], 10))) : 1;
                             voiceFlow.step = 'exp_paid';
-                            speakReply('Serão ' + voiceFlow.data.installments + ' parcela(s). A primeira parcela já está paga? Responda Sim ou Não.');
+                            speakReply('Serão ' + voiceFlow.data.installments + ' parcela(s). A primeira parcela já está paga? Responda Sim ou Não.', true);
                         }
                         return;
                     }
@@ -3723,7 +4129,7 @@
                         voiceFlow.data.paid = isPaid;
                         if (isPaid) {
                             voiceFlow.step = 'exp_source';
-                            speakReply('De qual saldo você está pagando essa conta? Diga: Salário, Vendas ou Sodexo.');
+                            speakReply('De qual saldo você está pagando essa conta? Diga: Salário, Vendas ou Sodexo.', true);
                             return;
                         }
                         finalizeVoiceExpense('salary');
@@ -3746,25 +4152,25 @@
                         else if (nq.indexOf('outro') > -1) nat = 'other_income';
                         voiceFlow.data.nature = nat;
                         voiceFlow.step = 'rec_desc';
-                        speakReply('Natureza: ' + getReceiptNatureLabel({ nature: nat }) + '. Qual é a descrição deste lançamento?');
+                        speakReply('Natureza: ' + getReceiptNatureLabel({ nature: nat }) + '. Qual é a descrição deste lançamento?', true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_desc') {
                         voiceFlow.data.description = q.trim();
                         voiceFlow.step = 'rec_amount';
-                        speakReply('Qual é o valor total em reais?');
+                        speakReply('Qual é o valor total em reais?', true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_amount') {
                         var rAmt = parseMoney(q);
                         if (rAmt <= 0) {
-                            speakReply('Por favor, informe um valor maior que zero.');
+                            speakReply('Por favor, informe um valor maior que zero.', true);
                             return;
                         }
                         voiceFlow.data.amount = rAmt;
                         if (voiceFlow.data.nature === 'sale') {
                             voiceFlow.step = 'rec_sale_down';
-                            speakReply('Teve algum valor de entrada na venda? Diga o valor ou diga Não.');
+                            speakReply('Teve algum valor de entrada na venda? Diga o valor ou diga Não.', true);
                             return;
                         }
                         finalizeVoiceReceipt();
@@ -3774,7 +4180,7 @@
                         var dp = parseMoney(q);
                         voiceFlow.data.downPayment = (nq === 'nao' || nq === 'nenhum') ? 0 : dp;
                         voiceFlow.step = 'rec_sale_card';
-                        speakReply('O restante foi no cartão de crédito? Se sim, diga o nome do cartão, ou diga À vista.');
+                        speakReply('O restante foi no cartão de crédito? Se sim, diga o nome do cartão, ou diga À vista.', true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_sale_card') {
@@ -3792,7 +4198,7 @@
                         }
                         voiceFlow.data.card = fCard;
                         voiceFlow.step = 'rec_sale_inst';
-                        speakReply('Cartão ' + fCard.name + '. Em quantas parcelas foi essa venda?');
+                        speakReply('Cartão ' + fCard.name + '. Em quantas parcelas foi essa venda?', true);
                         return;
                     }
                     if (voiceFlow.step === 'rec_sale_inst') {
@@ -3856,7 +4262,7 @@
                 syncBalanceAndSave();
                 renderAll();
                 voiceFlow = { active: false, type: '', step: '', data: {} };
-                speakReply('Pronto! Conta "' + d.description + '" de ' + formatBRL(d.amount) + ' cadastrada em ' + d.category.name + ' com sucesso!');
+                speakReply('Pronto! Conta "' + d.description + '" de ' + formatBRLPlain(d.amount) + ' cadastrada em ' + d.category.name + ' com sucesso!', false);
             }
 
             function finalizeVoiceReceipt() {
@@ -3878,7 +4284,7 @@
                     syncBalanceAndSave();
                     renderAll();
                     voiceFlow = { active: false, type: '', step: '', data: {} };
-                    speakReply('Recebimento de ' + formatBRL(d.amount) + ' (' + getReceiptNatureLabel(d) + ') registrado e somado ao seu saldo!');
+                    speakReply('Recebimento de ' + formatBRLPlain(d.amount) + ' (' + getReceiptNatureLabel(d) + ') registrado e somado ao seu saldo!', false);
                     return;
                 }
 
@@ -3958,7 +4364,7 @@
                 syncBalanceAndSave();
                 renderAll();
                 voiceFlow = { active: false, type: '', step: '', data: {} };
-                speakReply('Venda de ' + formatBRL(d.amount) + ' registrada com sucesso!');
+                speakReply('Venda de ' + formatBRLPlain(d.amount) + ' registrada com sucesso!', false);
             }
 
             function handleAssistantPrompt(rawPrompt) {
@@ -3989,87 +4395,102 @@
                 if (nq.indexOf('cadastr') > -1 && (nq.indexOf('receb') > -1 || nq.indexOf('venda') > -1 || nq.indexOf('salari') > -1 || nq.indexOf('sodexo') > -1) || nq.indexOf('registrar_venda') > -1) {
                     if (!checkPermissionAllowed('blockReceipts', 'Cadastrar Recebimento / Venda')) return;
                     voiceFlow = { active: true, type: 'receipt', step: 'rec_nature', data: {} };
-                    speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?');
+                    speakReply('Vamos cadastrar um recebimento! Qual é a natureza: Salário, Sodexo, Vendas ou Outros?', true);
                     return;
                 }
 
                 if (nq.indexOf('cadastr') > -1 || nq.indexOf('nova_conta') > -1 || nq.indexOf('lancar_conta') > -1) {
                     if (!checkPermissionAllowed('blockExpenses', 'Cadastrar Conta')) return;
                     voiceFlow = { active: true, type: 'expense', step: 'exp_desc', data: {} };
-                    speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?');
+                    speakReply('Vamos cadastrar uma nova conta! Qual é o nome ou descrição da conta?', true);
                     return;
                 }
 
                 if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
                     if (audit.openItemsMonth.length === 0) {
-                        speakReply('Você não tem nenhuma conta em aberto neste mês (' + state.periodMonth + '/' + state.periodYear + ')!');
+                        speakReply('Você não tem nenhuma conta em aberto neste mês (' + state.periodMonth + '/' + state.periodYear + ')!', false);
                     } else {
-                        var names = audit.openItemsMonth.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRL(x.amount) + ')'; }).join(', ');
-                        speakReply('Neste mês você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRL(audit.totalOpenMonth) + ': ' + names + '.');
+                        var names = audit.openItemsMonth.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRLPlain(x.amount) + ')'; }).join(', ');
+                        speakReply('Neste mês você tem ' + audit.openItemsMonth.length + ' conta(s) em aberto totalizando ' + formatBRLPlain(audit.totalOpenMonth) + ': ' + names + '.', false);
                     }
                     return;
                 }
 
                 if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1 || nq.indexOf('quanto_tenho') > -1) {
-                    speakReply('Seu Total em Caixa é ' + formatBRL(cashNow) + '. Salário: ' + formatBRL(salNow) + ', Vendas Recebidas: ' + formatBRL(salesNow) + ', Sodexo: ' + formatBRL(sodexoNow) + '.');
+                    speakReply('Seu Total em Caixa é ' + formatBRLPlain(cashNow) + '. Salário: ' + formatBRLPlain(salNow) + ', Vendas Recebidas: ' + formatBRLPlain(salesNow) + ', Sodexo: ' + formatBRLPlain(sodexoNow) + '.', false);
                     return;
                 }
 
                 if (nq.indexOf('dolar') > -1 || nq.indexOf('selic') > -1 || nq.indexOf('cotac') > -1) {
-                    speakReply('Hoje o Dólar Comercial está em ' + marketIndicators.usd + ', Euro em ' + marketIndicators.eur + ' e a Taxa Selic em ' + marketIndicators.selic + ' ao ano.');
+                    speakReply('Hoje o Dólar Comercial está em ' + marketIndicators.usd + ', Euro em ' + marketIndicators.eur + ' e a Taxa Selic em ' + marketIndicators.selic + ' ao ano.', false);
                     return;
                 }
 
-                speakReply('Eu sou a Millynha! Posso cadastrar contas ou recebimentos passo a passo, informar seu saldo quando você perguntar, ou listar contas em aberto. Diga "Cadastrar conta", "Cadastrar recebimento" ou "Qual meu saldo?".');
+                speakReply('Eu sou a Millynha! Posso cadastrar contas ou recebimentos passo a passo, informar seu saldo quando você perguntar, ou listar contas em aberto. Diga "Cadastrar conta", "Cadastrar recebimento" ou "Qual meu saldo?".', false);
             }
 
-            // Escuta contínua natural e automática
-            function startNaturalContinuousListening() {
+            // Escuta ativada SOMENTE quando o usuário aperta o botão para falar (Push-to-Talk)
+            function startPushToTalkListening(forStopInterruptOnly) {
                 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-                if (!SR) return;
-                if (activeRecognition) {
-                    try { activeRecognition.stop(); } catch (e) {}
+                if (!SR) {
+                    if (!forStopInterruptOnly) {
+                        notify('Reconhecimento de voz não suportado neste navegador. Use o campo de texto abaixo.');
+                    }
+                    return;
                 }
+                stopRecognitionOnly();
                 var rec = new SR();
                 activeRecognition = rec;
                 rec.lang = 'pt-BR';
-                rec.continuous = true;
-                rec.interimResults = false;
+                rec.continuous = false;
+                rec.interimResults = true;
 
                 var ring = document.getElementById('voiceOrbRing');
                 var title = document.getElementById('voiceStatusTitle');
 
                 rec.onstart = function () {
                     if (ring) ring.classList.remove('hidden');
-                    if (title) title.textContent = 'MILLYNHA OUVINDO...';
+                    if (title && !isSpeakingNow) title.textContent = 'OUVINDO VOCÊ...';
                 };
 
                 rec.onresult = function (e) {
                     var lastIdx = e.results.length - 1;
-                    var spoken = e.results && e.results[lastIdx] && e.results[lastIdx][0] ? e.results[lastIdx][0].transcript : '';
+                    var resItem = e.results[lastIdx];
+                    var spoken = resItem && resItem[0] ? resItem[0].transcript : '';
                     if (!spoken) return;
                     var normSpoken = normalizeKey(spoken);
+
                     if (isStopCommand(normSpoken)) {
                         stopAllSpeechImmediately(true);
                         return;
                     }
-                    if (isSpeakingNow && normSpoken.indexOf('millynha') === -1 && normSpoken.indexOf('milinha') === -1) {
-                        return;
-                    }
+
+                    if (!resItem.isFinal) return;
+                    if (isSpeakingNow) return;
+
                     var cleaned = spoken.replace(/^(ol[aá]|oi|ei)\s*,?\s*(millynha|milinha)\s*,?\s*/i, '').trim();
-                    if (cleaned) handleAssistantPrompt(cleaned);
+                    if (cleaned) {
+                        stopRecognitionOnly();
+                        handleAssistantPrompt(cleaned);
+                    }
+                };
+
+                rec.onerror = function () {
+                    stopRecognitionOnly();
+                    if (!isSpeakingNow && !voiceFlow.active) {
+                        voiceSessionActive = false;
+                    }
                 };
 
                 rec.onend = function () {
-                    if (state.currentUser) {
+                    activeRecognition = null;
+                    if (ring) ring.classList.add('hidden');
+                    if (isSpeakingNow && voiceSessionActive) {
                         setTimeout(function () {
-                            if (state.currentUser) {
-                                try { rec.start(); } catch (e) {}
-                            }
-                        }, 350);
-                    } else {
-                        if (ring) ring.classList.add('hidden');
-                        if (title) title.textContent = 'APERTE E FALE';
+                            if (isSpeakingNow && voiceSessionActive) startPushToTalkListening(true);
+                        }, 150);
+                    } else if (!isSpeakingNow) {
+                        if (title) title.textContent = 'APERTE PARA FALAR';
                     }
                 };
 
@@ -4077,15 +4498,14 @@
             }
 
             function switchActiveProfile(targetUserObj, greetUser) {
+                stopAllSpeechImmediately(false);
                 state.currentUser = targetUserObj;
                 state.profile = loadLocalProfile(targetUserObj);
                 renderAll();
                 silentCloudAutoSync(true);
-                startNaturalContinuousListening();
 
                 if (greetUser) {
-                    // Apresentação discreta pelo nome sem falar saldos financeiros sem ser perguntada
-                    speakReply('Olá, ' + targetUserObj.name + '! Eu sou a Millynha, sua assistente financeira. Como posso ajudar hoje?');
+                    speakReply('Olá, ' + targetUserObj.name + '! Eu sou a Millynha, sua assistente financeira. Aperte o microfone quando quiser falar comigo.', false);
                 }
             }
 
@@ -4103,26 +4523,78 @@
             };
 
             (function initSelectors() {
+                var curY = new Date().getFullYear();
+                var yearOptsTop = '';
+                var yearOptsFilter = '<option value="ALL">Todos Anos</option>';
+                for (var y = curY - 3; y <= curY + 3; y++) {
+                    var selTop = (String(y) === state.periodYear) ? ' selected' : '';
+                    yearOptsTop += '<option value="' + y + '"' + selTop + '>' + y + '</option>';
+                    yearOptsFilter += '<option value="' + y + '"' + selTop + '>' + y + '</option>';
+                }
+
                 var yearSel = document.getElementById('topPeriodYearSelect');
                 var monthSel = document.getElementById('topPeriodMonthSelect');
                 if (monthSel) monthSel.value = state.periodMonth;
                 if (yearSel) {
-                    var curY = new Date().getFullYear();
-                    var opts = '';
-                    for (var y = curY - 2; y <= curY + 2; y++) {
-                        opts += '<option value="' + y + '"' + (String(y) === state.periodYear ? ' selected' : '') + '>' + y + '</option>';
-                    }
-                    yearSel.innerHTML = opts;
+                    yearSel.innerHTML = yearOptsTop;
                     yearSel.addEventListener('change', function () {
                         state.periodYear = yearSel.value;
+                        state.recFilterYear = yearSel.value;
+                        state.expFilterYear = yearSel.value;
+                        var rY = document.getElementById('recFilterYear');
+                        var eY = document.getElementById('expFilterYear');
+                        if (rY) rY.value = yearSel.value;
+                        if (eY) eY.value = yearSel.value;
                         renderAll();
                     });
                 }
                 if (monthSel) {
                     monthSel.addEventListener('change', function () {
                         state.periodMonth = monthSel.value;
+                        state.recFilterMonth = monthSel.value;
+                        state.expFilterMonth = monthSel.value;
+                        var rM = document.getElementById('recFilterMonth');
+                        var eM = document.getElementById('expFilterMonth');
+                        if (rM) rM.value = monthSel.value;
+                        if (eM) eM.value = monthSel.value;
                         renderAll();
                     });
+                }
+
+                // Filtros dedicados do Bloco 2 (Recebimentos)
+                var recM = document.getElementById('recFilterMonth');
+                var recY = document.getElementById('recFilterYear');
+                var recSt = document.getElementById('recFilterStatus');
+                if (recM) {
+                    recM.value = state.recFilterMonth;
+                    recM.addEventListener('change', function () { state.recFilterMonth = recM.value; renderReceiptsMenu(); });
+                }
+                if (recY) {
+                    recY.innerHTML = yearOptsFilter;
+                    recY.value = state.recFilterYear;
+                    recY.addEventListener('change', function () { state.recFilterYear = recY.value; renderReceiptsMenu(); });
+                }
+                if (recSt) {
+                    recSt.value = state.recFilterStatus;
+                    recSt.addEventListener('change', function () { state.recFilterStatus = recSt.value; renderReceiptsMenu(); });
+                }
+
+                // Filtros dedicados do Bloco 3 (Contas)
+                var expM = document.getElementById('expFilterMonth');
+                var expY = document.getElementById('expFilterYear');
+                var expSt = document.getElementById('expFilterStatus');
+                if (expM) {
+                    expM.value = state.expFilterMonth;
+                    expM.addEventListener('change', function () { state.expFilterMonth = expM.value; renderCategoriesAndExpenses(); });
+                }
+                if (expY) {
+                    expY.innerHTML = yearOptsFilter;
+                    expY.value = state.expFilterYear;
+                    expY.addEventListener('change', function () { state.expFilterYear = expY.value; renderCategoriesAndExpenses(); });
+                }
+                if (expSt) {
+                    expSt.value = state.expFilterStatus;
+                    expSt.addEventListener('change', function () { state.expFilterStatus = expSt.value; renderCategoriesAndExpenses(); });
                 }
             })();
 
@@ -4144,6 +4616,14 @@
 
             document.addEventListener('click', function (ev) {
                 var target = ev.target;
+
+                var exportBtn = target.closest('[data-export-scope]');
+                if (exportBtn) {
+                    var sc = exportBtn.getAttribute('data-export-scope');
+                    var fmt = exportBtn.getAttribute('data-export-format');
+                    handleScopedExport(sc, fmt);
+                    return;
+                }
 
                 var collapseBtn = target.closest('[data-collapse-target]');
                 if (collapseBtn) {
@@ -4210,28 +4690,22 @@
                         notify('Sincronizando com Firebase...');
                     } else if (act === 'open-unified-receipt') {
                         openReceiptFormModal(null, 'salary');
-                    } else if (act === 'set-receipts-scope-month') {
-                        state.receiptsScope = 'month';
-                        renderReceiptsMenu();
-                    } else if (act === 'set-receipts-scope-all') {
-                        state.receiptsScope = 'all';
-                        renderReceiptsMenu();
                     } else if (act === 'delete-scoped-receipts') {
                         if (!checkPermissionAllowed('blockReceipts', 'Excluir Recebimentos')) return;
-                        var toRemoveIds = {};
-                        (state.profile.transactions || []).forEach(function (t) {
-                            if (!isEntryIncome(t)) return;
-                            if (state.receiptsScope === 'month' && !matchesSelectedPeriod(t.date)) return;
-                            toRemoveIds[t.id] = true;
-                        });
-                        var countRem = Object.keys(toRemoveIds).length;
-                        if (countRem === 0) {
+                        var scopedList = getFilteredReceiptsList();
+                        if (scopedList.length === 0) {
                             notify('Nenhum recebimento no filtro atual para excluir.');
                             return;
                         }
+                        var toRemoveIds = {};
+                        scopedList.forEach(function (t) {
+                            toRemoveIds[t.id] = true;
+                            markAsDeletedTombstone(t);
+                        });
+                        var countRem = scopedList.length;
                         openModal('Excluir Recebimentos do Filtro',
                             '<div class="space-y-3">'
-                            + '<p class="text-xs text-slate-700 break-words whitespace-normal leading-relaxed">Deseja excluir <strong>' + countRem + ' recebimento(s)/venda(s)</strong> exibidos neste filtro?</p>'
+                            + '<p class="text-xs text-slate-700 break-words whitespace-normal leading-relaxed">Deseja excluir permanentemente <strong>' + countRem + ' recebimento(s)/venda(s)</strong> exibidos neste filtro?</p>'
                             + '<button type="button" id="btnConfirmDelScopedRec" class="w-full btn-press bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Confirmar Exclusão (' + countRem + ')</button>'
                             + '</div>',
                             function () {
@@ -4245,7 +4719,7 @@
                                     syncBalanceAndSave();
                                     closeModal();
                                     renderAll();
-                                    notify(countRem + ' recebimento(s) excluído(s)!');
+                                    notify(countRem + ' recebimento(s) excluído(s) permanentemente!');
                                 });
                             }
                         );
@@ -4256,12 +4730,6 @@
                         renderCategoriesAndExpenses();
                     } else if (act === 'set-expense-view-detail') {
                         state.expenseViewMode = 'detail';
-                        renderCategoriesAndExpenses();
-                    } else if (act === 'set-expense-scope-all') {
-                        state.expenseScope = 'all';
-                        renderCategoriesAndExpenses();
-                    } else if (act === 'set-expense-scope-month') {
-                        state.expenseScope = 'month';
                         renderCategoriesAndExpenses();
                     } else if (act === 'toggle-all-categories-expand') {
                         var cats = state.profile.categories || DEFAULT_CATEGORIES;
@@ -4489,7 +4957,8 @@
                     var dcId = delCatBtn.getAttribute('data-delete-category');
                     var dcObj = (state.profile.categories || []).find(function (c) { return c.id === dcId; });
                     var catTitle = dcObj ? dcObj.name : 'Categoria';
-                    var countInCat = (state.profile.transactions || []).filter(function (t) { return !isEntryIncome(t) && t.categoryId === dcId; }).length;
+                    var itemsInThisCat = (state.profile.transactions || []).filter(function (t) { return !isEntryIncome(t) && t.categoryId === dcId; });
+                    var countInCat = itemsInThisCat.length;
 
                     openModal('Excluir: ' + catTitle,
                         '<div class="space-y-3">'
@@ -4500,8 +4969,9 @@
                         function () {
                             document.getElementById('btnDelOnlyCatExpenses').addEventListener('click', function () {
                                 var removedIds = {};
-                                (state.profile.transactions || []).forEach(function (t) {
-                                    if (!isEntryIncome(t) && t.categoryId === dcId) removedIds[t.id] = true;
+                                itemsInThisCat.forEach(function (t) {
+                                    removedIds[t.id] = true;
+                                    markAsDeletedTombstone(t);
                                 });
                                 state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return !removedIds[t.id]; });
                                 (state.profile.creditCards || []).forEach(function (card) {
@@ -4510,13 +4980,14 @@
                                 syncBalanceAndSave();
                                 closeModal();
                                 renderAll();
-                                notify('Contas da categoria "' + catTitle + '" excluídas!');
+                                notify('Contas da categoria "' + catTitle + '" excluídas permanentemente!');
                             });
 
                             document.getElementById('btnDelCatAndExpenses').addEventListener('click', function () {
                                 var removedIds = {};
-                                (state.profile.transactions || []).forEach(function (t) {
-                                    if (!isEntryIncome(t) && t.categoryId === dcId) removedIds[t.id] = true;
+                                itemsInThisCat.forEach(function (t) {
+                                    removedIds[t.id] = true;
+                                    markAsDeletedTombstone(t);
                                 });
                                 state.profile.transactions = (state.profile.transactions || []).filter(function (t) { return !removedIds[t.id]; });
                                 (state.profile.creditCards || []).forEach(function (card) {
@@ -4649,6 +5120,7 @@
                                 function () {
                                     document.getElementById('btnDelSingleRec').addEventListener('click', function () {
                                         if (isEntryPaid(targetTx)) applyManualDeltaOnFunding(targetTx.paidFromSource || 'salary', parseMoney(targetTx.amount));
+                                        markAsDeletedTombstone(targetTx);
                                         state.profile.transactions = (state.profile.transactions || []).filter(function (x) { return x.id !== dId; });
                                         (state.profile.creditCards || []).forEach(function (card) {
                                             card.items = (card.items || []).filter(function (it) { return it.linkedTxId !== dId; });
@@ -4656,9 +5128,12 @@
                                         syncBalanceAndSave();
                                         closeModal();
                                         renderAll();
-                                        notify('Ocorrência excluída!');
+                                        notify('Ocorrência excluída permanentemente!');
                                     });
                                     document.getElementById('btnDelAllRecSeries').addEventListener('click', function () {
+                                        (state.profile.transactions || []).forEach(function (x) {
+                                            if (x.recurringGroupId === grpId) markAsDeletedTombstone(x);
+                                        });
                                         state.profile.transactions = (state.profile.transactions || []).filter(function (x) { return x.recurringGroupId !== grpId; });
                                         (state.profile.creditCards || []).forEach(function (card) {
                                             card.items = (card.items || []).filter(function (it) { return it.recurringGroupId !== grpId; });
@@ -4666,7 +5141,7 @@
                                         syncBalanceAndSave();
                                         closeModal();
                                         renderAll();
-                                        notify('Toda a série recorrente foi excluída!');
+                                        notify('Toda a série recorrente foi excluída permanentemente!');
                                     });
                                 }
                             );
@@ -4680,15 +5155,27 @@
                                 applyManualDeltaOnFunding(targetTx.paidFromSource || 'salary', parseMoney(targetTx.amount));
                             }
                         }
+                        markAsDeletedTombstone(targetTx);
+                    } else {
+                        state.profile.deletedIds = state.profile.deletedIds || {};
+                        state.profile.deletedIds[String(dId)] = true;
                     }
 
-                    state.profile.transactions = (state.profile.transactions || []).filter(function (x) { return x.id !== dId && x.linkedSaleId !== dId; });
+                    state.profile.transactions = (state.profile.transactions || []).filter(function (x) {
+                        var match = (x.id === dId || x.linkedSaleId === dId);
+                        if (match) markAsDeletedTombstone(x);
+                        return !match;
+                    });
                     (state.profile.creditCards || []).forEach(function (card) {
-                        card.items = (card.items || []).filter(function (it) { return it.linkedTxId !== dId && it.linkedSaleId !== dId; });
+                        card.items = (card.items || []).filter(function (it) {
+                            var m = (it.linkedTxId === dId || it.linkedSaleId === dId);
+                            if (m) markAsDeletedTombstone(it);
+                            return !m;
+                        });
                     });
                     syncBalanceAndSave();
                     renderAll();
-                    notify('Registro excluído!');
+                    notify('Registro excluído permanentemente!');
                     return;
                 }
 
@@ -4844,14 +5331,18 @@
                     if (dCard) {
                         var remItem = (dCard.items || []).find(function (it) { return it.id === dParts[1]; });
                         if (remItem) {
+                            markAsDeletedTombstone(remItem);
                             if (isEntryPaid(remItem)) applyManualDeltaOnFunding(remItem.paidFromSource || 'salary', parseMoney(remItem.amount));
                             state.profile.transactions = (state.profile.transactions || []).filter(function (t) {
-                                return t.id !== remItem.linkedTxId && t.id !== remItem.linkedSaleId;
+                                var match = (t.id === remItem.linkedTxId || t.id === remItem.linkedSaleId);
+                                if (match) markAsDeletedTombstone(t);
+                                return !match;
                             });
                         }
                         dCard.items = (dCard.items || []).filter(function (it) { return it.id !== dParts[1]; });
                         syncBalanceAndSave();
                         renderAll();
+                        notify('Item excluído permanentemente!');
                     }
                     return;
                 }
@@ -4860,9 +5351,12 @@
                 if (delCardBtn) {
                     if (!checkPermissionAllowed('blockCards', 'Remover Cartão')) return;
                     var cId = delCardBtn.getAttribute('data-delete-card');
+                    state.profile.deletedIds = state.profile.deletedIds || {};
+                    state.profile.deletedIds[String(cId)] = true;
                     state.profile.creditCards = (state.profile.creditCards || []).filter(function (c) { return c.id !== cId; });
                     saveProfileState(true);
                     renderAll();
+                    notify('Cartão removido permanentemente!');
                     return;
                 }
 
@@ -4892,6 +5386,34 @@
                     return;
                 }
 
+                var editGoalBtn = target.closest('[data-edit-goal]');
+                if (editGoalBtn) {
+                    if (!checkPermissionAllowed('blockGoals', 'Editar Objetivo')) return;
+                    var egId = editGoalBtn.getAttribute('data-edit-goal');
+                    var egObj = (state.profile.goals || []).find(function (g) { return g.id === egId; });
+                    if (egObj) {
+                        openModal('Editar Objetivo',
+                            '<div class="space-y-3">'
+                            + '<input type="text" id="formEditGoalTitle" value="' + escapeHtml(egObj.title || '') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="text" id="formEditGoalTarget" value="' + String(egObj.targetAmount || 0).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="text" id="formEditGoalCurrent" value="' + String(egObj.currentAmount || 0).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<button type="button" id="btnSaveEditGoal" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Objetivo</button>'
+                            + '</div>',
+                            function () {
+                                document.getElementById('btnSaveEditGoal').addEventListener('click', function () {
+                                    egObj.title = String(document.getElementById('formEditGoalTitle').value || '').trim() || egObj.title;
+                                    egObj.targetAmount = parseMoney(document.getElementById('formEditGoalTarget').value);
+                                    egObj.currentAmount = parseMoney(document.getElementById('formEditGoalCurrent').value);
+                                    saveProfileState(true);
+                                    closeModal();
+                                    renderAll();
+                                });
+                            }
+                        );
+                    }
+                    return;
+                }
+
                 var delGoalBtn = target.closest('[data-delete-goal]');
                 if (delGoalBtn) {
                     if (!checkPermissionAllowed('blockGoals', 'Excluir Objetivo')) return;
@@ -4899,6 +5421,45 @@
                     state.profile.goals = (state.profile.goals || []).filter(function (g) { return g.id !== gId; });
                     saveProfileState(true);
                     renderAll();
+                    return;
+                }
+
+                var editNoteBtn = target.closest('[data-edit-note]');
+                if (editNoteBtn) {
+                    if (!checkPermissionAllowed('blockNotes', 'Editar Anotação')) return;
+                    var enId = editNoteBtn.getAttribute('data-edit-note');
+                    var noteIdx = (state.profile.notas || []).findIndex(function (n, idx) {
+                        return ((n && n.id) ? n.id : String(idx)) === enId;
+                    });
+                    if (noteIdx > -1) {
+                        var nItem = state.profile.notas[noteIdx];
+                        var curNTitle = typeof nItem === 'string' ? ('Nota #' + (noteIdx + 1)) : (nItem.title || '');
+                        var curNText = typeof nItem === 'string' ? nItem : (nItem.content || nItem.text || '');
+                        openModal('Editar Anotação',
+                            '<div class="space-y-3">'
+                            + '<input type="text" id="formEditNoteTitle" value="' + escapeHtml(curNTitle) + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<textarea id="formEditNoteText" rows="4" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">' + escapeHtml(curNText) + '</textarea>'
+                            + '<button type="button" id="btnSaveEditNote" class="w-full bg-indigo-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Nota</button>'
+                            + '</div>',
+                            function () {
+                                document.getElementById('btnSaveEditNote').addEventListener('click', function () {
+                                    var nt = String(document.getElementById('formEditNoteTitle').value || '').trim() || 'Anotação';
+                                    var nc = String(document.getElementById('formEditNoteText').value || '').trim();
+                                    if (!nc) return;
+                                    state.profile.notas[noteIdx] = {
+                                        id: (nItem && nItem.id) ? nItem.id : ('note_' + Date.now()),
+                                        title: nt,
+                                        content: nc,
+                                        updatedAt: new Date().toISOString()
+                                    };
+                                    saveProfileState(true);
+                                    closeModal();
+                                    renderNotesList();
+                                    notify('Anotação atualizada!');
+                                });
+                            }
+                        );
+                    }
                     return;
                 }
 
@@ -4996,8 +5557,14 @@
             var btnOrb = document.getElementById('btnVoiceOrb');
             if (btnOrb) {
                 btnOrb.addEventListener('click', function () {
-                    startNaturalContinuousListening();
-                    notify('Millynha está ouvindo naturalmente!');
+                    if (isSpeakingNow) {
+                        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+                        isSpeakingNow = false;
+                        var orb = document.getElementById('btnVoiceOrb');
+                        if (orb) orb.classList.remove('orb-speaking');
+                    }
+                    voiceSessionActive = true;
+                    startPushToTalkListening(false);
                 });
             }
 
@@ -5024,7 +5591,6 @@
             if (btnLogout) {
                 btnLogout.addEventListener('click', function () {
                     stopAllSpeechImmediately(false);
-                    if (activeRecognition) { try { activeRecognition.stop(); } catch (e) {} }
                     state.loggedInUser = null;
                     state.currentUser = null;
                     try { window.sessionStorage.removeItem('af_active_session_user_id'); } catch (e) {}
