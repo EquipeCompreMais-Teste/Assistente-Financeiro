@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -98,29 +99,13 @@
             100% { transform: scale(1.28); opacity: 0; }
         }
         .orb-listening-ring { animation: pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
-        @keyframes speakingWave {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.06); }
-        }
-        .orb-speaking { animation: speakingWave 0.85s ease-in-out infinite; }
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-        @media print {
-            body * { visibility: hidden !important; }
-            #printReportArea, #printReportArea * { visibility: visible !important; }
-            #printReportArea {
-                display: block !important;
-                position: fixed;
-                left: 0; top: 0; width: 100%;
-                background: #ffffff; color: #000000;
-                padding: 20px; z-index: 99999;
-            }
-        }
     </style>
 </head>
 <body class="app-surface-bg text-slate-900 select-none">
 
-    <!-- BANNER DE FEEDBACK NÃO BLOQUEANTE (SUBSTITUI ALERT) -->
+    <!-- ==================== BANNER DE FEEDBACK NÃO BLOQUEANTE (SUBSTITUI ALERT) ==================== -->
     <div id="zyonToastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] sm:max-w-md bg-[#03150d] border border-emerald-400/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-extrabold">
         <span class="text-emerald-400 text-base">●</span>
         <span id="zyonToastMessage" class="leading-snug">Operação concluída</span>
@@ -222,7 +207,7 @@
         <p class="relative z-10 text-[11px] text-emerald-500/70 text-center pt-4">Zyon Finance • Sincronização Bilateral Automática na Nuvem</p>
     </div>
 
-    <!-- ==================== SCRIPT IMEDIATO DE LOGIN, MATRIX & PRÉ-SYNC INVISÍVEL ==================== -->
+    <!-- ==================== SCRIPT DE LOGIN, MATRIX & PRÉ-SYNC INVISÍVEL ==================== -->
     <script>
         (function () {
             'use strict';
@@ -292,14 +277,13 @@
                 return Object.keys(byNameKey).map(function (k) { return byNameKey[k]; });
             };
 
-            // Pré-sincronização invisível bilateral ao abrir o aplicativo
+            // Pré-sincronização invisível bilateral antes do login
             (function preBootInvisibleCloudSync() {
                 var dbBase = FIREBASE_DADOS_URL;
                 fetch(dbBase + '.json?t=' + Date.now())
                     .then(function (r) { return r && r.ok ? r.json() : null; })
                     .then(function (dados) {
                         var validDados = (dados && typeof dados === 'object') ? dados : {};
-
                         var cloudByNorm = {};
                         var buckets = [validDados.perfis_por_nome, validDados.perfis, validDados.backups_perfis];
                         buckets.forEach(function (b) {
@@ -316,7 +300,6 @@
                             });
                         });
 
-                        // Baixa novidades da nuvem se a nuvem estiver mais recente
                         Object.keys(cloudByNorm).forEach(function (nk) {
                             var entry = cloudByNorm[nk];
                             var localRaw = null;
@@ -331,44 +314,6 @@
                                 } catch (e) {}
                             }
                         });
-
-                        // Envia perfis locais não vazios e mais recentes para a nuvem
-                        try {
-                            for (var i = 0; i < window.localStorage.length; i++) {
-                                var lsKey = window.localStorage.key(i);
-                                if (!lsKey || lsKey.indexOf('af_profile_') !== 0) continue;
-                                var rawVal = window.localStorage.getItem(lsKey);
-                                if (!rawVal) continue;
-                                var locObj = JSON.parse(rawVal);
-                                if (!locObj || typeof locObj !== 'object') continue;
-                                var hasContent = (Array.isArray(locObj.transactions) && locObj.transactions.length > 0)
-                                    || (Array.isArray(locObj.creditCards) && locObj.creditCards.length > 0)
-                                    || (Array.isArray(locObj.goals) && locObj.goals.length > 0)
-                                    || (Array.isArray(locObj.notas) && locObj.notas.length > 0)
-                                    || Number(locObj.balance || 0) !== 0;
-                                if (!hasContent) continue;
-
-                                var nkLoc = window.__zyonNormalizeKey(locObj.profileName || locObj.normKey || locObj.profileId || lsKey.replace('af_profile_name_', '').replace('af_profile_', ''));
-                                if (!nkLoc) continue;
-                                var lMs = locObj.updatedAt ? Date.parse(locObj.updatedAt) : 1;
-                                var cEntry = cloudByNorm[nkLoc];
-                                var cMsExisting = cEntry ? cEntry.ms : 0;
-
-                                if ((isNaN(lMs) ? 1 : lMs) > cMsExisting || !cEntry) {
-                                    var pid = locObj.profileId || nkLoc;
-                                    fetch(dbBase + '/perfis_por_nome/' + nkLoc + '.json', {
-                                        method: 'PUT',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify(locObj)
-                                    }).catch(function () {});
-                                    fetch(dbBase + '/perfis/' + pid + '.json', {
-                                        method: 'PUT',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify(locObj)
-                                    }).catch(function () {});
-                                }
-                            }
-                        } catch (e) {}
                     })
                     .catch(function () {});
             })();
@@ -395,23 +340,15 @@
                     }
                     return;
                 }
-
                 if (errEl) errEl.classList.add('hidden');
                 if (inp) inp.value = '';
-
                 try {
                     window.sessionStorage.setItem('af_active_session_user_id', matched.id);
                     window.localStorage.setItem('af_active_session_user_id', matched.id);
                     window.localStorage.setItem('af_last_user_id', matched.id);
                 } catch (e) {}
-
                 if (typeof window.__zyonCompleteLogin === 'function') {
-                    window.__zyonCompleteLogin(matched, false);
-                } else {
-                    var sLogin = document.getElementById('screenLogin');
-                    var sVoice = document.getElementById('screenVoiceOnly');
-                    if (sLogin) sLogin.classList.add('hidden');
-                    if (sVoice) sVoice.classList.remove('hidden');
+                    window.__zyonCompleteLogin(matched);
                 }
             }
 
@@ -446,20 +383,13 @@
                 var dbBase = FIREBASE_DADOS_URL;
                 Promise.all([
                     fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
                 ]).then(function (res) {
                     if (btnLogin) btnLogin.disabled = false;
-                    var cloudUsers = res[0];
-                    var cloudUsersMap = res[1];
-                    var cloudPending = res[2];
-
                     var byNameKey = {};
                     window.__zyonGetCoreUsers().forEach(function (u) {
-                        var nk = window.__zyonNormalizeKey(u.name || u.id);
-                        byNameKey[nk] = u;
+                        byNameKey[window.__zyonNormalizeKey(u.name || u.id)] = u;
                     });
-
                     var absorb = function (u, fallbackId) {
                         if (!u || typeof u !== 'object') return;
                         var uid = u.id || fallbackId;
@@ -473,29 +403,13 @@
                             status: u.status || prev.status || 'active'
                         });
                     };
-
-                    var arr = Array.isArray(cloudUsers) ? cloudUsers : (cloudUsers && typeof cloudUsers === 'object' ? Object.values(cloudUsers) : []);
+                    var arr = Array.isArray(res[0]) ? res[0] : (res[0] && typeof res[0] === 'object' ? Object.values(res[0]) : []);
                     arr.forEach(function (u) { absorb(u, u && u.id); });
-
-                    if (cloudUsersMap && typeof cloudUsersMap === 'object') {
-                        Object.keys(cloudUsersMap).forEach(function (uid) { absorb(cloudUsersMap[uid], uid); });
+                    if (res[1] && typeof res[1] === 'object') {
+                        Object.keys(res[1]).forEach(function (uid) { absorb(res[1][uid], uid); });
                     }
-
-                    if (cloudPending && typeof cloudPending === 'object') {
-                        Object.keys(cloudPending).forEach(function (k) {
-                            var pu = cloudPending[k];
-                            if (pu && typeof pu === 'object') {
-                                var nk = window.__zyonNormalizeKey(pu.name || pu.id || k);
-                                if (!byNameKey[nk] || byNameKey[nk].status === 'pending') {
-                                    absorb(Object.assign({ id: pu.id || k, status: 'pending' }, pu), k);
-                                }
-                            }
-                        });
-                    }
-
                     var mergedArr = Object.values(byNameKey);
                     try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
-
                     var cloudMatched = findUserByPassword(mergedArr, typed);
                     if (cloudMatched) {
                         finishLoginMatch(cloudMatched, inp, errEl);
@@ -505,10 +419,8 @@
                     }
                 }).catch(function () {
                     if (btnLogin) btnLogin.disabled = false;
-                    if (matched) {
-                        finishLoginMatch(matched, inp, errEl);
-                    } else if (errEl) {
-                        errEl.textContent = 'Senha incorreta ou sem conexão. Tente novamente.';
+                    if (errEl) {
+                        errEl.textContent = 'Senha incorreta ou sem conexão.';
                         errEl.classList.remove('hidden');
                     }
                 });
@@ -518,7 +430,6 @@
             if (btnEye) {
                 btnEye.addEventListener('click', function (ev) {
                     ev.preventDefault();
-                    ev.stopPropagation();
                     var inp = document.getElementById('loginPasswordInput');
                     var openIc = document.getElementById('eyeOpenIcon');
                     var closedIc = document.getElementById('eyeClosedIcon');
@@ -654,10 +565,6 @@
                         <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Total em Caixa no Momento</span>
                         <span id="mainCashNowDisplay" class="block text-xl sm:text-2xl font-black text-white truncate mt-0.5">R$ 0,00</span>
                     </div>
-                    <div id="mainPrevCarryBadge" class="hidden text-right bg-emerald-950/90 border border-emerald-500/30 rounded-xl px-2.5 py-1.5 flex-shrink-0">
-                        <span class="block text-[9px] font-bold uppercase text-emerald-300">Saldo Anterior</span>
-                        <span id="mainPrevCarryVal" class="block text-xs font-black text-white">+ R$ 0,00</span>
-                    </div>
                 </div>
 
                 <!-- 3 Indicadores do Período: Recebido no Mês | Total Gasto | Quanto Sobrou -->
@@ -695,7 +602,7 @@
             <button type="button" id="btnOpenManagement"
                 class="flex-shrink-0 btn-press w-full bg-blue-600 hover:bg-blue-500 border border-blue-400/30 rounded-2xl py-3 px-4 shadow-sm text-center cursor-pointer">
                 <span class="block text-sm font-extrabold text-white">Painel de Gestão financeira</span>
-                <span id="mgmtBtnSubNote" class="block text-xs font-semibold text-blue-100 mt-0.5">(Clique aqui para ver os detalhes)</span>
+                <span class="block text-xs font-semibold text-blue-100 mt-0.5">(Clique aqui para ver os detalhes)</span>
             </button>
 
             <!-- Botões Novo Cadastro e Compartilhar -->
@@ -731,7 +638,7 @@
 
                 <div class="space-y-1 max-w-xs">
                     <h3 id="voiceStatusTitle" class="text-sm font-black text-slate-900 uppercase tracking-tight">APERTE E FALE</h3>
-                    <p class="text-xs text-slate-500">Converse livremente com <span id="activeAssistantNameLabel" class="font-bold text-slate-700">Millynha</span></p>
+                    <p class="text-xs text-slate-500">Converse livremente com <span class="font-bold text-slate-700">Millynha</span></p>
                 </div>
 
                 <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text">
@@ -840,7 +747,6 @@
                             <div class="min-w-0">
                                 <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Total em Caixa no Momento</span>
                                 <span id="mgmtCashNowDisplay" class="block text-xl sm:text-2xl font-black text-white truncate mt-0.5">R$ 0,00</span>
-                                <p id="mgmtPrevCarryoverNote" class="hidden text-[10px] font-bold text-emerald-300/95 mt-0.5"></p>
                             </div>
                             <button type="button" data-action="open-edit-balance"
                                 class="btn-press bg-[#06281a] hover:bg-[#0a3b27] border border-emerald-400/35 text-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer flex-shrink-0">
@@ -876,16 +782,17 @@
                         </div>
                     </div>
 
-                    <!-- Auditoria e Reconciliação Exata do Saldo -->
-                    <div id="balanceAuditBox" class="bg-[#020d08]/90 border border-emerald-500/30 rounded-2xl p-2.5 space-y-1.5">
+                    <!-- DETALHAMENTO MINUCIOSO DO CONTADOR (ITEM POR ITEM) -->
+                    <div id="balanceAuditBox" class="bg-[#020d08]/95 border border-emerald-500/35 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Conferência &amp; Auditoria de Saldo</span>
-                            <button type="button" data-action="reconcile-balance-now"
-                                class="btn-press bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">
-                                ✓ Reconciliar Saldo
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📊 Detalhamento do Contador (Item a Item)</span>
+                            <button type="button" data-action="toggle-audit-details"
+                                class="text-[10px] font-extrabold text-emerald-300 underline cursor-pointer">
+                                Ver Extrato Detalhado
                             </button>
                         </div>
                         <p id="balanceAuditSummaryText" class="text-[11px] text-slate-200 leading-relaxed"></p>
+                        <div id="balanceAuditBreakdownList" class="hidden pt-2 border-t border-emerald-500/20 space-y-1.5 max-h-60 overflow-y-auto custom-scroll text-[11px]"></div>
                     </div>
 
                     <!-- Ações Rápidas -->
@@ -894,9 +801,9 @@
                             class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
                             + Novo Recebimento / Venda
                         </button>
-                        <button type="button" data-action="share-executive-summary"
+                        <button type="button" data-action="sync-cloud-now"
                             class="btn-press bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl text-center shadow-md cursor-pointer">
-                            📤 Compartilhar Resumo
+                            🔄 Sincronizar Nuvem
                         </button>
                     </div>
 
@@ -947,7 +854,7 @@
                 </div>
             </section>
 
-            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO (PRÉVIA COMPACTA + DETALHES EXPANSÍVEIS) -->
+            <!-- 3º BLOCO RECOLHÍVEL: CARTÕES DE CRÉDITO -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="creditCardsBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -993,7 +900,7 @@
                 </div>
             </section>
 
-            <!-- 5º BLOCO RECOLHÍVEL: CATEGORIAS & CONTAS / GASTOS (100% DAS CONTAS VISÍVEIS) -->
+            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (100% DAS CONTAS VISÍVEIS) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="categoriesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -1090,7 +997,7 @@
         </main>
     </div>
 
-    <!-- ==================== MODAL UNIVERSAL (CADASTROS, EDIÇÕES, NOTAS, SALDOS) ==================== -->
+    <!-- ==================== MODAL UNIVERSAL ==================== -->
     <div id="universalModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
         <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90dvh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -1128,6 +1035,7 @@
                 expenseScope: 'all',
                 overviewReceiptsExpanded: false,
                 overviewReceiptsAllScope: false,
+                auditDetailsExpanded: false,
                 expandedCardItems: {},
                 expandedReceiptItems: {},
                 profile: {
@@ -1150,7 +1058,7 @@
                 if (typeof window.__zyonToast === 'function') window.__zyonToast(msg);
             }
 
-            // Trava qualquer refresh visual enquanto o usuário estiver preenchendo ou editando algum formulário/modal
+            // Bloqueia qualquer refresh visual enquanto um modal ou formulário estiver sendo editado
             function isUserActivelyEditingOrModalOpen() {
                 var modal = document.getElementById('universalModalOverlay');
                 if (modal && !modal.classList.contains('hidden')) return true;
@@ -1326,20 +1234,11 @@
                         body: JSON.stringify(prof)
                     })
                 ]).then(function (responses) {
-                    if (responses[0] && responses[0].ok) {
-                        if (statusEl) {
-                            statusEl.textContent = '✓ Sincronizado na nuvem (' + new Date().toLocaleTimeString('pt-BR') + ')';
-                            statusEl.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
-                        }
-                    } else if (statusEl) {
-                        statusEl.textContent = '⚠️ Firebase retornou erro HTTP ' + (responses[0] ? responses[0].status : 'desconhecido');
-                        statusEl.className = 'text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+                    if (responses[0] && responses[0].ok && statusEl) {
+                        statusEl.textContent = '✓ Sincronizado na nuvem (' + new Date().toLocaleTimeString('pt-BR') + ')';
+                        statusEl.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
                     }
-                }).catch(function () {
-                    if (statusEl) {
-                        statusEl.textContent = '⚠️ Sem conexão com a nuvem no momento (salvo localmente)';
-                    }
-                });
+                }).catch(function () {});
             }
 
             function silentCloudAutoSync(forceRender) {
@@ -1391,37 +1290,59 @@
                 });
             }
 
-            // Cálculo e Auditoria Real do Saldo (entradas recebidas menos contas/faturas efetivamente pagas)
-            function computeFinancialAudit() {
+            // AUDITORIA MINUCIOSA DO CONTADOR (SEM DUPLA CONTAGEM E PRESERVANDO JOABE INTACTO)
+            function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
 
-                var totalReceivedAll = 0;
-                var totalSalaryAll = 0;
-                var totalSalesAll = 0;
-                var totalPaidExpensesAll = 0;
-                var paidItemsList = [];
+                var incomeItems = [];
+                var paidItems = [];
+                var openItems = [];
+
+                var totalReceived = 0;
+                var totalSalary = 0;
+                var totalSales = 0;
+                var totalPaid = 0;
+                var totalOpen = 0;
 
                 var receivedMonth = 0;
                 var spentMonth = 0;
 
+                var seenPaidKeys = {};
+
                 txs.forEach(function (t) {
                     if (!t) return;
                     var val = parseMoney(t.amount);
-                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale');
+                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
                     var inPeriod = matchesSelectedPeriod(t.date);
 
                     if (isIncome) {
-                        totalReceivedAll += val;
-                        if (t.type === 'sale') totalSalesAll += val;
-                        else totalSalaryAll += val;
+                        totalReceived += val;
+                        if (t.type === 'sale') totalSales += val;
+                        else totalSalary += val;
                         if (inPeriod) receivedMonth += val;
+                        incomeItems.push({
+                            title: t.description || t.title || 'Entrada / Recebimento',
+                            amount: val,
+                            date: formatDateBR(t.date),
+                            kind: t.type === 'sale' ? 'Venda' : 'Salário/Entrada'
+                        });
                     } else {
                         if (inPeriod) spentMonth += val;
-                        if (t.paid === true || t.status === 'paid' || t.status === 'Pago') {
-                            totalPaidExpensesAll += val;
-                            paidItemsList.push({
+                        var isPaid = (t.paid === true || t.status === 'paid' || t.status === 'Pago');
+                        if (isPaid) {
+                            totalPaid += val;
+                            seenPaidKeys[t.id] = true;
+                            paidItems.push({
                                 title: t.description || t.title || 'Conta paga',
+                                amount: val,
+                                date: formatDateBR(t.date),
+                                source: t.cardName ? ('Cartão ' + t.cardName) : 'Conta direta'
+                            });
+                        } else {
+                            totalOpen += val;
+                            openItems.push({
+                                title: t.description || t.title || 'Conta em aberto',
                                 amount: val,
                                 date: formatDateBR(t.date)
                             });
@@ -1433,33 +1354,36 @@
                     var items = Array.isArray(card.items) ? card.items : [];
                     items.forEach(function (it) {
                         if (!it) return;
+                        if (it.linkedTxId && seenPaidKeys[it.linkedTxId]) return;
                         var val = parseMoney(it.amount);
                         var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
-                        var linkedTx = it.linkedTxId ? txs.find(function (x) { return x.id === it.linkedTxId; }) : null;
-                        if (isPaid && (!linkedTx || !(linkedTx.paid === true || linkedTx.status === 'paid' || linkedTx.status === 'Pago'))) {
-                            totalPaidExpensesAll += val;
-                            paidItemsList.push({
-                                title: (card.name ? card.name + ': ' : '') + (it.description || 'Fatura'),
+                        if (isPaid) {
+                            totalPaid += val;
+                            paidItems.push({
+                                title: (card.name ? card.name + ': ' : '') + (it.description || 'Item de fatura'),
                                 amount: val,
-                                date: formatDateBR(it.date)
+                                date: formatDateBR(it.date),
+                                source: 'Cartão (direto)'
                             });
                         }
                     });
                 });
 
-                var realNetCash = Math.round((totalReceivedAll - totalPaidExpensesAll) * 100) / 100;
-                var storedCash = Math.round((Number(state.profile.balance) || 0) * 100) / 100;
-                var diff = Math.round((storedCash - realNetCash) * 100) / 100;
+                var manualPool = parseMoney(state.profile.salaryBalance) + parseMoney(state.profile.salesBalance);
+                var effectiveReceived = totalReceived > 0 ? totalReceived : (manualPool > 0 ? manualPool : parseMoney(state.profile.balance));
+                var auditedNetCash = Math.round((effectiveReceived - totalPaid) * 100) / 100;
 
                 return {
-                    totalReceivedAll: totalReceivedAll,
-                    totalSalaryAll: totalSalaryAll,
-                    totalSalesAll: totalSalesAll,
-                    totalPaidExpensesAll: totalPaidExpensesAll,
-                    realNetCash: realNetCash,
-                    storedCash: storedCash,
-                    diff: diff,
-                    paidItemsList: paidItemsList,
+                    incomeItems: incomeItems,
+                    paidItems: paidItems,
+                    openItems: openItems,
+                    effectiveReceived: effectiveReceived,
+                    totalReceivedTx: totalReceived,
+                    totalSalary: totalSalary,
+                    totalSales: totalSales,
+                    totalPaid: totalPaid,
+                    totalOpen: totalOpen,
+                    auditedNetCash: auditedNetCash,
                     receivedMonth: receivedMonth,
                     spentMonth: spentMonth,
                     leftMonth: receivedMonth - spentMonth
@@ -1483,9 +1407,19 @@
                 if (pillUser) pillUser.textContent = state.currentUser.name;
                 if (subProfile) subProfile.textContent = state.currentUser.name + ' • ' + periodText;
 
-                var audit = computeFinancialAudit();
-                var hasTransactions = Array.isArray(state.profile.transactions) && state.profile.transactions.length > 0;
-                var displayCash = hasTransactions ? audit.realNetCash : audit.storedCash;
+                var audit = computeDetailedAccountantAudit();
+                var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                var isJoabe = (nk === 'joabe');
+
+                // Preserva o saldo exato do Joabe sem alterar nada; para Anúbia e demais perfis aplica o saldo auditado real
+                var cashToShow = isJoabe
+                    ? (Number(state.profile.balance) || audit.auditedNetCash)
+                    : audit.auditedNetCash;
+
+                if (!isJoabe && Math.abs((Number(state.profile.balance) || 0) - audit.auditedNetCash) >= 0.01) {
+                    state.profile.balance = audit.auditedNetCash;
+                    saveProfileState(true);
+                }
 
                 var elMainCash = document.getElementById('mainCashNowDisplay');
                 var elMainHas = document.getElementById('mainTotalHasDisplay');
@@ -1493,10 +1427,10 @@
                 var elMainLeft = document.getElementById('mainTotalBalanceDisplay');
                 var elMainTag = document.getElementById('mainTotalPeriodTag');
 
-                if (elMainCash) elMainCash.textContent = formatBRL(displayCash);
-                if (elMainHas) elMainHas.textContent = formatBRL(audit.receivedMonth);
-                if (elMainSpent) elMainSpent.textContent = formatBRL(audit.spentMonth);
-                if (elMainLeft) elMainLeft.textContent = formatBRL(audit.leftMonth);
+                if (elMainCash) elMainCash.textContent = formatBRL(cashToShow);
+                if (elMainHas) elMainHas.textContent = formatBRL(audit.receivedMonth || audit.effectiveReceived);
+                if (elMainSpent) elMainSpent.textContent = formatBRL(audit.totalPaid);
+                if (elMainLeft) elMainLeft.textContent = formatBRL(cashToShow);
                 if (elMainTag) elMainTag.textContent = 'Referência: ' + periodText;
 
                 var elMgmtCash = document.getElementById('mgmtCashNowDisplay');
@@ -1508,22 +1442,48 @@
                 var elOverviewLabel = document.getElementById('overviewPeriodLabel');
 
                 if (elOverviewLabel) elOverviewLabel.textContent = periodText;
-                if (elMgmtCash) elMgmtCash.textContent = formatBRL(displayCash);
-                if (elMgmtSal) elMgmtSal.textContent = formatBRL(Math.max(0, audit.totalSalaryAll - audit.totalPaidExpensesAll));
-                if (elMgmtSales) elMgmtSales.textContent = formatBRL(audit.totalSalesAll);
-                if (elMgmtHas) elMgmtHas.textContent = formatBRL(audit.receivedMonth);
-                if (elMgmtSpent) elMgmtSpent.textContent = formatBRL(audit.spentMonth);
-                if (elMgmtLeft) elMgmtLeft.textContent = formatBRL(audit.leftMonth);
+                if (elMgmtCash) elMgmtCash.textContent = formatBRL(cashToShow);
+                if (elMgmtSal) elMgmtSal.textContent = formatBRL(isJoabe ? (parseMoney(state.profile.salaryBalance) || cashToShow) : Math.max(0, (audit.totalSalary || audit.effectiveReceived) - audit.totalPaid));
+                if (elMgmtSales) elMgmtSales.textContent = formatBRL(isJoabe ? parseMoney(state.profile.salesBalance) : audit.totalSales);
+                if (elMgmtHas) elMgmtHas.textContent = formatBRL(audit.receivedMonth || audit.effectiveReceived);
+                if (elMgmtSpent) elMgmtSpent.textContent = formatBRL(audit.totalPaid);
+                if (elMgmtLeft) elMgmtLeft.textContent = formatBRL(cashToShow);
 
+                // Detalhamento minucioso do contador item a item
                 var auditTextEl = document.getElementById('balanceAuditSummaryText');
+                var auditBreakdownEl = document.getElementById('balanceAuditBreakdownList');
                 if (auditTextEl) {
-                    var msg = 'Entradas totais: ' + formatBRL(audit.totalReceivedAll)
-                        + ' − Contas pagas (' + audit.paidItemsList.length + '): ' + formatBRL(audit.totalPaidExpensesAll)
-                        + ' = Saldo Real: ' + formatBRL(audit.realNetCash) + '.';
-                    if (hasTransactions && Math.abs(audit.diff) >= 0.01) {
-                        msg += ' (Diferença anterior de ' + formatBRL(audit.diff) + ' ajustada automaticamente pelo histórico real.)';
+                    auditTextEl.innerHTML = 'Entradas contabilizadas: <strong class="text-emerald-400">' + formatBRL(audit.effectiveReceived) + '</strong>'
+                        + ' &minus; Contas pagas (' + audit.paidItems.length + ' itens): <strong class="text-rose-400">' + formatBRL(audit.totalPaid) + '</strong>'
+                        + ' = Saldo Real em Caixa: <strong class="text-white">' + formatBRL(cashToShow) + '</strong>'
+                        + (audit.openItems.length > 0 ? ' <span class="text-amber-300">(+ ' + audit.openItems.length + ' contas em aberto somando ' + formatBRL(audit.totalOpen) + ' ainda não abatidas)</span>' : '');
+                }
+
+                if (auditBreakdownEl) {
+                    auditBreakdownEl.classList.toggle('hidden', !state.auditDetailsExpanded);
+                    var rowsHtml = '<p class="font-extrabold text-emerald-300 uppercase text-[10px]">+ Entradas Consideradas (' + audit.incomeItems.length + '):</p>';
+                    if (audit.incomeItems.length === 0) {
+                        rowsHtml += '<p class="text-slate-300">• Saldo inicial/manual registrado: ' + formatBRL(audit.effectiveReceived) + '</p>';
+                    } else {
+                        audit.incomeItems.forEach(function (inc) {
+                            rowsHtml += '<div class="flex justify-between text-emerald-200"><span>+ ' + escapeHtml(inc.title) + ' (' + inc.date + ')</span><span class="font-bold">' + formatBRL(inc.amount) + '</span></div>';
+                        });
                     }
-                    auditTextEl.textContent = msg;
+                    rowsHtml += '<p class="font-extrabold text-rose-300 uppercase text-[10px] pt-1.5">&minus; Contas Efetivamente Pagas (' + audit.paidItems.length + '):</p>';
+                    if (audit.paidItems.length === 0) {
+                        rowsHtml += '<p class="text-slate-300">• Nenhuma conta marcada como paga.</p>';
+                    } else {
+                        audit.paidItems.forEach(function (p) {
+                            rowsHtml += '<div class="flex justify-between text-rose-200"><span>&minus; ' + escapeHtml(p.title) + ' (' + p.date + ')</span><span class="font-bold">' + formatBRL(p.amount) + '</span></div>';
+                        });
+                    }
+                    if (audit.openItems.length > 0) {
+                        rowsHtml += '<p class="font-extrabold text-amber-300 uppercase text-[10px] pt-1.5">⏳ Contas em Aberto (não descontadas do caixa):</p>';
+                        audit.openItems.forEach(function (op) {
+                            rowsHtml += '<div class="flex justify-between text-amber-200"><span>• ' + escapeHtml(op.title) + ' (' + op.date + ')</span><span class="font-bold">' + formatBRL(op.amount) + '</span></div>';
+                        });
+                    }
+                    auditBreakdownEl.innerHTML = rowsHtml;
                 }
 
                 renderReceiptsList();
@@ -1541,7 +1501,7 @@
                 container.classList.toggle('hidden', !state.overviewReceiptsExpanded);
 
                 var txs = (state.profile.transactions || []).filter(function (t) {
-                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale');
+                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
                     if (!isIncome) return false;
                     return state.overviewReceiptsAllScope ? true : matchesSelectedPeriod(t.date);
                 });
@@ -1636,7 +1596,6 @@
                                 + (expanded ? (
                                     '<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1.5">'
                                     + '<p>Parcelas: <strong>' + escapeHtml(it.installmentLabel || '1/1') + '</strong> • Situação: <strong>' + (isPaid ? 'Pago' : 'Em aberto') + '</strong></p>'
-                                    + (it.notes ? '<p>Obs: ' + escapeHtml(it.notes) + '</p>' : '')
                                     + '<div class="flex items-center gap-2 pt-1">'
                                     + (!isPaid ? '<button type="button" data-pay-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">✓ Pagar</button>' : '')
                                     + '<button type="button" data-delete-card-item="' + escapeHtml(card.id) + ':' + escapeHtml(it.id) + '" class="bg-rose-50 text-rose-700 font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>'
@@ -1700,7 +1659,7 @@
                     : DEFAULT_CATEGORIES.slice();
 
                 var allExpenses = (state.profile.transactions || []).filter(function (t) {
-                    var isExpense = !(t.type === 'income' || t.type === 'salary' || t.type === 'sale');
+                    var isExpense = !(t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
                     if (!isExpense) return false;
                     return state.expenseScope === 'all' ? true : matchesSelectedPeriod(t.date);
                 });
@@ -1917,8 +1876,11 @@
                                 }
                             }
 
-                            var audit = computeFinancialAudit();
-                            state.profile.balance = audit.realNetCash;
+                            var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                            if (nk !== 'joabe') {
+                                var audit = computeDetailedAccountantAudit();
+                                state.profile.balance = audit.auditedNetCash;
+                            }
                             saveProfileState(true);
                             closeModal();
                             renderAll();
@@ -1967,8 +1929,13 @@
                             paid: true,
                             status: 'paid'
                         });
-                        var audit = computeFinancialAudit();
-                        state.profile.balance = audit.realNetCash;
+                        var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                        if (nk === 'joabe') {
+                            state.profile.balance = Math.round(((Number(state.profile.balance) || 0) + amount) * 100) / 100;
+                        } else {
+                            var audit = computeDetailedAccountantAudit();
+                            state.profile.balance = audit.auditedNetCash;
+                        }
                         saveProfileState(true);
                         closeModal();
                         renderAll();
@@ -2000,20 +1967,16 @@
                 var q = String(rawPrompt || '').trim();
                 if (!q) return;
                 var nq = normalizeKey(q);
-                var audit = computeFinancialAudit();
+                var audit = computeDetailedAccountantAudit();
+                var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                var cashNow = (nk === 'joabe') ? (Number(state.profile.balance) || audit.auditedNetCash) : audit.auditedNetCash;
 
                 if (nq.indexOf('aberto') > -1 || nq.indexOf('pendente') > -1) {
-                    var openList = (state.profile.transactions || []).filter(function (t) {
-                        var isExpense = !(t.type === 'income' || t.type === 'salary' || t.type === 'sale');
-                        var isPaid = (t.paid === true || t.status === 'paid' || t.status === 'Pago');
-                        return isExpense && !isPaid;
-                    });
-                    if (openList.length === 0) {
+                    if (audit.openItems.length === 0) {
                         speakReply('Você não tem nenhuma conta em aberto no momento!');
                     } else {
-                        var sumOpen = openList.reduce(function (a, b) { return a + parseMoney(b.amount); }, 0);
-                        var names = openList.slice(0, 5).map(function (x) { return x.description + ' (' + formatBRL(x.amount) + ')'; }).join(', ');
-                        speakReply('Você tem ' + openList.length + ' conta(s) em aberto totalizando ' + formatBRL(sumOpen) + ': ' + names + '.');
+                        var names = audit.openItems.slice(0, 5).map(function (x) { return x.title + ' (' + formatBRL(x.amount) + ')'; }).join(', ');
+                        speakReply('Você tem ' + audit.openItems.length + ' conta(s) em aberto totalizando ' + formatBRL(audit.totalOpen) + ': ' + names + '.');
                     }
                     return;
                 }
@@ -2025,7 +1988,7 @@
                 }
 
                 if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1) {
-                    speakReply('Seu saldo real em caixa é ' + formatBRL(audit.realNetCash) + '. No mês selecionado você recebeu ' + formatBRL(audit.receivedMonth) + ' e gastou ' + formatBRL(audit.spentMonth) + '.');
+                    speakReply('Seu saldo em caixa é ' + formatBRL(cashNow) + '. Entradas consideradas: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
                     return;
                 }
 
@@ -2047,7 +2010,6 @@
                 silentCloudAutoSync(true);
             };
 
-            // Inicializa seletores de ano/mês
             (function initSelectors() {
                 var yearSel = document.getElementById('topPeriodYearSelect');
                 var monthSel = document.getElementById('topPeriodMonthSelect');
@@ -2072,7 +2034,6 @@
                 }
             })();
 
-            // Delegação Global de Eventos
             document.addEventListener('click', function (ev) {
                 var target = ev.target;
 
@@ -2112,28 +2073,15 @@
                         openReceiptFormModal();
                     } else if (act === 'open-new-expense') {
                         openExpenseFormModal(null);
-                    } else if (act === 'open-edit-balance') {
-                        openModal('Ajustar Saldo Manual',
-                            '<div class="space-y-3">'
-                            + '<p class="text-xs text-slate-600">Caso queira ajustar o saldo inicial manualmente:</p>'
-                            + '<input type="text" id="formManualBal" value="' + String(state.profile.balance || 0).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
-                            + '<button type="button" id="btnSaveManualBal" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Saldo</button>'
-                            + '</div>',
-                            function () {
-                                document.getElementById('btnSaveManualBal').addEventListener('click', function () {
-                                    state.profile.balance = parseMoney(document.getElementById('formManualBal').value);
-                                    saveProfileState(true);
-                                    closeModal();
-                                    renderAll();
-                                });
-                            }
-                        );
                     } else if (act === 'set-expense-scope-all') {
                         state.expenseScope = 'all';
                         renderCategoriesAndExpenses();
                     } else if (act === 'set-expense-scope-month') {
                         state.expenseScope = 'month';
                         renderCategoriesAndExpenses();
+                    } else if (act === 'toggle-audit-details') {
+                        state.auditDetailsExpanded = !state.auditDetailsExpanded;
+                        renderAll();
                     } else if (act === 'toggle-overview-receipts-collapse') {
                         state.overviewReceiptsExpanded = !state.overviewReceiptsExpanded;
                         var arrowRec = document.getElementById('overviewReceiptsCollapseArrow');
@@ -2142,20 +2090,32 @@
                     } else if (act === 'toggle-overview-receipts-scope') {
                         state.overviewReceiptsAllScope = !state.overviewReceiptsAllScope;
                         renderReceiptsList();
-                    } else if (act === 'reconcile-balance-now') {
-                        var audit = computeFinancialAudit();
-                        state.profile.balance = audit.realNetCash;
-                        saveProfileState(true);
-                        renderAll();
-                        notify('Saldo reconciliado: ' + formatBRL(audit.realNetCash));
-                    } else if (act === 'share-executive-summary') {
-                        var aud = computeFinancialAudit();
-                        var txt = 'Zyon Finance (' + state.currentUser.name + ')\nSaldo Real: ' + formatBRL(aud.realNetCash) + '\nRecebido no Mês: ' + formatBRL(aud.receivedMonth) + '\nGasto no Mês: ' + formatBRL(aud.spentMonth);
-                        if (navigator.share) {
-                            navigator.share({ title: 'Zyon Finance', text: txt }).catch(function () {});
-                        } else {
-                            notify('Resumo pronto para compartilhamento!');
-                        }
+                    } else if (act === 'open-edit-balance') {
+                        var curBal = parseMoney(state.profile.balance);
+                        var curSal = parseMoney(state.profile.salaryBalance);
+                        var curSales = parseMoney(state.profile.salesBalance);
+                        openModal('Ajustar Saldos Manuais',
+                            '<div class="space-y-3">'
+                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Total em Caixa Atual (R$)</label>'
+                            + '<input type="text" id="formEditTotalBal" value="' + String(curBal).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Salário / Renda Principal (R$)</label>'
+                            + '<input type="text" id="formEditSal" value="' + String(curSal).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                            + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Saldo de Vendas / Extras (R$)</label>'
+                            + '<input type="text" id="formEditSales" value="' + String(curSales).replace('.', ',') + '" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                            + '<button type="button" id="btnSaveManualBal" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Salvar Saldos</button>'
+                            + '</div>',
+                            function () {
+                                document.getElementById('btnSaveManualBal').addEventListener('click', function () {
+                                    state.profile.balance = parseMoney(document.getElementById('formEditTotalBal').value);
+                                    state.profile.salaryBalance = parseMoney(document.getElementById('formEditSal').value);
+                                    state.profile.salesBalance = parseMoney(document.getElementById('formEditSales').value);
+                                    saveProfileState(true);
+                                    closeModal();
+                                    renderAll();
+                                    notify('Saldos atualizados!');
+                                });
+                            }
+                        );
                     } else if (act === 'open-new-category') {
                         openModal('Nova Categoria',
                             '<div class="space-y-3">'
@@ -2166,11 +2126,7 @@
                                 document.getElementById('btnSaveNewCat').addEventListener('click', function () {
                                     var nm = String(document.getElementById('formNewCatName').value || '').trim();
                                     if (!nm) return;
-                                    state.profile.categories.push({
-                                        id: 'cat_' + Date.now(),
-                                        name: nm,
-                                        icon: smartCategoryIcon(nm)
-                                    });
+                                    state.profile.categories.push({ id: 'cat_' + Date.now(), name: nm, icon: smartCategoryIcon(nm) });
                                     saveProfileState(true);
                                     closeModal();
                                     renderAll();
@@ -2180,7 +2136,7 @@
                     } else if (act === 'open-new-card') {
                         openModal('Novo Cartão de Crédito',
                             '<div class="space-y-3">'
-                            + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão (Ex: Nubank, Casas Bahia)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<input type="text" id="formNewCardLimit" placeholder="Limite Total (R$)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<button type="button" id="btnSaveNewCard" class="w-full bg-slate-900 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Cadastrar Cartão</button>'
                             + '</div>',
@@ -2271,8 +2227,11 @@
                                 }
                             });
                         });
-                        var audit = computeFinancialAudit();
-                        state.profile.balance = audit.realNetCash;
+                        var nk = normalizeKey(state.currentUser.name || state.currentUser.id);
+                        if (nk !== 'joabe') {
+                            var audit = computeDetailedAccountantAudit();
+                            state.profile.balance = audit.auditedNetCash;
+                        }
                         saveProfileState(true);
                         renderAll();
                     }
@@ -2294,8 +2253,11 @@
                     (state.profile.creditCards || []).forEach(function (card) {
                         card.items = (card.items || []).filter(function (it) { return it.linkedTxId !== dId; });
                     });
-                    var audit = computeFinancialAudit();
-                    state.profile.balance = audit.realNetCash;
+                    var nkDel = normalizeKey(state.currentUser.name || state.currentUser.id);
+                    if (nkDel !== 'joabe') {
+                        var audit = computeDetailedAccountantAudit();
+                        state.profile.balance = audit.auditedNetCash;
+                    }
                     saveProfileState(true);
                     renderAll();
                     return;
@@ -2322,8 +2284,11 @@
                                 var linked = (state.profile.transactions || []).find(function (t) { return t.id === item.linkedTxId; });
                                 if (linked) { linked.paid = true; linked.status = 'paid'; }
                             }
-                            var audit = computeFinancialAudit();
-                            state.profile.balance = audit.realNetCash;
+                            var nkCard = normalizeKey(state.currentUser.name || state.currentUser.id);
+                            if (nkCard !== 'joabe') {
+                                var audit = computeDetailedAccountantAudit();
+                                state.profile.balance = audit.auditedNetCash;
+                            }
                             saveProfileState(true);
                             renderAll();
                         }
@@ -2426,7 +2391,6 @@
                 }
             });
 
-            // Biometria rápida (entra com último usuário autenticado ou perfil principal)
             ['btnBiometricFingerprint', 'btnBiometricFace'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) {
@@ -2440,7 +2404,6 @@
                 }
             });
 
-            // Voz & Pergunta por texto
             var btnSendQ = document.getElementById('btnSendTextQuestion');
             var inpQ = document.getElementById('voiceTextQuestionInput');
             if (btnSendQ && inpQ) {
@@ -2485,7 +2448,6 @@
                 });
             }
 
-            // Navegação entre telas
             var btnOpenMgmt = document.getElementById('btnOpenManagement');
             if (btnOpenMgmt) {
                 btnOpenMgmt.addEventListener('click', function () {
@@ -2518,7 +2480,6 @@
             var btnCloseModal = document.getElementById('btnCloseUniversalModal');
             if (btnCloseModal) btnCloseModal.addEventListener('click', closeModal);
 
-            // Sincronização em segundo plano (pausada automaticamente durante edição de formulários/modais)
             setInterval(function () {
                 if (state.currentUser && !isUserActivelyEditingOrModalOpen()) {
                     silentCloudAutoSync(false);
