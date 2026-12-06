@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -104,7 +105,7 @@
 </head>
 <body class="app-surface-bg text-slate-900 select-none">
 
-    <!-- ==================== TOAST NÃO BLOQUEANTE ==================== -->
+    <!-- ==================== NOTIFICAÇÃO NÃO BLOQUEANTE ==================== -->
     <div id="zyonToastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] sm:max-w-md bg-[#03150d] border border-emerald-400/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-extrabold">
         <span class="text-emerald-400 text-base">●</span>
         <span id="zyonToastMessage" class="leading-snug">Operação concluída</span>
@@ -277,7 +278,7 @@
                 return Object.keys(byNameKey).map(function (k) { return byNameKey[k]; });
             };
 
-            // Pré-sincronização invisível bilateral ao abrir o app
+            // Pré-sincronização invisível bilateral ao abrir o app (lê todas as árvores e nunca envia estado vazio)
             (function preBootInvisibleCloudSync() {
                 var dbBase = FIREBASE_DADOS_URL;
                 fetch(dbBase + '.json?t=' + Date.now())
@@ -782,7 +783,7 @@
                         </div>
                     </div>
 
-                    <!-- DETALHAMENTO DO CONTADOR (ITEM A ITEM - UNIFORME PARA TODOS) -->
+                    <!-- CONFERÊNCIA DO CONTADOR (ITEM A ITEM) -->
                     <div id="balanceAuditBox" class="bg-[#020d08]/95 border border-emerald-500/35 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📊 Conferência do Contador (Item a Item)</span>
@@ -890,7 +891,7 @@
                 </div>
             </section>
 
-            <!-- 4º BLOCO RECOLHÍVEL: VENDAS & ENTRADAS EXTRAS (COM RASTREABILIDADE DE CARTÃO E PARCELAS) -->
+            <!-- 4º BLOCO RECOLHÍVEL: VENDAS & ENTRADAS EXTRAS -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="salesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -913,7 +914,7 @@
                 </div>
             </section>
 
-            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (VISÃO POR RESUMO DE CATEGORIA + DETALHAMENTO SOB DEMANDA) -->
+            <!-- 5º BLOCO RECOLHÍVEL: GASTOS & CATEGORIAS (VISÃO POR RESUMO + DETALHAR SOB DEMANDA) -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <button type="button" data-collapse-target="categoriesSectionBody" class="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer">
@@ -982,7 +983,7 @@
                 </div>
             </section>
 
-            <!-- 7º BLOCO RECOLHÍVEL: PAINEL DO ADMINISTRADOR & BACKUP -->
+            <!-- 7º BLOCO RECOLHÍVEL: SINCRONIZAÇÃO NUVEM & BACKUP -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminSectionBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0">
@@ -1051,12 +1052,12 @@
                 periodMonth: String(new Date().getMonth() + 1).padStart(2, '0'),
                 periodYear: String(new Date().getFullYear()),
                 privacyMasked: false,
-                expenseScope: 'month',     // Padrão: Mês Selecionado (parcela 2/2 aparece só no próximo mês)
-                cardsScope: 'month',       // Padrão: Fatura do Mês Selecionado
+                expenseScope: 'month',
+                cardsScope: 'month',
                 overviewReceiptsExpanded: false,
                 overviewReceiptsAllScope: false,
                 auditDetailsExpanded: false,
-                expandedCategories: {},    // Visão por resumo de categoria por padrão; expande sob demanda
+                expandedCategories: {},
                 expandedCardItems: {},
                 expandedReceiptItems: {},
                 expandedSaleItems: {},
@@ -1213,7 +1214,7 @@
                 return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || categoriesList[0];
             }
 
-            // Hidratação retrocompatível de categorias, cartões, vendas e rastreabilidade bidirecional
+            // Hidratação retrocompatível completa (categorias, cartões, vendas, notas e rastreabilidade bidirecional)
             function hydrateProfileData(prof) {
                 if (!prof || typeof prof !== 'object') return prof;
 
@@ -1291,7 +1292,7 @@
                     };
                 });
 
-                // Sincroniza transações (despesas ou vendas vinculadas a cartão) para dentro do cartão correspondente
+                // Sincroniza transações vinculadas a cartão para dentro do cartão correspondente
                 txs.forEach(function (t) {
                     if (!t || typeof t !== 'object') return;
                     var cardRefName = String(t.cardName || t.cartao || (t.paymentMethod === 'credit_card' ? (t.card || 'Cartão de Crédito') : '')).trim();
@@ -1389,27 +1390,42 @@
                 return hydrateProfileData(merged);
             }
 
+            // Varredura completa de todas as chaves do localStorage para o usuário atual (resgata chaves antigas/legadas)
             function loadLocalProfile(user) {
                 var nk = normalizeKey(user.name || user.id);
+                var uid = normalizeKey(user.id || nk);
                 var base = getDefaultProfileForUser(user);
                 var candidates = [];
+
                 try {
-                    var byName = window.localStorage.getItem('af_profile_name_' + nk);
-                    if (byName) candidates.push(JSON.parse(byName));
-                } catch (e) {}
-                try {
-                    var byId = window.localStorage.getItem('af_profile_' + user.id);
-                    if (byId) candidates.push(JSON.parse(byId));
+                    for (var i = 0; i < window.localStorage.length; i++) {
+                        var k = window.localStorage.key(i);
+                        if (!k) continue;
+                        var kl = k.toLowerCase();
+                        if (kl === ('af_profile_name_' + nk)
+                            || kl === ('af_profile_' + uid)
+                            || kl === ('af_profile_' + String(user.id || '').toLowerCase())
+                            || (kl.indexOf('profile') > -1 && (kl.indexOf(nk) > -1 || kl.indexOf(uid) > -1))) {
+                            var rawVal = window.localStorage.getItem(k);
+                            if (rawVal) {
+                                var parsed = JSON.parse(rawVal);
+                                if (parsed && typeof parsed === 'object') candidates.push(parsed);
+                            }
+                        }
+                    }
                 } catch (e) {}
 
                 var best = base;
-                var bestMs = 0;
+                var bestScore = -1;
                 candidates.forEach(function (c) {
-                    if (!c || typeof c !== 'object') return;
                     var ms = c.updatedAt ? Date.parse(c.updatedAt) : 1;
                     if (isNaN(ms)) ms = 1;
-                    if (ms >= bestMs) {
-                        bestMs = ms;
+                    var itemCount = (Array.isArray(c.transactions) ? c.transactions.length : 0)
+                        + (Array.isArray(c.creditCards) ? c.creditCards.length : 0)
+                        + (Array.isArray(c.notas) ? c.notas.length : 0);
+                    var score = ms + (itemCount > 0 ? 1000 : 0);
+                    if (score >= bestScore) {
+                        bestScore = score;
                         best = mergeProfileData(base, c);
                     }
                 });
@@ -1471,9 +1487,10 @@
 
                 Promise.all([
                     fetch(DB_URL + '/perfis_por_nome/' + nk + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(DB_URL + '/perfis/' + pid + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    fetch(DB_URL + '/perfis/' + pid + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(DB_URL + '/backups_perfis/' + nk + '.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
                 ]).then(function (res) {
-                    var cloudCandidates = [res[0], res[1]].filter(function (x) { return x && typeof x === 'object'; });
+                    var cloudCandidates = [res[0], res[1], res[2]].filter(function (x) { return x && typeof x === 'object'; });
                     var newestCloud = null;
                     var newestCloudMs = 0;
 
@@ -1513,7 +1530,8 @@
                 });
             }
 
-            // AUDITORIA FIEL E UNIFORME DO CONTADOR PARA TODOS OS USUÁRIOS
+            // AUDITORIA EXATA DO CONTADOR: (Base Inicial/Manual + Entradas Recebidas em Caixa) - Despesas Efetivamente Pagas
+            // Vendas no cartão ainda não recebidas NÃO inflam o Total em Caixa!
             function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
@@ -1540,7 +1558,6 @@
                     var inPeriod = matchesSelectedPeriod(t.date);
 
                     if (isIncome) {
-                        // Se foi venda parcelada no cartão, considera no caixa apenas as parcelas já recebidas/pagas
                         var isCardSaleUnpaid = (t.type === 'sale' && t.cardId && !(t.paid === true || t.status === 'paid' || t.status === 'Pago'));
                         if (!isCardSaleUnpaid) {
                             totalReceivedTx += val;
@@ -1581,7 +1598,7 @@
                     var items = Array.isArray(card.items) ? card.items : [];
                     items.forEach(function (it) {
                         if (!it) return;
-                        if (it.linkedSaleId) return; // Vendas no cartão são entradas, não despesas
+                        if (it.linkedSaleId) return;
                         if (it.linkedTxId && seenPaidKeys[it.linkedTxId]) return;
                         var val = parseMoney(it.amount);
                         var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
@@ -1680,7 +1697,6 @@
                 if (elMgmtSpent) elMgmtSpent.textContent = formatBRL(audit.spentMonth);
                 if (elMgmtLeft) elMgmtLeft.textContent = formatBRL(cashToShow);
 
-                // Detalhamento minucioso do contador item a item
                 var auditTextEl = document.getElementById('balanceAuditSummaryText');
                 var auditBreakdownEl = document.getElementById('balanceAuditBreakdownList');
                 var btnToggleAudit = document.getElementById('btnToggleAuditDetails');
@@ -1688,7 +1704,7 @@
                     btnToggleAudit.textContent = state.auditDetailsExpanded ? 'Ocultar Extrato' : 'Ver Extrato Detalhado';
                 }
                 if (auditTextEl) {
-                    auditTextEl.innerHTML = 'Entradas contabilizadas: <strong class="text-emerald-400">' + formatBRL(audit.effectiveReceived) + '</strong>'
+                    auditTextEl.innerHTML = 'Entradas em caixa: <strong class="text-emerald-400">' + formatBRL(audit.effectiveReceived) + '</strong>'
                         + ' &minus; Contas pagas (' + audit.paidItems.length + ' itens): <strong class="text-rose-400">' + formatBRL(audit.totalPaid) + '</strong>'
                         + ' = Saldo Real em Caixa: <strong class="text-white">' + formatBRL(cashToShow) + '</strong>'
                         + (audit.openItemsMonth.length > 0 ? ' <span class="text-amber-300">(+ ' + audit.openItemsMonth.length + ' contas em aberto neste mês somando ' + formatBRL(audit.totalOpenMonth) + ')</span>' : '');
@@ -1696,7 +1712,7 @@
 
                 if (auditBreakdownEl) {
                     auditBreakdownEl.classList.toggle('hidden', !state.auditDetailsExpanded);
-                    var rowsHtml = '<p class="font-extrabold text-emerald-300 uppercase text-[10px]">+ Entradas Consideradas (' + audit.incomeItems.length + '):</p>';
+                    var rowsHtml = '<p class="font-extrabold text-emerald-300 uppercase text-[10px]">+ Entradas em Caixa Consideradas (' + audit.incomeItems.length + '):</p>';
                     if (audit.incomeItems.length === 0) {
                         rowsHtml += '<p class="text-slate-300">• Saldo inicial/manual registrado: ' + formatBRL(audit.effectiveReceived) + '</p>';
                     } else {
@@ -2610,7 +2626,7 @@
                 }
 
                 if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1) {
-                    speakReply('Seu saldo real em caixa é ' + formatBRL(cashNow) + '. Entradas consideradas: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
+                    speakReply('Seu saldo real em caixa é ' + formatBRL(cashNow) + '. Entradas em caixa: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
                     return;
                 }
 
