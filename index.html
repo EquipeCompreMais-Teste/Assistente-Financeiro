@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -98,6 +99,11 @@
             100% { transform: scale(1.28); opacity: 0; }
         }
         .orb-listening-ring { animation: pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
+        @keyframes speakingWave {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .orb-speaking { animation: speakingWave 0.85s ease-in-out infinite; }
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     </style>
@@ -122,7 +128,7 @@
                 </div>
                 <h1 class="text-2xl font-extrabold tracking-tight text-white">Zyon Finance</h1>
                 <p class="text-xs font-bold text-emerald-300 tracking-wide">Assistente Financeiro</p>
-                <p class="text-xs text-slate-300">Controle inteligente de gastos e investimentos</p>
+                <p class="text-xs text-slate-300">Controle inteligente de gastos, cartões e investimentos</p>
             </div>
 
             <!-- Acesso Rápido por Biometria -->
@@ -232,7 +238,7 @@
                 clearTimeout(window.__zyonToastTimer);
                 window.__zyonToastTimer = setTimeout(function () {
                     banner.classList.add('hidden');
-                }, 3800);
+                }, 4000);
             };
 
             window.__zyonNormalizeKey = function (raw) {
@@ -348,7 +354,7 @@
                     window.localStorage.setItem('af_last_user_id', matched.id);
                 } catch (e) {}
                 if (typeof window.__zyonCompleteLogin === 'function') {
-                    window.__zyonCompleteLogin(matched);
+                    window.__zyonCompleteLogin(matched, true);
                 }
             }
 
@@ -383,7 +389,8 @@
                 var dbBase = FIREBASE_DADOS_URL;
                 Promise.all([
                     fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                    fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                    fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                    fetch(dbBase + '/pending_users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
                 ]).then(function (res) {
                     if (btnLogin) btnLogin.disabled = false;
                     var byNameKey = {};
@@ -407,6 +414,17 @@
                     arr.forEach(function (u) { absorb(u, u && u.id); });
                     if (res[1] && typeof res[1] === 'object') {
                         Object.keys(res[1]).forEach(function (uid) { absorb(res[1][uid], uid); });
+                    }
+                    if (res[2] && typeof res[2] === 'object') {
+                        Object.keys(res[2]).forEach(function (k) {
+                            var pu = res[2][k];
+                            if (pu && typeof pu === 'object') {
+                                var nk = window.__zyonNormalizeKey(pu.name || pu.id || k);
+                                if (!byNameKey[nk] || byNameKey[nk].status === 'pending') {
+                                    absorb(Object.assign({ id: pu.id || k, status: 'pending' }, pu), k);
+                                }
+                            }
+                        });
                     }
                     var mergedArr = Object.values(byNameKey);
                     try { window.localStorage.setItem('af_users_registry', JSON.stringify(mergedArr)); } catch (e) {}
@@ -514,7 +532,7 @@
         })();
     </script>
 
-    <!-- ==================== TELA 2: ASSISTENTE POR VOZ & SALDOS CONSOLIDADOS ==================== -->
+    <!-- ==================== TELA 2: ASSISTENTE POR VOZ (MILLYNHA) & SALDOS CONSOLIDADOS ==================== -->
     <div id="screenVoiceOnly" class="hidden min-h-dvh app-surface-bg flex flex-col">
         <header class="bg-gradient-to-r from-[#03140c] via-[#061f14] to-[#03140c] border-b border-emerald-500/20 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-md sticky top-0 z-20">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -544,6 +562,14 @@
                 </button>
             </div>
         </header>
+
+        <!-- Banner de Personificação Ativa (quando Admin Joabe está gerenciando outro usuário) -->
+        <div id="impersonationBannerVoice" class="hidden bg-amber-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 shadow">
+            <span id="impersonationLabelVoice">Gerenciando perfil de usuário</span>
+            <button type="button" data-action="stop-impersonation" class="bg-slate-950 text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">
+                Voltar para Joabe
+            </button>
+        </div>
 
         <main class="flex-1 max-w-md sm:max-w-lg w-full mx-auto px-4 py-4 flex flex-col gap-3">
             <!-- Cartão Principal: Total em Caixa no Momento + Resumo do Período -->
@@ -623,7 +649,7 @@
                 </button>
             </div>
 
-            <!-- Orbe Central de Voz -->
+            <!-- Orbe Central de Voz (Millynha) -->
             <div class="flex-1 flex flex-col items-center justify-center py-1.5 text-center space-y-2.5">
                 <div class="relative flex items-center justify-center">
                     <div id="voiceOrbRing" class="hidden absolute w-32 h-32 rounded-full bg-emerald-500/25 orb-listening-ring"></div>
@@ -641,8 +667,18 @@
                     <p class="text-xs text-slate-500">Converse livremente com <span class="font-bold text-slate-700">Millynha</span></p>
                 </div>
 
-                <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text">
+                <div id="voiceTranscriptBox" class="hidden w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 shadow-sm text-left leading-relaxed select-text space-y-2">
                     <div id="voiceTranscriptContent" class="break-words"></div>
+                    <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                        <button type="button" data-action="replay-last-speech"
+                            class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                            🔊 Ouvir Novamente
+                        </button>
+                        <button type="button" data-action="stop-all-speech"
+                            class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">
+                            ⏹ Parar
+                        </button>
+                    </div>
                 </div>
 
                 <div class="w-full flex gap-1.5">
@@ -693,6 +729,14 @@
                 </div>
             </div>
         </header>
+
+        <!-- Banner de Personificação Ativa no Painel -->
+        <div id="impersonationBannerMgmt" class="hidden bg-amber-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 shadow">
+            <span id="impersonationLabelMgmt">Gerenciando perfil de usuário</span>
+            <button type="button" data-action="stop-impersonation" class="bg-slate-950 text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">
+                Voltar para Joabe
+            </button>
+        </div>
 
         <main class="max-w-md sm:max-w-lg w-full mx-auto p-4 space-y-3.5 pb-12">
 
@@ -982,7 +1026,7 @@
                 </div>
             </section>
 
-            <!-- 7º BLOCO RECOLHÍVEL: SINCRONIZAÇÃO NUVEM & BACKUP -->
+            <!-- 7º BLOCO RECOLHÍVEL: SINCRONIZAÇÃO NUVEM & PERSONIFICAÇÃO DE USUÁRIOS -->
             <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <button type="button" data-collapse-target="adminSectionBody" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2 min-w-0">
@@ -991,7 +1035,7 @@
                         </svg>
                         <div class="min-w-0">
                             <h3 class="text-sm font-extrabold text-slate-900 truncate">7. Sincronização Nuvem &amp; Usuários</h3>
-                            <p class="text-[11px] text-slate-500 truncate">Firebase Realtime Database e Backup</p>
+                            <p class="text-[11px] text-slate-500 truncate">Firebase Realtime Database, Personificação e Backup</p>
                         </div>
                     </div>
                 </button>
@@ -1045,8 +1089,10 @@
             ];
 
             var fontScaleStep = 0;
+            var lastSpokenText = '';
 
             var state = {
+                loggedInUser: null,
                 currentUser: null,
                 periodMonth: String(new Date().getMonth() + 1).padStart(2, '0'),
                 periodYear: String(new Date().getFullYear()),
@@ -1115,6 +1161,26 @@
                 return isNaN(n) ? 0 : n;
             }
 
+            // Reconhece todos os formatos históricos de status pago no Firebase/localStorage
+            function isEntryPaid(obj) {
+                if (!obj || typeof obj !== 'object') return false;
+                if (obj.paid === true || obj.pago === true || obj.quitado === true || obj.isPaid === true) return true;
+                var st = normalizeKey(obj.status || obj.situacao || obj.paymentStatus || '');
+                return st === 'paid' || st === 'pago' || st === 'quitado' || st === 'compensado' || st === 'recebido';
+            }
+
+            function isEntryIncome(obj) {
+                if (!obj || typeof obj !== 'object') return false;
+                var tp = normalizeKey(obj.type || obj.tipo || obj.kind || '');
+                return tp === 'income' || tp === 'salary' || tp === 'salario' || tp === 'sale' || tp === 'venda' || tp === 'receita' || tp === 'entrada';
+            }
+
+            function isEntrySale(obj) {
+                if (!obj || typeof obj !== 'object') return false;
+                var tp = normalizeKey(obj.type || obj.tipo || obj.kind || '');
+                return tp === 'sale' || tp === 'venda';
+            }
+
             function smartCategoryIcon(name) {
                 var n = normalizeKey(name);
                 if (n.indexOf('mercad') > -1 || n.indexOf('super') > -1 || n.indexOf('feira') > -1) return '🛒';
@@ -1172,7 +1238,6 @@
                     .replace(/"/g, '&quot;');
             }
 
-            // Resolve a categoria original sem jogar em "Outras Contas"
             function resolveTransactionCategory(tx, categoriesList) {
                 var rawId = String(tx.categoryId || '').trim();
                 var rawName = String(tx.category || tx.categoria || tx.categoryName || tx.cat || '').trim();
@@ -1213,7 +1278,7 @@
                 return categoriesList.find(function (c) { return c.id === 'cat_lazer'; }) || categoriesList[0];
             }
 
-            // Hidratação retrocompatível completa (categorias, cartões, vendas, notas e rastreabilidade bidirecional)
+            // Hidratação retrocompatível completa (categorias, cartões incluindo Renner, vendas, notas e rastreabilidade)
             function hydrateProfileData(prof) {
                 if (!prof || typeof prof !== 'object') return prof;
 
@@ -1230,11 +1295,13 @@
                     if (!exists) baseCats.push(Object.assign({}, dc));
                 });
 
-                var txs = Array.isArray(prof.transactions) ? prof.transactions : [];
+                var txs = Array.isArray(prof.transactions)
+                    ? prof.transactions
+                    : (prof.transactions && typeof prof.transactions === 'object' ? Object.values(prof.transactions) : []);
+
                 txs.forEach(function (t) {
                     if (!t || typeof t !== 'object') return;
-                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
-                    if (!isIncome) {
+                    if (!isEntryIncome(t)) {
                         var resolvedCat = resolveTransactionCategory(t, baseCats);
                         if (resolvedCat) {
                             t.categoryId = resolvedCat.id;
@@ -1242,6 +1309,7 @@
                         }
                     }
                 });
+                prof.transactions = txs;
                 prof.categories = baseCats;
 
                 var rawCards = Array.isArray(prof.creditCards)
@@ -1266,7 +1334,7 @@
                         var itId = it.id || ('ci_' + cNorm + '_' + iIdx);
                         if (seenItemIds[itId]) return;
                         seenItemIds[itId] = true;
-                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
+                        var paidFlag = isEntryPaid(it);
                         cleanItems.push({
                             id: itId,
                             linkedTxId: it.linkedTxId || it.txId || '',
@@ -1277,8 +1345,8 @@
                             date: normalizeDateStr(it.date || it.dueDate || it.data),
                             installmentLabel: it.installmentLabel || it.parcela || (it.installments ? ('1/' + it.installments) : '1/1'),
                             notes: it.notes || it.obs || '',
-                            paid: isPaid,
-                            status: isPaid ? 'paid' : 'open'
+                            paid: paidFlag,
+                            status: paidFlag ? 'paid' : 'open'
                         });
                     });
 
@@ -1291,7 +1359,6 @@
                     };
                 });
 
-                // Sincroniza transações vinculadas a cartão para dentro do cartão correspondente
                 txs.forEach(function (t) {
                     if (!t || typeof t !== 'object') return;
                     var cardRefName = String(t.cardName || t.cartao || (t.paymentMethod === 'credit_card' ? (t.card || 'Cartão de Crédito') : '')).trim();
@@ -1329,26 +1396,28 @@
                                     && normalizeDateStr(it.date) === normalizeDateStr(t.date));
                         });
                         if (!alreadyInCard) {
-                            var isPaid = (t.paid === true || t.status === 'paid' || t.status === 'Pago');
-                            var isSale = (t.type === 'sale');
+                            var paidFlag = isEntryPaid(t);
+                            var saleFlag = isEntrySale(t);
                             targetCard.items.push({
                                 id: 'ci_sync_' + t.id,
-                                linkedTxId: isSale ? '' : t.id,
-                                linkedSaleId: isSale ? t.id : '',
-                                originLabel: isSale ? 'Venda no Cartão' : 'Conta Vinculada',
-                                description: t.description || (isSale ? 'Venda no cartão' : 'Compra no cartão'),
+                                linkedTxId: saleFlag ? '' : t.id,
+                                linkedSaleId: saleFlag ? t.id : '',
+                                originLabel: saleFlag ? 'Venda no Cartão' : 'Conta Vinculada',
+                                description: t.description || (saleFlag ? 'Venda no cartão' : 'Compra no cartão'),
                                 amount: parseMoney(t.amount),
                                 date: normalizeDateStr(t.date),
                                 installmentLabel: t.installmentLabel || '1/1',
                                 notes: t.notes || '',
-                                paid: isPaid,
-                                status: isPaid ? 'paid' : 'open'
+                                paid: paidFlag,
+                                status: paidFlag ? 'paid' : 'open'
                             });
                         }
                     }
                 });
 
                 prof.creditCards = Object.keys(cardsByNorm).map(function (k) { return cardsByNorm[k]; });
+                prof.goals = Array.isArray(prof.goals) ? prof.goals : [];
+                prof.notas = Array.isArray(prof.notas) ? prof.notas : [];
                 return prof;
             }
 
@@ -1389,7 +1458,6 @@
                 return hydrateProfileData(merged);
             }
 
-            // Varredura completa de todas as chaves do localStorage para o usuário atual (resgata chaves antigas/legadas)
             function loadLocalProfile(user) {
                 var nk = normalizeKey(user.name || user.id);
                 var uid = normalizeKey(user.id || nk);
@@ -1529,8 +1597,7 @@
                 });
             }
 
-            // AUDITORIA EXATA DO CONTADOR: (Base Inicial/Manual + Entradas Recebidas em Caixa) - Despesas Efetivamente Pagas
-            // Vendas no cartão ainda não recebidas NÃO inflam o Total em Caixa!
+            // AUDITORIA EXATA DO CONTADOR: Lê todos os status pagos, evita dupla contagem e não infla com vendas no cartão a receber
             function computeDetailedAccountantAudit() {
                 var txs = Array.isArray(state.profile.transactions) ? state.profile.transactions : [];
                 var cards = Array.isArray(state.profile.creditCards) ? state.profile.creditCards : [];
@@ -1553,27 +1620,28 @@
                 txs.forEach(function (t) {
                     if (!t) return;
                     var val = parseMoney(t.amount);
-                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
+                    var incomeFlag = isEntryIncome(t);
+                    var saleFlag = isEntrySale(t);
+                    var paidFlag = isEntryPaid(t);
                     var inPeriod = matchesSelectedPeriod(t.date);
 
-                    if (isIncome) {
-                        var isCardSaleUnpaid = (t.type === 'sale' && t.cardId && !(t.paid === true || t.status === 'paid' || t.status === 'Pago'));
+                    if (incomeFlag) {
+                        var isCardSaleUnpaid = (saleFlag && (t.cardId || t.cardName) && !paidFlag);
                         if (!isCardSaleUnpaid) {
                             totalReceivedTx += val;
-                            if (t.type === 'sale') totalSalesTx += val;
+                            if (saleFlag) totalSalesTx += val;
                             else totalSalaryTx += val;
                             if (inPeriod) receivedMonth += val;
                             incomeItems.push({
                                 title: t.description || t.title || 'Entrada / Recebimento',
                                 amount: val,
                                 date: formatDateBR(t.date),
-                                kind: t.type === 'sale' ? 'Venda' : 'Salário/Entrada'
+                                kind: saleFlag ? 'Venda' : 'Salário/Entrada'
                             });
                         }
                     } else {
                         if (inPeriod) spentMonth += val;
-                        var isPaid = (t.paid === true || t.status === 'paid' || t.status === 'Pago');
-                        if (isPaid) {
+                        if (paidFlag) {
                             totalPaid += val;
                             seenPaidKeys[t.id] = true;
                             paidItems.push({
@@ -1600,8 +1668,7 @@
                         if (it.linkedSaleId) return;
                         if (it.linkedTxId && seenPaidKeys[it.linkedTxId]) return;
                         var val = parseMoney(it.amount);
-                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
-                        if (isPaid) {
+                        if (isEntryPaid(it)) {
                             totalPaid += val;
                             paidItems.push({
                                 title: (card.name ? card.name + ': ' : '') + (it.description || 'Item de fatura'),
@@ -1643,6 +1710,18 @@
                     '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro'
                 };
                 var periodText = (monthNames[state.periodMonth] || state.periodMonth) + ' / ' + state.periodYear;
+
+                // Atualiza banners de personificação se o Admin estiver gerenciando outro usuário
+                var isImpersonating = state.loggedInUser && state.currentUser
+                    && normalizeKey(state.loggedInUser.name || state.loggedInUser.id) !== normalizeKey(state.currentUser.name || state.currentUser.id);
+                ['impersonationBannerVoice', 'impersonationBannerMgmt'].forEach(function (bid) {
+                    var bEl = document.getElementById(bid);
+                    if (bEl) bEl.classList.toggle('hidden', !isImpersonating);
+                });
+                var impLabel1 = document.getElementById('impersonationLabelVoice');
+                var impLabel2 = document.getElementById('impersonationLabelMgmt');
+                if (impLabel1) impLabel1.textContent = '👁️ Gerenciando perfil: ' + state.currentUser.name;
+                if (impLabel2) impLabel2.textContent = '👁️ Gerenciando perfil: ' + state.currentUser.name;
 
                 var headerUser = document.getElementById('headerUserLabel');
                 var pillUser = document.getElementById('balanceUserPill');
@@ -1755,8 +1834,7 @@
                 }
 
                 var txs = (state.profile.transactions || []).filter(function (t) {
-                    var isIncome = (t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
-                    if (!isIncome) return false;
+                    if (!isEntryIncome(t)) return false;
                     return state.overviewReceiptsAllScope ? true : matchesSelectedPeriod(t.date);
                 });
 
@@ -1779,7 +1857,7 @@
                         + '</div>'
                         + (exp ? (
                             '<div class="pt-2 border-t border-emerald-500/20 text-[11px] text-emerald-100 space-y-1.5">'
-                            + '<p>Modalidade: <strong>' + (t.type === 'sale' ? 'Venda / Entrada Extra' : 'Salário / Renda Principal') + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong></p>'
+                            + '<p>Modalidade: <strong>' + (isEntrySale(t) ? 'Venda / Entrada Extra' : 'Salário / Renda Principal') + '</strong> • Data: <strong>' + formatDateBR(t.date) + '</strong></p>'
                             + (t.cardName ? '<p>Cartão Vinculado: <strong>💳 ' + escapeHtml(t.cardName) + '</strong> • Parcela: <strong>' + escapeHtml(t.installmentLabel || '1/1') + '</strong></p>' : '')
                             + (t.notes ? '<p>Obs: ' + escapeHtml(t.notes) + '</p>' : '')
                             + '<div class="flex items-center gap-2 pt-1">'
@@ -1859,14 +1937,14 @@
 
                     var totalOpenCommitted = 0;
                     allItems.forEach(function (it) {
-                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
+                        var isPaid = isEntryPaid(it);
                         if (!isPaid && !it.linkedSaleId) totalOpenCommitted += parseMoney(it.amount);
                     });
 
                     var periodOpen = 0;
                     var periodPaid = 0;
                     visibleItems.forEach(function (it) {
-                        var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
+                        var isPaid = isEntryPaid(it);
                         if (isPaid) periodPaid += parseMoney(it.amount);
                         else periodOpen += parseMoney(it.amount);
                     });
@@ -1878,7 +1956,7 @@
                     var itemsHtml = visibleItems.length === 0
                         ? '<p class="text-[11px] text-slate-400 py-1">Nenhuma parcela ou compra neste período.</p>'
                         : visibleItems.map(function (it) {
-                            var isPaid = (it.paid === true || it.status === 'paid' || it.status === 'Pago');
+                            var isPaid = isEntryPaid(it);
                             var expanded = !!state.expandedCardItems[it.id];
                             var instText = it.installmentLabel || '1/1';
                             var originTag = it.originLabel || (it.linkedSaleId ? 'Venda no Cartão' : (it.linkedTxId ? 'Conta Vinculada' : 'Lançamento no Cartão'));
@@ -1944,13 +2022,13 @@
             function renderSalesList() {
                 var container = document.getElementById('salesListContainer');
                 if (!container) return;
-                var sales = (state.profile.transactions || []).filter(function (t) { return t.type === 'sale'; });
+                var sales = (state.profile.transactions || []).filter(function (t) { return isEntrySale(t); });
                 if (sales.length === 0) {
                     container.innerHTML = '<p class="text-xs text-slate-500">Nenhuma venda registrada.</p>';
                     return;
                 }
                 container.innerHTML = sales.map(function (s) {
-                    var isPaid = (s.paid === true || s.status === 'paid' || s.status === 'Pago');
+                    var isPaid = isEntryPaid(s);
                     var exp = !!state.expandedSaleItems[s.id];
                     return '<div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-2.5 space-y-1.5">'
                         + '<div class="flex items-center justify-between gap-2">'
@@ -2008,15 +2086,13 @@
                 }
 
                 var scopedExpenses = (state.profile.transactions || []).filter(function (t) {
-                    var isExpense = !(t.type === 'income' || t.type === 'salary' || t.type === 'sale' || t.type === 'receita');
-                    if (!isExpense) return false;
+                    if (isEntryIncome(t)) return false;
                     return state.expenseScope === 'month' ? matchesSelectedPeriod(t.date) : true;
                 });
 
                 var totalScopedVal = scopedExpenses.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
                 var totalPaidVal = scopedExpenses.reduce(function (acc, item) {
-                    var p = (item.paid === true || item.status === 'paid' || item.status === 'Pago');
-                    return acc + (p ? parseMoney(item.amount) : 0);
+                    return acc + (isEntryPaid(item) ? parseMoney(item.amount) : 0);
                 }, 0);
                 var totalOpenVal = Math.max(0, totalScopedVal - totalPaidVal);
 
@@ -2050,15 +2126,14 @@
                 container.innerHTML = summaryBannerHtml + groups.map(function (grp) {
                     var totalCat = grp.items.reduce(function (acc, item) { return acc + parseMoney(item.amount); }, 0);
                     var paidCat = grp.items.reduce(function (acc, item) {
-                        var p = (item.paid === true || item.status === 'paid' || item.status === 'Pago');
-                        return acc + (p ? parseMoney(item.amount) : 0);
+                        return acc + (isEntryPaid(item) ? parseMoney(item.amount) : 0);
                     }, 0);
                     var isCatExpanded = !!state.expandedCategories[grp.id];
 
                     var rows = grp.items.length === 0
                         ? '<p class="text-[11px] text-slate-400">Nenhuma conta nesta categoria neste período.</p>'
                         : grp.items.map(function (tx) {
-                            var isPaid = (tx.paid === true || tx.status === 'paid' || tx.status === 'Pago');
+                            var isPaid = isEntryPaid(tx);
                             var exp = !!state.expandedExpenseItems[tx.id];
                             return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">'
                                 + '<div class="flex items-center justify-between gap-2">'
@@ -2142,14 +2217,25 @@
                 }).join('');
             }
 
+            // 7º BLOCO: LISTA DE USUÁRIOS COM PERSONIFICAÇÃO PELO PAINEL DO ADMIN (JOABE)
             function renderAdminUsersList() {
                 var container = document.getElementById('adminUsersListContainer');
                 if (!container) return;
                 var users = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : [];
+                var isAdminSession = state.loggedInUser && (state.loggedInUser.role === 'admin' || normalizeKey(state.loggedInUser.name) === 'joabe');
+                var activeNk = state.currentUser ? normalizeKey(state.currentUser.name || state.currentUser.id) : '';
+
                 container.innerHTML = users.map(function (u) {
-                    return '<div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">'
-                        + '<span class="font-extrabold text-slate-800">' + escapeHtml(u.name) + ' (' + escapeHtml(u.role) + ')</span>'
-                        + '<span class="text-emerald-700 font-bold">' + escapeHtml(u.status || 'active') + '</span>'
+                    var uNk = normalizeKey(u.name || u.id);
+                    var isCurrent = (uNk === activeNk);
+                    return '<div class="bg-slate-50 border ' + (isCurrent ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200') + ' rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 text-xs">'
+                        + '<div class="min-w-0">'
+                        + '<p class="font-extrabold text-slate-900 truncate">' + escapeHtml(u.name) + ' <span class="text-[10px] font-bold text-slate-500">(' + escapeHtml(u.role) + ')</span></p>'
+                        + '<p class="text-[10px] font-bold ' + (isCurrent ? 'text-emerald-700' : 'text-slate-500') + '">' + (isCurrent ? '● Perfil ativo na tela' : 'Status: ' + escapeHtml(u.status || 'active')) + '</p>'
+                        + '</div>'
+                        + (isAdminSession && !isCurrent
+                            ? '<button type="button" data-impersonate-user="' + escapeHtml(u.id) + '" class="btn-press bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer flex-shrink-0">Gerenciar / Ver</button>'
+                            : '')
                         + '</div>';
                 }).join('');
             }
@@ -2180,7 +2266,6 @@
                 saveProfileState(true);
             }
 
-            // Modal de Cadastro / Edição de Conta com troca completa de Categoria, Cartão e Parcelas
             function openExpenseFormModal(existingTx) {
                 var cats = (state.profile.categories && state.profile.categories.length > 0)
                     ? state.profile.categories
@@ -2189,7 +2274,7 @@
                 var selectedCatId = existingTx ? existingTx.categoryId : cats[0].id;
                 var selectedCardId = existingTx ? (existingTx.cardId || '') : '';
                 var today = existingTx ? normalizeDateStr(existingTx.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
-                var isPaid = existingTx ? (existingTx.paid === true || existingTx.status === 'paid' || existingTx.status === 'Pago') : false;
+                var isPaid = existingTx ? isEntryPaid(existingTx) : false;
 
                 var catOptions = cats.map(function (c) {
                     return '<option value="' + escapeHtml(c.id) + '"' + (c.id === selectedCatId ? ' selected' : '') + '>'
@@ -2353,10 +2438,9 @@
                 });
             }
 
-            // Modal Unificado de Recebimento / Venda (com opção à vista ou no Cartão de Crédito com rastreabilidade bidirecional)
             function openReceiptFormModal(existingRec) {
                 var today = existingRec ? normalizeDateStr(existingRec.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
-                var curType = existingRec ? existingRec.type : 'salary';
+                var curType = existingRec ? (isEntrySale(existingRec) ? 'sale' : 'salary') : 'salary';
                 var cards = state.profile.creditCards || [];
                 var selectedCardId = existingRec ? (existingRec.cardId || '') : '';
                 var cardOptions = '<option value="">À vista / Direto em Caixa</option>' + cards.map(function (c) {
@@ -2371,7 +2455,7 @@
                     + '<option value="sale"' + (curType === 'sale' ? ' selected' : '') + '>Venda / Entrada Extra</option>'
                     + '</select></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição</label>'
-                    + '<input type="text" id="formRecDesc" value="' + escapeHtml(existingRec ? existingRec.description : '') + '" placeholder="Ex: Salário Mensal, Venda de Produto..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
+                    + '<input type="text" id="formRecDesc" value="' + escapeHtml(existingRec ? existingRec.description : '') + '" placeholder="Ex: Salário Mensal, Venda Renner..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
                     + '<div class="grid grid-cols-2 gap-2">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Valor da Parcela (R$)</label>'
                     + '<input type="text" id="formRecAmount" value="' + (existingRec ? String(existingRec.amount).replace('.', ',') : '') + '" placeholder="0,00" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>'
@@ -2476,7 +2560,7 @@
 
             function openCardItemModal(card, existingItem) {
                 var today = existingItem ? normalizeDateStr(existingItem.date) : (state.periodYear + '-' + state.periodMonth + '-' + String(new Date().getDate()).padStart(2, '0'));
-                var isPaid = existingItem ? (existingItem.paid === true || existingItem.status === 'paid' || existingItem.status === 'Pago') : false;
+                var isPaid = existingItem ? isEntryPaid(existingItem) : false;
                 var html = ''
                     + '<div class="space-y-3">'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Descrição da Compra</label>'
@@ -2580,20 +2664,25 @@
                 });
             }
 
-            // Assistente Millynha (Voz + Texto)
+            // Assistente Millynha (Voz + Texto com saudação automática no login)
             function speakReply(text) {
+                lastSpokenText = String(text || '');
                 var box = document.getElementById('voiceTranscriptBox');
                 var content = document.getElementById('voiceTranscriptContent');
                 if (box && content) {
                     box.classList.remove('hidden');
-                    content.textContent = text;
+                    content.textContent = lastSpokenText;
                 }
                 try {
                     if ('speechSynthesis' in window) {
                         window.speechSynthesis.cancel();
-                        var u = new SpeechSynthesisUtterance(text);
+                        var u = new SpeechSynthesisUtterance(lastSpokenText);
                         u.lang = 'pt-BR';
                         u.rate = 1.05;
+                        var orb = document.getElementById('btnVoiceOrb');
+                        u.onstart = function () { if (orb) orb.classList.add('orb-speaking'); };
+                        u.onend = function () { if (orb) orb.classList.remove('orb-speaking'); };
+                        u.onerror = function () { if (orb) orb.classList.remove('orb-speaking'); };
                         window.speechSynthesis.speak(u);
                     }
                 } catch (e) {}
@@ -2625,17 +2714,31 @@
                 }
 
                 if (nq.indexOf('resumo') > -1 || nq.indexOf('saldo') > -1) {
-                    speakReply('Seu saldo real em caixa é ' + formatBRL(cashNow) + '. Entradas em caixa: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
+                    speakReply('Olá ' + (state.currentUser ? state.currentUser.name : '') + '! Seu saldo real em caixa é ' + formatBRL(cashNow) + '. Entradas em caixa: ' + formatBRL(audit.effectiveReceived) + ' e contas pagas: ' + formatBRL(audit.totalPaid) + '.');
                     return;
                 }
 
                 speakReply('Entendi! Você pode dizer "Contas em aberto", "Cadastrar conta" ou "Resumo do mês", ou abrir o Painel de Gestão financeira.');
             }
 
-            window.__zyonCompleteLogin = function (userObj) {
-                state.currentUser = userObj;
-                state.profile = loadLocalProfile(userObj);
+            function switchActiveProfile(targetUserObj, greetUser) {
+                state.currentUser = targetUserObj;
+                state.profile = loadLocalProfile(targetUserObj);
+                renderAll();
+                silentCloudAutoSync(true);
 
+                if (greetUser) {
+                    var audit = computeDetailedAccountantAudit();
+                    var hasAnyMovement = (state.profile.transactions && state.profile.transactions.length > 0)
+                        || (state.profile.creditCards && state.profile.creditCards.length > 0);
+                    var cashNow = hasAnyMovement ? audit.auditedNetCash : parseMoney(state.profile.balance);
+                    var openCount = audit.openItemsMonth.length;
+                    speakReply('Olá, ' + targetUserObj.name + '! Bem-vindo ao Zyon Finance. Seu saldo em caixa atual é ' + formatBRL(cashNow) + (openCount > 0 ? ' e você tem ' + openCount + ' conta em aberto neste mês.' : '.'));
+                }
+            }
+
+            window.__zyonCompleteLogin = function (userObj, greet) {
+                state.loggedInUser = userObj;
                 var sLogin = document.getElementById('screenLogin');
                 var sVoice = document.getElementById('screenVoiceOnly');
                 var sMgmt = document.getElementById('screenManagement');
@@ -2643,8 +2746,7 @@
                 if (sMgmt) sMgmt.classList.add('hidden');
                 if (sVoice) sVoice.classList.remove('hidden');
 
-                renderAll();
-                silentCloudAutoSync(true);
+                switchActiveProfile(userObj, greet !== false);
             };
 
             (function initSelectors() {
@@ -2692,10 +2794,32 @@
                     return;
                 }
 
+                // Personificação pelo Admin (Joabe)
+                var impBtn = target.closest('[data-impersonate-user]');
+                if (impBtn) {
+                    var targetUid = impBtn.getAttribute('data-impersonate-user');
+                    var allUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : [];
+                    var foundU = allUsers.find(function (u) { return u.id === targetUid; });
+                    if (foundU) {
+                        switchActiveProfile(foundU, false);
+                        notify('Gerenciando perfil de ' + foundU.name);
+                    }
+                    return;
+                }
+
                 var actionBtn = target.closest('[data-action]');
                 if (actionBtn) {
                     var act = actionBtn.getAttribute('data-action');
-                    if (act === 'cycle-font-size') {
+                    if (act === 'stop-impersonation') {
+                        if (state.loggedInUser) {
+                            switchActiveProfile(state.loggedInUser, false);
+                            notify('Retornou ao perfil de ' + state.loggedInUser.name);
+                        }
+                    } else if (act === 'replay-last-speech') {
+                        if (lastSpokenText) speakReply(lastSpokenText);
+                    } else if (act === 'stop-all-speech') {
+                        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+                    } else if (act === 'cycle-font-size') {
                         fontScaleStep = (fontScaleStep + 1) % 3;
                         document.documentElement.classList.remove('font-scale-md', 'font-scale-lg');
                         if (fontScaleStep === 1) document.documentElement.classList.add('font-scale-md');
@@ -2786,7 +2910,7 @@
                     } else if (act === 'open-new-card') {
                         openModal('Novo Cartão de Crédito',
                             '<div class="space-y-3">'
-                            + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão (Ex: Nubank, Itaú)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
+                            + '<input type="text" id="formNewCardName" placeholder="Nome do Cartão (Ex: Renner, Nubank, Itaú)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<input type="text" id="formNewCardLimit" placeholder="Limite Total (R$)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<input type="number" id="formNewCardDue" placeholder="Dia de vencimento (ex: 10)" min="1" max="31" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">'
                             + '<button type="button" id="btnSaveNewCard" class="w-full bg-slate-900 text-white font-extrabold text-sm py-3 rounded-2xl cursor-pointer">Cadastrar Cartão</button>'
@@ -2856,7 +2980,6 @@
                     return;
                 }
 
-                // Expandir/recolher cada categoria no Menu 5
                 var toggleCatBtn = target.closest('[data-toggle-category-expand]');
                 if (toggleCatBtn) {
                     var cid = toggleCatBtn.getAttribute('data-toggle-category-expand');
@@ -2865,7 +2988,6 @@
                     return;
                 }
 
-                // Expandir detalhes de recebimentos
                 var toggleRecBtn = target.closest('[data-toggle-receipt-item]');
                 if (toggleRecBtn) {
                     var rid = toggleRecBtn.getAttribute('data-toggle-receipt-item');
@@ -2874,7 +2996,6 @@
                     return;
                 }
 
-                // Expandir detalhes de vendas
                 var toggleSaleBtn = target.closest('[data-toggle-sale-item]');
                 if (toggleSaleBtn) {
                     var sid = toggleSaleBtn.getAttribute('data-toggle-sale-item');
@@ -2883,7 +3004,6 @@
                     return;
                 }
 
-                // Editar recebimento/venda
                 var editRecBtn = target.closest('[data-edit-receipt]');
                 if (editRecBtn) {
                     var erId = editRecBtn.getAttribute('data-edit-receipt');
@@ -2892,7 +3012,6 @@
                     return;
                 }
 
-                // Expandir detalhes de cada conta no Menu 5
                 var toggleExpBtn = target.closest('[data-toggle-expense-item]');
                 if (toggleExpBtn) {
                     var exId = toggleExpBtn.getAttribute('data-toggle-expense-item');
@@ -2901,13 +3020,12 @@
                     return;
                 }
 
-                // Alternar pagamento de conta ou recebimento de venda
                 var togglePayBtn = target.closest('[data-toggle-pay-tx]');
                 if (togglePayBtn) {
                     var txId = togglePayBtn.getAttribute('data-toggle-pay-tx');
                     var tx = (state.profile.transactions || []).find(function (x) { return x.id === txId; });
                     if (tx) {
-                        var nextPaid = !(tx.paid === true || tx.status === 'paid' || tx.status === 'Pago');
+                        var nextPaid = !isEntryPaid(tx);
                         tx.paid = nextPaid;
                         tx.status = nextPaid ? 'paid' : 'open';
                         (state.profile.creditCards || []).forEach(function (card) {
@@ -2944,7 +3062,6 @@
                     return;
                 }
 
-                // Ações completas de Cartões de Crédito
                 var addCardItemBtn = target.closest('[data-add-card-item]');
                 if (addCardItemBtn) {
                     var cAddId = addCardItemBtn.getAttribute('data-add-card-item');
@@ -3017,7 +3134,7 @@
                     if (card) {
                         var item = (card.items || []).find(function (it) { return it.id === parts[1]; });
                         if (item) {
-                            var nextPaidCard = !(item.paid === true || item.status === 'paid' || item.status === 'Pago');
+                            var nextPaidCard = !isEntryPaid(item);
                             item.paid = nextPaidCard;
                             item.status = nextPaidCard ? 'paid' : 'open';
                             var linkedId = item.linkedTxId || item.linkedSaleId;
@@ -3142,7 +3259,7 @@
                                 body: JSON.stringify(list)
                             }).catch(function () {});
                             closeModal();
-                            window.__zyonCompleteLogin(newUser);
+                            window.__zyonCompleteLogin(newUser, true);
                         });
                     }
                 );
@@ -3175,7 +3292,7 @@
                         try { lastId = window.localStorage.getItem('af_last_user_id'); } catch (e) {}
                         var users = window.__zyonGetCoreUsers();
                         var targetUser = users.find(function (u) { return u.id === lastId; }) || users[0];
-                        if (targetUser) window.__zyonCompleteLogin(targetUser);
+                        if (targetUser) window.__zyonCompleteLogin(targetUser, true);
                     });
                 }
             });
@@ -3245,6 +3362,7 @@
             var btnLogout = document.getElementById('btnLogout');
             if (btnLogout) {
                 btnLogout.addEventListener('click', function () {
+                    state.loggedInUser = null;
                     state.currentUser = null;
                     try { window.sessionStorage.removeItem('af_active_session_user_id'); } catch (e) {}
                     document.getElementById('screenVoiceOnly').classList.add('hidden');
