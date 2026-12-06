@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -232,10 +233,16 @@
         (function () {
             'use strict';
 
+            var FIREBASE_DB_ROOT = 'https://assistente-financeiro-1fba9-default-rtdb.firebaseio.com';
+            var FIREBASE_DADOS_URL = FIREBASE_DB_ROOT + '/dados';
+
             var CORE_DEFAULT_USERS = [
                 { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', status: 'active' },
                 { id: 'anubia', name: 'Anúbia', password: '123', role: 'user', status: 'active' }
             ];
+
+            window.__zyonFirebaseDbRoot = FIREBASE_DB_ROOT;
+            window.__zyonFirebaseDadosUrl = FIREBASE_DADOS_URL;
 
             window.__zyonNormalizeKey = function (raw) {
                 return String(raw || '')
@@ -281,19 +288,21 @@
 
             // Pré-sincronização invisível ao abrir o app (antes mesmo do login)
             (function preBootInvisibleCloudSync() {
-                var dbBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var dbBase = FIREBASE_DADOS_URL;
                 fetch(dbBase + '.json?t=' + Date.now())
                     .then(function (r) { return r && r.ok ? r.json() : null; })
                     .then(function (dados) {
-                        if (!dados || typeof dados !== 'object') return;
+                        var validDados = (dados && typeof dados === 'object') ? dados : {};
                         if (typeof window.__zyonMergeAllUsers === 'function') {
                             window.__zyonMergeAllUsers(
-                                dados.assistente_config_global && dados.assistente_config_global.users,
-                                dados.pending_users,
-                                dados
+                                validDados.assistente_config_global && validDados.assistente_config_global.users,
+                                validDados.pending_users,
+                                validDados
                             );
                         }
-                        var buckets = [dados.perfis_por_nome, dados.perfis, dados.backups_perfis];
+
+                        var cloudByNorm = {};
+                        var buckets = [validDados.perfis_por_nome, validDados.perfis, validDados.backups_perfis];
                         buckets.forEach(function (b) {
                             if (!b || typeof b !== 'object') return;
                             Object.keys(b).forEach(function (k) {
@@ -301,26 +310,66 @@
                                 if (!item || typeof item !== 'object') return;
                                 var nk = window.__zyonNormalizeKey(item.profileName || item.normKey || k);
                                 if (!nk) return;
-                                var localRaw = null;
-                                try { localRaw = window.localStorage.getItem('af_profile_name_' + nk); } catch (e) {}
-                                var localObj = null;
-                                try { localObj = localRaw ? JSON.parse(localRaw) : null; } catch (e) {}
-                                var cloudMs = item.updatedAt ? Date.parse(item.updatedAt) : 0;
-                                var localMs = (localObj && localObj.updatedAt) ? Date.parse(localObj.updatedAt) : 0;
-                                if (cloudMs > localMs) {
-                                    try {
-                                        window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(item));
-                                        if (item.profileId) window.localStorage.setItem('af_profile_' + item.profileId, JSON.stringify(item));
-                                    } catch (e) {}
-                                } else if (localObj && localMs > cloudMs) {
-                                    fetch(dbBase + '/perfis_por_nome/' + nk + '.json', {
-                                        method: 'PUT',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify(localObj)
-                                    }).catch(function () {});
+                                var cMs = item.updatedAt ? Date.parse(item.updatedAt) : 0;
+                                if (!cloudByNorm[nk] || cMs > cloudByNorm[nk].ms) {
+                                    cloudByNorm[nk] = { item: item, ms: isNaN(cMs) ? 0 : cMs };
                                 }
                             });
                         });
+
+                        // Baixa novidades da nuvem se a nuvem for mais nova
+                        Object.keys(cloudByNorm).forEach(function (nk) {
+                            var entry = cloudByNorm[nk];
+                            var localRaw = null;
+                            try { localRaw = window.localStorage.getItem('af_profile_name_' + nk); } catch (e) {}
+                            var localObj = null;
+                            try { localObj = localRaw ? JSON.parse(localRaw) : null; } catch (e) {}
+                            var localMs = (localObj && localObj.updatedAt) ? Date.parse(localObj.updatedAt) : 0;
+                            if (entry.ms > (isNaN(localMs) ? 0 : localMs)) {
+                                try {
+                                    window.localStorage.setItem('af_profile_name_' + nk, JSON.stringify(entry.item));
+                                    if (entry.item.profileId) window.localStorage.setItem('af_profile_' + entry.item.profileId, JSON.stringify(entry.item));
+                                } catch (e) {}
+                            }
+                        });
+
+                        // Envia perfis locais mais recentes para a nuvem (sem nunca enviar perfil vazio)
+                        try {
+                            for (var i = 0; i < window.localStorage.length; i++) {
+                                var lsKey = window.localStorage.key(i);
+                                if (!lsKey || (lsKey.indexOf('af_profile_') !== 0)) continue;
+                                var rawVal = window.localStorage.getItem(lsKey);
+                                if (!rawVal) continue;
+                                var locObj = JSON.parse(rawVal);
+                                if (!locObj || typeof locObj !== 'object') continue;
+                                var hasContent = (Array.isArray(locObj.transactions) && locObj.transactions.length > 0)
+                                    || (Array.isArray(locObj.creditCards) && locObj.creditCards.length > 0)
+                                    || (Array.isArray(locObj.goals) && locObj.goals.length > 0)
+                                    || (Array.isArray(locObj.notas) && locObj.notas.length > 0)
+                                    || Number(locObj.balance || 0) !== 0;
+                                if (!hasContent) continue;
+
+                                var nkLoc = window.__zyonNormalizeKey(locObj.profileName || locObj.normKey || locObj.profileId || lsKey.replace('af_profile_name_', '').replace('af_profile_', ''));
+                                if (!nkLoc) continue;
+                                var lMs = locObj.updatedAt ? Date.parse(locObj.updatedAt) : 1;
+                                var cEntry = cloudByNorm[nkLoc];
+                                var cMsExisting = cEntry ? cEntry.ms : 0;
+
+                                if ((isNaN(lMs) ? 1 : lMs) > cMsExisting || !cEntry) {
+                                    var pid = locObj.profileId || nkLoc;
+                                    fetch(dbBase + '/perfis_por_nome/' + nkLoc + '.json', {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(locObj)
+                                    }).catch(function () {});
+                                    fetch(dbBase + '/perfis/' + pid + '.json', {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(locObj)
+                                    }).catch(function () {});
+                                }
+                            }
+                        } catch (e) {}
                     })
                     .catch(function () {});
             })();
@@ -399,7 +448,7 @@
                 }
                 if (btnLogin) btnLogin.disabled = true;
 
-                var dbBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var dbBase = FIREBASE_DADOS_URL;
                 Promise.all([
                     fetch(dbBase + '/assistente_config_global/users.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
                     fetch(dbBase + '/users_map.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
@@ -2068,6 +2117,8 @@
         (function () {
             'use strict';
 
+            var FIREBASE_DADOS_URL = window.__zyonFirebaseDadosUrl || 'https://assistente-financeiro-1fba9-default-rtdb.firebaseio.com/dados';
+
             var memStore = {};
             function safeGet(k, fb) {
                 if (fb === undefined) fb = null;
@@ -2862,7 +2913,7 @@
                 if (btn) {
                     btn.textContent = wakeWordEnabled
                         ? ('🎙️ Escuta Contínua ("Olá ' + selectedAssistant + '"): Ativa')
-                        : '🎙️ Escuta Contínua ("Olá ' + selectedAssistant + '"): Desativada';
+                        : '🎙️ Escuta Contínua ("Olá Millynha"): Desativada';
                     btn.className = wakeWordEnabled
                         ? 'btn-press bg-blue-600 text-white border border-blue-400 text-[10px] font-extrabold px-3 py-1 rounded-full cursor-pointer'
                         : 'btn-press bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-extrabold px-3 py-1 rounded-full cursor-pointer';
@@ -3305,7 +3356,7 @@
             }
 
             async function pushStateToFirebaseNow(stateObj, targetUid, normProfileNameKey) {
-                var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var dbRestBase = FIREBASE_DADOS_URL;
                 var tasks = [
                     fetch(dbRestBase + '/perfis/' + targetUid + '.json', {
                         method: 'PUT',
@@ -3462,7 +3513,7 @@
 
             // Rotina invisível de sincronização bilateral automática (silentCloudAutoSync)
             async function silentCloudAutoSync(notifyUser) {
-                var dbRest = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                var dbRest = FIREBASE_DADOS_URL;
                 var localUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
 
                 try {
@@ -7897,7 +7948,7 @@
                             if (!uName || !uPass) { showToast('Preencha nome e senha.'); return; }
                             document.getElementById('userRegisterModal')?.classList.add('hidden');
                             registeredUsers = window.__zyonGetCoreUsers ? window.__zyonGetCoreUsers() : registeredUsers;
-                            var dbRestBase = 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados';
+                            var dbRestBase = FIREBASE_DADOS_URL;
                             var restPut = function (subPath, payload) {
                                 return fetch(dbRestBase + '/' + subPath + '.json', {
                                     method: 'PUT',
@@ -8447,13 +8498,13 @@
                             window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                             window.__afCloud.setPath('dados/users_map/' + ua.id, ua);
                             window.__afCloud.setPath('dados/pending_users/' + appUid, null);
-                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/assistente_config_global/users.json', {
+                            fetch(FIREBASE_DADOS_URL + '/assistente_config_global/users.json', {
                                 method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(registeredUsers)
                             }).catch(function () {});
-                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + ua.id + '.json', {
+                            fetch(FIREBASE_DADOS_URL + '/users_map/' + ua.id + '.json', {
                                 method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ua)
                             }).catch(function () {});
-                            fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + appUid + '.json', { method: 'DELETE' }).catch(function () {});
+                            fetch(FIREBASE_DADOS_URL + '/pending_users/' + appUid + '.json', { method: 'DELETE' }).catch(function () {});
                             renderAll(); showToast('Cadastro de ' + ua.name + ' aprovado!');
                         }
                         return;
@@ -8465,11 +8516,11 @@
                         window.__afCloud.setPath('dados/assistente_config_global/users', registeredUsers);
                         window.__afCloud.setPath('dados/users_map/' + rejUid, null);
                         window.__afCloud.setPath('dados/pending_users/' + rejUid, null);
-                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/assistente_config_global/users.json', {
+                        fetch(FIREBASE_DADOS_URL + '/assistente_config_global/users.json', {
                             method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(registeredUsers)
                         }).catch(function () {});
-                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/users_map/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
-                        fetch('https://assistente-financeiro-ia-default-rtdb.firebaseio.com/dados/pending_users/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
+                        fetch(FIREBASE_DADOS_URL + '/users_map/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
+                        fetch(FIREBASE_DADOS_URL + '/pending_users/' + rejUid + '.json', { method: 'DELETE' }).catch(function () {});
                         renderAll(); showToast('Solicitação cancelada.');
                         return;
                     }
@@ -8667,7 +8718,7 @@
 
         try {
             const app = initializeApp({
-                databaseURL: 'https://assistente-financeiro-ia-default-rtdb.firebaseio.com'
+                databaseURL: 'https://assistente-financeiro-1fba9-default-rtdb.firebaseio.com'
             });
             const db = getDatabase(app);
 
