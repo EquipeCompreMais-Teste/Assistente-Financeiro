@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -136,7 +137,7 @@
         .rpg-speech-bubble {
             position: absolute;
             bottom: 8px;
-            width: 252px;
+            width: 256px;
             max-width: calc(100vw - 122px);
             background: #ffffff;
             color: #0f172a;
@@ -153,7 +154,6 @@
             border-color: #e11d48;
             background: #fff1f2;
         }
-        /* Avatar na direita -> Balão abre à ESQUERDA */
         .rpg-speech-bubble.open-to-left {
             right: 106px;
             left: auto;
@@ -175,7 +175,6 @@
         .rpg-speech-bubble.angry-theme.open-to-left::after {
             border-color: transparent transparent transparent #e11d48;
         }
-        /* Avatar na esquerda -> Balão abre à DIREITA */
         .rpg-speech-bubble.open-to-right {
             left: 106px;
             right: auto;
@@ -221,6 +220,10 @@
             0%, 100% { transform: rotate(-8deg) scale(0.98); }
             50% { transform: rotate(8deg) scale(1.02); }
         }
+        @keyframes botPurrWiggle {
+            0%, 100% { transform: rotate(-3deg) scale(1.04); }
+            50% { transform: rotate(3deg) scale(1.06); }
+        }
         @keyframes botWakeYawn {
             0% { transform: scale(0.95) rotate(-3deg); }
             50% { transform: scale(1.05) rotate(3deg); }
@@ -231,6 +234,7 @@
         .bot-anim-listen { animation: botListenTilt 1.1s ease-in-out infinite; }
         .bot-anim-angry { animation: botAngryShake 0.36s ease-in-out infinite; }
         .bot-anim-dizzy { animation: botDizzyWobble 0.5s ease-in-out infinite; }
+        .bot-anim-love { animation: botPurrWiggle 0.55s ease-in-out infinite; }
         .bot-anim-wake { animation: botWakeYawn 0.9s ease-in-out 2; }
 
         @keyframes mouthTalk {
@@ -976,7 +980,7 @@
                 </button>
             </div>
 
-            <!-- Orbe Central de Voz (Push-to-Talk + Chamada "Oi Millynha" / "Oi Jarvis") -->
+            <!-- Orbe Central de Voz (Escuta Contínua de Chamada "Ei Millynha" / "Ei Jarvis" + Push-to-Talk) -->
             <div class="flex-1 w-full flex flex-col items-center justify-center py-2 text-center space-y-2.5">
                 <div class="relative flex items-center justify-center">
                     <div id="voiceOrbRing" class="hidden absolute w-32 h-32 rounded-full bg-emerald-500/25 orb-listening-ring"></div>
@@ -990,8 +994,8 @@
                 </div>
 
                 <div class="space-y-1 max-w-xs">
-                    <h3 id="voiceStatusTitle" class="text-sm font-black text-slate-900 uppercase tracking-tight">APERTE PARA FALAR</h3>
-                    <p class="text-xs text-slate-500 break-words whitespace-normal">Toque no microfone ou diga <span id="voiceActiveBotNameLabel" class="font-bold text-slate-700">"Oi Millynha"</span> para conversar</p>
+                    <h3 id="voiceStatusTitle" class="text-sm font-black text-slate-900 uppercase tracking-tight">APERTE OU CHAME POR VOZ</h3>
+                    <p class="text-xs text-slate-500 break-words whitespace-normal">Diga <span id="voiceActiveBotNameLabel" class="font-bold text-slate-700">"Ei Millynha"</span> para chamar ou <span class="font-bold text-slate-700">"OK, obrigado"</span> para parar</p>
                 </div>
 
                 <!-- Botões de Controle de Voz & Escuta de Chamada -->
@@ -1002,7 +1006,7 @@
                     </button>
                     <button type="button" id="btnToggleWakeWord" data-action="toggle-wake-word"
                         class="btn-press bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold px-3.5 py-2 rounded-full shadow-sm flex items-center gap-1.5 cursor-pointer">
-                        <span>👂 Chamada: Ativa</span>
+                        <span>🎙️ Escuta: "Ei Millynha"</span>
                     </button>
                 </div>
 
@@ -1021,7 +1025,7 @@
                 </div>
 
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Previsão do tempo | Qual meu saldo? | Dica financeira..."
+                    <input type="text" id="voiceTextQuestionInput" placeholder="Ex: Previsão do tempo | Qual meu saldo? | Me conta uma curiosidade..."
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion"
                         class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">
@@ -1040,13 +1044,13 @@
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
                             "Qual meu saldo?"
                         </button>
+                        <button type="button" data-voice-prompt="Me conta uma curiosidade financeira"
+                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
+                            "✨ Curiosidade"
+                        </button>
                         <button type="button" data-voice-prompt="Me dê uma dica financeira"
                             class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
                             "💡 Qual sua ideia?"
-                        </button>
-                        <button type="button" data-voice-prompt="Cadastrar nova conta"
-                            class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
-                            "Cadastrar conta"
                         </button>
                     </div>
                 </div>
@@ -1643,7 +1647,7 @@
                     <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-extrabold text-emerald-950">🤖 Assistente Robô (Millynha / Jarvis)</p>
-                            <p class="text-[11px] text-emerald-800 break-words whitespace-normal leading-snug">Toque 1x para check-in, 2x para falar direto, toque na 💡 para ideia ou diga "Oi Millynha"</p>
+                            <p class="text-[11px] text-emerald-800 break-words whitespace-normal leading-snug">Segure 1s na cabeça para carinho 🥰, 2x toque para falar, toque na 💡 para ideia ou diga "Ei Millynha"</p>
                         </div>
                         <button type="button" data-action="open-avatar-settings"
                             class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer flex-shrink-0">
@@ -1694,7 +1698,7 @@
         </div>
     </div>
 
-    <!-- ==================== COMPANHEIRO ROBÔ 3D FLUTUANTE (BALÃO ESPELHADO + CARROSSEL ROTATIVO + LÂMPADA 💡 + REAÇÃO BRAVINHA 😤) ==================== -->
+    <!-- ==================== COMPANHEIRO ROBÔ 3D FLUTUANTE (BALÃO ESPELHADO + XP AMIZADE + CARINHO 1S + DUPLA DINÂMICA) ==================== -->
     <div id="zyonFloatingCompanion" class="hidden fixed z-[90] select-none" style="touch-action: none;">
         <!-- Balãozinho estilo HQ / RPG (Exclusivo da 2ª Tela #screenManagement; espelhado para nunca sair fora da tela) -->
         <div id="companionSpeechBubble" class="hidden rpg-speech-bubble open-to-left p-3">
@@ -1719,6 +1723,17 @@
                 </div>
             </div>
 
+            <!-- Barra de Amizade / Nível de Sintonia (XP) -->
+            <div class="mb-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1">
+                <div class="flex items-center justify-between text-[9px] font-extrabold text-slate-600 mb-0.5">
+                    <span id="companionLevelLabel">⭐ Nv.1 Curiosa</span>
+                    <span id="companionXpLabel">10/100 XP</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="companionXpBarFill" class="h-full bg-emerald-500 transition-all duration-300" style="width: 10%;"></div>
+                </div>
+            </div>
+
             <p id="companionSpeechText" class="text-xs font-bold text-slate-800 leading-snug break-words whitespace-normal">
                 Olá! Como posso ajudar hoje?
             </p>
@@ -1726,16 +1741,16 @@
             <!-- Ações Rápidas -->
             <div id="companionQuickActions" class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
                 <button type="button" data-action="companion-quick-talk"
-                    class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">
+                    class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">
                     🎙️ Falar
                 </button>
                 <button type="button" data-action="companion-show-idea"
                     class="btn-press bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">
                     💡 Ideia
                 </button>
-                <button type="button" id="btnCompanionStopBubble"
-                    class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">
-                    ⏹ Parar
+                <button type="button" data-action="companion-show-curiosity"
+                    class="btn-press bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">
+                    ✨ Fato
                 </button>
             </div>
 
@@ -1753,14 +1768,14 @@
         </div>
 
         <!-- Corpo do Robozinho Arrastável -->
-        <div id="companionDragHandle" class="relative w-[98px] h-[112px] flex flex-col items-center justify-center cursor-grab active:cursor-grabbing" title="1x toque: check-in | 2x toque: falar | Toque na 💡: ideia">
-            <!-- Botão ✕ de volta (dispara reação bravinha/dramática 😤) -->
+        <div id="companionDragHandle" class="relative w-[98px] h-[112px] flex flex-col items-center justify-center cursor-grab active:cursor-grabbing" title="1x toque: check-in | 2x toque: falar | Segure 1s: carinho 🥰">
+            <!-- Botão ✕ com reação bravinha/dramática 😤 -->
             <button type="button" id="btnDismissCompanion" title="Fechar assistente"
                 class="absolute top-0 right-0 z-20 w-5 h-5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white border border-white/70 text-[10px] font-black flex items-center justify-center shadow cursor-pointer">
                 ✕
             </button>
 
-            <!-- Emblema Dinâmico Rotativo Acima da Cabecinha (Clima, Período, Alerta ou Lâmpada 💡 clicável) -->
+            <!-- Emblema Dinâmico Rotativo Acima da Cabecinha -->
             <button type="button" id="companionCarouselBadgeBtn" title="Toque para ver a dica ou status"
                 class="absolute -top-1 left-0 z-20 text-xs bg-white/95 rounded-full px-1.5 py-0.5 shadow-md cursor-pointer transition-transform duration-200 hover:scale-110">
                 ☀️
@@ -1921,21 +1936,25 @@
                     avatarPrefs: {
                         persona: 'millynha',
                         visibilityMode: 'permanent',
-                        reactionMode: 'temporary'
+                        reactionMode: 'temporary',
+                        xp: 15
                     },
                     updatedAt: new Date(0).toISOString()
                 }
             };
 
-            // ==================== MOTOR DO AVATAR ROBÔ 3D (CARROSSEL ROTATIVO + LÂMPADA 💡 + BRAVINHA 😤 + PREVISÃO DO TEMPO + WAKE WORD) ====================
+            // ==================== MOTOR DO AVATAR ROBÔ 3D (MILLYNHA 5 ANOS & JARVIS RAPAZINHO + XP + CARINHO 1S + DUPLA DINÂMICA) ====================
             var companionState = {
                 persona: 'millynha',
                 visibilityMode: 'permanent',
                 reactionMode: 'temporary',
+                xp: 15,
                 isSleeping: false,
                 wakingUp: false,
                 celebrating: false,
                 moneyEyes: false,
+                shockedBigBill: false,
+                loveHeadPat: false,
                 dizzy: false,
                 angryDismiss: false,
                 sadGoodbye: false,
@@ -1974,6 +1993,25 @@
 
             function getCompanionName() {
                 return companionState.persona === 'jarvis' ? 'Jarvis' : 'Millynha';
+            }
+
+            function getCompanionLevelInfo() {
+                var xp = Math.max(0, Number(companionState.xp || 0));
+                var level = Math.min(5, Math.floor(xp / 100) + 1);
+                var progressInLevel = xp % 100;
+                var isJarvis = companionState.persona === 'jarvis';
+                var titlesMilly = ['Curiosa', 'Ajudante Fofa', 'Guardiã do Cofrinho', 'Super Esperta', 'Melhor Amiga'];
+                var titlesJarvis = ['Recruta', 'Parceiro Firme', 'Estrategista', 'Especialista', 'Braço Direito'];
+                var title = isJarvis ? titlesJarvis[level - 1] : titlesMilly[level - 1];
+                return { level: level, xp: xp, pct: level === 5 ? 100 : progressInLevel, title: title };
+            }
+
+            function addCompanionXp(points) {
+                companionState.xp = Math.min(500, (companionState.xp || 0) + (points || 10));
+                if (state.profile && state.profile.avatarPrefs) {
+                    state.profile.avatarPrefs.xp = companionState.xp;
+                }
+                renderCompanionVisuals();
             }
 
             function getTimePeriodGreeting() {
@@ -2034,7 +2072,6 @@
                     .catch(function () {});
             }
 
-            // Carrossel Dinâmico Rotativo Acima da Cabeça (alterna clima, horário, alerta e lâmpada 💡 de ideia)
             function startOverheadBadgeCarousel() {
                 clearInterval(companionState.carouselTimer);
                 companionState.carouselTimer = setInterval(function () {
@@ -2052,6 +2089,18 @@
                     btn.textContent = '😤';
                     btn.classList.remove('bulb-idea-glow');
                     companionState.carouselCurrentType = 'angry';
+                    return;
+                }
+                if (companionState.loveHeadPat) {
+                    btn.textContent = '🥰';
+                    btn.classList.remove('bulb-idea-glow');
+                    companionState.carouselCurrentType = 'love';
+                    return;
+                }
+                if (companionState.shockedBigBill) {
+                    btn.textContent = '😲';
+                    btn.classList.remove('bulb-idea-glow');
+                    companionState.carouselCurrentType = 'shocked';
                     return;
                 }
                 if (companionState.sadGoodbye) {
@@ -2109,6 +2158,7 @@
                 if (isLoginScreenVisible() || !state.currentUser || companionState.visibilityMode === 'disabled') return;
                 companionState.celebrating = true;
                 companionState.moneyEyes = !!isSalaryMoneyEyes;
+                addCompanionXp(15);
                 var layer = document.getElementById('companionSparkleLayer');
                 if (layer) {
                     layer.innerHTML = isSalaryMoneyEyes
@@ -2125,6 +2175,47 @@
                     companionState.moneyEyes = false;
                     renderCompanionVisuals();
                 }, 2100);
+            }
+
+            // Reação ao Tamanho do Gasto ("Gasto Pequeno vs. Gasto Grandão") + Dupla Dinâmica
+            function reactToNewExpenseSize(desc, amount) {
+                var isJarvis = companionState.persona === 'jarvis';
+                addCompanionXp(10);
+                if (amount <= 25) {
+                    var smallMsg = isJarvis
+                        ? ('Gasto leve de ' + formatBRLPlain(amount) + ' em "' + desc + '". Tudo sob controle!')
+                        : ('Ufa! Essa continha de ' + formatBRLPlain(amount) + ' foi bem pequenininha! 😌');
+                    if (isManagementScreenVisible()) showCompanionBubbleOnMgmt(smallMsg, false);
+                    else notify(smallMsg);
+                } else if (amount >= 350) {
+                    companionState.shockedBigBill = true;
+                    renderCompanionVisuals();
+                    var bigMsg = isJarvis
+                        ? ('Atenção: lançamento alto de ' + formatBRLPlain(amount) + ' em "' + desc + '". Vou chamar a Millynha para ajudar a vigiar o orçamento!')
+                        : ('Nossa, que contão grandão de ' + formatBRLPlain(amount) + '! 😲 Vou chamar o Jarvis para conferir com a gente!');
+                    if (isManagementScreenVisible()) showCompanionBubbleOnMgmt(bigMsg, false);
+                    else notify(bigMsg);
+                    setTimeout(function () {
+                        companionState.shockedBigBill = false;
+                        renderCompanionVisuals();
+                    }, 2600);
+                }
+            }
+
+            function buildFinancialCuriosity() {
+                var isJarvis = companionState.persona === 'jarvis';
+                var millyFacts = [
+                    'Você sabia? Guardar só 5 reais por dia vira mais de 1.800 reais no final do ano para realizar um sonho! 🌟',
+                    'Curiosidade fofa: anotar cada lanche ou balinha evita que o dinheirinho suma sem a gente perceber! 🍬💰',
+                    'Sabia disso? Quando a gente paga uma conta antes do vencimento, não paga multa e sobra mais para passear! 🎉'
+                ];
+                var jarvisFacts = [
+                    'Fato financeiro: com a Selic em ' + marketIndicators.selic + ' ao ano, deixar a reserva rendendo no CDI faz o dinheiro trabalhar por você.',
+                    'Estratégia rápida: concentrar compras parceladas em um único cartão facilita controlar o limite e a data da fatura.',
+                    'Regra de ouro: separar o saldo entre Salário, Vendas e Sodexo impede misturar dinheiro pessoal com receita de vendas.'
+                ];
+                var pool = isJarvis ? jarvisFacts : millyFacts;
+                return pool[Math.floor(Math.random() * pool.length)];
             }
 
             function applyCompanionClampedPosition(leftPx, topPx, allowPeekEdge) {
@@ -2211,8 +2302,23 @@
                     eyesHtml = ''
                         + '<path d="M36 53 Q43 58 50 53" stroke="' + eyeGlow + '" stroke-width="3" stroke-linecap="round" fill="none"/>'
                         + '<path d="M62 53 Q69 58 76 53" stroke="' + eyeGlow + '" stroke-width="3" stroke-linecap="round" fill="none"/>';
+                } else if (mood === 'love') {
+                    // Carinho na cabeça: olhinhos fechados sorrindo com coraçõezinhos 🥰
+                    cheeksColor = '#f472b6';
+                    cheeksOpacity = '0.85';
+                    eyesHtml = ''
+                        + '<path d="M36 53 Q43 46 50 53" stroke="#fbcfe8" stroke-width="3" stroke-linecap="round" fill="none"/>'
+                        + '<path d="M62 53 Q69 46 76 53" stroke="#fbcfe8" stroke-width="3" stroke-linecap="round" fill="none"/>'
+                        + '<text x="29" y="39" font-size="10">💖</text>'
+                        + '<text x="77" y="38" font-size="10">💕</text>';
+                } else if (mood === 'shocked') {
+                    // Olhinhos arregalados ao ver conta grandona 😲
+                    eyesHtml = ''
+                        + '<circle cx="43" cy="51" r="7.5" fill="url(#eyeGrad_' + persona + ')"/>'
+                        + '<circle cx="43" cy="51" r="3" fill="#0f172a"/>'
+                        + '<circle cx="69" cy="51" r="7.5" fill="url(#eyeGrad_' + persona + ')"/>'
+                        + '<circle cx="69" cy="51" r="3" fill="#0f172a"/>';
                 } else if (mood === 'angry') {
-                    // Carinha bravinha / dramática com sobrancelhas franzidas e bochechas vermelhas infladas
                     cheeksColor = '#fb7185';
                     cheeksOpacity = '0.85';
                     eyesHtml = ''
@@ -2222,14 +2328,12 @@
                         + '<path d="M77 44 L63 49" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>'
                         + '<path d="M84 37 Q90 33 88 40 Q94 40 88 44" stroke="#e2e8f0" stroke-width="2" fill="none" stroke-linecap="round"/>';
                 } else if (mood === 'dizzy') {
-                    // Olhinhos em espiral quando chacoalhado
                     eyesHtml = ''
                         + '<circle cx="43" cy="51" r="6" fill="none" stroke="' + eyeGlow + '" stroke-width="2.2" stroke-dasharray="4 2"/>'
                         + '<circle cx="43" cy="51" r="2.2" fill="' + eyeGlow + '"/>'
                         + '<circle cx="69" cy="51" r="6" fill="none" stroke="' + eyeGlow + '" stroke-width="2.2" stroke-dasharray="4 2"/>'
                         + '<circle cx="69" cy="51" r="2.2" fill="' + eyeGlow + '"/>';
                 } else if (mood === 'money') {
-                    // Olhinhos de cifrão ($) ao receber salário
                     eyesHtml = ''
                         + '<text x="43" y="56" text-anchor="middle" fill="#4ade80" font-size="15" font-weight="900">$</text>'
                         + '<text x="69" y="56" text-anchor="middle" fill="#4ade80" font-size="15" font-weight="900">$</text>';
@@ -2259,7 +2363,7 @@
                 var weatherCond = companionState.weather.condition;
                 var timeInfo = getTimePeriodGreeting();
                 var accessoryHtml = '';
-                if (!sleeping && mood !== 'angry' && mood !== 'dizzy' && mood !== 'money' && !timeInfo.isNight && (weatherCond === 'sunny' || weatherCond === 'hot')) {
+                if (!sleeping && mood !== 'angry' && mood !== 'dizzy' && mood !== 'money' && mood !== 'love' && mood !== 'shocked' && !timeInfo.isNight && (weatherCond === 'sunny' || weatherCond === 'hot')) {
                     accessoryHtml = ''
                         + '<rect x="33" y="45" width="19" height="11" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" opacity="0.88"/>'
                         + '<rect x="60" y="45" width="19" height="11" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" opacity="0.88"/>'
@@ -2273,6 +2377,8 @@
                 var mouthHtml = '';
                 if (sleeping) {
                     mouthHtml = '<circle cx="56" cy="61" r="2.5" fill="' + eyeGlow + '"/>';
+                } else if (mood === 'shocked') {
+                    mouthHtml = '<ellipse cx="56" cy="62" rx="4" ry="5" fill="' + eyeGlow + '"/>';
                 } else if (mood === 'angry') {
                     mouthHtml = '<path d="M48 64 L52 60 L56 64 L60 60 L64 64" stroke="#fda4af" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
                 } else if (mood === 'dizzy') {
@@ -2364,7 +2470,7 @@
                     + '<ellipse cx="46" cy="29" rx="14" ry="3.5" fill="#ffffff" opacity="0.85"/>'
 
                     + '<rect x="30" y="34" width="52" height="36" rx="15" fill="url(#visorDarkGrad)" stroke="#94a3b8" stroke-width="1.4"/>'
-                    + (!sleeping ? '<ellipse cx="37" cy="59" rx="' + (mood === 'angry' ? '4.8' : '3.5') + '" ry="' + (mood === 'angry' ? '3.2' : '2') + '" fill="' + cheeksColor + '" opacity="' + cheeksOpacity + '"/><ellipse cx="75" cy="59" rx="' + (mood === 'angry' ? '4.8' : '3.5') + '" ry="' + (mood === 'angry' ? '3.2' : '2') + '" fill="' + cheeksColor + '" opacity="' + cheeksOpacity + '"/>' : '')
+                    + (!sleeping ? '<ellipse cx="37" cy="59" rx="' + (mood === 'angry' || mood === 'love' ? '4.8' : '3.5') + '" ry="' + (mood === 'angry' || mood === 'love' ? '3.2' : '2') + '" fill="' + cheeksColor + '" opacity="' + cheeksOpacity + '"/><ellipse cx="75" cy="59" rx="' + (mood === 'angry' || mood === 'love' ? '4.8' : '3.5') + '" ry="' + (mood === 'angry' || mood === 'love' ? '3.2' : '2') + '" fill="' + cheeksColor + '" opacity="' + cheeksOpacity + '"/>' : '')
                     + eyesHtml
                     + mouthHtml
                     + accessoryHtml
@@ -2430,9 +2536,24 @@
                 var weatherPillEl = document.getElementById('companionWeatherPill');
                 var bubbleEl = document.getElementById('companionSpeechBubble');
                 var voiceNameLbl = document.getElementById('voiceActiveBotNameLabel');
+                var btnWake = document.getElementById('btnToggleWakeWord');
+                var lvlLbl = document.getElementById('companionLevelLabel');
+                var xpLbl = document.getElementById('companionXpLabel');
+                var xpFill = document.getElementById('companionXpBarFill');
 
                 var isJarvis = companionState.persona === 'jarvis';
-                if (voiceNameLbl) voiceNameLbl.textContent = '"Oi ' + getCompanionName() + '"';
+                if (voiceNameLbl) voiceNameLbl.textContent = '"Ei ' + getCompanionName() + '"';
+                if (btnWake && wakeWordEnabled) {
+                    btnWake.innerHTML = '<span>🎙️ Escuta: "Ei ' + getCompanionName() + '"</span>';
+                }
+
+                var lvlInfo = getCompanionLevelInfo();
+                if (lvlLbl) lvlLbl.textContent = '⭐ Nv.' + lvlInfo.level + ' ' + lvlInfo.title;
+                if (xpLbl) xpLbl.textContent = lvlInfo.xp + ' XP';
+                if (xpFill) {
+                    xpFill.style.width = lvlInfo.pct + '%';
+                    xpFill.className = 'h-full transition-all duration-300 ' + (isJarvis ? 'bg-sky-500' : 'bg-pink-500');
+                }
 
                 if (badgeEl) {
                     badgeEl.textContent = getCompanionName();
@@ -2455,9 +2576,11 @@
 
                 var finEval = evaluateFinancialMoodAndAlert();
                 var activeMood = companionState.angryDismiss ? 'angry'
-                    : (companionState.sadGoodbye ? 'sad'
-                        : (companionState.dizzy ? 'dizzy'
-                            : (companionState.moneyEyes ? 'money' : finEval.mood)));
+                    : (companionState.loveHeadPat ? 'love'
+                        : (companionState.shockedBigBill ? 'shocked'
+                            : (companionState.sadGoodbye ? 'sad'
+                                : (companionState.dizzy ? 'dizzy'
+                                    : (companionState.moneyEyes ? 'money' : finEval.mood)))));
 
                 updateOverheadBadgeDisplay();
 
@@ -2465,11 +2588,12 @@
                     stageEl.innerHTML = buildChibiRobot3DSvg(companionState.persona, activeMood, isSpeakingNow, isListeningNow, companionState.isSleeping);
                     stageEl.className = 'w-[98px] h-[108px] pointer-events-none ' + finEval.aura + ' '
                         + (companionState.angryDismiss ? 'bot-anim-angry'
-                            : (companionState.dizzy ? 'bot-anim-dizzy'
-                                : (companionState.wakingUp ? 'bot-anim-wake'
-                                    : (isListeningNow ? 'bot-anim-listen'
-                                        : (companionState.celebrating || isSpeakingNow ? 'bot-anim-happy'
-                                            : (activeMood === 'worried' ? 'bot-anim-worried' : 'bot-anim-idle'))))));
+                            : (companionState.loveHeadPat ? 'bot-anim-love'
+                                : (companionState.dizzy ? 'bot-anim-dizzy'
+                                    : (companionState.wakingUp ? 'bot-anim-wake'
+                                        : (isListeningNow ? 'bot-anim-listen'
+                                            : (companionState.celebrating || isSpeakingNow ? 'bot-anim-happy'
+                                                : (activeMood === 'worried' ? 'bot-anim-worried' : 'bot-anim-idle')))))));
                 }
 
                 repositionCompanionAwayFromContent();
@@ -2589,7 +2713,8 @@
                 state.profile.avatarPrefs = {
                     persona: companionState.persona,
                     visibilityMode: companionState.visibilityMode,
-                    reactionMode: companionState.reactionMode
+                    reactionMode: companionState.reactionMode,
+                    xp: companionState.xp || 15
                 };
                 saveProfileState(true);
             }
@@ -2599,6 +2724,7 @@
                 companionState.persona = prefs.persona === 'jarvis' ? 'jarvis' : 'millynha';
                 companionState.visibilityMode = prefs.visibilityMode || 'permanent';
                 companionState.reactionMode = prefs.reactionMode || 'temporary';
+                companionState.xp = Number(prefs.xp || 15);
                 companionState.bubbleOpenOnMgmt = false;
                 var tInfo = getTimePeriodGreeting();
                 companionState.isSleeping = !!tInfo.isDawn;
@@ -2606,12 +2732,17 @@
             }
 
             function openAvatarSettingsModal() {
+                var lvlInfo = getCompanionLevelInfo();
                 var html = ''
                     + '<div class="space-y-3">'
+                    + '<div class="bg-slate-900 text-white rounded-2xl p-3 flex items-center justify-between">'
+                    + '<div><span class="text-[10px] uppercase font-extrabold text-emerald-300 block">Sintonia &amp; Amizade</span><strong class="text-xs">⭐ Nível ' + lvlInfo.level + ' — ' + lvlInfo.title + '</strong></div>'
+                    + '<span class="text-xs font-black bg-white/10 px-2.5 py-1 rounded-xl">' + lvlInfo.xp + ' XP</span>'
+                    + '</div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Escolha seu Assistente Robô</label>'
                     + '<select id="formAvatarPersona" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
-                    + '<option value="millynha"' + (companionState.persona === 'millynha' ? ' selected' : '') + '>🎀 Millynha (Robozinha)</option>'
-                    + '<option value="jarvis"' + (companionState.persona === 'jarvis' ? ' selected' : '') + '>🤖 Jarvis (Robozinho)</option>'
+                    + '<option value="millynha"' + (companionState.persona === 'millynha' ? ' selected' : '') + '>🎀 Millynha (Criancinha de 5 anos — voz doce)</option>'
+                    + '<option value="jarvis"' + (companionState.persona === 'jarvis' ? ' selected' : '') + '>🤖 Jarvis (Rapazinho — voz firme masculina)</option>'
                     + '</select></div>'
                     + '<div><label class="block text-xs font-extrabold text-slate-700 mb-1">Aparição do Avatar nas Telas</label>'
                     + '<select id="formAvatarVisibility" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-bold">'
@@ -2624,7 +2755,7 @@
                     + '<option value="temporary"' + (companionState.reactionMode === 'temporary' ? ' selected' : '') + '>💬 Abre ao falar ou tocar e recolhe depois</option>'
                     + '<option value="permanent"' + (companionState.reactionMode === 'permanent' ? ' selected' : '') + '>📌 Permanece aberto após falar</option>'
                     + '</select></div>'
-                    + '<p class="text-[11px] text-slate-500">💡 Dica: diga <strong>"Oi Millynha"</strong> / <strong>"Oi Jarvis"</strong> para chamar por voz, toque na lâmpada <strong>💡</strong> para dicas ou arraste para a borda para espiar.</p>'
+                    + '<p class="text-[11px] text-slate-500">💡 Dica: diga <strong>"Ei Millynha"</strong> ou <strong>"Ei Jarvis"</strong> para chamar por voz, <strong>"OK, obrigado"</strong> para parar na hora, ou segure 1s na cabeça dele para fazer carinho 🥰.</p>'
                     + '<button type="button" id="btnSaveAvatarSettings" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md cursor-pointer">Salvar Preferências do Avatar</button>'
                     + '</div>';
 
@@ -2639,13 +2770,13 @@
                         if (companionState.visibilityMode !== 'disabled') {
                             showCompanionBubbleOnMgmt('Prontinho! ' + getCompanionName() + ' configurado com sucesso!', false);
                         } else {
-                            notify('Avatar desativado. Diga "Oi ' + getCompanionName() + ', apareça" ou toque no botão "🤖 Avatar" no topo para reativar.');
+                            notify('Avatar desativado. Diga "Ei ' + getCompanionName() + ', apareça" ou toque no botão "🤖 Avatar" no topo para reativar.');
                         }
                     });
                 });
             }
 
-            // Arrastar Livremente + Detecção de Chacoalhada (Tontura 😵‍💫) + Toque Simples / Duplo + Botão ✕ Bravinho 😤 + Lâmpada 💡
+            // Arrastar + Chacoalhar (Tontura 😵‍💫) + Segurar 1s (Carinho na Cabeça 🥰) + Toque Simples / Duplo + Botão ✕ Bravinho 😤
             (function initCompanionDragAndEvents() {
                 var rootEl = document.getElementById('zyonFloatingCompanion');
                 var handleEl = document.getElementById('companionDragHandle');
@@ -2657,6 +2788,8 @@
                 var lastMoveX = 0, lastDirection = 0, directionChanges = 0;
                 var lastTapMs = 0;
                 var singleTapTimer = null;
+                var longPressTimer = null;
+                var longPressTriggered = false;
 
                 var onPointerDown = function (ev) {
                     if (ev.target && ev.target.closest('button')) return;
@@ -2664,6 +2797,7 @@
                     movedDist = 0;
                     directionChanges = 0;
                     lastDirection = 0;
+                    longPressTriggered = false;
                     rootEl.classList.add('is-dragging');
                     rootEl.classList.remove('peek-right', 'peek-left');
 
@@ -2674,6 +2808,26 @@
                     var rect = rootEl.getBoundingClientRect();
                     origLeft = rect.left;
                     origTop = rect.top;
+
+                    // Carinho na cabeça ao segurar 950ms sem arrastar
+                    clearTimeout(longPressTimer);
+                    longPressTimer = setTimeout(function () {
+                        if (isDragging && movedDist < 6) {
+                            longPressTriggered = true;
+                            companionState.loveHeadPat = true;
+                            addCompanionXp(10);
+                            renderCompanionVisuals();
+                            var patMsg = companionState.persona === 'jarvis'
+                                ? 'Valeu pela parceria! Seguimos firmes no controle!'
+                                : 'Hihi, adoro quando faz carinho na minha cabeça! 🥰💖';
+                            if (isManagementScreenVisible()) showCompanionBubbleOnMgmt(patMsg, false);
+                            speakReply(patMsg, false);
+                            setTimeout(function () {
+                                companionState.loveHeadPat = false;
+                                renderCompanionVisuals();
+                            }, 2400);
+                        }
+                    }, 950);
                 };
 
                 var onPointerMove = function (ev) {
@@ -2682,6 +2836,10 @@
                     var dx = pt.clientX - startX;
                     var dy = pt.clientY - startY;
                     movedDist = Math.hypot(dx, dy);
+
+                    if (movedDist >= 6) {
+                        clearTimeout(longPressTimer);
+                    }
 
                     var stepDx = pt.clientX - lastMoveX;
                     if (Math.abs(stepDx) > 8) {
@@ -2700,9 +2858,12 @@
                 };
 
                 var onPointerUp = function () {
+                    clearTimeout(longPressTimer);
                     if (!isDragging) return;
                     isDragging = false;
                     rootEl.classList.remove('is-dragging');
+
+                    if (longPressTriggered) return;
 
                     if (movedDist >= 6) {
                         var vw = window.innerWidth || 360;
@@ -2711,11 +2872,12 @@
                         var nearLeftEdge = (rect.left <= 10);
                         applyCompanionClampedPosition(rect.left, rect.top, nearRightEdge || nearLeftEdge);
 
-                        // Se chacoalhou rápido de um lado para o outro -> Carinha tonta 😵‍💫
                         if (directionChanges >= 3) {
                             companionState.dizzy = true;
                             renderCompanionVisuals();
-                            var dizzyLine = 'Ei, devagar! Fiquei tonta com essa chacoalhada! 😵‍💫';
+                            var dizzyLine = companionState.persona === 'jarvis'
+                                ? 'Opa, calma aí! Quase perdi o equilíbrio! 😵‍💫'
+                                : 'Ei, devagar! Fiquei tonta com essa chacoalhada! 😵‍💫';
                             if (isManagementScreenVisible()) showCompanionBubbleOnMgmt(dizzyLine, false);
                             else notify(dizzyLine);
                             setTimeout(function () {
@@ -2750,7 +2912,7 @@
                                 }
                             } else {
                                 var tInfo = getTimePeriodGreeting();
-                                speakReply(tInfo.greeting + '! Diga "Oi ' + getCompanionName() + '" ou dê 2 toques em mim para falar.', false);
+                                speakReply(tInfo.greeting + '! Diga "Ei ' + getCompanionName() + '" ou dê 2 toques em mim para falar.', false);
                             }
                         }, 315);
                     }
@@ -2764,7 +2926,6 @@
                 window.addEventListener('touchend', onPointerUp);
                 window.addEventListener('resize', repositionCompanionAwayFromContent);
 
-                // Clique no emblema rotativo / Lâmpada 💡 acima da cabecinha
                 var carouselBtn = document.getElementById('companionCarouselBadgeBtn');
                 if (carouselBtn) {
                     carouselBtn.addEventListener('click', function (ev) {
@@ -2796,15 +2957,6 @@
                     });
                 }
 
-                var btnStopBubble = document.getElementById('btnCompanionStopBubble');
-                if (btnStopBubble) {
-                    btnStopBubble.addEventListener('click', function (ev) {
-                        ev.stopPropagation();
-                        stopAllSpeechImmediately(true);
-                    });
-                }
-
-                // Botão ✕ de volta com reação bravinha/dramática 😤
                 var btnDismiss = document.getElementById('btnDismissCompanion');
                 var confirmBox = document.getElementById('companionDismissConfirmBox');
                 var quickBox = document.getElementById('companionQuickActions');
@@ -2817,15 +2969,16 @@
                         companionState.angryDismiss = true;
                         companionState.peekingSide = '';
 
-                        var angryMsg = 'Ei! Vai me dispensar assim sem mais nem menos? 😤 Tem certeza?';
+                        var angryMsg = companionState.persona === 'jarvis'
+                            ? 'Ei! Vai me dispensar assim sem aviso? 😤 Tem certeza disso?'
+                            : 'Ei! Vai me mandar embora assim sem mais nem menos? 😤 Tem certeza?';
                         if (isManagementScreenVisible()) {
                             companionState.bubbleOpenOnMgmt = true;
                             if (quickBox) quickBox.classList.add('hidden');
                             if (confirmBox) confirmBox.classList.remove('hidden');
                             if (txtEl) txtEl.textContent = angryMsg;
                         } else {
-                            // Na 1ª tela abre uma confirmação limpa para a brincadeira bravinha funcionar em ambas as telas
-                            openModal('😤 ' + getCompanionName() + ' ficou bravinha!',
+                            openModal('😤 ' + getCompanionName() + ' ficou bravinho!',
                                 '<div class="space-y-3 text-center">'
                                 + '<p class="text-sm font-extrabold text-rose-700">' + angryMsg + '</p>'
                                 + '<div class="grid grid-cols-2 gap-2">'
@@ -2860,7 +3013,7 @@
                         companionState.visibilityMode = 'disabled';
                         saveUserAvatarPrefs();
                         rootEl.classList.add('hidden');
-                        notify(who + ' foi descansar 😢. Diga "Oi ' + who + ', apareça" ou toque no botão "🤖 Avatar" no topo para chamar de volta!');
+                        notify(who + ' foi descansar 😢. Diga "Ei ' + who + ', apareça" ou toque no botão "🤖 Avatar" no topo para chamar de volta!');
                     }, 950);
                 }
 
@@ -3479,7 +3632,7 @@
                 prof.sodexoBalance = sodexoVal;
                 prof.balance = genBal;
                 prof.manualBalanceOverride = !!prof.manualBalanceOverride;
-                prof.avatarPrefs = prof.avatarPrefs || { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary' };
+                prof.avatarPrefs = prof.avatarPrefs || { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary', xp: 15 };
                 return prof;
             }
 
@@ -3507,7 +3660,7 @@
                     creditCards: [],
                     goals: [],
                     notas: [],
-                    avatarPrefs: { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary' },
+                    avatarPrefs: { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary', xp: 15 },
                     updatedAt: new Date(0).toISOString()
                 };
             }
@@ -5241,6 +5394,7 @@
                         renderAll();
                         notify('Conta salva com sucesso!');
                         if (paid) triggerCompanionCelebration('Conta registrada e já paga! Menos uma pendência! 🎉', false);
+                        else reactToNewExpenseSize(desc, amount);
                     });
                 });
             }
@@ -5590,7 +5744,7 @@
                                             description: desc,
                                             amount: installmentAmount,
                                             totalSaleValue: totalSaleAmount,
-                                            downPayment: dp,
+                                            downPayment: downPayment,
                                             downPaymentMethod: downMethod,
                                             date: dueIso,
                                             installmentLabel: labelInst,
@@ -5959,7 +6113,7 @@
                 });
             }
 
-            // ==================== ASSISTENTE INTELIGENTE MILLYNHA / JARVIS + ESCUTA DE CHAMADA ("OI MILLYNHA") ====================
+            // ==================== ESCUTA ATIVA CONTÍNUA ("EI MILLYNHA" / "EI JARVIS") + VOZES CALIBRADAS ====================
             function stopWakeWordListener() {
                 try {
                     if (wakeRecognition) {
@@ -5994,36 +6148,53 @@
                         if (!raw) return;
                         var norm = normalizeKey(raw);
 
-                        if (norm.indexOf('millynha') > -1 || norm.indexOf('milinha') > -1 || norm.indexOf('jarvis') > -1) {
+                        if (isStopCommand(norm)) {
+                            stopAllSpeechImmediately(true);
+                            return;
+                        }
+
+                        var calledMilly = norm.indexOf('millynha') > -1 || norm.indexOf('milinha') > -1 || norm.indexOf('melinha') > -1;
+                        var calledJarvis = norm.indexOf('jarvis') > -1 || norm.indexOf('jarves') > -1;
+
+                        if (calledMilly || calledJarvis) {
                             stopWakeWordListener();
                             window.__zyonUnlockSpeechEngine();
 
-                            if (norm.indexOf('jarvis') > -1 && companionState.persona !== 'jarvis') {
+                            if (calledJarvis && companionState.persona !== 'jarvis') {
                                 companionState.persona = 'jarvis';
                                 saveUserAvatarPrefs();
-                            } else if ((norm.indexOf('millynha') > -1 || norm.indexOf('milinha') > -1) && companionState.persona !== 'millynha') {
+                            } else if (calledMilly && companionState.persona !== 'millynha') {
                                 companionState.persona = 'millynha';
                                 saveUserAvatarPrefs();
                             }
 
-                            var afterWake = raw.replace(/^.*?(oi|ol[aá]|ei)?\s*(millynha|milinha|jarvis)\s*,?\s*/i, '').trim();
+                            if (companionState.visibilityMode === 'disabled') {
+                                companionState.visibilityMode = 'permanent';
+                                saveUserAvatarPrefs();
+                                scheduleCompanionVisibilityCycle();
+                            }
+
+                            var afterWake = raw.replace(/^.*?(ei|oi|ol[aá]|hey)\s*,?\s*(millynha|milinha|melinha|jarvis|jarves)\s*,?\s*/i, '').trim();
                             if (afterWake.length >= 4 && item.isFinal) {
                                 handleAssistantPrompt(afterWake);
-                            } else if (item.isFinal) {
+                            } else {
                                 voiceSessionActive = true;
-                                speakReply('Oi! ' + getCompanionName() + ' aqui. Pode falar!', true);
+                                speakReply('Oi, eu estou aqui, pode falar!', true);
                             }
                         }
                     };
 
                     wr.onerror = function () {
                         wakeRecognition = null;
+                        if (wakeWordEnabled && !isLoginScreenVisible() && state.currentUser && !activeRecognition && !isSpeakingNow) {
+                            setTimeout(startWakeWordListener, 900);
+                        }
                     };
 
                     wr.onend = function () {
                         wakeRecognition = null;
                         if (wakeWordEnabled && !isLoginScreenVisible() && state.currentUser && !activeRecognition && !isSpeakingNow) {
-                            setTimeout(startWakeWordListener, 650);
+                            setTimeout(startWakeWordListener, 450);
                         }
                     };
 
@@ -6047,7 +6218,7 @@
                 if (ring) ring.classList.add('hidden');
                 renderCompanionVisuals();
                 if (wakeWordEnabled && !isSpeakingNow) {
-                    setTimeout(startWakeWordListener, 500);
+                    setTimeout(startWakeWordListener, 450);
                 }
             }
 
@@ -6063,10 +6234,10 @@
                 var orb = document.getElementById('btnVoiceOrb');
                 var title = document.getElementById('voiceStatusTitle');
                 if (orb) orb.classList.remove('orb-speaking');
-                if (title) title.textContent = 'APERTE PARA FALAR';
+                if (title) title.textContent = 'APERTE OU CHAME POR VOZ';
                 renderCompanionVisuals();
                 if (showConfirmation) {
-                    notify(getCompanionName() + ' interrompido.');
+                    notify(getCompanionName() + ' silenciado.');
                 }
             }
 
@@ -6088,19 +6259,25 @@
                     || normText.indexOf('pode_parar') > -1;
             }
 
+            // Calibragem de Vozes: Millynha (5 anos, doce e um pouquinho mais madura) vs Jarvis (rapazinho, voz firme masculina)
             function selectBestPortugueseVoice() {
                 try {
                     if (!('speechSynthesis' in window)) return null;
                     var voices = window.speechSynthesis.getVoices() || [];
                     var ptVoices = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf('pt') === 0; });
                     var isJarvis = companionState.persona === 'jarvis';
-                    var pref = ptVoices.find(function (v) {
+                    if (isJarvis) {
+                        var malePref = ptVoices.find(function (v) {
+                            var n = String(v.name || '').toLowerCase();
+                            return n.indexOf('daniel') > -1 || n.indexOf('antonio') > -1 || n.indexOf('fabio') > -1 || n.indexOf('ricardo') > -1 || n.indexOf('male') > -1;
+                        });
+                        return malePref || ptVoices[ptVoices.length - 1] || ptVoices[0] || null;
+                    }
+                    var femalePref = ptVoices.find(function (v) {
                         var n = String(v.name || '').toLowerCase();
-                        return isJarvis
-                            ? (n.indexOf('daniel') > -1 || n.indexOf('antonio') > -1 || n.indexOf('male') > -1)
-                            : (n.indexOf('francisca') > -1 || n.indexOf('luciana') > -1 || n.indexOf('google') > -1 || n.indexOf('female') > -1 || n.indexOf('maria') > -1);
+                        return n.indexOf('francisca') > -1 || n.indexOf('luciana') > -1 || n.indexOf('thalita') > -1 || n.indexOf('google') > -1 || n.indexOf('female') > -1 || n.indexOf('maria') > -1;
                     });
-                    return pref || ptVoices[0] || null;
+                    return femalePref || ptVoices[0] || null;
                 } catch (e) {
                     return null;
                 }
@@ -6126,10 +6303,14 @@
                         var u = new SpeechSynthesisUtterance(lastSpokenText);
                         u.lang = 'pt-BR';
                         var tInfo = getTimePeriodGreeting();
+                        var isJarvis = companionState.persona === 'jarvis';
+
                         // Modo sussurro noturno após as 22h
                         u.volume = tInfo.isWhisperNight ? 0.65 : 1.0;
-                        u.rate = tInfo.isWhisperNight ? 0.98 : 1.05;
-                        u.pitch = companionState.persona === 'jarvis' ? 0.94 : 1.08;
+                        // Jarvis: voz firme masculina (pitch 0.78) | Millynha: criancinha de 5 anos um pouco mais madura (pitch 1.15)
+                        u.pitch = isJarvis ? 0.78 : 1.15;
+                        u.rate = isJarvis ? (tInfo.isWhisperNight ? 0.96 : 1.02) : (tInfo.isWhisperNight ? 0.98 : 1.04);
+
                         var bestV = selectBestPortugueseVoice();
                         if (bestV) u.voice = bestV;
                         var orb = document.getElementById('btnVoiceOrb');
@@ -6152,7 +6333,7 @@
                             } else {
                                 voiceSessionActive = false;
                                 stopRecognitionOnly();
-                                if (title) title.textContent = 'APERTE PARA FALAR';
+                                if (title) title.textContent = 'APERTE OU CHAME POR VOZ';
                             }
                         };
                         u.onerror = function () {
@@ -6262,7 +6443,9 @@
                     return t && !isEntryIncome(t) && matchesSelectedPeriod(t.date);
                 });
                 if (txs.length === 0) {
-                    return 'Ideia financeira: ainda não há gastos registrados neste período. Registrar cada pequena despesa diária ajuda a economizar até 20% no fim do mês!';
+                    return companionState.persona === 'jarvis'
+                        ? 'Dica estratégica: registre cada gasto diário aqui no painel. Quem acompanha as pequenas saídas economiza até 20% no fechamento do mês.'
+                        : 'Ideia fofa: ainda não tem continhas marcadas neste mês! Se a gente anotar cada lanchinho, sobra muito mais dinheirinho no fim do mês! 🌟';
                 }
                 var byCat = {};
                 txs.forEach(function (t) {
@@ -6278,9 +6461,9 @@
                     }
                 });
                 var potentialSave = Math.round(topVal * 0.15 * 100) / 100;
-                return 'Tenho uma ideia para você: neste período você gastou ' + formatBRLPlain(audit.spentMonth)
-                    + ' no total, e seu maior foco foi em ' + topCat + ' com ' + formatBRLPlain(topVal)
-                    + '. Se você reduzir 15% nessa categoria no próximo mês, já vai sobrar ' + formatBRLPlain(potentialSave) + ' extra no seu caixa!';
+                return companionState.persona === 'jarvis'
+                    ? ('Análise rápida: você gastou ' + formatBRLPlain(audit.spentMonth) + ' no período, liderado por ' + topCat + ' (' + formatBRLPlain(topVal) + '). Reduzindo 15% aí, você garante ' + formatBRLPlain(potentialSave) + ' a mais no caixa.')
+                    : ('Olha só o que eu descobri! Esse mês você gastou ' + formatBRLPlain(audit.spentMonth) + ', e o maior gasto foi em ' + topCat + ' com ' + formatBRLPlain(topVal) + '. Se a gente economizar um pouquinho nisso, já sobra ' + formatBRLPlain(potentialSave) + ' extra!');
             }
 
             function processGuidedVoiceFlow(q) {
@@ -6547,6 +6730,7 @@
                 voiceFlow = { active: false, type: '', step: '', data: {} };
                 speakReply('Pronto! Conta "' + d.description + '" de ' + formatBRLPlain(d.amount) + ' cadastrada em ' + d.category.name + ' com sucesso!', false);
                 if (d.paid) triggerCompanionCelebration('Conta lançada e paga!', false);
+                else reactToNewExpenseSize(d.description, d.amount);
             }
 
             function finalizeVoiceReceipt() {
@@ -6678,6 +6862,8 @@
                     return;
                 }
 
+                addCompanionXp(5);
+
                 // Chamada e dispensa do avatar por voz para todos os usuários
                 if (nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('volta_aqui') > -1 || nq.indexOf('venha_aqui') > -1 || nq.indexOf('vem_aqui') > -1 || nq.indexOf('chamar') > -1) {
                     if (nq.indexOf('jarvis') > -1) companionState.persona = 'jarvis';
@@ -6686,7 +6872,7 @@
                     companionState.peekingSide = '';
                     saveUserAvatarPrefs();
                     scheduleCompanionVisibilityCycle();
-                    speakReply('Estou aqui! ' + getCompanionName() + ' pronto para ajudar você.', false);
+                    speakReply('Oi, eu estou aqui, pode falar!', true);
                     return;
                 }
 
@@ -6696,12 +6882,18 @@
                     saveUserAvatarPrefs();
                     var rootEl = document.getElementById('zyonFloatingCompanion');
                     if (rootEl) rootEl.classList.add('hidden');
-                    speakReply('Tudo bem, ' + who + ' foi descansar. Quando quiser que eu volte, é só dizer "Oi ' + who + ', apareça".', false);
+                    speakReply('Tudo bem, ' + who + ' foi descansar. Quando quiser que eu volte, é só dizer "Ei ' + who + ', apareça".', false);
                     return;
                 }
 
                 if (voiceFlow.active) {
                     processGuidedVoiceFlow(q);
+                    return;
+                }
+
+                // Curiosidade financeira rápida
+                if (nq.indexOf('curiosidade') > -1 || nq.indexOf('fato') > -1 || nq.indexOf('sabia') > -1) {
+                    speakReply(buildFinancialCuriosity(), false);
                     return;
                 }
 
@@ -6808,7 +7000,7 @@
                     return;
                 }
 
-                speakReply('Oi! Sou ' + getCompanionName() + '. Posso informar a previsão do tempo, consultar seu saldo de forma discreta, detalhar gastos, cadastrar ou alterar contas e dar dicas de economia!', false);
+                speakReply('Oi! Sou ' + getCompanionName() + '. Posso informar a previsão do tempo, consultar seu saldo de forma discreta, detalhar gastos, cadastrar ou alterar contas e contar curiosidades financeiras!', false);
             }
 
             function startPushToTalkListening(forStopInterruptOnly) {
@@ -6852,7 +7044,7 @@
                     if (!resItem.isFinal) return;
                     if (isSpeakingNow) return;
 
-                    var cleaned = spoken.replace(/^(ol[aá]|oi|ei)\s*,?\s*(millynha|milinha|jarvis)\s*,?\s*/i, '').trim();
+                    var cleaned = spoken.replace(/^(ol[aá]|oi|ei)\s*,?\s*(millynha|milinha|melinha|jarvis|jarves)\s*,?\s*/i, '').trim();
                     if (cleaned) {
                         stopRecognitionOnly();
                         handleAssistantPrompt(cleaned);
@@ -6876,8 +7068,8 @@
                             if (isSpeakingNow && voiceSessionActive) startPushToTalkListening(true);
                         }, 150);
                     } else if (!isSpeakingNow) {
-                        if (title) title.textContent = 'APERTE PARA FALAR';
-                        if (wakeWordEnabled) setTimeout(startWakeWordListener, 500);
+                        if (title) title.textContent = 'APERTE OU CHAME POR VOZ';
+                        if (wakeWordEnabled) setTimeout(startWakeWordListener, 450);
                     }
                 };
 
@@ -7204,11 +7396,16 @@
                         var tipText = buildSmartFinancialTip();
                         showCompanionBubbleOnMgmt(tipText, false);
                         speakReply(tipText, false);
+                    } else if (act === 'companion-show-curiosity') {
+                        window.__zyonUnlockSpeechEngine();
+                        var curText = buildFinancialCuriosity();
+                        showCompanionBubbleOnMgmt(curText, false);
+                        speakReply(curText, false);
                     } else if (act === 'toggle-wake-word') {
                         wakeWordEnabled = !wakeWordEnabled;
                         var btnWake = document.getElementById('btnToggleWakeWord');
                         if (btnWake) {
-                            btnWake.innerHTML = wakeWordEnabled ? '<span>👂 Chamada: Ativa</span>' : '<span>🔇 Chamada: Off</span>';
+                            btnWake.innerHTML = wakeWordEnabled ? '<span>🎙️ Escuta: "Ei ' + getCompanionName() + '"</span>' : '<span>🔇 Escuta: Off</span>';
                             btnWake.className = wakeWordEnabled
                                 ? 'btn-press bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold px-3.5 py-2 rounded-full shadow-sm flex items-center gap-1.5 cursor-pointer'
                                 : 'btn-press bg-slate-200 text-slate-700 border border-slate-300 text-xs font-extrabold px-3.5 py-2 rounded-full shadow-sm flex items-center gap-1.5 cursor-pointer';
@@ -7216,7 +7413,7 @@
                         if (wakeWordEnabled) {
                             window.__zyonUnlockSpeechEngine();
                             startWakeWordListener();
-                            notify('Escuta de chamada ativada ("Oi ' + getCompanionName() + '")!');
+                            notify('Escuta contínua ativada ("Ei ' + getCompanionName() + '")!');
                         } else {
                             stopWakeWordListener();
                             notify('Escuta de chamada pausada.');
@@ -8249,3 +8446,4 @@
     </script>
 </body>
 </html>
+```
