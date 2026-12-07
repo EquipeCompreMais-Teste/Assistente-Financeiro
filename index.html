@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -103,7 +104,7 @@
         .rpg-speech-bubble {
             position: absolute;
             bottom: 8px;
-            width: 256px;
+            width: 258px;
             max-width: calc(100vw - 122px);
             background: #ffffff;
             color: #0f172a;
@@ -114,6 +115,7 @@
             pointer-events: auto;
         }
         .rpg-speech-bubble.biel-theme { border-color: #0284c7; }
+        .rpg-speech-bubble.angry-theme { border-color: #ef4444; background: #fffafb; }
         .rpg-speech-bubble.open-to-left { right: calc(100% + 10px); left: auto; }
         .rpg-speech-bubble.open-to-left::after {
             content: ''; position: absolute; bottom: 22px; right: -11px;
@@ -122,6 +124,7 @@
             display: block; width: 0;
         }
         .rpg-speech-bubble.biel-theme.open-to-left::after { border-color: transparent transparent transparent #0284c7; }
+        .rpg-speech-bubble.angry-theme.open-to-left::after { border-color: transparent transparent transparent #ef4444; }
         .rpg-speech-bubble.open-to-right { left: calc(100% + 10px); right: auto; }
         .rpg-speech-bubble.open-to-right::after {
             content: ''; position: absolute; bottom: 22px; left: -11px;
@@ -130,12 +133,24 @@
             display: block; width: 0;
         }
         .rpg-speech-bubble.biel-theme.open-to-right::after { border-color: transparent #0284c7 transparent transparent; }
+        .rpg-speech-bubble.angry-theme.open-to-right::after { border-color: transparent #ef4444 transparent transparent; }
 
         @keyframes botIdleFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
         @keyframes botSleepSway { 0%, 100% { transform: translateY(0px) rotate(-1.5deg); } 50% { transform: translateY(2px) rotate(1.5deg); } }
         @keyframes botHappyBounce { 0%, 100% { transform: translateY(0px) scale(1); } 45% { transform: translateY(-10px) scale(1.05); } }
         @keyframes botListenTilt { 0%, 100% { transform: rotate(-4deg) scale(1.03); } 50% { transform: rotate(4deg) scale(1.03); } }
-        @keyframes botWorriedShake { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+        @keyframes botWorriedShake { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+        @keyframes botDizzyWobble {
+            0%, 100% { transform: rotate(0deg) translateX(0px); }
+            20% { transform: rotate(-14deg) translateX(-5px); }
+            40% { transform: rotate(14deg) translateX(5px); }
+            60% { transform: rotate(-10deg) translateX(-4px); }
+            80% { transform: rotate(10deg) translateX(4px); }
+        }
+        @keyframes spiralSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .dizzy-spiral-left { transform-origin: 43px 51px; animation: spiralSpin 0.8s linear infinite; }
+        .dizzy-spiral-right { transform-origin: 69px 51px; animation: spiralSpin 0.8s linear infinite reverse; }
+
         @keyframes botWakeYawn {
             0% { transform: scale(0.95) rotate(-2deg); }
             35% { transform: scaleY(1.09) scaleX(0.95) translateY(-5px); }
@@ -156,7 +171,8 @@
         .bot-anim-sleep { animation: botSleepSway 3.6s ease-in-out infinite; }
         .bot-anim-happy { animation: botHappyBounce 0.65s ease-in-out infinite; }
         .bot-anim-listen { animation: botListenTilt 1.1s ease-in-out infinite; }
-        .bot-anim-worried { animation: botWorriedShake 0.45s ease-in-out infinite; }
+        .bot-anim-worried { animation: botWorriedShake 0.4s ease-in-out infinite; }
+        .bot-anim-dizzy { animation: botDizzyWobble 0.55s ease-in-out infinite; }
         .bot-anim-wake { animation: botWakeYawn 1.2s ease-in-out infinite; }
 
         @keyframes mouthTalk { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1.4); } }
@@ -574,10 +590,6 @@
                 <span class="block text-xs font-semibold text-blue-100 mt-0.5">(Clique aqui para ver os detalhes)</span>
             </button>
 
-            <div id="managementLockedNotice" class="hidden w-full bg-slate-900/90 border border-amber-500/40 text-amber-200 rounded-2xl p-3 text-center text-xs font-bold">
-                🔒 Acesso ao Painel Administrativo restrito pelo Administrador (Joabe). Utilize o assistente abaixo.
-            </div>
-
             <div class="w-full grid grid-cols-2 gap-2.5">
                 <button type="button" id="btnOpenMainRegister" class="btn-press min-w-0 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-extrabold text-slate-800 shadow-sm cursor-pointer"><span>+ Novo Cadastro</span></button>
                 <button type="button" id="btnShareMain" class="btn-press min-w-0 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-extrabold shadow-sm cursor-pointer"><span>Compartilhar</span></button>
@@ -597,7 +609,7 @@
                     <div class="flex items-center justify-center gap-1.5">
                         <span id="wakeListenPill" class="inline-flex items-center gap-1 text-[10px] font-extrabold bg-emerald-100 border border-emerald-300 text-emerald-900 px-2.5 py-0.5 rounded-full">
                             <span id="wakeListenDot" class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                            <span id="wakeListenText">Escuta Ativa: "Ei Millynha" / "Ei Bielzinho"</span>
+                            <span id="wakeListenText">Escuta Ativa: "Oi Millynha" / "Oi Bielzinho"</span>
                         </span>
                     </div>
                 </div>
@@ -617,18 +629,18 @@
                 </div>
 
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextQuestionInput" placeholder='Ex: "Chame o Bielzinho" | "Ei amigão, desperta aí" | "Qual meu saldo?"'
+                    <input type="text" id="voiceTextQuestionInput" placeholder='Ex: "Oi Millynha" | "Chame o Bielzinho" | "Tchau" | "Qual meu saldo?"'
                         class="flex-1 min-w-0 bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-sm">
                     <button type="button" id="btnSendTextQuestion" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 rounded-2xl shadow-sm cursor-pointer flex-shrink-0">Enviar</button>
                 </div>
 
                 <div class="space-y-1 w-full pb-28">
-                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Comandos de Chamada, Despertar &amp; Finanças</p>
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Comandos Rápidos de Interação</p>
                     <div class="flex flex-wrap justify-center gap-1.5">
-                        <button type="button" data-voice-prompt="Ei amigão, desperta aí que eu preciso de você" class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">"😴 Desperta aí!"</button>
+                        <button type="button" data-voice-prompt="Oi Millynha" class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">"🎀 Oi Millynha"</button>
                         <button type="button" data-voice-prompt="Chame o Bielzinho" class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">"🤖 Chame o Bielzinho"</button>
                         <button type="button" data-voice-prompt="Qual meu saldo hoje?" class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">"Qual meu saldo?"</button>
-                        <button type="button" data-voice-prompt="Me dê uma dica financeira" class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">"💡 Dica financeira"</button>
+                        <button type="button" data-voice-prompt="Tchau" class="btn-press bg-white hover:bg-slate-50 border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">"👋 Tchau"</button>
                     </div>
                 </div>
             </div>
@@ -685,10 +697,6 @@
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Filtro de Período Geral</span>
                             <button type="button" data-action="toggle-privacy" class="btn-press bg-white/10 hover:bg-white/20 text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold cursor-pointer">👁️ Privacidade</button>
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5 bg-[#04190f] p-1 rounded-xl border border-emerald-500/20">
-                            <button type="button" id="btnTopFilterModeMonth" data-action="set-top-filter-month" class="btn-press bg-emerald-600 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">📅 Por Mês / Ano</button>
-                            <button type="button" id="btnTopFilterModeRange" data-action="set-top-filter-range" class="btn-press bg-transparent text-emerald-200 text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">🗓️ Por Período (Datas)</button>
-                        </div>
                         <div id="topMonthYearFilterBox" class="grid grid-cols-2 gap-2">
                             <select id="topPeriodMonthSelect" class="w-full min-w-0 bg-[#061f14] border border-emerald-500/30 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white">
                                 <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option>
@@ -696,12 +704,6 @@
                                 <option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
                             </select>
                             <select id="topPeriodYearSelect" class="w-full min-w-0 bg-[#061f14] border border-emerald-500/30 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white"></select>
-                        </div>
-                        <div id="topDateRangeFilterBox" class="hidden space-y-1.5">
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <input type="date" id="topRangeStartInput" class="w-full min-w-0 bg-[#061f14] border border-emerald-500/30 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-white">
-                                <input type="date" id="topRangeEndInput" class="w-full min-w-0 bg-[#061f14] border border-emerald-500/30 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-white">
-                            </div>
                         </div>
                     </div>
 
@@ -727,9 +729,7 @@
                     </div>
 
                     <div class="bg-[#020d08]/95 border border-emerald-500/35 rounded-2xl p-3 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📊 Conferência do Contador</span>
-                        </div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📊 Conferência do Contador</span>
                         <p id="balanceAuditSummaryText" class="text-[11px] text-slate-200 leading-relaxed"></p>
                     </div>
                 </div>
@@ -835,7 +835,7 @@
                     <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-extrabold text-emerald-950">🤖 Assistentes Robôs (Millynha &amp; Bielzinho)</p>
-                            <p class="text-[11px] text-emerald-800">Millynha (carga rosa) e Bielzinho (carga azul) — diga "Chame o Bielzinho" para dar tchauzinho!</p>
+                            <p class="text-[11px] text-emerald-800">Diga "Oi Millynha", "Chame o Bielzinho", "Tchau" ou "Não, tô brincando" quando ficar brava!</p>
                         </div>
                         <button type="button" data-action="open-avatar-settings" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer flex-shrink-0">⚙️ Configurar</button>
                     </div>
@@ -886,13 +886,13 @@
                 <button type="button" data-voice-prompt="Ei amigão, desperta aí que eu preciso de você" class="btn-press bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">⚡ Despertar</button>
                 <button type="button" id="btnCompanionStopBubble" class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">⏹ Parar</button>
             </div>
-            <div id="companionDismissConfirmBox" class="hidden mt-2 pt-2 border-t border-rose-100 flex items-center gap-1.5">
+            <div id="companionDismissConfirmBox" class="hidden mt-2 pt-2 border-t border-rose-200 flex items-center gap-1.5">
                 <button type="button" id="btnConfirmDismissYes" class="flex-1 btn-press bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">Sim, pode ir</button>
-                <button type="button" id="btnConfirmDismissNo" class="flex-1 btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">Brincadeira, fica aí!</button>
+                <button type="button" id="btnConfirmDismissNo" class="flex-1 btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg cursor-pointer">Não, tô brincando!</button>
             </div>
         </div>
 
-        <div id="companionDragHandle" class="relative h-[112px] flex items-center justify-center gap-1 cursor-grab active:cursor-grabbing" title="Toque para acordar/interagir | Segure 1s para carinho | Arraste para mover">
+        <div id="companionDragHandle" class="relative h-[112px] flex items-center justify-center gap-1 cursor-grab active:cursor-grabbing" title="Toque para interagir | Segure 1s para carinho | Arraste rápido para chacoalhar">
             <button type="button" id="btnOverheadCarouselBadge" title="Toque para ver dica financeira!"
                 class="absolute -top-2 left-1 z-20 text-xs bg-white border border-slate-200 rounded-full px-1.5 py-0.5 shadow-md cursor-pointer hover:scale-110 transition-transform">☀️</button>
             <button type="button" id="btnDismissCompanion" title="Dispensar assistente"
@@ -954,6 +954,7 @@
             var isSpeakingNow = false;
             var isListeningNow = false;
             var voiceSessionActive = false;
+            var lastWakeTriggerMs = 0;
             var voiceFlow = { active: false, type: '', step: '', data: {} };
 
             var curMonthDefault = String(new Date().getMonth() + 1).padStart(2, '0');
@@ -963,18 +964,13 @@
             var state = {
                 loggedInUser: null,
                 currentUser: null,
-                topFilterMode: 'month',
                 periodMonth: curMonthDefault,
                 periodYear: curYearDefault,
-                topRangeStart: curYearDefault + '-01-01',
-                topRangeEnd: todayIsoDefault,
                 privacyMasked: false,
-                expandedCategories: {},
-                expandedAdminUsers: {},
                 profile: {
                     profileId: '', profileName: '', normKey: '',
                     balance: 0, salaryBalance: 0, salesBalance: 0, sodexoBalance: 0,
-                    manualBalanceOverride: false, deletedIds: {}, deletedCategoryIds: {},
+                    manualBalanceOverride: false,
                     categories: DEFAULT_CATEGORIES.slice(),
                     transactions: [], creditCards: [], goals: [], notas: [],
                     avatarPrefs: { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary', xp: 15 },
@@ -997,6 +993,7 @@
                 celebrating: false,
                 pettingLove: false,
                 dizzy: false,
+                dizzyTimer: null,
                 shockedBill: false,
                 salaryMoneyEyes: false,
                 bubbleOpenOnMgmt: false,
@@ -1037,12 +1034,11 @@
                 return isQuietChargingHours() && companionState.wakefulnessLevel < 80;
             }
 
-            // Volta a dormir automaticamente após 1 minuto (60s) sem interação durante 22h00–08h00
             function resetSleepInactivityTimer() {
                 clearTimeout(companionState.sleepInactivityTimer);
                 if (!isQuietChargingHours()) return;
                 companionState.sleepInactivityTimer = setTimeout(function () {
-                    if (isQuietChargingHours() && !isSpeakingNow && !isListeningNow && !isLoginScreenVisible() && state.currentUser) {
+                    if (isQuietChargingHours() && !isSpeakingNow && !isListeningNow && !isLoginScreenVisible() && state.currentUser && !companionState.awaitingDismissConfirm) {
                         companionState.wakefulnessLevel = 30;
                         companionState.wakingUp = false;
                         companionState.wavingPersona = '';
@@ -1058,22 +1054,19 @@
                 }
                 var wasCharging = isBotCurrentlyChargingSleep();
                 companionState.wakefulnessLevel = Math.min(100, (companionState.wakefulnessLevel || 30) + (delta || 30));
-                if (wakePhraseTriggered) {
-                    companionState.wakefulnessLevel = Math.max(companionState.wakefulnessLevel, 85);
-                }
+                if (wakePhraseTriggered) companionState.wakefulnessLevel = Math.max(companionState.wakefulnessLevel, 85);
                 if (wasCharging || wakePhraseTriggered) {
                     companionState.wakingUp = true;
                     clearTimeout(companionState.wakeAnimTimer);
                     companionState.wakeAnimTimer = setTimeout(function () {
                         companionState.wakingUp = false;
                         renderCompanionVisuals();
-                    }, 2800);
+                    }, 2600);
                 }
                 resetSleepInactivityTimer();
                 renderCompanionVisuals();
             }
 
-            // Sorriso e tchauzinho ao aparecer / ser chamado
             function triggerArrivalWave(whoPersona) {
                 var target = whoPersona || companionState.persona;
                 companionState.wavingPersona = target;
@@ -1084,6 +1077,67 @@
                 }, 3200);
                 resetSleepInactivityTimer();
                 renderCompanionVisuals();
+            }
+
+            function triggerDizzyReaction() {
+                if (companionState.dizzy) return;
+                companionState.dizzy = true;
+                companionState.awaitingDismissConfirm = false;
+                resetSleepInactivityTimer();
+                renderCompanionVisuals();
+                var dizzyLine = companionState.persona === 'bielzinho'
+                    ? 'Calma aí! Balançou rápido demais, fiquei meio tonto!'
+                    : 'Ai ai ai, devagar! Você me chacoalhou e eu fiquei tontinha!';
+                showCompanionBubble(dizzyLine, false, false);
+                speakReply(dizzyLine, false, companionState.persona);
+                clearTimeout(companionState.dizzyTimer);
+                companionState.dizzyTimer = setTimeout(function () {
+                    companionState.dizzy = false;
+                    renderCompanionVisuals();
+                }, 3200);
+            }
+
+            function confirmJokeAndCalmDown() {
+                companionState.awaitingDismissConfirm = false;
+                companionState.pettingLove = true;
+                var confirmBox = document.getElementById('companionDismissConfirmBox');
+                var quickBox = document.getElementById('companionQuickActions');
+                if (confirmBox) confirmBox.classList.add('hidden');
+                if (quickBox) quickBox.classList.remove('hidden');
+                addCompanionXp(10);
+                var happyLine = companionState.persona === 'bielzinho'
+                    ? 'Haha, boa! Sabia que você tava zoando! Tô aqui contigo.'
+                    : 'Hihi! Sabia que era brincadeira! Eu adoro ficar aqui com você!';
+                showCompanionBubble(happyLine, false, false);
+                speakReply(happyLine, false, companionState.persona);
+                setTimeout(function () {
+                    companionState.pettingLove = false;
+                    renderCompanionVisuals();
+                }, 2600);
+            }
+
+            function dismissCompanionGracefully(whoToDismiss) {
+                var target = whoToDismiss || companionState.persona;
+                var whoNm = getCompanionName(target);
+                companionState.awaitingDismissConfirm = false;
+                companionState.bubbleOpenOnMgmt = false;
+                var confirmBox = document.getElementById('companionDismissConfirmBox');
+                var quickBox = document.getElementById('companionQuickActions');
+                if (confirmBox) confirmBox.classList.add('hidden');
+                if (quickBox) quickBox.classList.remove('hidden');
+
+                if (companionState.duoActive) {
+                    companionState.duoActive = false;
+                    companionState.persona = (target === 'bielzinho') ? 'millynha' : 'bielzinho';
+                    saveUserAvatarPrefs();
+                    renderCompanionVisuals();
+                    speakReply('Tchauzinho! ' + whoNm + ' foi descansar, mas ' + getCompanionName() + ' continua aqui com você!', false, target);
+                } else {
+                    companionState.visibilityMode = 'disabled';
+                    var rootEl = document.getElementById('zyonFloatingCompanion');
+                    if (rootEl) rootEl.classList.add('hidden');
+                    speakReply('Tchauzinho! Até logo! Quando quiser que eu volte, é só dizer "Oi ' + whoNm + '".', false, target);
+                }
             }
 
             function getTimePeriodGreeting() {
@@ -1104,8 +1158,7 @@
                 var xp = companionState.xp || 15;
                 var lvl = Math.min(5, Math.floor(xp / 60) + 1);
                 var pct = Math.min(100, Math.round(((xp % 60) / 60) * 100));
-                var titles = ['Curiosa', 'Amiguinha', 'Ajudante', 'Super Parceira', 'Mestre Financeira'];
-                return { level: lvl, pct: lvl === 5 ? 100 : Math.max(18, pct), title: titles[lvl - 1] };
+                return { level: lvl, pct: lvl === 5 ? 100 : Math.max(18, pct) };
             }
 
             function fetchLocalWeatherForCompanion() {
@@ -1140,7 +1193,7 @@
                     layer.innerHTML = '<span class="sparkle-particle" style="left:8px;top:16px;">✨</span><span class="sparkle-particle" style="left:44px;top:4px;animation-delay:0.12s;">' + (isSalary ? '🤑' : '⭐') + '</span><span class="sparkle-particle" style="left:76px;top:18px;animation-delay:0.22s;">🎉</span>';
                     setTimeout(function () { if (layer) layer.innerHTML = ''; }, 1400);
                 }
-                if (shortComment && isManagementScreenVisible()) showCompanionBubbleOnMgmt(shortComment, false);
+                if (shortComment) showCompanionBubble(shortComment, false, false);
                 renderCompanionVisuals();
                 setTimeout(function () { companionState.celebrating = false; companionState.salaryMoneyEyes = false; renderCompanionVisuals(); }, 2200);
             }
@@ -1168,7 +1221,7 @@
 
                 rootEl.classList.remove('peek-right', 'peek-left');
                 companionState.peekingSide = '';
-                if (allowPeekEdge && !companionState.bubbleOpenOnMgmt && !isSpeakingNow && !isListeningNow) {
+                if (allowPeekEdge && !companionState.bubbleOpenOnMgmt && !companionState.awaitingDismissConfirm && !isSpeakingNow && !isListeningNow) {
                     if (leftPx >= vw - botW - 4) {
                         rootEl.classList.add('peek-right');
                         companionState.peekingSide = 'right';
@@ -1182,8 +1235,8 @@
                     var isOnRightHalf = (clampedLeft + botW / 2) >= (vw / 2);
                     bubbleEl.classList.toggle('open-to-left', isOnRightHalf);
                     bubbleEl.classList.toggle('open-to-right', !isOnRightHalf);
-                    var availWidth = isOnRightHalf ? Math.max(195, clampedLeft - 14) : Math.max(195, vw - (clampedLeft + botW) - 14);
-                    bubbleEl.style.width = Math.min(265, availWidth) + 'px';
+                    var availWidth = isOnRightHalf ? Math.max(200, clampedLeft - 14) : Math.max(200, vw - (clampedLeft + botW) - 14);
+                    bubbleEl.style.width = Math.min(268, availWidth) + 'px';
                 }
             }
 
@@ -1206,7 +1259,7 @@
                 applyCompanionClampedPosition(vw - botW - 12, vh - botH - 16, false);
             }
 
-            // SVG 3D Perolado: Cabo ROSA na Millynha, Cabo AZUL no Bielzinho, Sorriso & Tchauzinho ao chegar
+            // SVG 3D Perolado Completo (Olhinhos tontos em espiral @_@, brava 😤, tchauzinho 👋, cabo rosa/azul na tomada)
             function buildChibiRobot3DSvg(persona, mood, talking, listening, chargingSleep) {
                 var isBiel = persona === 'bielzinho';
                 var accentMain = isBiel ? '#38bdf8' : '#f472b6';
@@ -1223,13 +1276,25 @@
                 var eyesHtml = '';
                 var cheeksColor = accentMain;
                 var cheeksOpacity = '0.45';
+                var extraMoodHtml = '';
 
-                if (isYawningStretch) {
+                if (mood === 'dizzy') {
+                    cheeksColor = '#f472b6'; cheeksOpacity = '0.75';
+                    eyesHtml = ''
+                        + '<g class="dizzy-spiral-left">'
+                        + '<circle cx="43" cy="51" r="6.8" fill="none" stroke="' + eyeGlow + '" stroke-width="2" stroke-dasharray="10 4"/>'
+                        + '<circle cx="43" cy="51" r="3.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>'
+                        + '</g>'
+                        + '<g class="dizzy-spiral-right">'
+                        + '<circle cx="69" cy="51" r="6.8" fill="none" stroke="' + eyeGlow + '" stroke-width="2" stroke-dasharray="10 4"/>'
+                        + '<circle cx="69" cy="51" r="3.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>'
+                        + '</g>';
+                    extraMoodHtml = '<text x="24" y="22" font-size="11" fill="#fbbf24">★</text><text x="80" y="20" font-size="11" fill="#38bdf8">★</text>';
+                } else if (isYawningStretch) {
                     eyesHtml = ''
                         + '<path d="M36 52 L44 48 L49 53" stroke="' + eyeGlow + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
                         + '<path d="M76 52 L68 48 L63 53" stroke="' + eyeGlow + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
-                        + '<circle cx="36" cy="58" r="2.4" fill="#38bdf8"/>'
-                        + '<circle cx="76" cy="58" r="2.4" fill="#38bdf8"/>';
+                        + '<circle cx="36" cy="58" r="2.4" fill="#38bdf8"/><circle cx="76" cy="58" r="2.4" fill="#38bdf8"/>';
                 } else if (chargingSleep) {
                     eyesHtml = ''
                         + '<path d="M36 53 Q43 58 50 53" stroke="' + eyeGlow + '" stroke-width="3" stroke-linecap="round" fill="none"/>'
@@ -1245,27 +1310,26 @@
                 } else if (mood === 'money') {
                     eyesHtml = '<text x="37" y="56" font-size="14" font-weight="900" fill="#34d399">$</text><text x="64" y="56" font-size="14" font-weight="900" fill="#34d399">$</text>';
                 } else if (mood === 'angry') {
-                    cheeksColor = '#ef4444'; cheeksOpacity = '0.85';
+                    cheeksColor = '#ef4444'; cheeksOpacity = '0.9';
                     eyesHtml = '<ellipse cx="43" cy="52" rx="5.5" ry="6.2" fill="' + eyeGlow + '"/><ellipse cx="69" cy="52" rx="5.5" ry="6.2" fill="' + eyeGlow + '"/><path d="M35 44 L49 48" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/><path d="M77 44 L63 48" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>';
+                    extraMoodHtml = '<circle cx="88" cy="24" r="4" fill="#fca5a5" opacity="0.85"/><circle cx="94" cy="18" r="3" fill="#fecaca" opacity="0.8"/>';
                 } else if (mood === 'shocked') {
                     eyesHtml = '<circle cx="43" cy="51" r="7.5" fill="none" stroke="' + eyeGlow + '" stroke-width="2.4"/><circle cx="43" cy="51" r="2.5" fill="#ffffff"/><circle cx="69" cy="51" r="7.5" fill="none" stroke="' + eyeGlow + '" stroke-width="2.4"/><circle cx="69" cy="51" r="2.5" fill="#ffffff"/>';
-                } else if (mood === 'worried') {
-                    eyesHtml = '<ellipse cx="43" cy="51" rx="5.5" ry="6.5" fill="' + eyeGlow + '"/><ellipse cx="69" cy="51" rx="5.5" ry="6.5" fill="' + eyeGlow + '"/><path d="M37 43 L48 46" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><path d="M75 43 L64 46" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>';
                 } else {
                     eyesHtml = '<ellipse cx="43" cy="51" rx="6.2" ry="7.2" fill="url(#eyeGrad_' + gradSuffix + ')"/><circle cx="45" cy="48.5" r="2.1" fill="#ffffff"/><ellipse cx="69" cy="51" rx="6.2" ry="7.2" fill="url(#eyeGrad_' + gradSuffix + ')"/><circle cx="71" cy="48.5" r="2.1" fill="#ffffff"/>';
                 }
 
                 var mouthHtml = '';
-                if (isYawningStretch) {
+                if (mood === 'dizzy') {
+                    mouthHtml = '<path d="M47 62 Q51 58 56 62 Q61 66 65 62" stroke="' + eyeGlow + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+                } else if (isYawningStretch) {
                     mouthHtml = '<ellipse class="yawn-mouth-anim" cx="56" cy="61" rx="6.5" ry="7.2" fill="#fda4af" stroke="' + eyeGlow + '" stroke-width="1.6"/>';
                 } else if (chargingSleep) {
                     mouthHtml = '<circle cx="56" cy="61" r="2.5" fill="' + eyeGlow + '"/>';
                 } else if (isWaving) {
                     mouthHtml = '<path d="M47 58 Q56 68 65 58 Z" fill="#ffffff" stroke="' + eyeGlow + '" stroke-width="1.6"/>';
-                } else if (mood === 'shocked') {
-                    mouthHtml = '<ellipse cx="56" cy="62" rx="4.5" ry="5.5" fill="none" stroke="' + eyeGlow + '" stroke-width="2.2"/>';
-                } else if (mood === 'angry' || mood === 'worried') {
-                    mouthHtml = '<path d="M49 63 Q56 58 63 63" stroke="' + eyeGlow + '" stroke-width="2.5" stroke-linecap="round" fill="none"/>';
+                } else if (mood === 'angry') {
+                    mouthHtml = '<path d="M49 64 Q56 58 63 64" stroke="#fca5a5" stroke-width="2.8" stroke-linecap="round" fill="none"/>';
                 } else if (talking) {
                     mouthHtml = '<ellipse class="bot-mouth-talking" cx="56" cy="61" rx="6" ry="4.5" fill="' + eyeGlow + '"/>';
                 } else if (listening) {
@@ -1326,7 +1390,7 @@
                     + '<radialGradient id="eyeGrad_' + gradSuffix + '" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="' + eyeGlow + '"/><stop offset="100%" stop-color="' + accentSec + '"/></radialGradient>'
                     + '<linearGradient id="blueAccentGrad_' + gradSuffix + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>'
                     + '</defs>'
-                    + earWavesHtml + headTopHtml
+                    + extraMoodHtml + earWavesHtml + headTopHtml
                     + '<rect x="19" y="42" width="8" height="22" rx="4" fill="' + (isBiel ? '#93c5fd' : '#f9a8d4') + '" stroke="#94a3b8" stroke-width="0.8"/>'
                     + '<rect x="85" y="42" width="8" height="22" rx="4" fill="#93c5fd" stroke="#94a3b8" stroke-width="0.8"/>'
                     + '<rect x="24" y="24" width="64" height="54" rx="24" fill="url(#pearlBodyGrad_' + gradSuffix + ')" stroke="#cbd5e1" stroke-width="1.2"/>'
@@ -1372,29 +1436,35 @@
                 if (wakeTextEl) {
                     wakeTextEl.textContent = companionState.duoActive
                         ? 'Dupla Ativa: Millynha & Bielzinho ouvindo'
-                        : ('Escuta Ativa: "Ei ' + getCompanionName() + '"');
+                        : ('Escuta Ativa: "Oi ' + getCompanionName() + '"');
                 }
                 if (badgeEl) {
                     badgeEl.textContent = companionState.duoActive ? 'Millynha & Bielzinho' : getCompanionName();
-                    badgeEl.className = 'text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ' + (isBiel ? 'bg-sky-100 text-sky-900' : 'bg-pink-100 text-pink-900');
+                    badgeEl.className = 'text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full '
+                        + (companionState.awaitingDismissConfirm ? 'bg-rose-100 text-rose-900' : (isBiel ? 'bg-sky-100 text-sky-900' : 'bg-pink-100 text-pink-900'));
                 }
                 if (lvlPillEl) lvlPillEl.textContent = '★ Nv.' + lvlInfo.level;
                 if (xpBarEl) xpBarEl.style.width = lvlInfo.pct + '%';
                 if (bubbleEl) {
-                    bubbleEl.classList.toggle('biel-theme', isBiel);
-                    bubbleEl.classList.toggle('hidden', !(isManagementScreenVisible() && !!companionState.bubbleOpenOnMgmt));
+                    bubbleEl.classList.toggle('biel-theme', isBiel && !companionState.awaitingDismissConfirm);
+                    bubbleEl.classList.toggle('angry-theme', !!companionState.awaitingDismissConfirm);
+                    var shouldShowBubble = !!companionState.awaitingDismissConfirm || (isManagementScreenVisible() && !!companionState.bubbleOpenOnMgmt);
+                    bubbleEl.classList.toggle('hidden', !shouldShowBubble);
                 }
                 if (weatherPillEl) weatherPillEl.textContent = companionState.weather.tag;
 
                 var activeMood = companionState.awaitingDismissConfirm ? 'angry'
-                    : (companionState.pettingLove ? 'love'
-                        : (companionState.salaryMoneyEyes ? 'money'
-                            : (companionState.shockedBill ? 'shocked' : 'happy')));
+                    : (companionState.dizzy ? 'dizzy'
+                        : (companionState.pettingLove ? 'love'
+                            : (companionState.salaryMoneyEyes ? 'money'
+                                : (companionState.shockedBill ? 'shocked' : 'happy'))));
 
-                var animClass = companionState.wakingUp ? 'bot-anim-wake'
-                    : (isListeningNow ? 'bot-anim-listen'
-                        : (companionState.celebrating || isSpeakingNow || companionState.wavingPersona ? 'bot-anim-happy'
-                            : (chargingSleep ? 'bot-anim-sleep' : 'bot-anim-idle')));
+                var animClass = companionState.dizzy ? 'bot-anim-dizzy'
+                    : (companionState.awaitingDismissConfirm ? 'bot-anim-worried'
+                        : (companionState.wakingUp ? 'bot-anim-wake'
+                            : (isListeningNow ? 'bot-anim-listen'
+                                : (companionState.celebrating || isSpeakingNow || companionState.wavingPersona ? 'bot-anim-happy'
+                                    : (chargingSleep ? 'bot-anim-sleep' : 'bot-anim-idle')))));
 
                 if (stageEl) {
                     var primaryTalking = isSpeakingNow && (!companionState.duoActive || lastSpeakerPersona === companionState.persona);
@@ -1429,13 +1499,13 @@
                 companionState.carouselTimer = setInterval(updateIcon, 4200);
             }
 
-            function showCompanionBubbleOnMgmt(text, keepOpen) {
+            function showCompanionBubble(text, keepOpen, forceVisibleAnywhere) {
                 var rootEl = document.getElementById('zyonFloatingCompanion');
                 var txtEl = document.getElementById('companionSpeechText');
                 if (isLoginScreenVisible() || !state.currentUser) return;
                 if (rootEl) rootEl.classList.remove('hidden');
                 companionState.peekingSide = '';
-                if (isManagementScreenVisible()) {
+                if (isManagementScreenVisible() || forceVisibleAnywhere) {
                     companionState.bubbleOpenOnMgmt = true;
                     clearInterval(companionState.typewriterTimer);
                     if (txtEl) {
@@ -1449,7 +1519,7 @@
                     }
                 }
                 renderCompanionVisuals();
-                if (companionState.reactionMode === 'temporary' && !keepOpen) {
+                if (companionState.reactionMode === 'temporary' && !keepOpen && !companionState.awaitingDismissConfirm) {
                     clearTimeout(companionState.tempHideTimer);
                     companionState.tempHideTimer = setTimeout(function () {
                         if (!isSpeakingNow && !isListeningNow && !companionState.awaitingDismissConfirm) {
@@ -1471,7 +1541,6 @@
                 saveProfileState(true);
             }
 
-            // Millynha sempre padrão para todos os usuários ao logar
             function applyProfileAvatarPrefs() {
                 var prefs = (state.profile && state.profile.avatarPrefs) ? state.profile.avatarPrefs : {};
                 companionState.persona = 'millynha';
@@ -1480,6 +1549,7 @@
                 companionState.reactionMode = prefs.reactionMode || 'temporary';
                 companionState.xp = Number(prefs.xp || 15);
                 companionState.bubbleOpenOnMgmt = false;
+                companionState.awaitingDismissConfirm = false;
                 companionState.wakefulnessLevel = isQuietChargingHours() ? 30 : 100;
                 resetSleepInactivityTimer();
                 renderCompanionVisuals();
@@ -1507,28 +1577,28 @@
                         companionState.visibilityMode = 'permanent';
                         saveUserAvatarPrefs();
                         closeModal();
-                        if (companionState.duoActive && !prevDuo) {
-                            triggerArrivalWave(companionState.persona === 'bielzinho' ? 'millynha' : 'bielzinho');
-                        } else {
-                            triggerArrivalWave(companionState.persona);
-                        }
+                        if (companionState.duoActive && !prevDuo) triggerArrivalWave(companionState.persona === 'bielzinho' ? 'millynha' : 'bielzinho');
+                        else triggerArrivalWave(companionState.persona);
                     });
                 });
             }
 
+            // Arrastar com detecção de chacoalhar/tontura + Segurar 1s para carinho + Clique no X com caixinha brava
             (function initCompanionDragAndEvents() {
                 var rootEl = document.getElementById('zyonFloatingCompanion');
                 var handleEl = document.getElementById('companionDragHandle');
                 if (!rootEl || !handleEl) return;
                 var isDragging = false, movedDist = 0, startX = 0, startY = 0, origLeft = 0, origTop = 0, holdTimer = null, lastTapMs = 0, singleTapTimer = null;
+                var lastMoveX = 0, lastMoveDir = 0, directionFlips = 0, shakeStartTime = 0;
 
                 var onDown = function (ev) {
                     if (ev.target && ev.target.closest('button')) return;
                     isDragging = true; movedDist = 0;
+                    directionFlips = 0; lastMoveDir = 0; shakeStartTime = Date.now();
                     rootEl.classList.add('is-dragging');
                     rootEl.classList.remove('peek-right', 'peek-left');
                     var pt = ev.touches ? ev.touches[0] : ev;
-                    startX = pt.clientX; startY = pt.clientY;
+                    startX = pt.clientX; startY = pt.clientY; lastMoveX = pt.clientX;
                     var rect = rootEl.getBoundingClientRect();
                     origLeft = rect.left; origTop = rect.top;
                     clearTimeout(holdTimer);
@@ -1547,6 +1617,15 @@
                     if (!isDragging) return;
                     var pt = ev.touches ? ev.touches[0] : ev;
                     var dx = pt.clientX - startX, dy = pt.clientY - startY;
+                    var stepDx = pt.clientX - lastMoveX;
+                    if (Math.abs(stepDx) > 5) {
+                        var curDir = stepDx > 0 ? 1 : -1;
+                        if (lastMoveDir !== 0 && curDir !== lastMoveDir && (Date.now() - shakeStartTime) < 1600) {
+                            directionFlips++;
+                        }
+                        lastMoveDir = curDir;
+                        lastMoveX = pt.clientX;
+                    }
                     movedDist = Math.hypot(dx, dy);
                     if (movedDist > 5) {
                         clearTimeout(holdTimer);
@@ -1559,6 +1638,11 @@
                     isDragging = false;
                     clearTimeout(holdTimer);
                     rootEl.classList.remove('is-dragging');
+                    if (directionFlips >= 3) {
+                        directionFlips = 0;
+                        triggerDizzyReaction();
+                        return;
+                    }
                     if (movedDist >= 6) {
                         var vw = window.innerWidth || 360;
                         var rect = rootEl.getBoundingClientRect();
@@ -1588,7 +1672,7 @@
                             } else if (isManagementScreenVisible()) {
                                 resetSleepInactivityTimer();
                                 companionState.bubbleOpenOnMgmt = !companionState.bubbleOpenOnMgmt;
-                                if (companionState.bubbleOpenOnMgmt) showCompanionBubbleOnMgmt('Estou aqui! Toque 2x em mim para falar ou chame o Bielzinho!', false);
+                                if (companionState.bubbleOpenOnMgmt) showCompanionBubble('Estou aqui! Diga "Oi Millynha", "Chame o Bielzinho" ou "Tchau"!', false, false);
                                 else renderCompanionVisuals();
                             } else {
                                 resetSleepInactivityTimer();
@@ -1615,38 +1699,45 @@
                 }
 
                 var btnHideBubble = document.getElementById('btnHideBubbleOnly');
-                if (btnHideBubble) btnHideBubble.addEventListener('click', function (e) { e.stopPropagation(); companionState.bubbleOpenOnMgmt = false; renderCompanionVisuals(); });
+                if (btnHideBubble) {
+                    btnHideBubble.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        companionState.bubbleOpenOnMgmt = false;
+                        companionState.awaitingDismissConfirm = false;
+                        renderCompanionVisuals();
+                    });
+                }
                 var btnStopB = document.getElementById('btnCompanionStopBubble');
                 if (btnStopB) btnStopB.addEventListener('click', function (e) { e.stopPropagation(); stopAllSpeechImmediately(true); });
+
+                // Botão X: abre caixinha interativa com carinha brava em QUALQUER tela e aceita resposta por voz ("não, tô brincando")
                 var btnDismiss = document.getElementById('btnDismissCompanion');
                 if (btnDismiss) {
                     btnDismiss.addEventListener('click', function (e) {
                         e.stopPropagation();
+                        window.__zyonUnlockSpeechEngine();
                         companionState.awaitingDismissConfirm = true;
-                        companionState.bubbleOpenOnMgmt = true;
-                        document.getElementById('companionQuickActions').classList.add('hidden');
-                        document.getElementById('companionDismissConfirmBox').classList.remove('hidden');
-                        document.getElementById('companionSpeechText').textContent = 'Ei! Vai me dispensar assim sem mais nem menos? 😤 Tem certeza?';
-                        renderCompanionVisuals();
-                        speakReply('Ei! Vai me dispensar assim sem mais nem menos? Tem certeza?', false);
+                        companionState.peekingSide = '';
+                        var quickBox = document.getElementById('companionQuickActions');
+                        var confirmBox = document.getElementById('companionDismissConfirmBox');
+                        if (quickBox) quickBox.classList.add('hidden');
+                        if (confirmBox) confirmBox.classList.remove('hidden');
+                        var angryMsg = companionState.persona === 'bielzinho'
+                            ? 'Ei! Vai me dispensar assim do nada? 😤 Tá falando sério ou tá brincando?'
+                            : 'Ei! Vai me dispensar assim sem mais nem menos? 😤 Tem certeza ou tá brincando?';
+                        showCompanionBubble(angryMsg, true, true);
+                        speakReply(angryMsg, true, companionState.persona);
                     });
                 }
                 var btnYes = document.getElementById('btnConfirmDismissYes');
                 if (btnYes) btnYes.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    companionState.awaitingDismissConfirm = false;
-                    companionState.bubbleOpenOnMgmt = false;
-                    companionState.visibilityMode = 'disabled';
-                    rootEl.classList.add('hidden');
-                    notify(getCompanionName() + ' foi descansar. Diga "Oi ' + getCompanionName() + ', apareça" para chamar de volta.');
+                    dismissCompanionGracefully(companionState.persona);
                 });
                 var btnNo = document.getElementById('btnConfirmDismissNo');
                 if (btnNo) btnNo.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    companionState.awaitingDismissConfirm = false;
-                    document.getElementById('companionDismissConfirmBox').classList.add('hidden');
-                    document.getElementById('companionQuickActions').classList.remove('hidden');
-                    showCompanionBubbleOnMgmt('Sabia que era brincadeira! 😄 Fico aqui com você!', false);
+                    confirmJokeAndCalmDown();
                 });
             })();
 
@@ -1697,6 +1788,94 @@
                 window.speechSynthesis.onvoiceschanged = function () { window.speechSynthesis.getVoices(); };
             }
 
+            // ==================== ESCUTA ATIVA ULTRA-SENSÍVEL (CHAMADOS, DESPEDIDAS E BRINCADEIRA) ====================
+            function detectWakeOrCommandInTranscript(rawTranscript, isFinal) {
+                var normT = normalizeKey(rawTranscript);
+                if (!normT) return false;
+
+                if (isStopCommand(normT)) {
+                    stopAllSpeechImmediately(true);
+                    return true;
+                }
+
+                // Se estiver esperando confirmação de brincadeira quando ficou brava
+                if (companionState.awaitingDismissConfirm) {
+                    if (normT.indexOf('brinc') > -1 || normT.indexOf('nao') > -1 || normT.indexOf('fica') > -1 || normT.indexOf('zoand') > -1) {
+                        confirmJokeAndCalmDown();
+                        return true;
+                    }
+                    if (isFinal && (normT.indexOf('sim') > -1 || normT.indexOf('pode_ir') > -1 || normT.indexOf('tchau') > -1)) {
+                        dismissCompanionGracefully(companionState.persona);
+                        return true;
+                    }
+                }
+
+                // Palavras de despedida ("tchau", "até logo", "até mais", "pode ir", "vai descansar")
+                if (isFinal && isFarewellCommand(normT)) {
+                    var targetDismiss = (normT.indexOf('bielzinho') > -1 || normT.indexOf('biel') > -1)
+                        ? 'bielzinho'
+                        : ((normT.indexOf('millynha') > -1 || normT.indexOf('milinha') > -1 || normT.indexOf('melinha') > -1) ? 'millynha' : companionState.persona);
+                    dismissCompanionGracefully(targetDismiss);
+                    return true;
+                }
+
+                // Variações fonéticas de Millynha e Bielzinho
+                var calledMilly = normT.indexOf('millynha') > -1 || normT.indexOf('milinha') > -1 || normT.indexOf('melinha') > -1 || normT.indexOf('milena') > -1 || normT.indexOf('emilinha') > -1 || normT.indexOf('amiguinha') > -1;
+                var calledBiel = normT.indexOf('bielzinho') > -1 || normT.indexOf('biel') > -1 || normT.indexOf('gabrielzinho') > -1 || normT.indexOf('amigao') > -1;
+                var calledWake = normT.indexOf('despert') > -1 || normT.indexOf('acord') > -1;
+
+                if (calledMilly || calledBiel || calledWake) {
+                    var now = Date.now();
+                    if (now - lastWakeTriggerMs < 1400) return true;
+
+                    var targetP = calledBiel ? 'bielzinho' : (calledMilly ? 'millynha' : companionState.persona);
+                    var isSummonPartner = normT.indexOf('cham') > -1;
+
+                    // Se falou só "Oi Millynha" / "Oi Bielzinho", responde imediatamente sem esperar atraso
+                    var remainder = rawTranscript
+                        .replace(/^(ol[aá]|oi|ei|hey|chame\s+o|chama\s+a|chamar\s+o|chamar\s+a)\s*,?\s*(millynha|milinha|melinha|milena|bielzinho|biel|gabrielzinho|amig[aã]o|amiguinha)\s*,?\s*/i, '')
+                        .trim();
+
+                    if (isSummonPartner && (calledMilly || calledBiel)) {
+                        if (!isFinal) return false;
+                        lastWakeTriggerMs = now;
+                        stopWakeWordListener();
+                        companionState.duoActive = true;
+                        companionState.visibilityMode = 'permanent';
+                        boostWakefulness(50, true);
+                        triggerArrivalWave(targetP);
+                        speakReply(targetP === 'bielzinho'
+                            ? 'Opa! Bielzinho na área! Dando um tchauzinho aqui, pronto para ajudar vocês!'
+                            : 'Oba! Millynha chegou! Dando um tchauzinho pra vocês!', false, targetP);
+                        return true;
+                    }
+
+                    if (!remainder || remainder.length <= 2) {
+                        lastWakeTriggerMs = now;
+                        stopWakeWordListener();
+                        if (!companionState.duoActive && (calledMilly || calledBiel)) companionState.persona = targetP;
+                        companionState.visibilityMode = 'permanent';
+                        boostWakefulness(50, true);
+                        voiceSessionActive = true;
+                        triggerArrivalWave(targetP);
+                        var replyHello = targetP === 'bielzinho'
+                            ? 'Oi, estou aqui! Pode falar comigo.'
+                            : 'Oi, eu estou aqui, pode falar!';
+                        speakReply(replyHello, true, targetP);
+                        return true;
+                    } else if (isFinal) {
+                        lastWakeTriggerMs = now;
+                        stopWakeWordListener();
+                        if (!companionState.duoActive && (calledMilly || calledBiel)) companionState.persona = targetP;
+                        companionState.visibilityMode = 'permanent';
+                        boostWakefulness(50, true);
+                        handleAssistantPrompt(remainder);
+                        return true;
+                    }
+                }
+                return false;
+            }
+
             function stopWakeWordListener() {
                 try {
                     if (wakeWordRecognition) {
@@ -1724,43 +1903,18 @@
                     var resItem = e.results[lastIdx];
                     var transcript = resItem && resItem[0] ? resItem[0].transcript : '';
                     if (!transcript) return;
-                    var normT = normalizeKey(transcript);
-
-                    if (isStopCommand(normT)) {
-                        stopAllSpeechImmediately(true);
-                        return;
-                    }
-
-                    var calledMilly = normT.indexOf('millynha') > -1 || normT.indexOf('milinha') > -1 || normT.indexOf('amiguinha') > -1;
-                    var calledBiel = normT.indexOf('bielzinho') > -1 || normT.indexOf('biel') > -1 || normT.indexOf('amigao') > -1;
-                    var calledWake = normT.indexOf('despert') > -1 || normT.indexOf('acord') > -1;
-
-                    if (calledMilly || calledBiel || calledWake) {
-                        if (!resItem.isFinal && isSpeakingNow) return;
-                        stopWakeWordListener();
-                        var targetP = calledBiel ? 'bielzinho' : (calledMilly ? 'millynha' : companionState.persona);
-                        if (!companionState.duoActive && (calledMilly || calledBiel)) companionState.persona = targetP;
-                        companionState.visibilityMode = 'permanent';
-                        boostWakefulness(50, true);
-
-                        var remainder = transcript.replace(/^(ol[aá]|oi|ei)\s*,?\s*(millynha|milinha|bielzinho|biel|amig[aã]o|amiguinha)\s*,?\s*/i, '').trim();
-                        if (remainder && remainder.length > 3 && resItem.isFinal) {
-                            handleAssistantPrompt(remainder);
-                        } else if (resItem.isFinal) {
-                            voiceSessionActive = true;
-                            triggerArrivalWave(targetP);
-                            var replyHello = targetP === 'bielzinho'
-                                ? 'Oi, estou aqui! Pode falar comigo.'
-                                : 'Oi, eu estou aqui, pode falar!';
-                            speakReply(replyHello, true, targetP);
-                        }
+                    detectWakeOrCommandInTranscript(transcript, !!resItem.isFinal);
+                };
+                wr.onerror = function () {
+                    wakeWordRecognition = null;
+                    if (wakeWordEnabled && !isLoginScreenVisible() && state.currentUser && !isListeningNow && !activeRecognition) {
+                        setTimeout(startAmbientWakeWordListener, 600);
                     }
                 };
-                wr.onerror = function () { wakeWordRecognition = null; };
                 wr.onend = function () {
                     wakeWordRecognition = null;
                     if (wakeWordEnabled && !isLoginScreenVisible() && state.currentUser && !isListeningNow && !activeRecognition) {
-                        setTimeout(startAmbientWakeWordListener, 400);
+                        setTimeout(startAmbientWakeWordListener, 250);
                     }
                 };
                 try { wr.start(); } catch (e) { wakeWordRecognition = null; }
@@ -1794,7 +1948,7 @@
                 if (title) title.textContent = 'APERTE PARA FALAR';
                 renderCompanionVisuals();
                 if (showConfirmation) notify(getCompanionName(lastSpeakerPersona) + ' parou de falar.');
-                setTimeout(startAmbientWakeWordListener, 350);
+                setTimeout(startAmbientWakeWordListener, 250);
             }
 
             function isStopCommand(normText) {
@@ -1802,6 +1956,18 @@
                 return normText === 'parar' || normText === 'pare' || normText === 'chega' || normText === 'silencio'
                     || normText.indexOf('ok_obrigad') > -1 || normText.indexOf('ok_muito_obrigad') > -1
                     || normText.indexOf('muito_obrigad') > -1 || normText.indexOf('ta_bom_obrigad') > -1 || normText.indexOf('pode_parar') > -1;
+            }
+
+            function isFarewellCommand(normText) {
+                if (!normText) return false;
+                return normText.indexOf('tchau') > -1
+                    || normText.indexOf('ate_logo') > -1
+                    || normText.indexOf('ate_mais') > -1
+                    || normText.indexOf('ate_amanha') > -1
+                    || normText.indexOf('ir_embora') > -1
+                    || normText.indexOf('pode_ir') > -1
+                    || normText.indexOf('vai_descansar') > -1
+                    || normText.indexOf('descansar') > -1;
             }
 
             function speakReply(text, keepConversationTurn, speakerOverride) {
@@ -1817,7 +1983,9 @@
                     box.classList.remove('hidden');
                     content.textContent = (companionState.duoActive ? ('[' + getCompanionName(activeSpeaker) + '] ') : '') + lastSpokenText;
                 }
-                if (isManagementScreenVisible()) showCompanionBubbleOnMgmt(lastSpokenText, !!keepConversationTurn);
+                if (isManagementScreenVisible() || companionState.awaitingDismissConfirm) {
+                    showCompanionBubble(lastSpokenText, !!keepConversationTurn, !!companionState.awaitingDismissConfirm);
+                }
 
                 try {
                     if ('speechSynthesis' in window) {
@@ -1829,7 +1997,7 @@
 
                         var chargingSleep = isBotCurrentlyChargingSleep();
                         var isBiel = activeSpeaker === 'bielzinho';
-                        u.volume = chargingSleep ? 0.75 : 1.0;
+                        u.volume = chargingSleep ? 0.78 : 1.0;
                         u.pitch = isBiel ? 0.94 : 1.15;
                         u.rate = isBiel ? (chargingSleep ? 0.96 : 1.03) : (chargingSleep ? 0.96 : 1.04);
 
@@ -1847,20 +2015,20 @@
                             if (orb) orb.classList.remove('orb-speaking');
                             resetSleepInactivityTimer();
                             renderCompanionVisuals();
-                            if (voiceSessionActive && (keepConversationTurn || voiceFlow.active)) {
+                            if (voiceSessionActive && (keepConversationTurn || voiceFlow.active || companionState.awaitingDismissConfirm)) {
                                 startPushToTalkListening(false);
                             } else {
                                 voiceSessionActive = false;
                                 stopRecognitionOnly();
                                 if (title) title.textContent = 'APERTE PARA FALAR';
-                                setTimeout(startAmbientWakeWordListener, 350);
+                                setTimeout(startAmbientWakeWordListener, 250);
                             }
                         };
                         u.onerror = function () {
                             isSpeakingNow = false;
                             if (orb) orb.classList.remove('orb-speaking');
                             renderCompanionVisuals();
-                            setTimeout(startAmbientWakeWordListener, 350);
+                            setTimeout(startAmbientWakeWordListener, 250);
                         };
                         window.speechSynthesis.speak(u);
                     }
@@ -1907,7 +2075,7 @@
                 var base = {
                     profileId: user.id || nk, profileName: user.name || nk, normKey: nk,
                     balance: 0, salaryBalance: 0, salesBalance: 0, sodexoBalance: 0,
-                    manualBalanceOverride: false, deletedIds: {}, deletedCategoryIds: {},
+                    manualBalanceOverride: false,
                     categories: DEFAULT_CATEGORIES.slice(), transactions: [], creditCards: [], goals: [], notas: [],
                     avatarPrefs: { persona: 'millynha', visibilityMode: 'permanent', reactionMode: 'temporary', xp: 15 },
                     updatedAt: new Date(0).toISOString()
@@ -2109,27 +2277,29 @@
 
                 if (isStopCommand(nq)) { stopAllSpeechImmediately(true); return; }
 
-                // Despedida individual ("OK Millynha, obrigado, pode ir embora" / "Ei Bielzinho, pode ir embora")
-                if (nq.indexOf('ir_embora') > -1 || nq.indexOf('pode_ir') > -1 || nq.indexOf('descansar') > -1) {
-                    var targetDismiss = (nq.indexOf('bielzinho') > -1 || nq.indexOf('biel') > -1) ? 'bielzinho' : ((nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1) ? 'millynha' : companionState.persona);
-                    var whoNm = getCompanionName(targetDismiss);
-                    if (companionState.duoActive) {
-                        companionState.duoActive = false;
-                        companionState.persona = (targetDismiss === 'bielzinho') ? 'millynha' : 'bielzinho';
-                        saveUserAvatarPrefs();
-                        renderCompanionVisuals();
-                        speakReply('Tchauzinho! ' + whoNm + ' foi descansar, mas ' + getCompanionName() + ' continua aqui com você!', false);
-                    } else {
-                        companionState.visibilityMode = 'disabled';
-                        var rootEl = document.getElementById('zyonFloatingCompanion');
-                        if (rootEl) rootEl.classList.add('hidden');
-                        speakReply('Tudo bem, ' + whoNm + ' foi descansar. Quando quiser que eu volte, é só dizer "Oi ' + whoNm + ', apareça".', false, targetDismiss);
+                // Se ela ficou brava e o usuário falou "não, tô brincando" / "fica aí"
+                if (companionState.awaitingDismissConfirm) {
+                    if (nq.indexOf('brinc') > -1 || nq.indexOf('nao') > -1 || nq.indexOf('fica') > -1 || nq.indexOf('zoand') > -1) {
+                        confirmJokeAndCalmDown();
+                        return;
                     }
+                    if (nq.indexOf('sim') > -1 || isFarewellCommand(nq)) {
+                        dismissCompanionGracefully(companionState.persona);
+                        return;
+                    }
+                }
+
+                // Despedida por voz ("tchau", "até logo", "até mais", "pode ir", "ir embora")
+                if (isFarewellCommand(nq)) {
+                    var targetDismiss = (nq.indexOf('bielzinho') > -1 || nq.indexOf('biel') > -1)
+                        ? 'bielzinho'
+                        : ((nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1 || nq.indexOf('melinha') > -1) ? 'millynha' : companionState.persona);
+                    dismissCompanionGracefully(targetDismiss);
                     return;
                 }
 
                 // Chamar o outro assistente ("Chame o Bielzinho" / "Chama a Millynha") -> Sorriso + Tchauzinho!
-                if (nq.indexOf('cham') > -1 && (nq.indexOf('bielzinho') > -1 || nq.indexOf('biel') > -1 || nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1)) {
+                if (nq.indexOf('cham') > -1 && (nq.indexOf('bielzinho') > -1 || nq.indexOf('biel') > -1 || nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1 || nq.indexOf('melinha') > -1)) {
                     var summoned = (nq.indexOf('bielzinho') > -1 || nq.indexOf('biel') > -1) ? 'bielzinho' : 'millynha';
                     companionState.duoActive = true;
                     companionState.visibilityMode = 'permanent';
@@ -2139,12 +2309,16 @@
                     return;
                 }
 
-                if (nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('venha_aqui') > -1) {
+                // Chamado direto ("Oi Millynha", "Oi Bielzinho", "Apareça")
+                if (nq === 'oi_millynha' || nq === 'oi_milinha' || nq === 'ei_millynha' || nq === 'millynha'
+                    || nq === 'oi_bielzinho' || nq === 'oi_biel' || nq === 'ei_bielzinho' || nq === 'bielzinho'
+                    || nq.indexOf('aparec') > -1 || nq.indexOf('volte_aqui') > -1 || nq.indexOf('venha_aqui') > -1) {
                     if (nq.indexOf('bielzinho') > -1 || nq.indexOf('biel') > -1) companionState.persona = 'bielzinho';
                     else if (nq.indexOf('millynha') > -1 || nq.indexOf('milinha') > -1) companionState.persona = 'millynha';
                     companionState.visibilityMode = 'permanent';
                     triggerArrivalWave(companionState.persona);
-                    speakReply('Estou aqui! ' + getCompanionName() + ' dando um tchauzinho pra você!', false);
+                    voiceSessionActive = true;
+                    speakReply(companionState.persona === 'bielzinho' ? 'Oi, estou aqui! Pode falar comigo.' : 'Oi, eu estou aqui, pode falar!', true, companionState.persona);
                     return;
                 }
 
@@ -2214,11 +2388,16 @@
                     var spoken = resItem && resItem[0] ? resItem[0].transcript : '';
                     if (!spoken) return;
                     if (isStopCommand(normalizeKey(spoken))) { stopAllSpeechImmediately(true); return; }
+                    if (companionState.awaitingDismissConfirm && (normalizeKey(spoken).indexOf('brinc') > -1 || normalizeKey(spoken).indexOf('nao') > -1 || normalizeKey(spoken).indexOf('fica') > -1)) {
+                        stopRecognitionOnly();
+                        confirmJokeAndCalmDown();
+                        return;
+                    }
                     if (!resItem.isFinal || isSpeakingNow) return;
                     stopRecognitionOnly();
                     handleAssistantPrompt(spoken);
                 };
-                rec.onerror = function () { stopRecognitionOnly(); setTimeout(startAmbientWakeWordListener, 350); };
+                rec.onerror = function () { stopRecognitionOnly(); setTimeout(startAmbientWakeWordListener, 250); };
                 rec.onend = function () {
                     activeRecognition = null;
                     isListeningNow = false;
@@ -2226,7 +2405,7 @@
                     renderCompanionVisuals();
                     if (!isSpeakingNow) {
                         if (title) title.textContent = 'APERTE PARA FALAR';
-                        setTimeout(startAmbientWakeWordListener, 350);
+                        setTimeout(startAmbientWakeWordListener, 250);
                     }
                 };
                 try { rec.start(); } catch (e) {}
@@ -2246,7 +2425,7 @@
                     var charging = isBotCurrentlyChargingSleep();
                     if (!charging) triggerArrivalWave('millynha');
                     var greetingMsg = charging
-                        ? (tInfo.greeting + ', ' + targetUserObj.name + '... Estou recarregando na tomada agora, mas se precisar diga "Ei amiguinha, desperta aí".')
+                        ? (tInfo.greeting + ', ' + targetUserObj.name + '... Estou recarregando na tomada agora, mas se precisar diga "Oi Millynha" ou "Ei amiguinha, desperta aí".')
                         : (tInfo.greeting + ', ' + targetUserObj.name + '! Eu sou a Millynha! Como posso ajudar hoje?');
                     setTimeout(function () {
                         speakReply(greetingMsg, false, 'millynha');
@@ -2322,7 +2501,7 @@
                         saveUserAvatarPrefs();
                         if (companionState.duoActive) triggerArrivalWave(companionState.persona === 'bielzinho' ? 'millynha' : 'bielzinho');
                         else renderCompanionVisuals();
-                        showCompanionBubbleOnMgmt(companionState.duoActive ? 'Dupla ativada! Millynha e Bielzinho na tela!' : 'Modo individual ativado!', false);
+                        showCompanionBubble(companionState.duoActive ? 'Dupla ativada! Millynha e Bielzinho na tela!' : 'Modo individual ativado!', false, false);
                     } else if (act === 'companion-quick-talk') {
                         window.__zyonUnlockSpeechEngine();
                         voiceSessionActive = true;
@@ -2506,7 +2685,7 @@
             if (btnBackVoice) btnBackVoice.addEventListener('click', function () {
                 document.getElementById('screenManagement').classList.add('hidden');
                 document.getElementById('screenVoiceOnly').classList.remove('hidden');
-                companionState.bubbleOpenOnMgmt = false;
+                if (!companionState.awaitingDismissConfirm) companionState.bubbleOpenOnMgmt = false;
                 renderAll();
             });
 
