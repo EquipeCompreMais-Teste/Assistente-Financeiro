@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -58,7 +59,7 @@
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #10b981; border-radius: 999px; }
 
-        /* Mascotes SVG Chibi com Emoções Dinâmicas, Bracinhos, Lacinhos e Reação ao Balançar */
+        /* Mascotes SVG Chibi Originais com Bracinhos, Lacinhos, Emoções e Física */
         @keyframes botIdleFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
         @keyframes botHappyBounce { 0%, 100% { transform: translateY(0px) scale(1); } 45% { transform: translateY(-10px) scale(1.06); } }
         @keyframes botListenTilt { 0%, 100% { transform: rotate(-4deg) scale(1.03); } 50% { transform: rotate(4deg) scale(1.03); } }
@@ -100,20 +101,20 @@
 
     <div id="printReportArea" class="hidden"></div>
 
-    <!-- ==================== TELA 1: LOGIN MATRIX + BIOMETRIA AZUL SUTIL ==================== -->
+    <!-- ==================== TELA 1: LOGIN MATRIX + BIOMETRIA AZUL SUTIL (SEM EXPOSIÇÃO DE PERFIS) ==================== -->
     <div id="screenLogin" class="min-h-dvh w-full login-bg text-white flex flex-col justify-between p-4 sm:p-5">
         <canvas id="matrixRainCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-35"></canvas>
-        <div class="relative z-10 max-w-md w-full mx-auto pt-5 space-y-5">
+        <div class="relative z-10 max-w-md w-full mx-auto pt-6 space-y-5">
             <div class="text-center space-y-1.5">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-[#03120b] flex items-center justify-center shadow-lg border border-emerald-500/65">
                     <span class="text-3xl font-extrabold text-emerald-400">$</span>
                 </div>
                 <h1 class="text-2xl font-extrabold tracking-tight text-white">ZYON FINANCE</h1>
                 <p class="text-xs font-semibold text-emerald-400 tracking-widest uppercase">Assistente Financeiro Inteligente</p>
-                <p class="text-xs text-slate-300">Controle por voz, cartões de crédito, vendas parceladas, metas e ciclos</p>
+                <p class="text-xs text-slate-300">Controle por voz, cartões de crédito, vendas parceladas e ciclos mensais</p>
             </div>
 
-            <!-- Botões Biométricos em Azul Sutil (#0ea5e9) -->
+            <!-- Botões Biométricos em Azul Sutil (#0284c7 / #0ea5e9) -->
             <div class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
                 <p class="text-[11px] font-bold tracking-wider uppercase text-center text-sky-300">Acesso Rápido por Biometria</p>
                 <div class="grid grid-cols-2 gap-3">
@@ -134,23 +135,18 @@
                 </div>
             </div>
 
-            <!-- Login por Senha Instantâneo -->
+            <!-- Login por Senha Privado (Sem listar perfis antes do login) -->
             <form id="loginPasswordForm" class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
-                <p class="text-[11px] font-bold tracking-wider uppercase text-center text-emerald-400">Ou entre com sua senha</p>
+                <p class="text-[11px] font-bold tracking-wider uppercase text-center text-emerald-400">Acesso Privado por Senha</p>
                 <div class="flex gap-2">
                     <div class="relative flex-1 min-w-0">
-                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha (ex: 123)" autocomplete="current-password"
+                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha de acesso" autocomplete="current-password"
                             class="w-full bg-[#030806] border border-emerald-500/40 rounded-2xl pl-4 pr-10 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
                         <button type="button" id="btnToggleLoginPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white p-1 cursor-pointer">👁️</button>
                     </div>
                     <button type="submit" id="btnPasswordLogin" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 rounded-2xl shadow-lg cursor-pointer flex-shrink-0">Entrar</button>
                 </div>
                 <p id="loginErrorMsg" class="hidden text-xs text-rose-400 font-semibold text-center"></p>
-                <div class="flex flex-wrap justify-center gap-1.5 pt-1">
-                    <button type="button" data-quick-user="Joabe" class="text-[10px] bg-[#041810] border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-full cursor-pointer">Perfil: Joabe</button>
-                    <button type="button" data-quick-user="Anúbia" class="text-[10px] bg-[#041810] border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-full cursor-pointer">Perfil: Anúbia</button>
-                    <button type="button" data-quick-user="Gabriel" class="text-[10px] bg-[#041810] border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-full cursor-pointer">Perfil: Gabriel</button>
-                </div>
             </form>
         </div>
         <p class="relative z-10 text-[11px] text-slate-400 text-center pt-4">Zyon Finance • Sincronização Bilateral Firebase</p>
@@ -158,6 +154,12 @@
 
     <!-- ==================== CABEÇALHO GLOBAL LOGADO ==================== -->
     <div id="loggedAppShell" class="hidden min-h-dvh w-full matrix-panel-bg flex flex-col">
+        <!-- Banner de Personificação Ativa (quando Joabe personifica outro usuário) -->
+        <div id="impersonationBanner" class="hidden w-full bg-amber-500 text-slate-950 px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold shadow-md z-40">
+            <span id="impersonationBannerText">🎭 Personificando: Usuário</span>
+            <button type="button" id="btnExitImpersonation" class="btn-press bg-slate-950 text-amber-300 px-3 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer">🔙 Voltar p/ Joabe (Admin)</button>
+        </div>
+
         <header class="w-full bg-gradient-to-r from-[#030806] via-[#071f15] to-[#030806] border-b border-emerald-500/25 text-white px-3 sm:px-4 py-3 flex items-center justify-between gap-2 shadow-md sticky top-0 z-30">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-[#041810] border border-emerald-500/50 flex items-center justify-center flex-shrink-0">
@@ -236,27 +238,28 @@
 
                 <!-- Campo de Texto -->
                 <div class="w-full flex gap-1.5">
-                    <input type="text" id="voiceTextInput" placeholder='Ex: "Cadastrar nova conta", "Cadastrar recebimento" ou "Cadastrar venda"'
+                    <input type="text" id="voiceTextInput" placeholder='Ex: "Cadastrar nova conta", "Cadastrar nova venda" ou "Qual meu saldo?"'
                         class="flex-1 min-w-0 bg-[#04100b] border border-emerald-500/40 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
                     <button type="button" id="btnSendTextPrompt" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-4 rounded-2xl cursor-pointer flex-shrink-0">Enviar</button>
                 </div>
 
                 <!-- Atalhos de Teste Rápido -->
-                <div class="w-full flex flex-wrap justify-center gap-1.5">
+                <div id="voiceShortcutsRow" class="w-full flex flex-wrap justify-center gap-1.5">
                     <button type="button" data-prompt="Cadastrar nova conta" class="btn-press matrix-card hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-rose-300 cursor-pointer">+ Nova conta</button>
                     <button type="button" data-prompt="Cadastrar novo recebimento" class="btn-press matrix-card hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-emerald-300 cursor-pointer">+ Novo recebimento</button>
                     <button type="button" data-prompt="Cadastrar nova venda" class="btn-press matrix-card hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-amber-300 cursor-pointer">+ Nova venda</button>
                     <button type="button" data-prompt="Oi Millynha" class="btn-press matrix-card hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-pink-300 cursor-pointer">🎀 Oi Millynha</button>
                     <button type="button" data-prompt="Oi Bielzinho" class="btn-press matrix-card hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-sky-300 cursor-pointer">🤖 Oi Bielzinho</button>
+                    <button type="button" data-prompt="Resumo de todos os usuários" id="btnAdminReadAllVoice" class="hidden btn-press matrix-card border-amber-400/45 hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-amber-300 cursor-pointer">👑 Ler Perfis</button>
                     <button type="button" data-prompt="Tchau" class="btn-press matrix-card hover:bg-[#0c291d] rounded-full px-3 py-1 text-[11px] font-bold text-slate-300 cursor-pointer">👋 Tchau</button>
                 </div>
             </div>
         </main>
 
-        <!-- ==================== TELA 3: PAINEL DE GESTÃO COMPLETO (7 MENUS) ==================== -->
+        <!-- ==================== TELA 3: PAINEL DE GESTÃO COMPLETO (MENUS 1 A 8) ==================== -->
         <main id="screenDashboard" class="hidden flex-1 max-w-2xl w-full mx-auto px-3.5 py-4 space-y-4 pb-32">
-            <!-- Barra de Navegação dos 7 Menus -->
-            <div class="flex gap-1.5 overflow-x-auto custom-scroll pb-1">
+            <!-- Barra de Navegação dos Menus (1 a 7 + 8 Admin Joabe) -->
+            <div id="dashboardMenuTabsRow" class="flex gap-1.5 overflow-x-auto custom-scroll pb-1">
                 <button type="button" data-menu="1" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
                 <button type="button" data-menu="2" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">2. Recebimentos</button>
                 <button type="button" data-menu="3" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">3. Contas &amp; Despesas</button>
@@ -264,17 +267,27 @@
                 <button type="button" data-menu="5" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">5. Vendas &amp; Lucros</button>
                 <button type="button" data-menu="6" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">6. Metas &amp; Reserva</button>
                 <button type="button" data-menu="7" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">7. Nuvem &amp; Exportar</button>
+                <button type="button" data-menu="8" id="tabMenuAdmin8" class="hidden menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card border-amber-400/50 text-amber-300 cursor-pointer">8. Perfis &amp; Permissões</button>
+            </div>
+
+            <!-- Barra Exclusiva do Administrador Joabe: Selecionar Perfil de Destino/Leitura nos Menus -->
+            <div id="adminTargetUserBar" class="hidden matrix-card border-amber-400/45 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold text-amber-300">👑 Admin — Gerenciar / Lançar em:</span>
+                    <select id="adminTargetUserSelect" class="bg-[#030806] border border-amber-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"></select>
+                </div>
+                <span class="text-[10px] text-amber-200/80">Visualiza e adiciona lançamentos direto no perfil selecionado</span>
             </div>
 
             <!-- Filtro Global de Ciclo Mensal + Período -->
-            <div class="matrix-card rounded-2xl p-3 space-y-2">
+            <div id="globalDateFilterBox" class="matrix-card rounded-2xl p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-bold text-emerald-400">📅 Ciclo Mensal:</span>
                         <input type="month" id="globalCycleMonthInput" class="bg-[#030806] border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white">
                         <button type="button" id="btnResetCurrentMonth" class="text-[11px] font-bold text-sky-300 hover:underline cursor-pointer">Mês Atual</button>
                     </div>
-                    <span id="cycleIsolationNote" class="text-[10px] text-slate-400">Filtro por data e período ativo nos 7 menus</span>
+                    <span id="cycleIsolationNote" class="text-[10px] text-slate-400">Filtro por data e período ativo em todos os menus</span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 border-t border-white/10">
                     <div>
@@ -293,7 +306,7 @@
             <!-- MENU 1: VISÃO GERAL & ALERTAS -->
             <section id="menuPanel1" class="menu-panel space-y-3">
                 <div class="matrix-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-white">1. Visão Geral do Período</span>
+                    <span class="text-xs font-extrabold text-white">1. Visão Geral do Período <span id="m1ProfileTag" class="text-emerald-400"></span></span>
                     <div class="flex items-center gap-1.5">
                         <button type="button" data-export-excel="1" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📊 Excel</button>
                         <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF</button>
@@ -378,7 +391,7 @@
                         </div>
                     </div>
                     <div class="bg-[#041810] border border-emerald-500/30 rounded-xl px-3 py-2 text-[11px] text-emerald-300 font-semibold">
-                        📅 Filtro Ativo: <strong id="m3ActiveCycleText"></strong> — Exibe contas do Saldo Principal e lançamentos de Cartão daquele mês.
+                        📅 Filtro Ativo: <strong id="m3ActiveCycleText"></strong> — Exibe contas do Saldo Principal e lançamentos/vendas no Cartão daquele mês.
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <div class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3">
@@ -551,6 +564,35 @@
                     </div>
                 </div>
             </section>
+
+            <!-- MENU 8: GESTÃO DE PERFIS, PERSONIFICAÇÃO & BLOQUEIO (EXCLUSIVO DO JOABE) -->
+            <section id="menuPanel8" class="menu-panel hidden space-y-3">
+                <div class="matrix-card border-amber-400/45 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-amber-300">8. Gestão de Perfis, Personificação &amp; Bloqueios</h3>
+                            <p class="text-[11px] text-slate-300">Painel exclusivo do Administrador <strong>Joabe</strong>. Recolha/expanda perfis, personifique usuários e gerencie permissões.</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-export-excel="8" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📊 Excel</button>
+                            <button type="button" data-export-pdf="8" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Criar Novo Perfil -->
+                    <div class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2">
+                        <p class="text-[11px] font-bold text-emerald-400 uppercase">+ Criar Novo Perfil de Usuário</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="newProfileNameInput" placeholder="Nome do perfil" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                            <input type="text" id="newProfilePassInput" placeholder="Senha de acesso" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                            <button type="button" id="btnCreateManagedProfile" class="btn-press bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 rounded-xl cursor-pointer">+ Cadastrar Perfil</button>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Perfis Gerenciados com Setinha Recolher/Expandir e Personificação -->
+                    <div id="adminProfilesListContainer" class="space-y-2.5"></div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -588,17 +630,140 @@
             'use strict';
 
             var FIREBASE_DADOS_URL = 'https://assistente-financeiro-1fba9-default-rtdb.firebaseio.com/dados';
-            var CORE_USERS = [
-                { id: 'joabe', name: 'Joabe', password: '123', role: 'admin' },
-                { id: 'anubia', name: 'Anúbia', password: '123', role: 'user' },
-                { id: 'gabriel', name: 'Gabriel', password: '123', role: 'user' }
+
+            function defaultPermissions(isAdmin) {
+                return {
+                    screens: {
+                        voice: true,
+                        menu1: true,
+                        menu2: true,
+                        menu3: true,
+                        menu4: true,
+                        menu5: true,
+                        menu6: true,
+                        menu7: true
+                    },
+                    actions: {
+                        canCreate: true,
+                        canDelete: true,
+                        canPay: true,
+                        canExport: true
+                    },
+                    isAdmin: !!isAdmin
+                };
+            }
+
+            var DEFAULT_USERS_REGISTRY = [
+                { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', permissions: defaultPermissions(true) },
+                { id: 'anubia', name: 'Anúbia', password: '1234', role: 'user', permissions: defaultPermissions(false) },
+                { id: 'gabriel', name: 'Gabriel', password: '12345', role: 'user', permissions: defaultPermissions(false) }
             ];
+
+            var usersRegistry = [];
+            var expandedProfilesMap = {};
+
+            function normalizeUsersRegistryList(rawList) {
+                var base = JSON.parse(JSON.stringify(DEFAULT_USERS_REGISTRY));
+                if (Array.isArray(rawList) && rawList.length > 0) {
+                    base = rawList.filter(function (item) { return item && item.name; });
+                } else if (rawList && typeof rawList === 'object') {
+                    var vals = Object.keys(rawList).map(function (k) { return rawList[k]; }).filter(function (item) { return item && item.name; });
+                    if (vals.length > 0) base = vals;
+                }
+                var hasJoabe = base.some(function (u) { return normKey(u.name) === 'joabe'; });
+                if (!hasJoabe) base.unshift(JSON.parse(JSON.stringify(DEFAULT_USERS_REGISTRY[0])));
+                base.forEach(function (u) {
+                    if (!u.permissions) u.permissions = defaultPermissions(normKey(u.name) === 'joabe');
+                    if (normKey(u.name) === 'joabe') {
+                        u.role = 'admin';
+                        if (!u.password) u.password = 'Xy453200*';
+                        u.permissions = defaultPermissions(true);
+                    } else if (!u.password) {
+                        u.password = normKey(u.name) === 'anubia' ? '1234' : '12345';
+                    }
+                    if (expandedProfilesMap[u.name] === undefined) {
+                        expandedProfilesMap[u.name] = false;
+                    }
+                });
+                return base;
+            }
+
+            function loadUsersRegistry() {
+                var cached = null;
+                try {
+                    var raw = localStorage.getItem('zyon_users_registry_v1');
+                    if (raw) cached = JSON.parse(raw);
+                } catch (e) {}
+                usersRegistry = normalizeUsersRegistryList(cached);
+
+                fetch(FIREBASE_DADOS_URL + '/usuarios_zyon_registry.json?t=' + Date.now())
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (cloudList) {
+                        if (cloudList) {
+                            usersRegistry = normalizeUsersRegistryList(cloudList);
+                            try { localStorage.setItem('zyon_users_registry_v1', JSON.stringify(usersRegistry)); } catch (e) {}
+                            if (state.currentUser && !state.impersonatedUser) {
+                                var refreshed = usersRegistry.find(function (x) { return normKey(x.name) === normKey(state.currentUser.name); });
+                                if (refreshed) {
+                                    state.currentUser = refreshed;
+                                    applyUserPermissions();
+                                }
+                            }
+                        }
+                    }).catch(function () {});
+            }
+
+            function saveUsersRegistry() {
+                try { localStorage.setItem('zyon_users_registry_v1', JSON.stringify(usersRegistry)); } catch (e) {}
+                fetch(FIREBASE_DADOS_URL + '/usuarios_zyon_registry.json', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(usersRegistry)
+                }).catch(function () {});
+                fetch(FIREBASE_DADOS_URL + '/perfis_config.json', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(usersRegistry)
+                }).catch(function () {});
+            }
+
+            function findUserByPrivateCredential(typedInput) {
+                var raw = String(typedInput || '').trim();
+                if (!raw) return null;
+                if (!Array.isArray(usersRegistry) || usersRegistry.length === 0) {
+                    usersRegistry = normalizeUsersRegistryList(null);
+                }
+                var nk = normKey(raw);
+
+                // 1. Correspondência exata pela senha configurada em qualquer perfil (incluindo senhas editadas no Menu 8)
+                var byExactPass = usersRegistry.find(function (u) {
+                    return String(u.password || '').trim() === raw;
+                });
+                if (byExactPass) return byExactPass;
+
+                // 2. Senhas padrão / administrativas garantidas para Joabe, Anúbia e Gabriel
+                var joabeUser = usersRegistry.find(function (u) { return normKey(u.name) === 'joabe'; }) || DEFAULT_USERS_REGISTRY[0];
+                var anubiaUser = usersRegistry.find(function (u) { return normKey(u.name) === 'anubia'; }) || DEFAULT_USERS_REGISTRY[1];
+                var gabrielUser = usersRegistry.find(function (u) { return normKey(u.name) === 'gabriel'; }) || DEFAULT_USERS_REGISTRY[2];
+
+                if (raw === 'Xy453200*' || raw === '123' || nk === 'joabe') return joabeUser;
+                if (raw === '1234' || nk === 'anubia' || nk === 'nubia') return anubiaUser;
+                if (raw === '12345' || nk === 'gabriel') return gabrielUser;
+
+                // 3. Correspondência direta pelo identificador privado do perfil criado no Menu 8
+                var byPrivateKey = usersRegistry.find(function (u) {
+                    return normKey(u.name) === nk;
+                });
+                return byPrivateKey || null;
+            }
 
             var now = new Date();
             var currentCalendarYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
 
             var state = {
                 currentUser: null,
+                impersonatedUser: null,
+                adminSelectedTargetName: 'Joabe',
                 activeView: 'voice',
                 activeMenu: '1',
                 selectedCycleYm: currentCalendarYm,
@@ -697,6 +862,113 @@
                 return 'Ciclo ' + state.selectedCycleYm;
             }
 
+            // ==================== PERFIL ATIVO, ADMIN & PERSONIFICAÇÃO ====================
+            function getEffectiveUser() {
+                return state.impersonatedUser || state.currentUser;
+            }
+            function isRealAdmin() {
+                return state.currentUser && (normKey(state.currentUser.name) === 'joabe' || state.currentUser.role === 'admin');
+            }
+            function isAdminModeActive() {
+                return isRealAdmin() && !state.impersonatedUser;
+            }
+            function hasScreenAccess(screenKey) {
+                if (isAdminModeActive()) return true;
+                if (screenKey === 'menu8') return false;
+                var eff = getEffectiveUser();
+                var perms = eff && eff.permissions;
+                if (!perms || !perms.screens) return true;
+                return perms.screens[screenKey] !== false;
+            }
+            function hasActionAccess(actionKey) {
+                if (isAdminModeActive()) return true;
+                var eff = getEffectiveUser();
+                var perms = eff && eff.permissions;
+                if (!perms || !perms.actions) return true;
+                return perms.actions[actionKey] !== false;
+            }
+            function applyUserPermissions() {
+                var eff = getEffectiveUser();
+                if (!eff) return;
+                var adminActive = isAdminModeActive();
+
+                var impBanner = document.getElementById('impersonationBanner');
+                if (impBanner) {
+                    impBanner.classList.toggle('hidden', !state.impersonatedUser);
+                    if (state.impersonatedUser) {
+                        document.getElementById('impersonationBannerText').textContent = '🎭 Personificando perfil: ' + state.impersonatedUser.name;
+                    }
+                }
+
+                var tab8 = document.getElementById('tabMenuAdmin8');
+                if (tab8) tab8.classList.toggle('hidden', !adminActive);
+
+                var btnReadAll = document.getElementById('btnAdminReadAllVoice');
+                if (btnReadAll) btnReadAll.classList.toggle('hidden', !adminActive);
+
+                var adminTargetBar = document.getElementById('adminTargetUserBar');
+                if (adminTargetBar) {
+                    adminTargetBar.classList.toggle('hidden', !adminActive || state.activeMenu === '8');
+                    if (adminActive) {
+                        var sel = document.getElementById('adminTargetUserSelect');
+                        var curVal = state.adminSelectedTargetName || 'Joabe';
+                        sel.innerHTML = usersRegistry.map(function (u) {
+                            var lbl = normKey(u.name) === 'joabe' ? (u.name + ' (Meu Perfil)') : u.name;
+                            return '<option value="' + escapeHtml(u.name) + '"' + (u.name === curVal ? ' selected' : '') + '>' + escapeHtml(lbl) + '</option>';
+                        }).join('');
+                    }
+                }
+
+                for (var i = 1; i <= 7; i++) {
+                    var btn = document.querySelector('.menu-tab-btn[data-menu="' + i + '"]');
+                    if (btn) {
+                        btn.classList.toggle('hidden', !hasScreenAccess('menu' + i));
+                    }
+                }
+
+                var voiceAllowed = hasScreenAccess('voice');
+                if (!voiceAllowed && state.activeView === 'voice') {
+                    state.activeView = 'dashboard';
+                    document.getElementById('screenVoice').classList.add('hidden');
+                    document.getElementById('screenDashboard').classList.remove('hidden');
+                    document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
+                }
+
+                if (state.activeMenu === '8' && !adminActive) {
+                    state.activeMenu = '1';
+                }
+                if (state.activeMenu !== '8' && !hasScreenAccess('menu' + state.activeMenu)) {
+                    for (var m = 1; m <= 7; m++) {
+                        if (hasScreenAccess('menu' + m)) {
+                            switchToMenu(String(m));
+                            break;
+                        }
+                    }
+                }
+            }
+
+            function startImpersonating(targetName) {
+                if (!isRealAdmin()) return;
+                var target = usersRegistry.find(function (u) { return normKey(u.name) === normKey(targetName); });
+                if (!target || normKey(target.name) === 'joabe') return;
+                state.impersonatedUser = target;
+                state.activeMenu = '1';
+                loadProfileByUserName(target.name);
+                applyUserPermissions();
+                renderAll();
+                notify('🎭 Você está personificando o perfil de ' + target.name + '!');
+            }
+
+            function stopImpersonating() {
+                if (!state.impersonatedUser) return;
+                state.impersonatedUser = null;
+                state.adminSelectedTargetName = state.currentUser.name;
+                loadProfileByUserName(state.currentUser.name);
+                applyUserPermissions();
+                renderAll();
+                notify('👑 Retornou ao perfil Administrador Joabe!');
+            }
+
             // ==================== CHUVA MATRIX NO LOGIN ====================
             (function initMatrixRain() {
                 var c = document.getElementById('matrixRainCanvas');
@@ -742,8 +1014,8 @@
             }
 
             function evaluateBaselineEmotion() {
-                if (!state.currentUser) return 'idle';
-                var t = computeFinancialTotals();
+                if (!getEffectiveUser()) return 'idle';
+                var t = computeFinancialTotalsForProfile(state.profile);
                 var pendingCurrent = (state.profile.expenses || []).filter(function (e) {
                     return e.status !== 'paid' && String(e.date || '').slice(0, 7) === currentCalendarYm;
                 });
@@ -1196,6 +1468,96 @@
                 try { rec.start(); } catch (e) {}
             }
 
+            // ==================== PERSISTÊNCIA & LEITURA MULTI-PERFIL (ADMIN JOABE) ====================
+            function getEmptyProfile() {
+                return {
+                    receipts: [],
+                    expenses: [],
+                    cards: [{ id: 'card_nubank', name: 'Nubank Crédito', limit: 3500 }],
+                    cardPurchases: [],
+                    sales: [],
+                    goals: [],
+                    updatedAt: new Date(0).toISOString()
+                };
+            }
+
+            function readProfileFromLocal(userName) {
+                var key = 'zyon_prof_' + normKey(userName);
+                var base = getEmptyProfile();
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw) base = Object.assign({}, base, JSON.parse(raw));
+                } catch (e) {}
+                return base;
+            }
+
+            function writeProfileToLocalAndCloud(userName, profObj) {
+                profObj.updatedAt = new Date().toISOString();
+                var key = 'zyon_prof_' + normKey(userName);
+                try { localStorage.setItem(key, JSON.stringify(profObj)); } catch (e) {}
+                fetch(FIREBASE_DADOS_URL + '/perfis_zyon/' + normKey(userName) + '.json', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(profObj)
+                }).catch(function () {});
+            }
+
+            function getActiveStorageUserName() {
+                if (state.impersonatedUser) return state.impersonatedUser.name;
+                if (isAdminModeActive() && state.activeView === 'dashboard') {
+                    return state.adminSelectedTargetName || state.currentUser.name;
+                }
+                return state.currentUser ? state.currentUser.name : 'Joabe';
+            }
+
+            function saveProfile() {
+                var targetName = getActiveStorageUserName();
+                if (!targetName) return;
+                writeProfileToLocalAndCloud(targetName, state.profile);
+            }
+
+            function loadProfileByUserName(userName) {
+                state.profile = readProfileFromLocal(userName);
+                fetch(FIREBASE_DADOS_URL + '/perfis_zyon/' + normKey(userName) + '.json?t=' + Date.now())
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (cloud) {
+                        if (cloud && typeof cloud === 'object' && new Date(cloud.updatedAt || 0) > new Date(state.profile.updatedAt || 0)) {
+                            state.profile = Object.assign({}, state.profile, cloud);
+                            try { localStorage.setItem('zyon_prof_' + normKey(userName), JSON.stringify(state.profile)); } catch (e) {}
+                            renderAll();
+                        }
+                    }).catch(function () {});
+            }
+
+            function syncAllUsersFromCloud() {
+                usersRegistry.forEach(function (u) {
+                    fetch(FIREBASE_DADOS_URL + '/perfis_zyon/' + normKey(u.name) + '.json?t=' + Date.now())
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (cloud) {
+                            if (cloud && typeof cloud === 'object') {
+                                var loc = readProfileFromLocal(u.name);
+                                if (new Date(cloud.updatedAt || 0) >= new Date(loc.updatedAt || 0)) {
+                                    try { localStorage.setItem('zyon_prof_' + normKey(u.name), JSON.stringify(cloud)); } catch (e) {}
+                                }
+                            }
+                        }).catch(function () {});
+                });
+            }
+
+            function detectTargetUserInSpeech(raw) {
+                if (!isAdminModeActive()) return null;
+                var n = normKey(raw);
+                for (var i = 0; i < usersRegistry.length; i++) {
+                    var u = usersRegistry[i];
+                    if (normKey(u.name) === 'joabe') continue;
+                    var un = normKey(u.name);
+                    if (n.indexOf(un) > -1 || (un === 'anubia' && n.indexOf('nubia') > -1)) {
+                        return u;
+                    }
+                }
+                return null;
+            }
+
             // ==================== CONVERSA INTELIGENTE GUIADA & EXECUÇÃO COMPLETA ====================
             function detectExpenseCategory(raw) {
                 var n = normKey(raw);
@@ -1217,8 +1579,9 @@
                 return '';
             }
 
-            function findCardBySpeech(raw) {
-                var cards = state.profile.cards || [];
+            function findCardBySpeech(raw, targetProf) {
+                var pObj = targetProf || state.profile;
+                var cards = pObj.cards || [];
                 if (!cards.length) {
                     var defCard = { id: 'card_nubank', name: 'Nubank Crédito', limit: 3500 };
                     cards.push(defCard);
@@ -1230,10 +1593,6 @@
                     return cn === n || cn.indexOf(n) > -1 || n.indexOf(cn) > -1;
                 });
                 return matched || cards[0];
-            }
-
-            function getCardQuickButtons() {
-                return (state.profile.cards || []).map(function (c) { return c.name; });
             }
 
             function parseDueDateSpeech(raw) {
@@ -1266,16 +1625,25 @@
             }
 
             function finalizeGuidedExpense(d) {
+                if (!hasActionAccess('canCreate')) {
+                    voiceFlow = { active: false, type: '', step: '', data: {} };
+                    speakReply('Seu perfil está bloqueado pelo Administrador Joabe para cadastrar novos lançamentos.', false);
+                    return;
+                }
+                var targetName = d.targetUserName || getActiveStorageUserName();
+                var isCurrentLoaded = normKey(targetName) === normKey(getActiveStorageUserName());
+                var targetProf = isCurrentLoaded ? state.profile : readProfileFromLocal(targetName);
+
                 var dtIso = d.date || new Date().toISOString().slice(0, 10);
                 var amt = parseMoney(d.amount);
                 var desc = d.description || 'Conta';
                 var cat = d.category || 'Outros';
                 var isPaid = !!d.paid;
-                var origin = d.origin || 'principal'; // 'principal' | 'card'
+                var origin = d.origin || 'principal';
 
                 if (origin === 'card') {
-                    var targetCard = d.card || findCardBySpeech('');
-                    state.profile.cardPurchases.unshift({
+                    var targetCard = d.card || findCardBySpeech('', targetProf);
+                    targetProf.cardPurchases.unshift({
                         id: 'cp_' + Date.now(),
                         cardId: targetCard.id,
                         cardName: targetCard.name,
@@ -1286,18 +1654,17 @@
                         paid: false,
                         originType: 'expense'
                     });
-                    saveProfile();
-                    renderAll();
+                    writeProfileToLocalAndCloud(targetName, targetProf);
+                    if (isCurrentLoaded) renderAll();
                     setMascotEmotion('worried', 5500);
                     voiceFlow = { active: false, type: '', step: '', data: {} };
-                    var msgCard = 'Prontinho! Como você escolheu o cartão, inseri "' + desc + '" de ' + formatBRL(amt) + ' direto no cartão ' + targetCard.name + ' (e também aparece nos gastos do mês). Seu Saldo Principal não foi debitado!';
+                    var msgCard = 'Prontinho! Inseri "' + desc + '" de ' + formatBRL(amt) + ' no cartão ' + targetCard.name + ' do perfil ' + targetName + '. O Saldo Principal não foi debitado!';
                     speakReply(msgCard, false);
-                    notify('Conta lançada no cartão ' + targetCard.name + '!');
+                    notify('Conta lançada no cartão de ' + targetName + '!');
                     return;
                 }
 
-                // Saldo Principal
-                state.profile.expenses.unshift({
+                targetProf.expenses.unshift({
                     id: 'exp_' + Date.now(),
                     description: desc,
                     amount: amt,
@@ -1307,26 +1674,35 @@
                     method: 'principal',
                     recurring: false
                 });
-                saveProfile();
-                renderAll();
+                writeProfileToLocalAndCloud(targetName, targetProf);
+                if (isCurrentLoaded) renderAll();
                 setMascotEmotion('worried', 5500);
                 voiceFlow = { active: false, type: '', step: '', data: {} };
 
-                var totalsAfter = computeFinancialTotals();
+                var totalsAfter = computeFinancialTotalsForProfile(targetProf);
                 var msgFinal = isPaid
-                    ? ('Feito! Cadastrei "' + desc + '" de ' + formatBRL(amt) + ' no Saldo Principal como PAGA e já debitei do saldo, que agora está em ' + formatBRL(totalsAfter.cashBalance) + '!')
-                    : ('Anotado! Cadastrei "' + desc + '" de ' + formatBRL(amt) + ' no Saldo Principal como A PAGAR (vencimento ' + formatDateBR(dtIso) + ').');
+                    ? ('Feito! Cadastrei "' + desc + '" de ' + formatBRL(amt) + ' no Saldo Principal de ' + targetName + ' como PAGA e já debitei do saldo, que agora está em ' + formatBRL(totalsAfter.cashBalance) + '!')
+                    : ('Anotado! Cadastrei "' + desc + '" de ' + formatBRL(amt) + ' no perfil ' + targetName + ' como A PAGAR (vencimento ' + formatDateBR(dtIso) + ').');
                 speakReply(msgFinal, false);
-                notify(isPaid ? ('Debitado do Saldo Principal! Restante: ' + formatBRL(totalsAfter.cashBalance)) : 'Conta a pagar registrada!');
+                notify('Conta salva no perfil ' + targetName + '!');
             }
 
             function finalizeGuidedReceipt(d) {
+                if (!hasActionAccess('canCreate')) {
+                    voiceFlow = { active: false, type: '', step: '', data: {} };
+                    speakReply('Seu perfil está bloqueado pelo Administrador Joabe para cadastrar novos lançamentos.', false);
+                    return;
+                }
+                var targetName = d.targetUserName || getActiveStorageUserName();
+                var isCurrentLoaded = normKey(targetName) === normKey(getActiveStorageUserName());
+                var targetProf = isCurrentLoaded ? state.profile : readProfileFromLocal(targetName);
+
                 var amt = parseMoney(d.amount);
                 var src = d.source || 'Outra Atividade';
                 var desc = d.description || src;
                 var dtIso = new Date().toISOString().slice(0, 10);
 
-                state.profile.receipts.unshift({
+                targetProf.receipts.unshift({
                     id: 'rec_' + Date.now(),
                     description: desc,
                     amount: amt,
@@ -1334,18 +1710,27 @@
                     date: dtIso,
                     recurring: false
                 });
-                saveProfile();
-                renderAll();
+                writeProfileToLocalAndCloud(targetName, targetProf);
+                if (isCurrentLoaded) renderAll();
                 setMascotEmotion('happy', 6000);
                 voiceFlow = { active: false, type: '', step: '', data: {} };
 
-                var totalsAfter = computeFinancialTotals();
-                var msg = 'Maravilha! Acrescentei ' + formatBRL(amt) + ' de "' + desc + '" na fonte ' + src + '. Seu Saldo Principal agora é ' + formatBRL(totalsAfter.cashBalance) + '!';
+                var totalsAfter = computeFinancialTotalsForProfile(targetProf);
+                var msg = 'Maravilha! Acrescentei ' + formatBRL(amt) + ' de "' + desc + '" (' + src + ') no perfil ' + targetName + '. O Saldo Principal agora é ' + formatBRL(totalsAfter.cashBalance) + '!';
                 speakReply(msg, false);
-                notify('Recebimento somado ao Saldo Principal!');
+                notify('Recebimento somado ao perfil ' + targetName + '!');
             }
 
             function registerDetailedSale(d) {
+                if (!hasActionAccess('canCreate')) {
+                    voiceFlow = { active: false, type: '', step: '', data: {} };
+                    speakReply('Seu perfil está bloqueado pelo Administrador Joabe para registrar vendas.', false);
+                    return;
+                }
+                var targetName = d.targetUserName || getActiveStorageUserName();
+                var isCurrentLoaded = normKey(targetName) === normKey(getActiveStorageUserName());
+                var targetProf = isCurrentLoaded ? state.profile : readProfileFromLocal(targetName);
+
                 var prod = d.product || 'Venda';
                 var cost = parseMoney(d.cost);
                 var basePrice = parseMoney(d.price);
@@ -1354,7 +1739,7 @@
 
                 if (!isCard) {
                     var profitCash = basePrice - cost;
-                    state.profile.sales.unshift({
+                    targetProf.sales.unshift({
                         id: 'sale_' + Date.now(),
                         product: prod,
                         cost: cost,
@@ -1367,19 +1752,18 @@
                         firstInstallmentDate: todayIso,
                         date: todayIso
                     });
-                    saveProfile();
-                    renderAll();
+                    writeProfileToLocalAndCloud(targetName, targetProf);
+                    if (isCurrentLoaded) renderAll();
                     setMascotEmotion('happy', 6000);
                     voiceFlow = { active: false, type: '', step: '', data: {} };
-                    var totalsCash = computeFinancialTotals();
-                    var msgCash = 'Show! Registrei a venda de "' + prod + '" em dinheiro/Pix por ' + formatBRL(basePrice) + ' (lucro de ' + formatBRL(profitCash) + ') e já somei ao Saldo Principal, que agora é ' + formatBRL(totalsCash.cashBalance) + '!';
+                    var totalsCash = computeFinancialTotalsForProfile(targetProf);
+                    var msgCash = 'Show! Registrei a venda de "' + prod + '" em dinheiro/Pix por ' + formatBRL(basePrice) + ' (lucro de ' + formatBRL(profitCash) + ') no perfil ' + targetName + ', que agora tem saldo de ' + formatBRL(totalsCash.cashBalance) + '!';
                     speakReply(msgCash, false);
-                    notify('Venda somada ao Saldo Principal!');
+                    notify('Venda somada ao perfil ' + targetName + '!');
                     return;
                 }
 
-                // Venda no Cartão: Entrada (valor + data) + Parcelas (valor + data -> calcula quantidade e total)
-                var cardObj = d.card || findCardBySpeech('');
+                var cardObj = d.card || findCardBySpeech('', targetProf);
                 var downPay = Math.max(0, parseMoney(d.downPayment));
                 var downDate = d.downPaymentDate || todayIso;
                 var instVal = Math.max(0.01, parseMoney(d.installmentValue));
@@ -1392,7 +1776,7 @@
                 var profitCard = computedTotal - cost;
 
                 var saleId = 'sale_' + Date.now();
-                state.profile.sales.unshift({
+                targetProf.sales.unshift({
                     id: saleId,
                     product: prod,
                     cost: cost,
@@ -1408,9 +1792,8 @@
                     date: firstInstDate
                 });
 
-                // Se houve entrada em dinheiro, registra no Saldo Principal na data da entrada
                 if (downPay > 0) {
-                    state.profile.receipts.unshift({
+                    targetProf.receipts.unshift({
                         id: 'rec_ent_' + Date.now(),
                         description: 'Entrada Venda: ' + prod,
                         amount: downPay,
@@ -1420,10 +1803,9 @@
                     });
                 }
 
-                // Lança cada parcela no cartão escolhido (Menu 4) e reflete nos Gastos do mês (Menu 3)
                 for (var idx = 0; idx < instCount; idx++) {
                     var pDate = addMonthsIso(firstInstDate, idx);
-                    state.profile.cardPurchases.unshift({
+                    targetProf.cardPurchases.unshift({
                         id: 'cp_sale_' + Date.now() + '_' + idx,
                         saleId: saleId,
                         cardId: cardObj.id,
@@ -1438,23 +1820,22 @@
                     });
                 }
 
-                saveProfile();
-                renderAll();
+                writeProfileToLocalAndCloud(targetName, targetProf);
+                if (isCurrentLoaded) renderAll();
                 setMascotEmotion('happy', 6500);
                 voiceFlow = { active: false, type: '', step: '', data: {} };
 
-                var detailSummary = 'Venda no cartão ' + cardObj.name + ' cadastrada! Produto: "' + prod + '". '
+                var detailSummary = 'Venda no cartão ' + cardObj.name + ' cadastrada para ' + targetName + '! Produto: "' + prod + '". '
                     + (downPay > 0 ? ('Entrada de ' + formatBRL(downPay) + ' em ' + formatDateBR(downDate) + ' + ') : 'Sem entrada + ')
                     + instCount + ' parcela(s) de ' + formatBRL(instVal) + ' (1ª em ' + formatDateBR(firstInstDate) + '). '
-                    + 'Total da venda: ' + formatBRL(computedTotal) + ' (Lucro: ' + formatBRL(profitCard) + '). Já aparece em Vendas, no Cartão ' + cardObj.name + ' e nos Gastos do mês!';
+                    + 'Total da venda: ' + formatBRL(computedTotal) + ' (Lucro: ' + formatBRL(profitCard) + ').';
                 speakReply(detailSummary, false);
-                notify('Venda detalhada cadastrada no cartão ' + cardObj.name + '!');
+                notify('Venda detalhada cadastrada para ' + targetName + '!');
             }
 
             function buildHelpfulFallback(raw) {
                 var nk = normKey(raw);
                 var amt = extractAmount(raw);
-                var who = getActivePersonaName();
 
                 if (nk.indexOf('cartao') > -1 || nk.indexOf('parcela') > -1 || nk.indexOf('fatura') > -1) {
                     return {
@@ -1474,9 +1855,11 @@
                         buttons: ['Cadastrar nova conta', 'Cadastrar novo recebimento', 'Quais contas faltam pagar?']
                     };
                 }
+                var baseBtns = ['Cadastrar nova conta', 'Cadastrar novo recebimento', 'Cadastrar nova venda', 'Qual meu saldo?'];
+                if (isAdminModeActive()) baseBtns.push('Resumo de todos os usuários');
                 return {
-                    text: 'Não consegui entender perfeitamente o que você pediu, mas vou te ajudar! Escolha uma das opções abaixo ou me diga com suas palavras se quer lançar uma conta, um recebimento, uma venda ou ver seu saldo:',
-                    buttons: ['Cadastrar nova conta', 'Cadastrar novo recebimento', 'Cadastrar nova venda', 'Qual meu saldo?', 'Gerar relatório']
+                    text: 'Não consegui entender perfeitamente o que você pediu, mas vou te ajudar! Escolha uma das opções abaixo ou me diga com suas palavras o que precisa:',
+                    buttons: baseBtns
                 };
             }
 
@@ -1503,9 +1886,10 @@
                     return;
                 }
 
-                // Chamar mascote
+                // Chamar mascote (apenas se não estiver perguntando sobre o usuário Gabriel pelo admin)
+                var isAskingAboutGabriel = isAdminModeActive() && nk.indexOf('gabriel') > -1 && (nk.indexOf('saldo') > -1 || nk.indexOf('conta') > -1 || nk.indexOf('receb') > -1 || nk.indexOf('venda') > -1 || nk.indexOf('como_esta') > -1 || nk.indexOf('personific') > -1);
                 var calledMilly = nk.indexOf('millynha') > -1 || nk.indexOf('milinha') > -1 || nk.indexOf('melinha') > -1;
-                var calledBiel = nk.indexOf('bielzinho') > -1 || nk.indexOf('biel') > -1 || nk.indexOf('gabriel') > -1;
+                var calledBiel = !isAskingAboutGabriel && (nk.indexOf('bielzinho') > -1 || nk.indexOf('biel') > -1 || nk.indexOf('gabriel') > -1);
                 if (calledMilly || calledBiel) {
                     var who = calledBiel ? 'bielzinho' : 'millynha';
                     var wasDismissed = companion.dismissed || companion.mode === 'off';
@@ -1599,8 +1983,9 @@
                             voiceFlow.step = 'ask_which_card';
                             voiceSessionActive = true;
                             activateEarWaves(9000);
-                            var cNames = (state.profile.cards || []).map(function (c) { return c.name; }).join(', ');
-                            speakReply('Em qual cartão você quer inserir essa conta? Seus cartões são: ' + cNames + '.', true, null, getCardQuickButtons());
+                            var targetProfCards = readProfileFromLocal(d.targetUserName || getActiveStorageUserName());
+                            var cNames = (targetProfCards.cards || []).map(function (c) { return c.name; }).join(', ');
+                            speakReply('Em qual cartão você quer inserir essa conta? Cartões disponíveis: ' + cNames + '.', true, null, (targetProfCards.cards || []).map(function (c) { return c.name; }));
                             return;
                         }
                         d.origin = 'principal';
@@ -1612,7 +1997,8 @@
                     }
 
                     if (voiceFlow.step === 'ask_which_card') {
-                        d.card = findCardBySpeech(q);
+                        var tProf = readProfileFromLocal(d.targetUserName || getActiveStorageUserName());
+                        d.card = findCardBySpeech(q, tProf);
                         finalizeGuidedExpense(d);
                         return;
                     }
@@ -1718,13 +2104,15 @@
                         voiceFlow.step = 'ask_sale_card_name';
                         voiceSessionActive = true;
                         activateEarWaves(9000);
-                        var cardsList = (state.profile.cards || []).map(function (c) { return c.name; }).join(', ');
-                        speakReply('Em qual cartão você quer cadastrar essa venda? Cartões disponíveis: ' + cardsList + '.', true, null, getCardQuickButtons());
+                        var tSaleProf = readProfileFromLocal(sd.targetUserName || getActiveStorageUserName());
+                        var cardsList = (tSaleProf.cards || []).map(function (c) { return c.name; }).join(', ');
+                        speakReply('Em qual cartão você quer cadastrar essa venda? Cartões disponíveis: ' + cardsList + '.', true, null, (tSaleProf.cards || []).map(function (c) { return c.name; }));
                         return;
                     }
 
                     if (voiceFlow.step === 'ask_sale_card_name') {
-                        sd.card = findCardBySpeech(q);
+                        var tSaleProf2 = readProfileFromLocal(sd.targetUserName || getActiveStorageUserName());
+                        sd.card = findCardBySpeech(q, tSaleProf2);
                         voiceFlow.step = 'ask_sale_down_payment';
                         voiceSessionActive = true;
                         activateEarWaves(9000);
@@ -1785,37 +2173,92 @@
                     }
                 }
 
+                // ==================== COMANDOS DE ADMINISTRADOR (JOABE LENDO/LANÇANDO EM OUTROS USUÁRIOS) ====================
+                var mentionedUser = detectTargetUserInSpeech(q);
+
                 // Início de Cadastro de Nova Conta
                 if ((nk.indexOf('conta') > -1 || nk.indexOf('despesa') > -1 || nk.indexOf('gasto') > -1) && (nk.indexOf('cadastr') > -1 || nk.indexOf('nov') > -1 || nk.indexOf('lanc') > -1 || nk.indexOf('adicion') > -1)) {
-                    voiceFlow = { active: true, type: 'expense', step: 'ask_desc', data: {} };
+                    if (!hasActionAccess('canCreate')) {
+                        speakReply('Seu perfil está bloqueado pelo Administrador Joabe para cadastrar novas contas.', false);
+                        return;
+                    }
+                    var targetForExp = mentionedUser ? mentionedUser.name : getActiveStorageUserName();
+                    voiceFlow = { active: true, type: 'expense', step: 'ask_desc', data: { targetUserName: targetForExp } };
                     voiceSessionActive = true;
                     activateEarWaves(8500);
-                    speakReply('Claro! Vamos cadastrar uma nova conta. Que conta ou despesa é essa?', true);
+                    speakReply('Claro! Vamos cadastrar uma nova conta' + (mentionedUser ? (' no perfil de ' + mentionedUser.name) : '') + '. Que conta ou despesa é essa?', true);
                     return;
                 }
 
                 // Início de Cadastro de Novo Recebimento
                 if ((nk.indexOf('recebimento') > -1 || nk.indexOf('receita') > -1 || nk.indexOf('entrada') > -1 || nk.indexOf('recebi') > -1) && (nk.indexOf('cadastr') > -1 || nk.indexOf('nov') > -1 || nk.indexOf('lanc') > -1 || nk.indexOf('adicion') > -1)) {
-                    voiceFlow = { active: true, type: 'receipt', step: 'ask_source', data: {} };
+                    if (!hasActionAccess('canCreate')) {
+                        speakReply('Seu perfil está bloqueado pelo Administrador Joabe para cadastrar novos recebimentos.', false);
+                        return;
+                    }
+                    var targetForRec = mentionedUser ? mentionedUser.name : getActiveStorageUserName();
+                    voiceFlow = { active: true, type: 'receipt', step: 'ask_source', data: { targetUserName: targetForRec } };
                     voiceSessionActive = true;
                     activateEarWaves(8500);
-                    speakReply('Claro! Vamos cadastrar um novo recebimento. É Salário, Valor da Venda, Sodexo ou Outra Atividade?', true, null, ['Salário', 'Valor da Venda', 'Sodexo', 'Outra Atividade']);
+                    speakReply('Claro! Vamos cadastrar um novo recebimento' + (mentionedUser ? (' no perfil de ' + mentionedUser.name) : '') + '. É Salário, Valor da Venda, Sodexo ou Outra Atividade?', true, null, ['Salário', 'Valor da Venda', 'Sodexo', 'Outra Atividade']);
                     return;
                 }
 
                 // Início de Cadastro de Nova Venda
                 if ((nk.indexOf('venda') > -1 || nk.indexOf('vendi') > -1) && (nk.indexOf('cadastr') > -1 || nk.indexOf('nov') > -1 || nk.indexOf('lanc') > -1 || nk.indexOf('registr') > -1 || nk.indexOf('adicion') > -1)) {
-                    voiceFlow = { active: true, type: 'sale', step: 'ask_product', data: {} };
+                    if (!hasActionAccess('canCreate')) {
+                        speakReply('Seu perfil está bloqueado pelo Administrador Joabe para registrar vendas.', false);
+                        return;
+                    }
+                    var targetForSale = mentionedUser ? mentionedUser.name : getActiveStorageUserName();
+                    voiceFlow = { active: true, type: 'sale', step: 'ask_product', data: { targetUserName: targetForSale } };
                     voiceSessionActive = true;
                     activateEarWaves(8500);
-                    speakReply('Oba! Vamos cadastrar uma nova venda. Qual produto ou serviço você vendeu?', true);
+                    speakReply('Oba! Vamos cadastrar uma nova venda' + (mentionedUser ? (' no perfil de ' + mentionedUser.name) : '') + '. Qual produto ou serviço você vendeu?', true);
+                    return;
+                }
+
+                // Leitura de outro perfil específico pelo Administrador Joabe
+                if (isAdminModeActive() && mentionedUser) {
+                    var uProf = readProfileFromLocal(mentionedUser.name);
+                    var uTot = computeFinancialTotalsForProfile(uProf);
+                    var uPend = (uProf.expenses || []).filter(function (e) { return e.status !== 'paid' && String(e.date || '').slice(0, 7) === currentCalendarYm; });
+                    var summaryOther = 'Resumo do perfil ' + mentionedUser.name + ': Saldo Principal de ' + formatBRL(uTot.cashBalance)
+                        + ', recebeu ' + formatBRL(uTot.cycleIncome) + ' no filtro atual, pagou ' + formatBRL(uTot.cyclePaidExp)
+                        + ', tem ' + formatBRL(uTot.cardInvoice) + ' nos cartões e ' + uPend.length + ' conta(s) pendente(s) neste mês.';
+                    speakReply(summaryOther, false, null, ['Cadastrar conta para ' + mentionedUser.name, 'Cadastrar recebimento para ' + mentionedUser.name]);
+                    return;
+                }
+
+                // Resumo geral de todos os usuários pelo Administrador Joabe
+                if (isAdminModeActive() && (nk.indexOf('todos_os_usuarios') > -1 || nk.indexOf('ler_perfis') > -1 || nk.indexOf('demais_usuarios') > -1 || nk.indexOf('outros_usuarios') > -1)) {
+                    var lines = usersRegistry.map(function (u) {
+                        var p = readProfileFromLocal(u.name);
+                        var t = computeFinancialTotalsForProfile(p);
+                        return u.name + ': Saldo ' + formatBRL(t.cashBalance) + ' (Cartões ' + formatBRL(t.cardInvoice) + ')';
+                    });
+                    speakReply('Aqui está o panorama de todos os perfis: ' + lines.join(' | ') + '.', false);
                     return;
                 }
 
                 // Navegação rápida por voz
                 if (nk.indexOf('abrir_vendas') > -1) {
+                    if (!hasScreenAccess('menu5')) {
+                        speakReply('O Menu 5 de Vendas está bloqueado para o seu perfil pelo Administrador Joabe.', false);
+                        return;
+                    }
                     switchToMenu('5');
                     speakReply('Abri o Menu 5 de Vendas e Lucros para você!', false);
+                    return;
+                }
+
+                if (nk.indexOf('abrir_perfis') > -1 || nk.indexOf('gerenciar_perfis') > -1) {
+                    if (!isAdminModeActive()) {
+                        speakReply('A gestão de perfis e permissões é exclusiva do Administrador Joabe.', false);
+                        return;
+                    }
+                    switchToMenu('8');
+                    speakReply('Abri o Menu 8 de Perfis, Personificação e Permissões!', false);
                     return;
                 }
 
@@ -1835,6 +2278,10 @@
 
                 // Relatório
                 if (nk.indexOf('relatorio') > -1 || nk.indexOf('exportar') > -1) {
+                    if (!hasActionAccess('canExport')) {
+                        speakReply('A exportação de relatórios está bloqueada para o seu perfil.', false);
+                        return;
+                    }
                     exportSectionExcel(state.activeMenu || '1');
                     speakReply('Gerei e baixei seu relatório em Excel agora mesmo!', false);
                     return;
@@ -1842,7 +2289,7 @@
 
                 // Consulta de saldo
                 if (nk.indexOf('saldo') > -1 || nk.indexOf('quanto_tenho') > -1) {
-                    var totals = computeFinancialTotals();
+                    var totals = computeFinancialTotalsForProfile(state.profile);
                     setMascotEmotion(totals.cashBalance >= 0 ? 'happy' : 'worried', 4500);
                     speakReply('Seu Saldo Principal disponível hoje é ' + formatBRL(totals.cashBalance) + ', e os lançamentos nos cartões somam ' + formatBRL(totals.cardInvoice) + '.', false);
                     return;
@@ -1854,66 +2301,64 @@
             }
 
             // ==================== CÁLCULO FINANCEIRO & FILTROS ====================
-            function computeFinancialTotals() {
+            function computeFinancialTotalsForProfile(profObj) {
+                var p = profObj || state.profile;
                 var totalRecAll = 0;
                 var bySource = { 'Salário': 0, 'Valor da Venda': 0, 'Sodexo': 0, 'Outra Atividade': 0 };
 
-                (state.profile.receipts || []).forEach(function (r) {
+                (p.receipts || []).forEach(function (r) {
                     var a = parseMoney(r.amount);
                     totalRecAll += a;
                     if (bySource[r.source] !== undefined) bySource[r.source] += a;
                     else bySource['Outra Atividade'] += a;
                 });
 
-                // Vendas em dinheiro/Pix (não cartão) entram direto no Saldo Principal
-                (state.profile.sales || []).forEach(function (s) {
+                (p.sales || []).forEach(function (s) {
                     if (!s.isCard) {
-                        var p = parseMoney(s.price);
-                        totalRecAll += p;
-                        bySource['Valor da Venda'] += p;
+                        var pr = parseMoney(s.price);
+                        totalRecAll += pr;
+                        bySource['Valor da Venda'] += pr;
                     }
                 });
 
-                // Apenas contas do Saldo Principal PAGAS debitam do Saldo Principal
                 var paidPrincipalAll = 0;
-                (state.profile.expenses || []).forEach(function (e) {
+                (p.expenses || []).forEach(function (e) {
                     if (e.status === 'paid' && e.method !== 'card') {
                         paidPrincipalAll += parseMoney(e.amount);
                     }
                 });
 
                 var cardPaidAll = 0;
-                (state.profile.cardPurchases || []).forEach(function (cp) {
+                (p.cardPurchases || []).forEach(function (cp) {
                     if (cp.paid) cardPaidAll += parseMoney(cp.amount);
                 });
 
                 var goalsSavedAll = 0;
-                (state.profile.goals || []).forEach(function (g) {
+                (p.goals || []).forEach(function (g) {
                     goalsSavedAll += parseMoney(g.saved);
                 });
 
                 var cashBalance = totalRecAll - paidPrincipalAll - cardPaidAll - goalsSavedAll;
 
                 var cardInvoiceOpen = 0;
-                (state.profile.cardPurchases || []).forEach(function (cp) {
+                (p.cardPurchases || []).forEach(function (cp) {
                     if (!cp.paid) cardInvoiceOpen += parseMoney(cp.amount);
                 });
 
-                // Totais no filtro ativo (Ciclo Mensal ou Período De/Até)
                 var filteredIncome = 0, filteredPaidExp = 0, filteredPendingOrCard = 0;
-                (state.profile.receipts || []).forEach(function (r) {
+                (p.receipts || []).forEach(function (r) {
                     if (matchesDateFilter(r.date)) filteredIncome += parseMoney(r.amount);
                 });
-                (state.profile.sales || []).forEach(function (s) {
+                (p.sales || []).forEach(function (s) {
                     if (!s.isCard && matchesDateFilter(s.date)) filteredIncome += parseMoney(s.price);
                 });
-                (state.profile.expenses || []).forEach(function (e) {
+                (p.expenses || []).forEach(function (e) {
                     if (matchesDateFilter(e.date)) {
                         if (e.status === 'paid') filteredPaidExp += parseMoney(e.amount);
                         else filteredPendingOrCard += parseMoney(e.amount);
                     }
                 });
-                (state.profile.cardPurchases || []).forEach(function (cp) {
+                (p.cardPurchases || []).forEach(function (cp) {
                     if (matchesDateFilter(cp.date) && !cp.paid) {
                         filteredPendingOrCard += parseMoney(cp.amount);
                     }
@@ -1928,46 +2373,6 @@
                     cyclePendingExp: filteredPendingOrCard,
                     cycleNet: filteredIncome - filteredPaidExp
                 };
-            }
-
-            // ==================== PERSISTÊNCIA & SINCRONIZAÇÃO FIREBASE ====================
-            function saveProfile() {
-                if (!state.currentUser) return;
-                state.profile.updatedAt = new Date().toISOString();
-                var key = 'zyon_prof_' + normKey(state.currentUser.name);
-                try { localStorage.setItem(key, JSON.stringify(state.profile)); } catch (e) {}
-                fetch(FIREBASE_DADOS_URL + '/perfis_zyon/' + normKey(state.currentUser.name) + '.json', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(state.profile)
-                }).catch(function () {});
-            }
-
-            function loadProfile(user) {
-                var key = 'zyon_prof_' + normKey(user.name);
-                var base = {
-                    receipts: [],
-                    expenses: [],
-                    cards: [{ id: 'card_nubank', name: 'Nubank Crédito', limit: 3500 }],
-                    cardPurchases: [],
-                    sales: [],
-                    goals: [],
-                    updatedAt: new Date(0).toISOString()
-                };
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw) base = Object.assign({}, base, JSON.parse(raw));
-                } catch (e) {}
-                state.profile = base;
-
-                fetch(FIREBASE_DADOS_URL + '/perfis_zyon/' + normKey(user.name) + '.json?t=' + Date.now())
-                    .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (cloud) {
-                        if (cloud && typeof cloud === 'object' && new Date(cloud.updatedAt || 0) > new Date(state.profile.updatedAt || 0)) {
-                            state.profile = Object.assign({}, state.profile, cloud);
-                            renderAll();
-                        }
-                    }).catch(function () {});
             }
 
             // ==================== ATUALIZAÇÃO DO PREVIEW DE PARCELAS DA VENDA ====================
@@ -1987,13 +2392,100 @@
                 box.innerHTML = '📊 Cálculo Automático: <strong>Entrada ' + formatBRL(down) + '</strong> + <strong>' + qty + 'x de ' + formatBRL(instVal) + '</strong> = <strong>Total ' + formatBRL(finalSum) + '</strong>';
             }
 
-            // ==================== RENDERIZAÇÃO DE TODOS OS 7 MENUS ====================
-            function renderAll() {
-                if (!state.currentUser) return;
-                var t = computeFinancialTotals();
-                var filterLabel = getActiveFilterLabel();
+            // ==================== RENDERIZAÇÃO DO MENU 8 (ADMIN JOABE COM SETINHA E PERSONIFICAÇÃO) ====================
+            function renderAdminProfilesPanel() {
+                var container = document.getElementById('adminProfilesListContainer');
+                if (!container || !isAdminModeActive()) return;
 
-                document.getElementById('headerUserBadge').textContent = '👤 ' + state.currentUser.name;
+                container.innerHTML = usersRegistry.map(function (u) {
+                    var isJoabe = normKey(u.name) === 'joabe';
+                    var p = u.permissions || defaultPermissions(isJoabe);
+                    var sc = p.screens || {};
+                    var ac = p.actions || {};
+                    var isExpanded = !!expandedProfilesMap[u.name];
+                    var arrowChar = isExpanded ? '▼' : '▶';
+
+                    var uProf = readProfileFromLocal(u.name);
+                    var uTot = computeFinancialTotalsForProfile(uProf);
+
+                    if (isJoabe) {
+                        return '<div class="bg-[#030806] border border-amber-400/40 rounded-2xl p-3 text-xs flex items-center justify-between">'
+                            + '<div><p class="font-extrabold text-amber-300">👑 ' + escapeHtml(u.name) + ' (Administrador Master)</p>'
+                            + '<p class="text-[11px] text-slate-400">Saldo: <strong class="text-emerald-300">' + formatBRL(uTot.cashBalance) + '</strong> • Acesso irrestrito</p></div>'
+                            + '<span class="text-[10px] font-bold bg-amber-400/15 border border-amber-400/40 text-amber-300 px-2.5 py-1 rounded-full">Admin</span>'
+                            + '</div>';
+                    }
+
+                    var screenChecks = [
+                        { k: 'voice', lbl: '🎙️ Voz' },
+                        { k: 'menu1', lbl: '1. Visão Geral' },
+                        { k: 'menu2', lbl: '2. Recebimentos' },
+                        { k: 'menu3', lbl: '3. Contas/Gastos' },
+                        { k: 'menu4', lbl: '4. Cartões' },
+                        { k: 'menu5', lbl: '5. Vendas' },
+                        { k: 'menu6', lbl: '6. Metas' },
+                        { k: 'menu7', lbl: '7. Nuvem/Export' }
+                    ].map(function (item) {
+                        var checked = sc[item.k] !== false ? ' checked' : '';
+                        return '<label class="inline-flex items-center gap-1.5 bg-[#08140f] border border-white/10 rounded-lg px-2 py-1 text-[11px] cursor-pointer">'
+                            + '<input type="checkbox" data-perm-user="' + escapeHtml(u.name) + '" data-perm-group="screens" data-perm-key="' + item.k + '"' + checked + ' class="accent-emerald-500">'
+                            + '<span>' + item.lbl + '</span></label>';
+                    }).join('');
+
+                    var actionChecks = [
+                        { k: 'canCreate', lbl: '➕ Cadastrar Lançamentos' },
+                        { k: 'canPay', lbl: '✅ Pagar / Estornar' },
+                        { k: 'canDelete', lbl: '🗑️ Excluir Registros' },
+                        { k: 'canExport', lbl: '📊 Exportar Excel / PDF' }
+                    ].map(function (item) {
+                        var checked = ac[item.k] !== false ? ' checked' : '';
+                        return '<label class="inline-flex items-center gap-1.5 bg-[#08140f] border border-sky-400/20 rounded-lg px-2 py-1 text-[11px] cursor-pointer">'
+                            + '<input type="checkbox" data-perm-user="' + escapeHtml(u.name) + '" data-perm-group="actions" data-perm-key="' + item.k + '"' + checked + ' class="accent-sky-400">'
+                            + '<span>' + item.lbl + '</span></label>';
+                    }).join('');
+
+                    return '<div class="bg-[#030806] border border-emerald-500/35 rounded-2xl p-3 space-y-2.5 text-xs">'
+                        + '<div class="flex flex-wrap items-center justify-between gap-2">'
+                        + '<button type="button" data-toggle-profile-card="' + escapeHtml(u.name) + '" class="flex items-center gap-2 text-left cursor-pointer group">'
+                        + '<span class="w-6 h-6 rounded-lg bg-[#072417] border border-emerald-500/40 text-emerald-300 font-extrabold text-[11px] flex items-center justify-center">' + arrowChar + '</span>'
+                        + '<div><p class="font-extrabold text-white group-hover:text-emerald-300">👤 ' + escapeHtml(u.name) + '</p>'
+                        + '<p class="text-[10px] text-slate-400">Saldo: <strong class="text-emerald-400">' + formatBRL(uTot.cashBalance) + '</strong> • Cartões: <strong class="text-sky-300">' + formatBRL(uTot.cardInvoice) + '</strong> • Senha: <strong>' + escapeHtml(u.password) + '</strong></p></div>'
+                        + '</button>'
+                        + '<div class="flex items-center gap-1.5">'
+                        + '<button type="button" data-impersonate-user="' + escapeHtml(u.name) + '" class="btn-press bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">🎭 Personificar</button>'
+                        + '<button type="button" data-toggle-profile-card="' + escapeHtml(u.name) + '" class="bg-[#072417] border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">' + (isExpanded ? 'Recolher' : 'Expandir') + '</button>'
+                        + '</div></div>'
+                        + '<div class="' + (isExpanded ? 'block' : 'hidden') + ' pt-2 border-t border-white/10 space-y-2.5">'
+                        + '<div class="flex items-center justify-end gap-1.5">'
+                        + '<button type="button" data-edit-pass="' + escapeHtml(u.name) + '" class="bg-[#072417] border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">🔑 Alterar Senha</button>'
+                        + '<button type="button" data-del-profile="' + escapeHtml(u.name) + '" class="bg-rose-950 border border-rose-500/40 text-rose-200 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">🗑️ Excluir Perfil</button>'
+                        + '</div>'
+                        + '<div><p class="text-[10px] font-bold uppercase text-emerald-400 mb-1">Telas Liberadas (Desmarque para Bloquear):</p>'
+                        + '<div class="flex flex-wrap gap-1.5">' + screenChecks + '</div></div>'
+                        + '<div><p class="text-[10px] font-bold uppercase text-sky-300 mb-1">Funcionalidades Liberadas (Desmarque para Bloquear):</p>'
+                        + '<div class="flex flex-wrap gap-1.5">' + actionChecks + '</div></div>'
+                        + '</div>'
+                        + '</div>';
+                }).join('');
+            }
+
+            // ==================== RENDERIZAÇÃO DE TODOS OS MENUS ====================
+            function renderAll() {
+                var eff = getEffectiveUser();
+                if (!eff) return;
+                applyUserPermissions();
+                var t = computeFinancialTotalsForProfile(state.profile);
+                var filterLabel = getActiveFilterLabel();
+                var activeTargetName = getActiveStorageUserName();
+
+                var headerLabel = state.impersonatedUser
+                    ? ('🎭 ' + state.impersonatedUser.name + ' (via Joabe)')
+                    : ((isAdminModeActive() ? '👑 ' : '👤 ') + eff.name);
+                document.getElementById('headerUserBadge').textContent = headerLabel;
+
+                var m1Tag = document.getElementById('m1ProfileTag');
+                if (m1Tag) m1Tag.textContent = '(' + activeTargetName + ')';
+
                 document.getElementById('voiceCycleLabel').textContent = filterLabel;
                 document.getElementById('voiceTotalBalanceDisplay').textContent = formatBRL(t.cashBalance);
                 document.getElementById('voiceCardInvoiceChip').textContent = '💳 Cartões: ' + formatBRL(t.cardInvoice);
@@ -2002,7 +2494,6 @@
                 document.getElementById('voiceSodexoDisplay').textContent = formatBRL(t.bySource['Sodexo']);
                 document.getElementById('voiceOtherDisplay').textContent = formatBRL(t.bySource['Outra Atividade']);
 
-                // Popular seletores de cartões
                 var cardsOpts = (state.profile.cards || []).map(function (c) {
                     return '<option value="' + c.id + '">💳 ' + escapeHtml(c.name) + ' (Limite ' + formatBRL(c.limit) + ')</option>';
                 }).join('');
@@ -2066,7 +2557,7 @@
                             + '</div>';
                     }).join('');
 
-                // Menu 3: Contas & Gastos (Inclui Saldo Principal + Lançamentos de Cartão/Venda no Cartão daquele mês!)
+                // Menu 3: Contas & Gastos
                 document.getElementById('m3ActiveCycleText').textContent = filterLabel;
                 document.getElementById('m3PaidCycle').textContent = formatBRL(t.cyclePaidExp);
                 document.getElementById('m3PendingCycle').textContent = formatBRL(t.cyclePendingExp);
@@ -2139,23 +2630,27 @@
                             + '</div></div>';
                     }).join('');
 
+                // Menu 8: Admin Joabe
+                renderAdminProfilesPanel();
+
                 renderMascots();
             }
 
-            // ==================== EXPORTAÇÃO EXCEL & PDF POR MENU (1 A 7) ====================
+            // ==================== EXPORTAÇÃO EXCEL & PDF POR MENU (1 A 8) ====================
             function buildSectionReportData(menuNum) {
                 var filterLabel = getActiveFilterLabel();
-                var t = computeFinancialTotals();
-                var title = 'Relatório Menu ' + menuNum + ' (' + filterLabel + ')';
+                var activeTargetName = getActiveStorageUserName();
+                var t = computeFinancialTotalsForProfile(state.profile);
+                var title = 'Relatório Menu ' + menuNum + ' — ' + activeTargetName + ' (' + filterLabel + ')';
                 var rows = [];
 
                 if (menuNum === '2') {
-                    title = 'Relatório de Recebimentos (' + filterLabel + ')';
+                    title = 'Relatório de Recebimentos — ' + activeTargetName + ' (' + filterLabel + ')';
                     (state.profile.receipts || []).filter(function (r) { return matchesDateFilter(r.date); }).forEach(function (r) {
                         rows.push([formatDateBR(r.date), r.description, r.source, formatBRL(r.amount)]);
                     });
                 } else if (menuNum === '3') {
-                    title = 'Relatório de Contas e Gastos (' + filterLabel + ')';
+                    title = 'Relatório de Contas e Gastos — ' + activeTargetName + ' (' + filterLabel + ')';
                     (state.profile.expenses || []).filter(function (e) { return matchesDateFilter(e.date); }).forEach(function (e) {
                         rows.push([formatDateBR(e.date), e.description + ' (Saldo Principal)', e.category, formatBRL(e.amount)]);
                     });
@@ -2163,23 +2658,28 @@
                         rows.push([formatDateBR(cp.date), cp.description, 'Cartão: ' + cp.cardName, formatBRL(cp.amount)]);
                     });
                 } else if (menuNum === '4') {
-                    title = 'Relatório de Cartões (' + filterLabel + ')';
+                    title = 'Relatório de Cartões — ' + activeTargetName + ' (' + filterLabel + ')';
                     (state.profile.cardPurchases || []).filter(function (cp) { return matchesDateFilter(cp.date); }).forEach(function (cp) {
                         rows.push([formatDateBR(cp.date), cp.description, cp.cardName + ' (' + cp.installments + 'x)', formatBRL(cp.amount)]);
                     });
                 } else if (menuNum === '5') {
-                    title = 'Relatório de Vendas e Lucros (' + filterLabel + ')';
+                    title = 'Relatório de Vendas e Lucros — ' + activeTargetName + ' (' + filterLabel + ')';
                     (state.profile.sales || []).filter(function (s) { return matchesDateFilter(s.date); }).forEach(function (s) {
                         var det = s.isCard ? ('Cartão ' + s.cardName + ' | Ent: ' + formatBRL(s.downPayment) + ' | ' + s.installmentsCount + 'x ' + formatBRL(s.installmentValue)) : 'Dinheiro/Pix';
                         rows.push([formatDateBR(s.date), s.product, det, formatBRL(s.price)]);
                     });
                 } else if (menuNum === '6') {
-                    title = 'Relatório de Metas e Reserva';
+                    title = 'Relatório de Metas e Reserva — ' + activeTargetName;
                     (state.profile.goals || []).forEach(function (g) {
                         rows.push(['Meta', g.title, 'Guardado: ' + formatBRL(g.saved), 'Objetivo: ' + formatBRL(g.target)]);
                     });
+                } else if (menuNum === '8') {
+                    title = 'Relatório de Perfis e Permissões';
+                    usersRegistry.forEach(function (u) {
+                        rows.push([u.role.toUpperCase(), u.name, 'Senha: ' + u.password, u.role === 'admin' ? 'Acesso Total' : 'Configurado']);
+                    });
                 } else {
-                    title = 'Relatório Financeiro Geral (' + filterLabel + ')';
+                    title = 'Relatório Financeiro Geral — ' + activeTargetName + ' (' + filterLabel + ')';
                     rows.push([filterLabel, 'Saldo Principal Disponível', 'Caixa', formatBRL(t.cashBalance)]);
                     rows.push([filterLabel, 'Total Recebido no Período', 'Entradas', formatBRL(t.cycleIncome)]);
                     rows.push([filterLabel, 'Despesas Pagas Saldo Principal', 'Saídas', formatBRL(t.cyclePaidExp)]);
@@ -2190,6 +2690,10 @@
             }
 
             function exportSectionExcel(menuNum) {
+                if (!hasActionAccess('canExport')) {
+                    notify('Exportação bloqueada pelo Administrador Joabe.');
+                    return;
+                }
                 var rep = buildSectionReportData(String(menuNum || '1'));
                 var csv = '\uFEFF"' + rep.title + '"\n"Data / Ref";"Descricao";"Detalhe / Categoria";"Valor"\n';
                 rep.rows.forEach(function (r) {
@@ -2203,6 +2707,10 @@
             }
 
             function exportSectionPdf(menuNum) {
+                if (!hasActionAccess('canExport')) {
+                    notify('Exportação bloqueada pelo Administrador Joabe.');
+                    return;
+                }
                 var rep = buildSectionReportData(String(menuNum || '1'));
                 var area = document.getElementById('printReportArea');
                 var trs = rep.rows.map(function (r) {
@@ -2212,7 +2720,7 @@
                          + '<td style="border:1px solid #ccc;padding:6px;font-weight:bold;">' + escapeHtml(r[3]) + '</td></tr>';
                 }).join('');
                 area.innerHTML = '<h2>ZYON FINANCE — ' + escapeHtml(rep.title) + '</h2>'
-                    + '<p>Perfil: <strong>' + escapeHtml(state.currentUser.name) + '</strong></p>'
+                    + '<p>Perfil: <strong>' + escapeHtml(getActiveStorageUserName()) + '</strong></p>'
                     + '<table style="width:100%;border-collapse:collapse;font-size:12px;">'
                     + '<thead><tr><th style="border:1px solid #ccc;padding:6px;text-align:left;">Data</th><th style="border:1px solid #ccc;padding:6px;text-align:left;">Descrição</th><th style="border:1px solid #ccc;padding:6px;text-align:left;">Detalhe</th><th style="border:1px solid #ccc;padding:6px;text-align:left;">Valor</th></tr></thead>'
                     + '<tbody>' + trs + '</tbody></table>';
@@ -2220,9 +2728,9 @@
             }
 
             function shareWhatsappSummary() {
-                var t = computeFinancialTotals();
+                var t = computeFinancialTotalsForProfile(state.profile);
                 var msg = '*ZYON FINANCE — Resumo (' + getActiveFilterLabel() + ')*\n'
-                    + '👤 Perfil: ' + state.currentUser.name + '\n'
+                    + '👤 Perfil: ' + getActiveStorageUserName() + '\n'
                     + '💰 Saldo Principal: ' + formatBRL(t.cashBalance) + '\n'
                     + '📈 Recebido no Período: ' + formatBRL(t.cycleIncome) + '\n'
                     + '📉 Pago Saldo Principal: ' + formatBRL(t.cyclePaidExp) + '\n'
@@ -2242,27 +2750,48 @@
             }
 
             function switchToMenu(m) {
+                var target = String(m);
+                if (target === '8' && !isAdminModeActive()) {
+                    notify('Acesso restrito ao Administrador Joabe.');
+                    return;
+                }
+                if (target !== '8' && !hasScreenAccess('menu' + target)) {
+                    notify('Esta tela foi bloqueada para o seu perfil pelo Administrador Joabe.');
+                    return;
+                }
                 if (state.activeView === 'voice') {
                     state.activeView = 'dashboard';
                     document.getElementById('screenVoice').classList.add('hidden');
                     document.getElementById('screenDashboard').classList.remove('hidden');
                     document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
                 }
-                state.activeMenu = String(m);
+                state.activeMenu = target;
+                document.getElementById('globalDateFilterBox').classList.toggle('hidden', target === '8');
                 document.querySelectorAll('.menu-tab-btn').forEach(function (b) {
-                    var active = b.getAttribute('data-menu') === String(m);
-                    b.className = 'menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
-                        + (active ? 'bg-emerald-500 text-slate-950' : 'matrix-card text-slate-300');
+                    var isThis = b.getAttribute('data-menu') === target;
+                    var isAdminBtn = b.getAttribute('data-menu') === '8';
+                    if (isAdminBtn) {
+                        b.className = 'menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
+                            + (!isAdminModeActive() ? 'hidden ' : '')
+                            + (isThis ? 'bg-amber-400 text-slate-950' : 'matrix-card border-amber-400/50 text-amber-300');
+                    } else {
+                        var allowed = hasScreenAccess('menu' + b.getAttribute('data-menu'));
+                        b.className = 'menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
+                            + (!allowed ? 'hidden ' : '')
+                            + (isThis ? 'bg-emerald-500 text-slate-950' : 'matrix-card text-slate-300');
+                    }
                 });
                 document.querySelectorAll('.menu-panel').forEach(function (p) {
-                    p.classList.toggle('hidden', p.id !== 'menuPanel' + m);
+                    p.classList.toggle('hidden', p.id !== 'menuPanel' + target);
                 });
                 renderAll();
             }
 
-            // ==================== LOGIN & NAVEGAÇÃO ====================
+            // ==================== LOGIN & NAVEGAÇÃO (PRIVACIDADE TOTAL ANTES DO LOGIN) ====================
             function unlockApp(userObj) {
                 state.currentUser = userObj;
+                state.impersonatedUser = null;
+                state.adminSelectedTargetName = userObj.name;
                 document.getElementById('loginPasswordInput').value = '';
                 document.getElementById('loginErrorMsg').classList.add('hidden');
                 document.getElementById('screenLogin').classList.add('hidden');
@@ -2275,7 +2804,9 @@
                 document.getElementById('saleDownPaymentDateInput').value = todayIso;
                 document.getElementById('saleFirstInstallmentDateInput').value = todayIso;
 
-                loadProfile(userObj);
+                loadProfileByUserName(userObj.name);
+                if (isRealAdmin()) syncAllUsersFromCloud();
+                applyUserPermissions();
                 companion.emotion = 'happy';
                 renderAll();
                 setMascotEmotion('happy', 4000);
@@ -2285,23 +2816,29 @@
 
             document.getElementById('loginPasswordForm').addEventListener('submit', function (e) {
                 e.preventDefault();
-                var typed = String(document.getElementById('loginPasswordInput').value || '').trim();
+                var inp = document.getElementById('loginPasswordInput');
+                var typed = String((inp && inp.value) || '').trim();
                 var err = document.getElementById('loginErrorMsg');
                 if (!typed) {
                     err.textContent = 'Digite sua senha para entrar.';
                     err.classList.remove('hidden');
                     return;
                 }
-                var found = CORE_USERS.find(function (u) {
-                    return u.password === typed || normKey(u.name) === normKey(typed);
-                });
-                if (!found && (typed === '123' || typed === '1234' || typed === 'Xy453200*')) found = CORE_USERS[0];
+                var found = findUserByPrivateCredential(typed);
                 if (!found) {
-                    err.textContent = 'Senha inválida. Use 123 ou toque em um perfil abaixo.';
+                    err.textContent = 'Senha inválida. Verifique sua credencial e tente novamente.';
                     err.classList.remove('hidden');
                     return;
                 }
+                err.classList.add('hidden');
                 unlockApp(found);
+            });
+
+            document.getElementById('btnPasswordLogin').addEventListener('click', function (e) {
+                var form = document.getElementById('loginPasswordForm');
+                if (form && e.target && e.target.type !== 'submit') {
+                    form.dispatchEvent(new Event('submit', { cancelable: true }));
+                }
             });
 
             document.getElementById('btnToggleLoginPassword').addEventListener('click', function () {
@@ -2309,47 +2846,68 @@
                 inp.type = inp.type === 'password' ? 'text' : 'password';
             });
 
-            document.querySelectorAll('[data-quick-user]').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var name = btn.getAttribute('data-quick-user');
-                    var u = CORE_USERS.find(function (x) { return x.name === name; }) || CORE_USERS[0];
-                    unlockApp(u);
-                });
-            });
-
             document.getElementById('btnBiometricLogin').addEventListener('click', function () {
-                var savedName = localStorage.getItem('zyon_bio_user') || 'Joabe';
-                var u = CORE_USERS.find(function (x) { return x.name === savedName; }) || CORE_USERS[0];
-                notify('Biometria validada para ' + u.name + '!');
+                var savedName = localStorage.getItem('zyon_bio_user');
+                if (!savedName) {
+                    notify('Nenhuma biometria vinculada neste dispositivo. Toque em "Cadastrar Biometria".');
+                    return;
+                }
+                var u = usersRegistry.find(function (x) { return normKey(x.name) === normKey(savedName); });
+                if (!u) {
+                    notify('Perfil biométrico não encontrado. Vincule novamente.');
+                    return;
+                }
+                notify('Biometria validada com sucesso!');
                 unlockApp(u);
             });
 
             document.getElementById('btnBiometricRegister').addEventListener('click', function () {
-                openModal('🔐 Cadastrar Biometria no Dispositivo',
+                openModal('🔐 Vincular Biometria ao Dispositivo',
                     '<div class="space-y-3">'
-                    + '<p class="text-slate-300">Selecione qual perfil deseja vincular à biometria deste dispositivo:</p>'
-                    + '<select id="bioProfileSelect" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white">'
-                    + '<option value="Joabe">Joabe</option><option value="Anúbia">Anúbia</option><option value="Gabriel">Gabriel</option>'
-                    + '</select>'
+                    + '<p class="text-slate-300">Digite sua senha pessoal para vincular a biometria deste dispositivo à sua conta:</p>'
+                    + '<input type="password" id="bioSecretInput" placeholder="Digite sua senha de acesso" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2.5 text-white">'
                     + '<button type="button" id="btnConfirmBioReg" class="w-full btn-press bg-sky-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Confirmar Vínculo Biométrico</button>'
                     + '</div>',
                     function () {
                         document.getElementById('btnConfirmBioReg').addEventListener('click', function () {
-                            var chosen = document.getElementById('bioProfileSelect').value;
-                            localStorage.setItem('zyon_bio_user', chosen);
+                            var secret = document.getElementById('bioSecretInput').value.trim();
+                            var matched = findUserByPrivateCredential(secret);
+                            if (!matched) {
+                                notify('Senha inválida. Não foi possível vincular a biometria.');
+                                return;
+                            }
+                            localStorage.setItem('zyon_bio_user', matched.name);
                             closeModal();
-                            notify('Biometria cadastrada para ' + chosen + '!');
+                            notify('Biometria vinculada com sucesso a este dispositivo!');
                         });
                     }
                 );
             });
 
+            document.getElementById('btnExitImpersonation').addEventListener('click', stopImpersonating);
+
+            document.getElementById('adminTargetUserSelect').addEventListener('change', function (e) {
+                if (!isAdminModeActive()) return;
+                state.adminSelectedTargetName = e.target.value;
+                loadProfileByUserName(state.adminSelectedTargetName);
+                renderAll();
+                notify('Visualizando e gerenciando perfil: ' + state.adminSelectedTargetName);
+            });
+
             document.getElementById('btnSwitchMode').addEventListener('click', function () {
                 var isVoice = state.activeView === 'voice';
+                if (!isVoice && !hasScreenAccess('voice')) {
+                    notify('A tela de Voz foi bloqueada para o seu perfil pelo Administrador Joabe.');
+                    return;
+                }
                 state.activeView = isVoice ? 'dashboard' : 'voice';
                 document.getElementById('screenVoice').classList.toggle('hidden', isVoice);
                 document.getElementById('screenDashboard').classList.toggle('hidden', !isVoice);
                 document.getElementById('btnSwitchMode').textContent = isVoice ? '🎙️ Voz' : '📊 Painel';
+                if (state.activeView === 'voice' && isAdminModeActive()) {
+                    state.adminSelectedTargetName = state.currentUser.name;
+                    loadProfileByUserName(state.currentUser.name);
+                }
                 renderAll();
             });
 
@@ -2414,8 +2972,34 @@
                 document.getElementById(id).addEventListener('input', updateSaleCardInstallmentPreview);
             });
 
+            // Menu 8: Criar Novo Perfil pelo Joabe
+            document.getElementById('btnCreateManagedProfile').addEventListener('click', function () {
+                if (!isAdminModeActive()) return;
+                var nm = document.getElementById('newProfileNameInput').value.trim();
+                var pw = document.getElementById('newProfilePassInput').value.trim() || '123';
+                if (!nm) { notify('Digite o nome do novo perfil.'); return; }
+                if (usersRegistry.some(function (u) { return normKey(u.name) === normKey(nm); })) {
+                    notify('Já existe um perfil com esse nome.');
+                    return;
+                }
+                usersRegistry.push({
+                    id: normKey(nm),
+                    name: nm,
+                    password: pw,
+                    role: 'user',
+                    permissions: defaultPermissions(false)
+                });
+                expandedProfilesMap[nm] = true;
+                document.getElementById('newProfileNameInput').value = '';
+                document.getElementById('newProfilePassInput').value = '';
+                saveUsersRegistry();
+                renderAll();
+                notify('Perfil "' + nm + '" criado com sucesso!');
+            });
+
             // Formulários Manuais
             document.getElementById('btnAddReceiptForm').addEventListener('click', function () {
+                if (!hasActionAccess('canCreate')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 var desc = document.getElementById('recDescInput').value.trim() || 'Recebimento';
                 var amt = parseMoney(document.getElementById('recAmountInput').value);
                 var src = document.getElementById('recSourceSelect').value;
@@ -2428,10 +3012,11 @@
                 saveProfile();
                 renderAll();
                 setMascotEmotion('happy', 5500);
-                notify('Recebimento somado ao Saldo Principal!');
+                notify('Recebimento somado ao perfil ' + getActiveStorageUserName() + '!');
             });
 
             document.getElementById('btnAddExpenseForm').addEventListener('click', function () {
+                if (!hasActionAccess('canCreate')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 var desc = document.getElementById('expDescInput').value.trim() || 'Conta';
                 var amt = parseMoney(document.getElementById('expAmountInput').value);
                 var cat = document.getElementById('expCategorySelect').value;
@@ -2443,7 +3028,7 @@
 
                 if (origin === 'card') {
                     var cid = document.getElementById('expCardSelect').value;
-                    var cardObj = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || findCardBySpeech('');
+                    var cardObj = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || findCardBySpeech('', state.profile);
                     state.profile.cardPurchases.unshift({
                         id: 'cp_' + Date.now(),
                         cardId: cardObj.id,
@@ -2455,7 +3040,7 @@
                         paid: false,
                         originType: 'expense'
                     });
-                    notify('Conta inserida no cartão ' + cardObj.name + '!');
+                    notify('Conta inserida no cartão ' + cardObj.name + ' (' + getActiveStorageUserName() + ')!');
                 } else {
                     state.profile.expenses.unshift({
                         id: 'exp_' + Date.now(),
@@ -2467,7 +3052,7 @@
                         method: 'principal',
                         recurring: rec
                     });
-                    notify(status === 'paid' ? 'Conta paga e debitada do Saldo Principal!' : 'Conta a pagar registrada no Saldo Principal!');
+                    notify(status === 'paid' ? 'Conta paga e debitada do Saldo Principal!' : 'Conta a pagar registrada!');
                 }
                 document.getElementById('expDescInput').value = '';
                 document.getElementById('expAmountInput').value = '';
@@ -2477,6 +3062,7 @@
             });
 
             document.getElementById('btnAddCardPurchase').addEventListener('click', function () {
+                if (!hasActionAccess('canCreate')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 var cid = document.getElementById('cardSelector').value;
                 var card = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || state.profile.cards[0];
                 var desc = document.getElementById('cardBuyDesc').value.trim() || 'Lançamento no Cartão';
@@ -2493,6 +3079,7 @@
             });
 
             document.getElementById('btnNewCardPrompt').addEventListener('click', function () {
+                if (!hasActionAccess('canCreate')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 openModal('💳 Cadastrar Novo Cartão',
                     '<div class="space-y-3">'
                     + '<input type="text" id="newCardName" placeholder="Nome do cartão (ex: Itaú, Inter, Mercado Pago)" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white">'
@@ -2514,6 +3101,7 @@
             });
 
             document.getElementById('btnPayCardInvoice').addEventListener('click', function () {
+                if (!hasActionAccess('canPay')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 var openItems = (state.profile.cardPurchases || []).filter(function (cp) { return !cp.paid; });
                 if (openItems.length === 0) { notify('Nenhuma fatura em aberto no momento.'); return; }
                 openItems.forEach(function (cp) { cp.paid = true; });
@@ -2524,6 +3112,7 @@
             });
 
             document.getElementById('btnAddSaleForm').addEventListener('click', function () {
+                if (!hasActionAccess('canCreate')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 var prod = document.getElementById('saleProductInput').value.trim() || 'Venda';
                 var cost = parseMoney(document.getElementById('saleCostInput').value);
                 var price = parseMoney(document.getElementById('salePriceInput').value);
@@ -2531,10 +3120,10 @@
                 if (price <= 0) { notify('Informe o valor total da venda.'); return; }
 
                 if (!isCard) {
-                    registerDetailedSale({ product: prod, cost: cost, price: price, isCard: false });
+                    registerDetailedSale({ product: prod, cost: cost, price: price, isCard: false, targetUserName: getActiveStorageUserName() });
                 } else {
                     var cid = document.getElementById('saleCardIdSelect').value;
-                    var cardObj = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || findCardBySpeech('');
+                    var cardObj = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || findCardBySpeech('', state.profile);
                     var downPay = Math.max(0, parseMoney(document.getElementById('saleDownPaymentInput').value));
                     var downDate = document.getElementById('saleDownPaymentDateInput').value || new Date().toISOString().slice(0, 10);
                     var instVal = parseMoney(document.getElementById('saleInstallmentValueInput').value);
@@ -2549,7 +3138,8 @@
                         downPayment: downPay,
                         downPaymentDate: downDate,
                         installmentValue: instVal,
-                        firstInstallmentDate: firstInstDate
+                        firstInstallmentDate: firstInstDate,
+                        targetUserName: getActiveStorageUserName()
                     });
                 }
                 document.getElementById('saleProductInput').value = '';
@@ -2560,6 +3150,7 @@
             });
 
             document.getElementById('btnAddGoalForm').addEventListener('click', function () {
+                if (!hasActionAccess('canCreate')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                 var title = document.getElementById('goalTitleInput').value.trim() || 'Meta';
                 var target = parseMoney(document.getElementById('goalTargetInput').value);
                 if (target <= 0) { notify('Informe o valor da meta.'); return; }
@@ -2572,9 +3163,41 @@
                 notify('Meta criada!');
             });
 
+            // Eventos de alteração nas permissões do Menu 8 (Admin Joabe)
+            document.addEventListener('change', function (e) {
+                var el = e.target;
+                var uName = el.getAttribute('data-perm-user');
+                if (uName && isAdminModeActive()) {
+                    var grp = el.getAttribute('data-perm-group');
+                    var key = el.getAttribute('data-perm-key');
+                    var targetUser = usersRegistry.find(function (u) { return u.name === uName; });
+                    if (targetUser) {
+                        if (!targetUser.permissions) targetUser.permissions = defaultPermissions(false);
+                        if (!targetUser.permissions[grp]) targetUser.permissions[grp] = {};
+                        targetUser.permissions[grp][key] = !!el.checked;
+                        saveUsersRegistry();
+                        notify('Permissão atualizada para ' + uName + '!');
+                    }
+                }
+            });
+
             // Ações delegadas
             document.addEventListener('click', function (e) {
                 var el = e.target;
+
+                var toggleCardBtn = el.closest ? el.closest('[data-toggle-profile-card]') : null;
+                if (toggleCardBtn && isAdminModeActive()) {
+                    var pCardName = toggleCardBtn.getAttribute('data-toggle-profile-card');
+                    expandedProfilesMap[pCardName] = !expandedProfilesMap[pCardName];
+                    renderAdminProfilesPanel();
+                    return;
+                }
+
+                if (el.getAttribute('data-impersonate-user') && isAdminModeActive()) {
+                    startImpersonating(el.getAttribute('data-impersonate-user'));
+                    return;
+                }
+
                 if (el.getAttribute('data-prompt')) {
                     handlePrompt(el.getAttribute('data-prompt'));
                     return;
@@ -2587,12 +3210,47 @@
                     exportSectionPdf(el.getAttribute('data-export-pdf'));
                     return;
                 }
+                if (el.getAttribute('data-edit-pass') && isAdminModeActive()) {
+                    var pUser = el.getAttribute('data-edit-pass');
+                    openModal('🔑 Alterar Senha de ' + pUser,
+                        '<div class="space-y-3">'
+                        + '<input type="text" id="editUserNewPassInput" placeholder="Nova senha para ' + escapeHtml(pUser) + '" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white">'
+                        + '<button type="button" id="btnConfirmNewPass" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Nova Senha</button>'
+                        + '</div>',
+                        function () {
+                            document.getElementById('btnConfirmNewPass').addEventListener('click', function () {
+                                var np = document.getElementById('editUserNewPassInput').value.trim();
+                                if (!np) { notify('Digite uma senha válida.'); return; }
+                                var tu = usersRegistry.find(function (u) { return u.name === pUser; });
+                                if (tu) {
+                                    tu.password = np;
+                                    saveUsersRegistry();
+                                    renderAdminProfilesPanel();
+                                    closeModal();
+                                    notify('Senha de ' + pUser + ' alterada!');
+                                }
+                            });
+                        }
+                    );
+                    return;
+                }
+                if (el.getAttribute('data-del-profile') && isAdminModeActive()) {
+                    var delP = el.getAttribute('data-del-profile');
+                    if (normKey(delP) === 'joabe') return;
+                    usersRegistry = usersRegistry.filter(function (u) { return u.name !== delP; });
+                    saveUsersRegistry();
+                    renderAll();
+                    notify('Perfil "' + delP + '" removido.');
+                    return;
+                }
                 if (el.getAttribute('data-del-rec')) {
+                    if (!hasActionAccess('canDelete')) { notify('Exclusão bloqueada pelo Administrador Joabe.'); return; }
                     var idR = el.getAttribute('data-del-rec');
                     state.profile.receipts = state.profile.receipts.filter(function (x) { return x.id !== idR; });
                     saveProfile(); renderAll(); return;
                 }
                 if (el.getAttribute('data-toggle-exp')) {
+                    if (!hasActionAccess('canPay')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                     var idE = el.getAttribute('data-toggle-exp');
                     var exp = state.profile.expenses.find(function (x) { return x.id === idE; });
                     if (exp) {
@@ -2604,22 +3262,26 @@
                     return;
                 }
                 if (el.getAttribute('data-del-exp')) {
+                    if (!hasActionAccess('canDelete')) { notify('Exclusão bloqueada pelo Administrador Joabe.'); return; }
                     var idDE = el.getAttribute('data-del-exp');
                     state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== idDE; });
                     saveProfile(); renderAll(); return;
                 }
                 if (el.getAttribute('data-del-cp')) {
+                    if (!hasActionAccess('canDelete')) { notify('Exclusão bloqueada pelo Administrador Joabe.'); return; }
                     var idCP = el.getAttribute('data-del-cp');
                     state.profile.cardPurchases = state.profile.cardPurchases.filter(function (x) { return x.id !== idCP; });
                     saveProfile(); renderAll(); return;
                 }
                 if (el.getAttribute('data-del-sale')) {
+                    if (!hasActionAccess('canDelete')) { notify('Exclusão bloqueada pelo Administrador Joabe.'); return; }
                     var idS = el.getAttribute('data-del-sale');
                     state.profile.sales = state.profile.sales.filter(function (x) { return x.id !== idS; });
                     state.profile.cardPurchases = state.profile.cardPurchases.filter(function (cp) { return cp.saleId !== idS; });
                     saveProfile(); renderAll(); return;
                 }
                 if (el.getAttribute('data-fund-goal')) {
+                    if (!hasActionAccess('canPay')) { notify('Ação bloqueada pelo Administrador Joabe.'); return; }
                     var idG = el.getAttribute('data-fund-goal');
                     var g = state.profile.goals.find(function (x) { return x.id === idG; });
                     if (g) {
@@ -2631,6 +3293,7 @@
                     return;
                 }
                 if (el.getAttribute('data-del-goal')) {
+                    if (!hasActionAccess('canDelete')) { notify('Exclusão bloqueada pelo Administrador Joabe.'); return; }
                     var idDG = el.getAttribute('data-del-goal');
                     state.profile.goals = state.profile.goals.filter(function (x) { return x.id !== idDG; });
                     saveProfile(); renderAll(); return;
@@ -2705,13 +3368,15 @@
 
             document.getElementById('btnSyncCloudNow').addEventListener('click', function () {
                 saveProfile();
+                saveUsersRegistry();
+                if (isRealAdmin()) syncAllUsersFromCloud();
                 setMascotEmotion('happy', 3500);
                 notify('Sincronizado com Firebase!');
             });
             document.getElementById('btnBackupJson').addEventListener('click', function () {
                 var a = document.createElement('a');
                 a.href = URL.createObjectURL(new Blob([JSON.stringify(state.profile, null, 2)], { type: 'application/json' }));
-                a.download = 'ZyonFinance_Backup_' + state.currentUser.name + '.json';
+                a.download = 'ZyonFinance_Backup_' + getActiveStorageUserName() + '.json';
                 a.click();
                 notify('Backup JSON baixado!');
             });
@@ -2722,10 +3387,15 @@
                 stopAllSpeech();
                 try { if (wakeRecognition) { wakeRecognition.onend = null; wakeRecognition.stop(); wakeRecognition = null; } } catch (e) {}
                 state.currentUser = null;
+                state.impersonatedUser = null;
+                document.getElementById('impersonationBanner').classList.add('hidden');
                 document.getElementById('zyonFloatingCompanion').classList.add('hidden');
                 document.getElementById('loggedAppShell').classList.add('hidden');
                 document.getElementById('screenLogin').classList.remove('hidden');
             });
+
+            // Inicializar registro de perfis no boot (mantendo a tela inicial 100% privada)
+            loadUsersRegistry();
         })();
     </script>
 </body>
