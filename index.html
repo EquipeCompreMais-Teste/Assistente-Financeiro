@@ -265,7 +265,6 @@
                 <div id="homeWidgetVendas" class="bg-[#04140e] border border-amber-400/35 rounded-2xl p-3 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase text-amber-300">🏷️ Vendas</span>
-                        <span id="voiceCardInvoiceChip" class="text-[10px] font-bold text-sky-300">💳 Cartões: R$ 0,00</span>
                     </div>
                     <div class="grid grid-cols-3 gap-1.5 text-center sm:text-left">
                         <div class="min-w-0">
@@ -819,7 +818,7 @@
     </div>
 
     <!-- ==================== MASCOTE FLUTUANTE ARRASTÁVEL & INTERATIVO (MILLYNHA & BIEL) ==================== -->
-    <div id="zyonFloatingCompanion" style="right: 12px; bottom: 12px; touch-action: none;" class="hidden fixed z-40 flex flex-col items-end gap-1.5">
+    <div id="zyonFloatingCompanion" style="right: 14px; bottom: 72px; touch-action: none;" class="hidden fixed z-40 flex flex-col items-end gap-1.5">
         <div id="companionSpeechBubble" class="hidden companion-bubble-horizontal bg-[#08140f]/95 border border-emerald-500/50 text-slate-100 rounded-2xl px-3 py-2 shadow-2xl text-[11px] leading-snug transition-opacity duration-300">
             <div class="flex items-center justify-between gap-2 mb-0.5">
                 <span id="companionNameTag" class="font-extrabold text-pink-300 text-[10px]">🎀 Millynha</span>
@@ -1081,14 +1080,27 @@
             var voiceFlow = { active: false, type: '', step: '', data: {} };
             var bubbleHideTimer = null;
             var speechLineMemory = {};
+            try {
+                var savedMem = localStorage.getItem('zyon_speech_memory_v1');
+                if (savedMem) speechLineMemory = JSON.parse(savedMem) || {};
+            } catch (e) {}
 
             function pickVariedLine(bucketKey, linesArr) {
                 if (!Array.isArray(linesArr) || linesArr.length === 0) return '';
                 if (linesArr.length === 1) return linesArr[0];
-                var lastIdx = speechLineMemory[bucketKey] !== undefined ? speechLineMemory[bucketKey] : -1;
-                var nextIdx = Math.floor(Math.random() * linesArr.length);
-                if (nextIdx === lastIdx) nextIdx = (nextIdx + 1) % linesArr.length;
-                speechLineMemory[bucketKey] = nextIdx;
+                var usedList = Array.isArray(speechLineMemory[bucketKey]) ? speechLineMemory[bucketKey] : [];
+                if (usedList.length >= linesArr.length) {
+                    usedList = usedList.slice(-1);
+                }
+                var candidates = [];
+                for (var i = 0; i < linesArr.length; i++) {
+                    if (usedList.indexOf(i) === -1) candidates.push(i);
+                }
+                if (candidates.length === 0) candidates = [0];
+                var nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+                usedList.push(nextIdx);
+                speechLineMemory[bucketKey] = usedList;
+                try { localStorage.setItem('zyon_speech_memory_v1', JSON.stringify(speechLineMemory)); } catch (e) {}
                 return linesArr[nextIdx];
             }
 
@@ -1098,28 +1110,35 @@
                 var orb = document.getElementById('btnVoiceOrb');
                 if (!box) return;
                 stopSoloRobotPlay();
-                box.style.transition = 'left 0.45s cubic-bezier(0.22, 1, 0.36, 1), top 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
-                if (orb && state.activeView === 'voice') {
-                    var rect = orb.getBoundingClientRect();
-                    if (rect.width > 0 && rect.height > 0) {
-                        var desiredLeft = Math.min(window.innerWidth - 115, rect.right + 10);
-                        var desiredTop = Math.max(66, rect.top - 16);
-                        box.style.right = 'auto';
-                        box.style.bottom = 'auto';
-                        box.style.left = desiredLeft + 'px';
-                        box.style.top = desiredTop + 'px';
-                        alignSpeechBubbleSide();
-                        return;
+                var applyPos = function () {
+                    if (!box) return;
+                    box.style.transition = 'left 0.45s cubic-bezier(0.22, 1, 0.36, 1), top 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+                    var maxSafeLeft = Math.max(12, window.innerWidth - 116);
+                    var maxSafeTop = Math.max(72, window.innerHeight - 210);
+                    if (orb && state.activeView === 'voice') {
+                        var rect = orb.getBoundingClientRect();
+                        if (rect.width > 0 && rect.height > 0) {
+                            var desiredLeft = Math.min(maxSafeLeft, Math.max(12, rect.right + 12));
+                            var desiredTop = Math.min(maxSafeTop, Math.max(72, rect.top - 18));
+                            box.style.right = 'auto';
+                            box.style.bottom = 'auto';
+                            box.style.left = desiredLeft + 'px';
+                            box.style.top = desiredTop + 'px';
+                            alignSpeechBubbleSide();
+                            return;
+                        }
                     }
-                }
-                box.style.left = 'auto';
-                box.style.top = 'auto';
-                box.style.right = '12px';
-                box.style.bottom = '12px';
-                alignSpeechBubbleSide();
+                    box.style.left = 'auto';
+                    box.style.top = 'auto';
+                    box.style.right = '14px';
+                    box.style.bottom = '72px';
+                    alignSpeechBubbleSide();
+                };
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(applyPos);
+                });
             }
 
-            // Garante que o balão horizontal nunca corte fora da tela e fique sempre acima do mascote
             function alignSpeechBubbleSide() {
                 var box = document.getElementById('zyonFloatingCompanion');
                 if (!box) return;
@@ -1145,15 +1164,16 @@
                 var box = document.getElementById('zyonFloatingCompanion');
                 if (!box || box.classList.contains('hidden')) return;
                 companion.isSoloPlaying = true;
-                var activities = ['fly', 'juggle', 'fly', 'hobby'];
-                var actIdx = 0;
+                var allActivities = ['fly', 'reading', 'milkshake', 'guitar', 'juggle', 'music', 'painting', 'skate', 'telescope', 'pizza'];
+                var lastAct = '';
 
                 var performSoloTurn = function () {
                     if (!companion.isSoloPlaying || isSpeakingNow || isListeningNow) return;
                     var w = window.innerWidth;
                     var h = window.innerHeight;
-                    var nextActivity = activities[actIdx % activities.length];
-                    actIdx++;
+                    var candidates = allActivities.filter(function (a) { return a !== lastAct; });
+                    var nextActivity = candidates[Math.floor(Math.random() * candidates.length)];
+                    lastAct = nextActivity;
                     companion.soloActivityScene = nextActivity;
                     var boxW = nextActivity === 'fly' ? 128 : 96;
 
@@ -1161,7 +1181,7 @@
                         companion.soloFlyDir = companion.soloFlyDir === 1 ? -1 : 1;
                         renderMascots();
 
-                        var laneY = Math.random() > 0.5 ? 64 : Math.max(76, h - 132);
+                        var laneY = Math.random() > 0.5 ? 74 : Math.max(90, h - 220);
                         var startX = companion.soloFlyDir === 1 ? (-boxW - 20) : (w + 20);
                         var endX = companion.soloFlyDir === 1 ? (w + 20) : (-boxW - 20);
 
@@ -1180,8 +1200,8 @@
                         });
                     } else {
                         renderMascots();
-                        var safeX = Math.random() > 0.5 ? Math.max(10, w - 116) : 12;
-                        var safeY = Math.max(72, h - 126);
+                        var safeX = Math.random() > 0.5 ? Math.max(12, w - 118) : 14;
+                        var safeY = Math.max(82, Math.min(h - 210, Math.round(h * 0.56)));
                         box.style.transition = 'left 0.9s ease-in-out, top 0.9s ease-in-out';
                         box.style.right = 'auto';
                         box.style.bottom = 'auto';
@@ -1193,7 +1213,7 @@
 
                 clearInterval(companion.soloPlayInterval);
                 performSoloTurn();
-                companion.soloPlayInterval = setInterval(performSoloTurn, 5500);
+                companion.soloPlayInterval = setInterval(performSoloTurn, 5800);
             }
 
             // ==================== CONTROLE DE ATENÇÃO CALIBRADO ====================
@@ -1225,14 +1245,14 @@
                 if (!state.currentUser || companion.mode === 'off' || companion.dismissed || isSpeakingNow || isListeningNow || voiceFlow.active) return;
                 if (isMascotCurrentlySleeping()) return;
                 var idleSeconds = (Date.now() - companion.lastUserInteractionAt) / 1000;
-                if (idleSeconds >= 180 && !companion.neglectPromptSent) {
+                if (idleSeconds >= 45 && !companion.neglectPromptSent) {
                     companion.neglectPromptSent = true;
                     var who = companion.mode === 'biel' ? 'biel' : 'millynha';
                     companion.emotion = 'playing';
                     renderMascots();
                     startSoloRobotPlay(who);
                 }
-            }, 10000);
+            }, 5000);
 
             function showAutoHidingBubble(speaker, text, keepOpen) {
                 var bWrap = document.getElementById('companionSpeechBubble');
@@ -1553,7 +1573,7 @@
                 if (!getEffectiveUser()) {
                     return {
                         emotion: 'happy',
-                        reason: isFem ? 'Tudo certo por aqui!' : 'Tudo certo por aqui!'
+                        reason: 'Tudo certo por aqui!'
                     };
                 }
                 var t = computeFinancialTotalsForProfile(state.profile);
@@ -1585,9 +1605,7 @@
                 }
                 return {
                     emotion: 'happy',
-                    reason: isFem
-                        ? 'Estou feliz porque suas contas estão em dia!'
-                        : 'Estou feliz porque suas contas estão em dia!'
+                    reason: 'Estou feliz porque suas contas estão em dia!'
                 };
             }
 
@@ -1704,6 +1722,78 @@
                     sceneProp = '<g><circle cx="24" cy="18" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/><text x="21.5" y="21" font-size="8" font-weight="900" fill="#713f12">$</text>'
                               + '<circle cx="56" cy="8" r="6.5" fill="#10b981" stroke="#047857" stroke-width="1.2"/><text x="53.5" y="11" font-size="8.5" font-weight="900" fill="#fff">$</text>'
                               + '<circle cx="88" cy="18" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/><text x="85.5" y="21" font-size="8" font-weight="900" fill="#713f12">$</text></g>';
+                } else if (soloActivity === 'milkshake') {
+                    var shakeColor = isBiel ? '#78350f' : '#f472b6';
+                    sceneProp = '<g>'
+                              + '<line x1="94" y1="68" x2="99" y2="57" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>'
+                              + '<polygon points="86,74 100,74 97,96 89,96" fill="' + shakeColor + '" stroke="#fff" stroke-width="1.2"/>'
+                              + '<ellipse cx="93" cy="74" rx="7.5" ry="3.5" fill="#fff"/>'
+                              + '<circle cx="93" cy="70" r="2.2" fill="#e11d48"/>'
+                              + '<text x="84" y="24" font-size="11">🥤</text>'
+                              + '</g>';
+                } else if (soloActivity === 'music') {
+                    sceneProp = '<g>'
+                              + '<path d="M22 46 Q56 12 90 46" stroke="' + accent + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+                              + '<rect x="16" y="40" width="9" height="18" rx="4" fill="#0f172a" stroke="' + accent + '" stroke-width="1.6"/>'
+                              + '<rect x="87" y="40" width="9" height="18" rx="4" fill="#0f172a" stroke="' + accent + '" stroke-width="1.6"/>'
+                              + '<text x="10" y="24" font-size="11">🎵</text><text x="88" y="22" font-size="11">🎶</text>'
+                              + '</g>';
+                } else if (soloActivity === 'skate') {
+                    sceneProp = '<g>'
+                              + '<rect x="26" y="116" width="60" height="6" rx="3" fill="#0f172a" stroke="' + accent + '" stroke-width="1.5"/>'
+                              + '<circle cx="36" cy="121" r="3" fill="' + accent + '"/>'
+                              + '<circle cx="76" cy="121" r="3" fill="' + accent + '"/>'
+                              + '</g>';
+                } else if (soloActivity === 'reading') {
+                    sceneProp = '<g>'
+                              + '<rect x="33" y="43" width="20" height="14" rx="4" fill="rgba(56,189,248,0.18)" stroke="#facc15" stroke-width="2"/>'
+                              + '<rect x="59" y="43" width="20" height="14" rx="4" fill="rgba(56,189,248,0.18)" stroke="#facc15" stroke-width="2"/>'
+                              + '<line x1="53" y1="49" x2="59" y2="49" stroke="#facc15" stroke-width="2"/>'
+                              + '<g transform="rotate(-10 86 92)">'
+                              + '<rect x="74" y="80" width="14" height="20" rx="2" fill="#f8fafc" stroke="#0284c7" stroke-width="1.4"/>'
+                              + '<rect x="88" y="80" width="14" height="20" rx="2" fill="#f1f5f9" stroke="#0284c7" stroke-width="1.4"/>'
+                              + '<line x1="88" y1="80" x2="88" y2="100" stroke="#334155" stroke-width="1.5"/>'
+                              + '<line x1="77" y1="85" x2="85" y2="85" stroke="#94a3b8" stroke-width="1.2"/>'
+                              + '<line x1="77" y1="89" x2="85" y2="89" stroke="#94a3b8" stroke-width="1.2"/>'
+                              + '<line x1="91" y1="85" x2="99" y2="85" stroke="#94a3b8" stroke-width="1.2"/>'
+                              + '<line x1="91" y1="89" x2="99" y2="89" stroke="#94a3b8" stroke-width="1.2"/>'
+                              + '</g>'
+                              + '<circle cx="80" cy="96" r="4.5" fill="' + accent + '"/>'
+                              + '</g>';
+                } else if (soloActivity === 'guitar') {
+                    var gtrColor = isBiel ? '#38bdf8' : '#ec4899';
+                    sceneProp = '<g>'
+                              + '<g transform="rotate(-24 62 94)">'
+                              + '<ellipse cx="48" cy="96" rx="12" ry="9" fill="' + gtrColor + '" stroke="#fff" stroke-width="1.3"/>'
+                              + '<circle cx="48" cy="96" r="3.2" fill="#0f172a"/>'
+                              + '<rect x="58" y="93" width="32" height="5" rx="2" fill="#f8fafc" stroke="#475569" stroke-width="1"/>'
+                              + '<rect x="88" y="91" width="7" height="9" rx="2" fill="' + gtrColor + '"/>'
+                              + '</g>'
+                              + '<text x="12" y="24" font-size="11">🎸</text><text x="86" y="22" font-size="11">🎶</text>'
+                              + '</g>';
+                } else if (soloActivity === 'painting') {
+                    sceneProp = '<g>'
+                              + '<ellipse cx="22" cy="92" rx="11" ry="8" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/>'
+                              + '<circle cx="18" cy="89" r="2.2" fill="#ef4444"/><circle cx="24" cy="89" r="2.2" fill="#3b82f6"/><circle cx="21" cy="95" r="2.2" fill="#10b981"/>'
+                              + '<line x1="86" y1="98" x2="98" y2="78" stroke="#92400e" stroke-width="2.5" stroke-linecap="round"/>'
+                              + '<polygon points="96,80 102,72 100,82" fill="' + accent + '"/>'
+                              + '<text x="86" y="24" font-size="11">🎨</text>'
+                              + '</g>';
+                } else if (soloActivity === 'telescope') {
+                    sceneProp = '<g>'
+                              + '<g transform="rotate(-26 84 62)">'
+                              + '<rect x="66" y="57" width="34" height="8" rx="3" fill="#e2e8f0" stroke="#38bdf8" stroke-width="1.4"/>'
+                              + '<rect x="96" y="55" width="7" height="12" rx="2" fill="' + accent + '"/>'
+                              + '</g>'
+                              + '<text x="14" y="22" font-size="11">✨</text><text x="86" y="20" font-size="11">🔭</text>'
+                              + '</g>';
+                } else if (soloActivity === 'pizza') {
+                    sceneProp = '<g>'
+                              + '<polygon points="84,82 102,76 94,96" fill="#facc15" stroke="#d97706" stroke-width="1.3"/>'
+                              + '<path d="M84 82 Q93 77 102 76" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/>'
+                              + '<circle cx="92" cy="84" r="2" fill="#dc2626"/><circle cx="96" cy="81" r="1.8" fill="#dc2626"/>'
+                              + '<text x="86" y="24" font-size="11">🍕</text>'
+                              + '</g>';
                 } else if (soloActivity === 'hobby') {
                     sceneProp = isBiel
                         ? '<rect x="38" y="88" width="36" height="15" rx="7.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><text x="86" y="24" font-size="12">🎮</text>'
@@ -1975,9 +2065,9 @@
                     lastX = pt.clientX;
 
                     var maxX = Math.max(8, window.innerWidth - box.offsetWidth - 8);
-                    var maxY = Math.max(8, window.innerHeight - box.offsetHeight - 8);
+                    var maxY = Math.max(72, window.innerHeight - Math.max(140, box.offsetHeight) - 56);
                     var nx = Math.min(maxX, Math.max(8, startLeft + dx));
-                    var ny = Math.min(maxY, Math.max(8, startTop + dy));
+                    var ny = Math.min(maxY, Math.max(72, startTop + dy));
                     box.style.left = nx + 'px';
                     box.style.top = ny + 'px';
                     alignSpeechBubbleSide();
@@ -2012,9 +2102,7 @@
                             companion.isSleepyWaking = true;
                             companion.sleepAwakeUntil = Date.now() + 30000;
                             renderMascots();
-                            var yawnMsg = whoW === 'biel'
-                                ? 'Uaaah... acordei! Em que posso ajudar?'
-                                : 'Uaaah... acordei! Em que posso ajudar?';
+                            var yawnMsg = 'Uaaah... acordei! Em que posso ajudar?';
                             speakReply(yawnMsg, true, whoW);
                             setTimeout(function () {
                                 companion.isSleepyWaking = false;
@@ -2080,8 +2168,6 @@
                     if (match) return match;
                 }
 
-                // Se o navegador só expõe uma voz genérica ("Google português do Brasil"),
-                // ajustamos o pitch de forma bem nítida (0.76 para menino vs 1.15 para menina)
                 return ptVoices[0];
             }
 
@@ -2095,7 +2181,7 @@
                 };
                 writeStr(0, 'RIFF');
                 view.setUint32(4, 36 + len, true);
-                view.setUint32(8, 0x45564157, false); // WAVE
+                view.setUint32(8, 0x45564157, false);
                 writeStr(8, 'WAVE');
                 writeStr(12, 'fmt ');
                 view.setUint32(16, 16, true);
@@ -2278,7 +2364,6 @@
                     } catch (e) {}
                 }
 
-                // Disparo síncrono imediato para nunca perder a permissão de áudio do navegador/celular
                 speakWithBrowserNative(cleanText, speaker, keepTurn);
             }
 
@@ -2616,11 +2701,33 @@
                 companion.emotion = baseEmo.emotion;
                 companion.emotionReason = baseEmo.reason;
 
+                var who = companion.mode === 'biel' ? 'biel' : 'millynha';
+                if (isNightChargingHours()) {
+                    companion.isSleepyWaking = true;
+                    companion.sleepAwakeUntil = Date.now() + 30000;
+                    renderMascots();
+                    var nightGreet = pickVariedLine('welcome_night_' + who, [
+                        'Uaaah... ' + greeting + ', ' + userObj.name + '! Tava carregando na tomada, mas já acordei pra te ajudar!',
+                        'Boceeejo... oi, ' + userObj.name + '! Despertei aqui, o que vamos organizar?'
+                    ]);
+                    speakReply(nightGreet, false, who);
+                    setTimeout(function () {
+                        companion.isSleepyWaking = false;
+                        renderMascots();
+                    }, 3000);
+                    return;
+                }
+
                 var dueNote = todayBills.length > 0
                     ? (' Hoje vence ' + todayBills[0].description + '.')
                     : '';
-                var who = companion.mode === 'biel' ? 'biel' : 'millynha';
-                speakReply(greeting + ', ' + userObj.name + '!' + dueNote + ' Como posso ajudar?', false, who);
+                var variedGreet = pickVariedLine('welcome_day_' + who, [
+                    greeting + ', ' + userObj.name + '!' + dueNote + ' Tô pronto pra te ajudar!',
+                    'Oi, ' + userObj.name + '! ' + greeting + '!' + dueNote + ' Como posso ajudar hoje?',
+                    'E aí, ' + userObj.name + '! ' + greeting + '!' + dueNote + ' Vamos cuidar das suas finanças?',
+                    greeting + ', ' + userObj.name + '! Que bom te ver por aqui!' + dueNote + ' Pode falar!'
+                ]);
+                speakReply(variedGreet, false, who);
             }
 
             // ==================== CONVERSA INTELIGENTE GUIADA ====================
@@ -3817,8 +3924,6 @@
                         vBal.className = 'block text-xs sm:text-sm font-extrabold text-white mt-0.5 truncate';
                     }
                 }
-                var vCardChip = document.getElementById('voiceCardInvoiceChip');
-                if (vCardChip) vCardChip.textContent = '💳 Cartões: ' + formatBRL(t.cardInvoice);
                 var vSalesRc = document.getElementById('voiceSalesReceivedDisplay');
                 if (vSalesRc) vSalesRc.textContent = formatBRL(t.salesTotalReceived);
                 var vSalesSp = document.getElementById('voiceSalesSpentDisplay');
@@ -5383,7 +5488,6 @@
                 );
             });
 
-            // Ao clicar no X para fechar o mascote: pergunta de forma curta se deseja dispensar
             document.getElementById('btnDismissMascot').addEventListener('click', function () {
                 var who = companion.mode === 'biel' ? 'biel' : 'millynha';
                 companion.awaitingDismissConfirm = true;
