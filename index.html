@@ -2154,11 +2154,15 @@
 
                 var isBiel = speaker === 'biel';
                 var malePatterns = [
-                    /antonio/i, /daniel/i, /felipe/i, /ricardo/i, /rodrigo/i,
-                    /thiago/i, /fabio/i, /tiago/i, /male/i, /masculin/i, /pt-br-x-ptd/i, /pt-br-x-pte/i
+                    /antonio.*online/i, /fabio.*online/i, /donato.*online/i, /humberto.*online/i,
+                    /nicolau.*online/i, /valerio.*online/i, /antonio/i, /daniel/i, /felipe/i,
+                    /ricardo/i, /rodrigo/i, /thiago/i, /fabio/i, /tiago/i, /male/i, /masculin/i,
+                    /pt-br-x-ptd/i, /pt-br-x-pte/i
                 ];
                 var femalePatterns = [
-                    /francisca/i, /thalita/i, /luciana/i, /maria/i, /fernanda/i,
+                    /francisca.*online/i, /thalita.*online/i, /brenda.*online/i, /elza.*online/i,
+                    /giovanna.*online/i, /leila.*online/i, /leticia.*online/i, /manuela.*online/i,
+                    /yara.*online/i, /francisca/i, /thalita/i, /luciana/i, /maria/i, /fernanda/i,
                     /camila/i, /vitoria/i, /female/i, /feminin/i, /pt-br-x-afs/i, /pt-br-x-ptf/i
                 ];
 
@@ -2240,8 +2244,12 @@
                     var u = new SpeechSynthesisUtterance(cleanText);
                     u.lang = 'pt-BR';
                     if (chosenVoice) u.voice = chosenVoice;
-                    u.rate = speaker === 'biel' ? 1.03 : 1.02;
-                    u.pitch = speaker === 'biel' ? 0.74 : 1.15;
+                    var vNameLow = (chosenVoice && chosenVoice.name || '').toLowerCase();
+                    var hasNativeGenderMatch = speaker === 'biel'
+                        ? /(antonio|daniel|felipe|ricardo|rodrigo|thiago|fabio|tiago|donato|humberto|nicolau|valerio|male|masculin|ptd|pte)/.test(vNameLow)
+                        : /(francisca|thalita|luciana|maria|fernanda|camila|vitoria|brenda|elza|giovanna|leila|leticia|manuela|yara|female|feminin|afs|ptf)/.test(vNameLow);
+                    u.rate = speaker === 'biel' ? 1.01 : 1.0;
+                    u.pitch = hasNativeGenderMatch ? 1.0 : (speaker === 'biel' ? 0.88 : 1.08);
                     u.volume = 1.0;
 
                     var speechStarted = false;
@@ -2324,14 +2332,17 @@
                     try { currentNeuralAudio.pause(); currentNeuralAudio = null; } catch (e) {}
                 }
 
-                var validApiKey = (geminiNeuralApiKey && geminiNeuralApiKey.indexOf('AIza') === 0) ? geminiNeuralApiKey.trim() : '';
-                if (validApiKey) {
+                var rawSavedKey = (geminiNeuralApiKey || '').trim();
+                var canUseNeuralEndpoint = !rawSavedKey || rawSavedKey.indexOf('AIza') === 0;
+                if (canUseNeuralEndpoint) {
                     try {
-                        var voiceName = speaker === 'biel' ? 'Puck' : 'Aoede';
+                        var voiceName = speaker === 'biel' ? 'Puck' : 'Sulafat';
                         var toneHint = speaker === 'biel'
-                            ? 'Fale em português do Brasil com voz masculina jovem e objetiva: '
-                            : 'Fale em português do Brasil com voz feminina leve e simpática: ';
-                        var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' + encodeURIComponent(validApiKey), {
+                            ? 'Fale em português do Brasil (pt-BR) com voz masculina jovem, natural, expressiva e humana, como um menino amigável conversando de verdade: '
+                            : 'Fale em português do Brasil (pt-BR) com voz feminina doce, calorosa, fluida e natural como uma mulher jovem conversando: ';
+                        var ttsUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent'
+                            + (rawSavedKey ? ('?key=' + encodeURIComponent(rawSavedKey)) : '');
+                        var resp = await fetch(ttsUrl, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
@@ -2339,7 +2350,8 @@
                                 generationConfig: {
                                     responseModalities: ['AUDIO'],
                                     speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } }
-                                }
+                                },
+                                model: 'gemini-2.5-flash-preview-tts'
                             })
                         });
                         if (resp.ok) {
