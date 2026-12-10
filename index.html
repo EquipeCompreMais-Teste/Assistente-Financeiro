@@ -3073,11 +3073,12 @@
                 var didRennerSetup = ensureRennerDec2026Setup(state.profile, userName);
                 var didNormInst = normalizeInstallmentsOnExistingItems(state.profile);
                 var didNormGenderCats = normalizeCategoriesForUserGender(state.profile, userName);
+                var didMigrateBmg = migrateMisplacedBmgCardExpense(state.profile);
                 if (!state.profile.cards.some(function (c) { return c.id === state.selectedCardId; }) && state.profile.cards[0]) {
                     state.selectedCardId = state.profile.cards[0].id;
                 }
                 ensureRecurringItemsForCycle(state.selectedCycleYm);
-                if (didRennerSetup || didNormInst || didNormGenderCats) {
+                if (didRennerSetup || didNormInst || didNormGenderCats || didMigrateBmg) {
                     try { localStorage.setItem('zyon_prof_' + normKey(userName), JSON.stringify(state.profile)); } catch (e) {}
                 }
 
@@ -3132,6 +3133,7 @@
                                     ensureRennerDec2026Setup(state.profile, userName);
                                     normalizeInstallmentsOnExistingItems(state.profile);
                                     normalizeCategoriesForUserGender(state.profile, userName);
+                                    migrateMisplacedBmgCardExpense(state.profile);
                                     ensureRecurringItemsForCycle(state.selectedCycleYm);
                                     try { localStorage.setItem('zyon_prof_' + normKey(userName), JSON.stringify(state.profile)); } catch (e) {}
                                     renderAll();
@@ -3139,6 +3141,64 @@
                             }
                         }).catch(function () {});
                 });
+            }
+
+            function migrateMisplacedBmgCardExpense(profObj) {
+                if (!profObj) return false;
+                if (!Array.isArray(profObj.expenses)) profObj.expenses = [];
+                if (!Array.isArray(profObj.cardPurchases)) profObj.cardPurchases = [];
+                var changed = false;
+                var remainingExpenses = [];
+
+                profObj.expenses.forEach(function (ex) {
+                    var descNorm = normKey(ex.description || '');
+                    var noteNorm = normKey(ex.note || '');
+                    var isBmgItem = descNorm.indexOf('bmg') > -1 || noteNorm.indexOf('bmg') > -1 || Math.abs(parseMoney(ex.amount) - 592.91) < 0.01;
+                    if (isBmgItem) {
+                        var bmgCard = findOrCreateCardByName('BMG', profObj).card;
+                        var alreadyInCp = profObj.cardPurchases.some(function (cp) {
+                            return cp.id === ('cp_mig_' + ex.id) || (cp.cardId === bmgCard.id && toCents(cp.amount) === toCents(ex.amount) && String(cp.date || '').slice(0, 7) === String(ex.date || '').slice(0, 7));
+                        });
+                        if (!alreadyInCp) {
+                            profObj.cardPurchases.unshift({
+                                id: 'cp_mig_' + (ex.id || Date.now()),
+                                cardId: bmgCard.id,
+                                cardName: bmgCard.name,
+                                description: ex.description || 'Cartão BMG',
+                                category: 'Cartão',
+                                amount: parseMoney(ex.amount),
+                                installments: ex.installments || 1,
+                                installmentIndex: ex.installmentIndex || 1,
+                                date: ex.date || '2026-12-10',
+                                paid: ex.status === 'paid',
+                                paidDate: ex.status === 'paid' ? (ex.date || '2026-12-10') : '',
+                                paySource: ex.method === 'sales' ? 'sales' : 'principal',
+                                note: ex.note || '',
+                                originType: 'expense'
+                            });
+                        }
+                        changed = true;
+                    } else {
+                        remainingExpenses.push(ex);
+                    }
+                });
+
+                if (changed) {
+                    profObj.expenses = remainingExpenses;
+                }
+
+                // Corrige também lançamentos já existentes em cardPurchases do cartão BMG (ex: Compras Dezembro2026 R$ 592,91) que estavam em Alimentação / Mercado
+                profObj.cardPurchases.forEach(function (cp) {
+                    var cNameNorm = normKey(cp.cardName || '');
+                    var descCpNorm = normKey(cp.description || '');
+                    var isBmgCp = cNameNorm.indexOf('bmg') > -1 || descCpNorm.indexOf('bmg') > -1 || Math.abs(parseMoney(cp.amount) - 592.91) < 0.01;
+                    if (isBmgCp && normKey(cp.category || '') !== 'cartao') {
+                        cp.category = 'Cartão';
+                        changed = true;
+                    }
+                });
+
+                return changed;
             }
 
             function detectTargetUserInSpeech(raw) {
@@ -4776,16 +4836,23 @@
                     var stBadgeC = cp.paid
                         ? '<span class="text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2 py-0.5 rounded-full">Pago</span>'
                         : '<span class="text-[10px] font-extrabold bg-amber-400/20 border border-amber-400/40 text-amber-300 px-2 py-0.5 rounded-full">A Pagar</span>';
-                    gastosHtml += '<div class="bg-[#030806] border border-sky-400/35 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">'
+                    gastosHtml += '<div class="bg-[#030806] border border-sky-400/35 rounded-2xl p-3 space-y-2 text-xs">'
+                        + '<div class="flex items-center justify-between gap-2">'
                         + '<div class="min-w-0 flex-1">'
                         + '<div class="flex flex-wrap items-center gap-1.5">'
                         + '<p class="font-bold text-sky-200 break-words">💳 ' + escapeHtml(cp.description) + ' - ' + formatBRL(cp.amount) + '</p>'
                         + stBadgeC
                         + '</div>'
-                        + '<p class="text-[10px] text-sky-300 mt-0.5">Cartão: <strong>' + escapeHtml(cp.cardName) + '</strong> • ' + escapeHtml(cp.category || 'Cartão') + ' • ' + formatDateBR(cp.date) + '</p>'
+                        + '<p class="text-[10px] text-sky-300 mt-0.5">Cartão: <strong>' + escapeHtml(cp.cardName) + '</strong> • ' + formatDateBR(cp.date) + '</p>'
                         + '</div>'
                         + '<span class="text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 px-2 py-1 rounded-lg flex-shrink-0">Cartão</span>'
-                        + '</div>';
+                        + '</div>'
+                        + '<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10">'
+                        + '<span class="text-[10px] font-bold text-slate-400">Categoria:</span>'
+                        + '<select data-change-cp-cat="' + cp.id + '" class="bg-[#08140f] border border-sky-400/35 rounded-lg px-2 py-1 text-[11px] font-bold text-sky-300 max-w-[200px]">'
+                        + catOptionsHtml(cp.category || 'Cartão')
+                        + '</select>'
+                        + '</div></div>';
                 });
 
                 document.getElementById('m3ExpensesList').innerHTML = gastosHtml || '<p class="text-xs text-slate-400 text-center py-3">Nenhuma conta encontrada neste filtro.</p>';
@@ -5949,28 +6016,70 @@
 
             // Salvar alteração de categoria direto no card da conta e permissões do Menu 8
             document.addEventListener('change', function (e) {
-                var el = e.target;
-                var expIdForCat = el.getAttribute('data-change-exp-cat');
-                if (expIdForCat) {
-                    var targetExp = (state.profile.expenses || []).find(function (x) { return x.id === expIdForCat; });
-                    if (targetExp) {
-                        targetExp.category = el.value;
+                var targetNode = e.target;
+                var cpCatSelectEl = targetNode && targetNode.closest ? targetNode.closest('[data-change-cp-cat]') : null;
+                if (cpCatSelectEl) {
+                    var cpIdForCat = cpCatSelectEl.getAttribute('data-change-cp-cat');
+                    var newCpCatVal = cpCatSelectEl.value;
+                    var targetCp = (state.profile.cardPurchases || []).find(function (x) { return String(x.id) === String(cpIdForCat); });
+                    if (targetCp) {
+                        targetCp.category = newCpCatVal;
                         saveProfile();
                         renderAll();
-                        notify('✅ Conta movida e salva na categoria "' + el.value + '"!');
+                        notify('✅ Categoria do lançamento no cartão alterada para "' + newCpCatVal + '" e salva!');
                     }
                     return;
                 }
 
-                var uName = el.getAttribute('data-perm-user');
+                var catSelectEl = targetNode && targetNode.closest ? targetNode.closest('[data-change-exp-cat]') : null;
+                if (catSelectEl) {
+                    var expIdForCat = catSelectEl.getAttribute('data-change-exp-cat');
+                    var newCatValue = catSelectEl.value;
+                    var targetExp = (state.profile.expenses || []).find(function (x) { return String(x.id) === String(expIdForCat); });
+                    if (targetExp) {
+                        if (normKey(newCatValue) === 'cartao') {
+                            var descN = normKey(targetExp.description || '');
+                            var cardHint = descN.indexOf('bmg') > -1 ? 'BMG' : (descN.indexOf('renner') > -1 ? 'Renner' : (descN.indexOf('inter') > -1 ? 'Inter' : 'Nubank'));
+                            var cardObj = findOrCreateCardByName(cardHint, state.profile).card;
+                            state.profile.cardPurchases.unshift({
+                                id: 'cp_cat_' + Date.now(),
+                                cardId: cardObj.id,
+                                cardName: cardObj.name,
+                                description: targetExp.description,
+                                category: 'Cartão',
+                                amount: parseMoney(targetExp.amount),
+                                installments: targetExp.installments || 1,
+                                installmentIndex: targetExp.installmentIndex || 1,
+                                date: targetExp.date,
+                                paid: targetExp.status === 'paid',
+                                paidDate: targetExp.status === 'paid' ? targetExp.date : '',
+                                paySource: targetExp.method === 'sales' ? 'sales' : 'principal',
+                                note: targetExp.note || '',
+                                originType: 'expense'
+                            });
+                            state.profile.expenses = state.profile.expenses.filter(function (x) { return String(x.id) !== String(expIdForCat); });
+                            saveProfile();
+                            renderAll();
+                            notify('✅ Conta movida para Cartão (' + cardObj.name + ') e salva!');
+                        } else {
+                            targetExp.category = newCatValue;
+                            saveProfile();
+                            renderAll();
+                            notify('✅ Categoria alterada para "' + newCatValue + '" e salva!');
+                        }
+                    }
+                    return;
+                }
+
+                var uName = targetNode && targetNode.getAttribute ? targetNode.getAttribute('data-perm-user') : null;
                 if (uName && isAdminModeActive()) {
-                    var grp = el.getAttribute('data-perm-group');
-                    var key = el.getAttribute('data-perm-key');
+                    var grp = targetNode.getAttribute('data-perm-group');
+                    var key = targetNode.getAttribute('data-perm-key');
                     var targetUser = usersRegistry.find(function (u) { return u.name === uName; });
                     if (targetUser) {
                         if (!targetUser.permissions) targetUser.permissions = defaultPermissions(false);
                         if (!targetUser.permissions[grp]) targetUser.permissions[grp] = {};
-                        targetUser.permissions[grp][key] = !!el.checked;
+                        targetUser.permissions[grp][key] = !!targetNode.checked;
                         saveUsersRegistry();
                         notify('Permissão atualizada para ' + uName + '!');
                     }
