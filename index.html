@@ -346,15 +346,15 @@
         <!-- ==================== TELA 3: PAINEL DE GESTÃO COMPLETO (MENUS 1 A 8) ==================== -->
         <main id="screenDashboard" class="hidden flex-1 max-w-4xl w-full mx-auto px-3.5 py-4 space-y-3.5 pb-32">
             <!-- Barra de Navegação dos Menus (1 a 8) -->
-            <div id="dashboardMenuTabsRow" class="flex gap-1.5 overflow-x-auto custom-scroll pb-1">
-                <button type="button" data-menu="1" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
-                <button type="button" data-menu="2" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">2. Recebimentos</button>
-                <button type="button" data-menu="3" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">3. Contas &amp; Gastos</button>
-                <button type="button" data-menu="4" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">4. Cartões Crédito</button>
-                <button type="button" data-menu="5" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">5. Vendas &amp; Lucros</button>
-                <button type="button" data-menu="6" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">6. Metas &amp; Reserva</button>
-                <button type="button" data-menu="7" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">7. Nuvem &amp; Exportar</button>
-                <button type="button" data-menu="8" id="tabMenuAdmin8" class="hidden menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold matrix-card border-amber-400/50 text-amber-300 cursor-pointer">8. Perfis &amp; Permissões</button>
+            <div id="dashboardMenuTabsRow" class="flex flex-wrap items-center gap-1.5 pb-1">
+                <button type="button" data-menu="1" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
+                <button type="button" data-menu="2" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">2. Recebimentos</button>
+                <button type="button" data-menu="3" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">3. Contas &amp; Gastos</button>
+                <button type="button" data-menu="4" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">4. Cartões Crédito</button>
+                <button type="button" data-menu="5" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">5. Vendas &amp; Lucros</button>
+                <button type="button" data-menu="6" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">6. Metas &amp; Reserva</button>
+                <button type="button" data-menu="7" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">7. Nuvem &amp; Exportar</button>
+                <button type="button" data-menu="8" id="tabMenuAdmin8" class="hidden menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card border-amber-400/50 text-amber-300 cursor-pointer">8. Perfis &amp; Permissões</button>
             </div>
 
             <!-- Barra Exclusiva do Administrador Joabe -->
@@ -364,6 +364,13 @@
                     <select id="adminTargetUserSelect" class="bg-[#030806] border border-amber-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"></select>
                 </div>
                 <span class="text-[10px] text-amber-200/80">Gerencia o perfil selecionado</span>
+            </div>
+
+            <!-- Campo Universal de Busca Rápida no Menu Atual -->
+            <div class="matrix-card rounded-2xl px-3 py-2 flex items-center gap-2">
+                <span class="text-emerald-400 text-xs flex-shrink-0">🔍</span>
+                <input type="text" id="globalMenuSearchInput" placeholder="Buscar neste menu por nome, categoria, valor, cliente, observação..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                <button type="button" id="btnClearMenuSearch" class="hidden text-xs font-bold text-slate-400 hover:text-white px-1.5 py-0.5 rounded-lg bg-white/5 cursor-pointer">✕</button>
             </div>
 
             <!-- Filtro por Data e Período (Menus 1, 2, 3, 4 e 5 — Recolhível com Setinha + Botão OK) -->
@@ -721,6 +728,10 @@
                     </div>
 
                     <div id="m3CatAndListBody" class="space-y-2.5 pt-2 border-t border-white/10">
+                        <div id="m3DuplicateWarningBanner" class="hidden bg-rose-950/80 border border-rose-500/50 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                            <span id="m3DuplicateWarningText" class="text-rose-200 font-semibold">⚠️ Existem contas duplicadas neste período.</span>
+                            <button type="button" id="btnFilterOnlyDuplicates" class="btn-press bg-rose-500 text-white font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer flex-shrink-0">🔍 Ver Duplicadas</button>
+                        </div>
                         <div class="grid grid-cols-2 gap-1.5 bg-[#030806] p-1 rounded-xl border border-emerald-500/25">
                             <button type="button" id="btnSwitchViewCategory" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 text-center cursor-pointer">📂 Por Categoria</button>
                             <button type="button" id="btnSwitchViewList" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">📋 Lista Detalhada</button>
@@ -1046,9 +1057,13 @@
                     <div id="m8Body" class="space-y-3 pt-1 border-t border-white/10">
                         <div class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2">
                             <p class="text-[11px] font-bold text-emerald-400 uppercase">+ Criar Novo Perfil de Usuário</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                                 <input type="text" id="newProfileNameInput" placeholder="Nome do perfil" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
                                 <input type="text" id="newProfilePassInput" placeholder="Senha de acesso" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                                <select id="newProfileGenderSelect" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                                    <option value="male">👨 Masculino</option>
+                                    <option value="female">👩 Feminino</option>
+                                </select>
                                 <button type="button" id="btnCreateManagedProfile" class="btn-press bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 rounded-xl cursor-pointer">+ Cadastrar Perfil</button>
                             </div>
                         </div>
@@ -1109,11 +1124,60 @@
                 };
             }
 
+            function inferGenderByName(name) {
+                var n = normKey(name);
+                if (!n) return 'male';
+                var femaleKnown = ['anubia', 'nubia', 'giselly', 'kamilly', 'rita', 'sandra', 'maria', 'ana', 'julia', 'camila', 'fernanda', 'amanda', 'bruna', 'leticia', 'beatriz', 'mariana', 'larissa', 'patricia', 'aline', 'carla', 'daniela', 'gabriela', 'jessica', 'luana', 'natalia', 'paula', 'rafaela', 'renata', 'tatiane', 'vanessa', 'bianca', 'clara', 'elena', 'helena', 'isabela', 'laura', 'lorena', 'manuela', 'nicole', 'sofia', 'vitoria'];
+                if (femaleKnown.indexOf(n) > -1) return 'female';
+                var maleKnown = ['joabe', 'gabriel', 'kaiky', 'josafa', 'leo', 'luiz', 'joao', 'pedro', 'lucas', 'mateus', 'matheus', 'rafael', 'daniel', 'bruno', 'carlos', 'eduardo', 'felipe', 'fernando', 'guilherme', 'gustavo', 'henrique', 'igor', 'jorge', 'jose', 'leandro', 'leonardo', 'marcelo', 'marcos', 'miguel', 'paulo', 'ricardo', 'rodrigo', 'samuel', 'thiago', 'tiago', 'vinicius', 'andre', 'antonio', 'diego', 'fabio'];
+                if (maleKnown.indexOf(n) > -1) return 'male';
+                return /(a|e)$/.test(n) ? 'female' : 'male';
+            }
+
             function isActiveProfileMale() {
-                var activeName = normKey((typeof getActiveStorageUserName === 'function' && getActiveStorageUserName()) || (state && state.currentUser && state.currentUser.name) || 'joabe');
-                if (activeName === 'anubia' || activeName === 'nubia' || activeName === 'giselly' || activeName === 'kamilly' || activeName === 'rita' || activeName === 'sandra') return false;
-                if (activeName === 'joabe' || activeName === 'gabriel' || activeName === 'kaiky' || activeName === 'josafa' || activeName === 'leo' || activeName === 'luiz') return true;
-                return !/(a|e)$/.test(activeName);
+                var activeName = (typeof getActiveStorageUserName === 'function' && getActiveStorageUserName())
+                    || (state && state.impersonatedUser && state.impersonatedUser.name)
+                    || (state && state.currentUser && state.currentUser.name)
+                    || 'Joabe';
+                var regUser = Array.isArray(usersRegistry)
+                    ? usersRegistry.find(function (u) { return normKey(u.name) === normKey(activeName); })
+                    : null;
+                if (regUser && (regUser.gender === 'male' || regUser.gender === 'female')) {
+                    return regUser.gender === 'male';
+                }
+                return inferGenderByName(activeName) === 'male';
+            }
+
+            function normalizeCategoriesForUserGender(profObj, userName) {
+                if (!profObj || !Array.isArray(profObj.categories)) return false;
+                var regU = Array.isArray(usersRegistry)
+                    ? usersRegistry.find(function (u) { return normKey(u.name) === normKey(userName); })
+                    : null;
+                var isMale = regU && (regU.gender === 'male' || regU.gender === 'female')
+                    ? (regU.gender === 'male')
+                    : (inferGenderByName(userName) === 'male');
+                var changed = false;
+                profObj.categories.forEach(function (c) {
+                    if (!c || !c.name) return;
+                    var nk = normKey(c.name);
+                    var isBeautyOrHygiene = nk.indexOf('beleza') > -1 || nk.indexOf('higien') > -1 || nk.indexOf('barbear') > -1 || nk.indexOf('cabel') > -1 || nk.indexOf('salao') > -1 || nk.indexOf('pessoal') > -1;
+                    if (isBeautyOrHygiene) {
+                        var desiredIcon = isMale ? '💈' : '💄';
+                        if (c.icon !== desiredIcon) {
+                            c.icon = desiredIcon;
+                            changed = true;
+                        }
+                    }
+                    var isClothes = nk.indexOf('roup') > -1 || nk.indexOf('moda') > -1 || nk.indexOf('calcad') > -1 || nk.indexOf('vestuar') > -1;
+                    if (isClothes) {
+                        var desiredClothIcon = isMale ? '👔' : '👗';
+                        if (c.icon !== desiredClothIcon) {
+                            c.icon = desiredClothIcon;
+                            changed = true;
+                        }
+                    }
+                });
+                return changed;
             }
 
             function suggestCategoryIconByName(name) {
@@ -1124,7 +1188,7 @@
                 if (n.indexOf('geladeir') > -1 || n.indexOf('eletrodomest') > -1 || n.indexOf('fogao') > -1 || n.indexOf('maquina') > -1 || n.indexOf('lavar') > -1 || n.indexOf('microondas') > -1 || n.indexOf('ar_cond') > -1 || n.indexOf('airfryer') > -1) return '🧊';
                 if (n.indexOf('notebook') > -1 || n.indexOf('comput') > -1 || n.indexOf('informatic') > -1 || n.indexOf('tablet') > -1 || n.indexOf('videogame') > -1 || n.indexOf('ps5') > -1) return '💻';
                 if (n.indexOf('movei') > -1 || n.indexOf('sofa') > -1 || n.indexOf('cama') > -1 || n.indexOf('guarda_roupa') > -1 || n.indexOf('mesa') > -1) return '🛋️';
-                if (n.indexOf('perfum') > -1 || n.indexOf('cosmet') > -1 || n.indexOf('hidrat') > -1 || n.indexOf('maquiag') > -1) return '🧴';
+                if (n.indexOf('perfum') > -1 || n.indexOf('cosmet') > -1 || n.indexOf('hidrat') > -1 || n.indexOf('maquiag') > -1) return isMale ? '🧴' : '💄';
                 if (n.indexOf('roup') > -1 || n.indexOf('moda') > -1 || n.indexOf('calcad') > -1 || n.indexOf('tenis') > -1 || n.indexOf('camis') > -1 || n.indexOf('vestid') > -1 || n.indexOf('bolsa') > -1) return isMale ? '👔' : '👗';
                 if (n.indexOf('relog') > -1 || n.indexOf('acessor') > -1 || n.indexOf('joia') > -1 || n.indexOf('ocul') > -1) return '⌚';
                 if (n.indexOf('servic') > -1 || n.indexOf('manut') > -1 || n.indexOf('consert') > -1 || n.indexOf('instalac') > -1) return '🛠️';
@@ -1135,16 +1199,16 @@
                 if (n.indexOf('casa') > -1 || n.indexOf('fixa') > -1 || n.indexOf('luz') > -1 || n.indexOf('alugu') > -1 || n.indexOf('morad') > -1) return '🏠';
                 if (n.indexOf('pet') > -1 || n.indexOf('cachorr') > -1 || n.indexOf('gat') > -1 || n.indexOf('vet') > -1) return '🐾';
                 if (n.indexOf('viag') > -1 || n.indexOf('passe') > -1 || n.indexOf('laz') > -1 || n.indexOf('feria') > -1) return '✈️';
-                if (n.indexOf('beleza') > -1 || n.indexOf('higien') > -1 || n.indexOf('barbear') > -1 || n.indexOf('cabel') > -1 || n.indexOf('salao') > -1) return isMale ? '💈' : '💄';
+                if (n.indexOf('beleza') > -1 || n.indexOf('higien') > -1 || n.indexOf('barbear') > -1 || n.indexOf('cabel') > -1 || n.indexOf('salao') > -1 || n.indexOf('pessoal') > -1) return isMale ? '💈' : '💄';
                 if (n.indexOf('academ') > -1 || n.indexOf('esport') > -1 || n.indexOf('futebol') > -1) return '⚽';
                 if (n.indexOf('cart') > -1) return '💳';
                 return '📁';
             }
 
             var DEFAULT_USERS_REGISTRY = [
-                { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', permissions: defaultPermissions(true) },
-                { id: 'anubia', name: 'Anúbia', password: '1234', role: 'user', permissions: defaultPermissions(false) },
-                { id: 'gabriel', name: 'Gabriel', password: '12345', role: 'user', permissions: defaultPermissions(false) }
+                { id: 'joabe', name: 'Joabe', password: 'Xy453200*', gender: 'male', role: 'admin', permissions: defaultPermissions(true) },
+                { id: 'anubia', name: 'Anúbia', password: '1234', gender: 'female', role: 'user', permissions: defaultPermissions(false) },
+                { id: 'gabriel', name: 'Gabriel', password: '12345', gender: 'male', role: 'user', permissions: defaultPermissions(false) }
             ];
 
             var DEFAULT_CATEGORIES = [
@@ -1157,30 +1221,6 @@
                 { id: 'lazer', name: 'Lazer & Compras Pessoais', icon: '🛍️', keywords: ['lazer', 'shopping', 'roupa', 'cinema', 'viagem', 'netflix', 'presente', 'calcado'] },
                 { id: 'outros', name: 'Outros', icon: '📦', keywords: ['outros', 'geral', 'diversos'] }
             ];
-
-            function suggestCategoryIconByName(name) {
-                var n = normKey(name);
-                if (n.indexOf('iphone') > -1 || n.indexOf('android') > -1 || n.indexOf('celular') > -1 || n.indexOf('smartphone') > -1 || n.indexOf('samsung') > -1 || n.indexOf('motorola') > -1 || n.indexOf('xiaomi') > -1) return '📱';
-                if (n.indexOf('smart_tv') > -1 || n.indexOf('smarttv') > -1 || n.indexOf('televis') > -1 || n.indexOf('tv') > -1 || n.indexOf('eletronic') > -1 || n.indexOf('som') > -1) return '📺';
-                if (n.indexOf('geladeir') > -1 || n.indexOf('eletrodomest') > -1 || n.indexOf('fogao') > -1 || n.indexOf('maquina') > -1 || n.indexOf('lavar') > -1 || n.indexOf('microondas') > -1 || n.indexOf('ar_cond') > -1 || n.indexOf('airfryer') > -1) return '🧊';
-                if (n.indexOf('notebook') > -1 || n.indexOf('comput') > -1 || n.indexOf('informatic') > -1 || n.indexOf('tablet') > -1 || n.indexOf('videogame') > -1 || n.indexOf('ps5') > -1) return '💻';
-                if (n.indexOf('movei') > -1 || n.indexOf('sofa') > -1 || n.indexOf('cama') > -1 || n.indexOf('guarda_roupa') > -1 || n.indexOf('mesa') > -1) return '🛋️';
-                if (n.indexOf('perfum') > -1 || n.indexOf('cosmet') > -1 || n.indexOf('hidrat') > -1 || n.indexOf('maquiag') > -1) return '🧴';
-                if (n.indexOf('roup') > -1 || n.indexOf('moda') > -1 || n.indexOf('calcad') > -1 || n.indexOf('tenis') > -1 || n.indexOf('camis') > -1 || n.indexOf('vestid') > -1 || n.indexOf('bolsa') > -1) return '👗';
-                if (n.indexOf('relog') > -1 || n.indexOf('acessor') > -1 || n.indexOf('joia') > -1 || n.indexOf('ocul') > -1) return '⌚';
-                if (n.indexOf('servic') > -1 || n.indexOf('manut') > -1 || n.indexOf('consert') > -1 || n.indexOf('instalac') > -1) return '🛠️';
-                if (n.indexOf('farmac') > -1 || n.indexOf('saud') > -1 || n.indexOf('medic') > -1 || n.indexOf('remed') > -1) return '💊';
-                if (n.indexOf('coleg') > -1 || n.indexOf('escol') > -1 || n.indexOf('estud') > -1 || n.indexOf('curs') > -1 || n.indexOf('facul') > -1 || n.indexOf('educ') > -1) return '🎓';
-                if (n.indexOf('combust') > -1 || n.indexOf('gasol') > -1 || n.indexOf('transp') > -1 || n.indexOf('carr') > -1 || n.indexOf('uber') > -1) return '⛽';
-                if (n.indexOf('mercad') > -1 || n.indexOf('aliment') > -1 || n.indexOf('compr') > -1 || n.indexOf('feir') > -1 || n.indexOf('lanch') > -1) return '🛒';
-                if (n.indexOf('casa') > -1 || n.indexOf('fixa') > -1 || n.indexOf('luz') > -1 || n.indexOf('alugu') > -1 || n.indexOf('morad') > -1) return '🏠';
-                if (n.indexOf('pet') > -1 || n.indexOf('cachorr') > -1 || n.indexOf('gat') > -1 || n.indexOf('vet') > -1) return '🐾';
-                if (n.indexOf('viag') > -1 || n.indexOf('passe') > -1 || n.indexOf('laz') > -1 || n.indexOf('feria') > -1) return '✈️';
-                if (n.indexOf('beleza') > -1 || n.indexOf('salao') > -1) return '💄';
-                if (n.indexOf('academ') > -1 || n.indexOf('esport') > -1 || n.indexOf('futebol') > -1) return '⚽';
-                if (n.indexOf('cart') > -1) return '💳';
-                return '🏷️';
-            }
 
             function classifySaleCategoryByProduct(productName, explicitCategory) {
                 var rawCat = String(explicitCategory || '').trim();
@@ -1216,8 +1256,12 @@
                 if (!hasJoabe) base.unshift(JSON.parse(JSON.stringify(DEFAULT_USERS_REGISTRY[0])));
                 base.forEach(function (u) {
                     if (!u.permissions) u.permissions = defaultPermissions(normKey(u.name) === 'joabe');
+                    if (u.gender !== 'male' && u.gender !== 'female') {
+                        u.gender = inferGenderByName(u.name);
+                    }
                     if (normKey(u.name) === 'joabe') {
                         u.role = 'admin';
+                        u.gender = 'male';
                         if (!u.password) u.password = 'Xy453200*';
                         u.permissions = defaultPermissions(true);
                     } else if (!u.password) {
@@ -1328,6 +1372,8 @@
                 adminSelectedTargetName: 'Joabe',
                 activeView: 'voice',
                 activeMenu: '1',
+                menuSearchQuery: '',
+                showOnlyDuplicateExpenses: false,
                 selectedCycleYm: currentCalendarYm,
                 filterStartDate: '',
                 filterEndDate: '',
@@ -2168,8 +2214,6 @@
                 window.addEventListener('touchend', onUp);
             })();
 
-            function getActivePersonaName() { return companion.mode === 'biel' ? 'Biel' : 'Millynha'; }
-
             // ==================== VOZ HUMANA POR GÊNERO ====================
             function formatTextForSmoothSpeech(raw) {
                 return String(raw || '')
@@ -2430,7 +2474,31 @@
                 try { rec.start(); } catch (e) {}
             }
 
-            // ==================== UNIFICAÇÃO DO CARTÃO NUBANK & PERSISTÊNCIA ====================
+            function matchesMenuSearch(fieldsArr) {
+                var q = normKey(state.menuSearchQuery || '');
+                if (!q) return true;
+                var joined = normKey((fieldsArr || []).join(' '));
+                return joined.indexOf(q) > -1;
+            }
+            function buildExpenseDuplicateSignature(expObj) {
+                var cleanDesc = normKey(String(expObj.description || '').replace(/\(\d+\/\d+\)/g, '').replace(/\b\d+\/\d+\b/g, ''));
+                var cents = toCents(expObj.amount);
+                var dtFull = String(expObj.date || '').slice(0, 10);
+                return cleanDesc + '|' + cents + '|' + dtFull;
+            }
+            function findDuplicateExpenseIds(expensesList) {
+                var counts = {};
+                (expensesList || []).forEach(function (e) {
+                    var sig = buildExpenseDuplicateSignature(e);
+                    counts[sig] = (counts[sig] || 0) + 1;
+                });
+                var dupIds = new Set();
+                (expensesList || []).forEach(function (e) {
+                    var sig = buildExpenseDuplicateSignature(e);
+                    if ((counts[sig] || 0) > 1) dupIds.add(e.id);
+                });
+                return dupIds;
+            }
             function getEmptyProfile() {
                 return {
                     receipts: [],
@@ -2447,7 +2515,6 @@
                     updatedAt: new Date(0).toISOString()
                 };
             }
-
             function unifyDuplicateNubankCards(profObj) {
                 if (!profObj || !Array.isArray(profObj.cards)) return false;
                 var changed = false;
@@ -2476,6 +2543,93 @@
                         changed = true;
                     }
                 }
+                return changed;
+            }
+            function normalizeInstallmentsOnExistingItems(profObj) {
+                if (!profObj) return false;
+                var changed = false;
+                // Normaliza contas já cadastradas com fração de parcela (ex: "Perfume Sandra/Rita 1/2")
+                (profObj.expenses || []).forEach(function (e) {
+                    var m = String(e.description || '').match(/(?:\((\d+)\/(\d+)\)|\b(\d+)\/(\d+)\b)/);
+                    if (m) {
+                        var idx = parseInt(m[1] || m[3], 10);
+                        var total = parseInt(m[2] || m[4], 10);
+                        if (total > 1 && idx >= 1 && idx <= total) {
+                            if (!e.installments || e.installments !== total || e.installmentIndex !== idx) {
+                                e.installments = total;
+                                e.installmentIndex = idx;
+                                changed = true;
+                            }
+                            // Garante que as parcelas restantes (ex: 2/2) existam nos meses seguintes se ainda não foram geradas
+                            var baseTitle = String(e.description || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
+                            for (var nextIdx = idx + 1; nextIdx <= total; nextIdx++) {
+                                var offsetMonths = nextIdx - idx;
+                                var targetDate = addMonthsIso(e.date, offsetMonths);
+                                var targetYm = targetDate.slice(0, 7);
+                                var existsNext = (profObj.expenses || []).some(function (other) {
+                                    var otherBase = String(other.description || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
+                                    return normKey(otherBase) === normKey(baseTitle) && String(other.date || '').slice(0, 7) === targetYm && toCents(other.amount) === toCents(e.amount);
+                                });
+                                if (!existsNext) {
+                                    profObj.expenses.push({
+                                        id: 'exp_inst_' + normKey(baseTitle) + '_' + nextIdx + '_' + targetYm,
+                                        seriesId: e.seriesId || '',
+                                        description: baseTitle + ' (' + nextIdx + '/' + total + ')',
+                                        amount: parseMoney(e.amount),
+                                        category: e.category || 'Outros',
+                                        date: targetDate,
+                                        note: e.note || '',
+                                        status: 'pending',
+                                        method: e.method || 'principal',
+                                        installments: total,
+                                        installmentIndex: nextIdx,
+                                        recurring: false
+                                    });
+                                    changed = true;
+                                }
+                            }
+                        }
+                    }
+                });
+                // Normaliza recebimentos já cadastrados com fração de parcela (ex: "Kaiky (1/2)")
+                (profObj.receipts || []).forEach(function (r) {
+                    var mR = String(r.description || '').match(/(?:\((\d+)\/(\d+)\)|\b(\d+)\/(\d+)\b)/);
+                    if (mR) {
+                        var idxR = parseInt(mR[1] || mR[3], 10);
+                        var totR = parseInt(mR[2] || mR[4], 10);
+                        if (totR > 1 && idxR >= 1 && idxR <= totR) {
+                            if (!r.installments || r.installments !== totR || r.installmentIndex !== idxR) {
+                                r.installments = totR;
+                                r.installmentIndex = idxR;
+                                changed = true;
+                            }
+                            var baseRec = String(r.description || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
+                            for (var nIdx = idxR + 1; nIdx <= totR; nIdx++) {
+                                var tDateR = addMonthsIso(r.date, nIdx - idxR);
+                                var tYmR = tDateR.slice(0, 7);
+                                var existsNextR = (profObj.receipts || []).some(function (otherR) {
+                                    var oBaseR = String(otherR.description || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
+                                    return normKey(oBaseR) === normKey(baseRec) && String(otherR.date || '').slice(0, 7) === tYmR && toCents(otherR.amount) === toCents(r.amount);
+                                });
+                                if (!existsNextR) {
+                                    profObj.receipts.push({
+                                        id: 'rec_inst_' + normKey(baseRec) + '_' + nIdx + '_' + tYmR,
+                                        seriesId: r.seriesId || '',
+                                        description: baseRec + ' (' + nIdx + '/' + totR + ')',
+                                        amount: parseMoney(r.amount),
+                                        source: r.source || 'Recebimento',
+                                        date: tDateR,
+                                        note: r.note || '',
+                                        installments: totR,
+                                        installmentIndex: nIdx,
+                                        recurring: false
+                                    });
+                                    changed = true;
+                                }
+                            }
+                        }
+                    }
+                });
                 return changed;
             }
 
@@ -2917,11 +3071,13 @@
             function loadProfileByUserName(userName) {
                 state.profile = readProfileFromLocal(userName);
                 var didRennerSetup = ensureRennerDec2026Setup(state.profile, userName);
+                var didNormInst = normalizeInstallmentsOnExistingItems(state.profile);
+                var didNormGenderCats = normalizeCategoriesForUserGender(state.profile, userName);
                 if (!state.profile.cards.some(function (c) { return c.id === state.selectedCardId; }) && state.profile.cards[0]) {
                     state.selectedCardId = state.profile.cards[0].id;
                 }
                 ensureRecurringItemsForCycle(state.selectedCycleYm);
-                if (didRennerSetup) {
+                if (didRennerSetup || didNormInst || didNormGenderCats) {
                     try { localStorage.setItem('zyon_prof_' + normKey(userName), JSON.stringify(state.profile)); } catch (e) {}
                 }
 
@@ -2974,6 +3130,8 @@
                                     }
                                     unifyDuplicateNubankCards(state.profile);
                                     ensureRennerDec2026Setup(state.profile, userName);
+                                    normalizeInstallmentsOnExistingItems(state.profile);
+                                    normalizeCategoriesForUserGender(state.profile, userName);
                                     ensureRecurringItemsForCycle(state.selectedCycleYm);
                                     try { localStorage.setItem('zyon_prof_' + normKey(userName), JSON.stringify(state.profile)); } catch (e) {}
                                     renderAll();
@@ -3926,7 +4084,11 @@
                 var container = document.getElementById('adminProfilesListContainer');
                 if (!container || !isAdminModeActive()) return;
 
-                container.innerHTML = usersRegistry.map(function (u) {
+                var filteredUsers = usersRegistry.filter(function (u) {
+                    return matchesMenuSearch([u.name, u.role]);
+                });
+
+                container.innerHTML = filteredUsers.map(function (u) {
                     var isJoabe = normKey(u.name) === 'joabe';
                     var p = u.permissions || defaultPermissions(isJoabe);
                     var sc = p.screens || {};
@@ -4391,7 +4553,7 @@
                 if (m6Tips) m6Tips.innerHTML = tipsHtml;
 
                 var alerts = (state.profile.expenses || []).filter(function (e) {
-                    return e.status !== 'paid' && matchesDateFilter(e.date);
+                    return e.status !== 'paid' && matchesDateFilter(e.date) && matchesMenuSearch([e.description, e.category, e.note, formatBRL(e.amount)]);
                 });
                 document.getElementById('m1AlertsCount').textContent = String(alerts.length);
                 document.getElementById('m1AlertsList').innerHTML = alerts.length === 0
@@ -4424,6 +4586,9 @@
                 (state.profile.cardPurchases || []).forEach(function (cp) {
                     if (matchesDateFilter(cp.date)) auditRows.push({ date: cp.date, label: '💳 ' + cp.description + ' [' + cp.cardName + ' • ' + (cp.paid ? (cp.originType === 'sale_card' ? 'Recebida' : 'Pago') : (cp.originType === 'sale_card' ? 'A Receber' : 'A Pagar')) + ']', val: cp.amount, plus: cp.originType === 'sale_card', isCard: true });
                 });
+                auditRows = auditRows.filter(function (row) {
+                    return matchesMenuSearch([row.label, formatBRL(row.val), formatDateBR(row.date)]);
+                });
                 auditRows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
                 document.getElementById('m1AuditCount').textContent = String(auditRows.length);
                 document.getElementById('m1AuditList').innerHTML = auditRows.length === 0
@@ -4438,14 +4603,19 @@
 
                 // Menu 2: Recebimentos
                 toggleReceiptMenuSaleTheme();
-                var filteredRecs = (state.profile.receipts || []).filter(function (r) { return matchesDateFilter(r.date); });
+                var filteredRecs = (state.profile.receipts || []).filter(function (r) {
+                    return matchesDateFilter(r.date) && matchesMenuSearch([r.description, r.source, r.note, formatBRL(r.amount), formatDateBR(r.date)]);
+                });
                 document.getElementById('m2RecCount').textContent = String(filteredRecs.length);
                 document.getElementById('m2ReceiptsList').innerHTML = filteredRecs.length === 0
                     ? '<p class="text-xs text-slate-400">Nenhum recebimento encontrado para ' + escapeHtml(filterLabel) + '.</p>'
                     : filteredRecs.map(function (r) {
                         var noteHtml = r.note ? ('<p class="text-[11px] text-amber-200/90 mt-1 bg-white/5 rounded-lg px-2 py-1">📝 ' + escapeHtml(r.note) + '</p>') : '';
+                        var instRecBadge = (r.installments && r.installments > 1)
+                            ? '<span class="ml-1.5 text-[10px] font-extrabold bg-purple-500/20 border border-purple-400/40 text-purple-200 px-2 py-0.5 rounded-full">Parcela ' + (r.installmentIndex || 1) + '/' + r.installments + '</span>'
+                            : '';
                         return '<div class="bg-[#030806] border border-emerald-500/25 rounded-2xl p-3 flex items-start justify-between gap-2 text-xs">'
-                            + '<div class="min-w-0 flex-1"><p class="font-bold text-white break-words">💵 ' + escapeHtml(r.description) + '</p>'
+                            + '<div class="min-w-0 flex-1"><p class="font-bold text-white break-words">💵 ' + escapeHtml(r.description) + instRecBadge + '</p>'
                             + '<p class="text-[11px] text-emerald-400">' + escapeHtml(r.source || 'Recebimento') + ' • ' + formatDateBR(r.date) + (r.recurring ? ' • 🔁 Fixo' : '') + '</p>'
                             + noteHtml + '</div>'
                             + '<div class="flex items-center gap-1.5 flex-shrink-0">'
@@ -4467,7 +4637,7 @@
                 var activeCatBar = document.getElementById('m3ActiveCatHeaderBar');
 
                 if (btnSwCat && btnSwList && gridViewBox && listViewBox) {
-                    var isCatMode = state.menu3SubView === 'category';
+                    var isCatMode = state.menu3SubView === 'category' && !state.menuSearchQuery && !state.showOnlyDuplicateExpenses;
                     btnSwCat.className = isCatMode
                         ? 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 text-center cursor-pointer'
                         : 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer';
@@ -4478,9 +4648,11 @@
                     listViewBox.classList.toggle('hidden', isCatMode);
                 }
 
-                var filteredExps = (state.profile.expenses || []).filter(function (e) { return matchesDateFilter(e.date); });
+                var filteredExps = (state.profile.expenses || []).filter(function (e) {
+                    return matchesDateFilter(e.date) && matchesMenuSearch([e.description, e.category, e.note, formatBRL(e.amount), formatDateBR(e.date), e.status === 'paid' ? 'Pago' : 'A Pagar']);
+                });
                 var filteredCardExps = (state.profile.cardPurchases || []).filter(function (cp) {
-                    return matchesDateFilter(cp.date) && cp.originType !== 'sale_card';
+                    return matchesDateFilter(cp.date) && cp.originType !== 'sale_card' && matchesMenuSearch([cp.description, cp.category, cp.cardName, cp.note, formatBRL(cp.amount), formatDateBR(cp.date)]);
                 });
 
                 var catSumsCents = {};
@@ -4525,20 +4697,46 @@
                     }
                 }
 
+                var dupExpenseIdsSet = findDuplicateExpenseIds(filteredExps);
+                var dupBanner = document.getElementById('m3DuplicateWarningBanner');
+                var dupBannerTxt = document.getElementById('m3DuplicateWarningText');
+                var btnFilterDups = document.getElementById('btnFilterOnlyDuplicates');
+                if (dupBanner && dupBannerTxt && btnFilterDups) {
+                    if (dupExpenseIdsSet.size > 0) {
+                        dupBanner.classList.remove('hidden');
+                        dupBannerTxt.textContent = '⚠️ Alerta: ' + dupExpenseIdsSet.size + ' contas com mesma descrição, valor e data detectadas!';
+                        btnFilterDups.textContent = state.showOnlyDuplicateExpenses ? '📋 Mostrar Todas' : '🔍 Ver Duplicadas';
+                    } else {
+                        state.showOnlyDuplicateExpenses = false;
+                        dupBanner.classList.add('hidden');
+                    }
+                }
+
                 var visibleExps = state.selectedCategoryFilter === 'all'
                     ? filteredExps
                     : filteredExps.filter(function (e) { return normKey(e.category || 'Outros') === normKey(state.selectedCategoryFilter); });
 
-                var visibleCardExps = state.selectedCategoryFilter === 'all'
+                if (state.showOnlyDuplicateExpenses) {
+                    visibleExps = visibleExps.filter(function (e) { return dupExpenseIdsSet.has(e.id); });
+                }
+
+                var visibleCardExps = (state.selectedCategoryFilter === 'all' && !state.showOnlyDuplicateExpenses)
                     ? filteredCardExps
-                    : filteredCardExps.filter(function (cp) { return normKey(cp.category || 'Cartão') === normKey(state.selectedCategoryFilter); });
+                    : (state.showOnlyDuplicateExpenses ? [] : filteredCardExps.filter(function (cp) { return normKey(cp.category || 'Cartão') === normKey(state.selectedCategoryFilter); }));
 
                 var gastosHtml = '';
                 visibleExps.forEach(function (e) {
                     var paid = e.status === 'paid';
+                    var isDupExp = dupExpenseIdsSet.has(e.id);
                     var stBadge = paid
                         ? '<span class="text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2 py-0.5 rounded-full">Pago</span>'
                         : '<span class="text-[10px] font-extrabold bg-amber-400/20 border border-amber-400/40 text-amber-300 px-2 py-0.5 rounded-full">A Pagar</span>';
+                    var instExpBadge = (e.installments && e.installments > 1)
+                        ? '<span class="text-[10px] font-extrabold bg-purple-500/20 border border-purple-400/40 text-purple-200 px-2 py-0.5 rounded-full">Parcela ' + (e.installmentIndex || 1) + '/' + e.installments + '</span>'
+                        : '';
+                    var dupBadge = isDupExp
+                        ? '<span class="text-[10px] font-extrabold bg-rose-500/25 border border-rose-400/50 text-rose-200 px-2 py-0.5 rounded-full">⚠️ Duplicada</span>'
+                        : '';
                     var recBadge = e.recurring
                         ? '<span class="text-[10px] font-extrabold bg-sky-500/20 border border-sky-400/40 text-sky-300 px-2 py-0.5 rounded-full">🔁 Recorrente</span>'
                         : '';
@@ -4549,12 +4747,12 @@
                         ? '<p class="text-[11px] text-amber-200/90 mt-1 bg-white/5 rounded-lg px-2 py-1">📝 ' + escapeHtml(e.note) + '</p>'
                         : '';
 
-                    gastosHtml += '<div class="bg-[#030806] border border-emerald-500/25 rounded-2xl p-3 space-y-2 text-xs">'
+                    gastosHtml += '<div class="bg-[#030806] border ' + (isDupExp ? 'border-rose-500/55' : 'border-emerald-500/25') + ' rounded-2xl p-3 space-y-2 text-xs">'
                         + '<div class="flex items-start justify-between gap-2">'
                         + '<div class="min-w-0 flex-1">'
                         + '<div class="flex flex-wrap items-center gap-1.5">'
                         + '<p class="font-bold text-white break-words">' + escapeHtml(e.description) + ' - <span class="text-rose-400">' + formatBRL(e.amount) + '</span></p>'
-                        + stBadge + recBadge + salesBadge
+                        + stBadge + instExpBadge + dupBadge + recBadge + salesBadge
                         + '</div>'
                         + '<p class="text-[10px] text-slate-400 mt-0.5">Venc.: ' + formatDateBR(e.date) + '</p>'
                         + noteExpHtml
@@ -4627,9 +4825,9 @@
                 var cps = (state.profile.cardPurchases || []).filter(function (cp) {
                     if (activeCardObj && cp.cardId !== activeCardObj.id) return false;
                     if (!matchesDateFilter(cp.date)) return false;
-                    if (state.cardKindFilter === 'sale_card') return cp.originType === 'sale_card';
-                    if (state.cardKindFilter === 'expense') return cp.originType !== 'sale_card';
-                    return true;
+                    if (state.cardKindFilter === 'sale_card' && cp.originType !== 'sale_card') return false;
+                    if (state.cardKindFilter === 'expense' && cp.originType === 'sale_card') return false;
+                    return matchesMenuSearch([cp.description, cp.category, cp.cardName, cp.note, formatBRL(cp.amount), formatDateBR(cp.date)]);
                 });
 
                 var filteredInvTotal = fromCents(cps.reduce(function (acc, item) { return acc + toCents(item.amount); }, 0));
@@ -4686,7 +4884,9 @@
                 }
 
                 var sales = (state.profile.sales || []).filter(function (s) {
-                    return matchesDateFilter(s.date) || (s.downPaymentDate && matchesDateFilter(s.downPaymentDate));
+                    var dateOk = matchesDateFilter(s.date) || (s.downPaymentDate && matchesDateFilter(s.downPaymentDate));
+                    if (!dateOk) return false;
+                    return matchesMenuSearch([s.product, s.client, s.category, s.cardName, s.note, formatBRL(s.price), formatDateBR(s.date)]);
                 });
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
 
@@ -4697,7 +4897,7 @@
                 var activeSaleCatBar = document.getElementById('m5ActiveSaleCatHeaderBar');
 
                 if (btnSwSaleCat && btnSwSaleList && saleGridViewBox && saleListViewBox) {
-                    var isSaleCatMode = state.menu5SubView === 'category';
+                    var isSaleCatMode = state.menu5SubView === 'category' && !state.menuSearchQuery;
                     btnSwSaleCat.className = isSaleCatMode
                         ? 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 text-center cursor-pointer'
                         : 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer';
@@ -4780,7 +4980,9 @@
                     }).join('');
 
                 // Menu 6: Metas
-                var goals = state.profile.goals || [];
+                var goals = (state.profile.goals || []).filter(function (g) {
+                    return matchesMenuSearch([g.title, formatBRL(g.target), formatBRL(g.saved)]);
+                });
                 document.getElementById('m6GoalsList').innerHTML = goals.length === 0
                     ? '<p class="text-xs text-slate-400">Nenhuma meta financeira criada.</p>'
                     : goals.map(function (g) {
@@ -4911,6 +5113,12 @@
                     document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
                 }
                 state.activeMenu = target;
+                state.menuSearchQuery = '';
+                state.showOnlyDuplicateExpenses = false;
+                var searchInp = document.getElementById('globalMenuSearchInput');
+                if (searchInp) searchInp.value = '';
+                var clearSearchBtn = document.getElementById('btnClearMenuSearch');
+                if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
                 var showFilter = (target === '1' || target === '2' || target === '3' || target === '4' || target === '5');
                 document.getElementById('globalDateFilterBox').classList.toggle('hidden', !showFilter);
 
@@ -4918,12 +5126,12 @@
                     var isThis = b.getAttribute('data-menu') === target;
                     var isAdminBtn = b.getAttribute('data-menu') === '8';
                     if (isAdminBtn) {
-                        b.className = 'menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
+                        b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
                             + (!isAdminModeActive() ? 'hidden ' : '')
                             + (isThis ? 'bg-amber-400 text-slate-950' : 'matrix-card border-amber-400/50 text-amber-300');
                     } else {
                         var allowed = hasScreenAccess('menu' + b.getAttribute('data-menu'));
-                        b.className = 'menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
+                        b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold cursor-pointer '
                             + (!allowed ? 'hidden ' : '')
                             + (isThis ? 'bg-emerald-500 text-slate-950' : 'matrix-card text-slate-300');
                     }
@@ -5068,29 +5276,26 @@
                 });
             });
 
-            // Filtros de Ciclo & Data/Período com Botão ✅ OK
-            document.getElementById('globalCycleMonthInput').addEventListener('change', function (e) {
-                if (e.target.value) {
-                    state.selectedCycleYm = e.target.value;
-                    state.filterStartDate = '';
-                    state.filterEndDate = '';
-                    document.getElementById('filterStartDateInput').value = '';
-                    document.getElementById('filterEndDateInput').value = '';
-                    if (ensureRecurringItemsForCycle(state.selectedCycleYm)) {
-                        saveProfile();
-                        notify('🔁 Contas recorrentes replicadas para ' + formatPeriodMonthName(state.selectedCycleYm) + '!');
-                    }
-                    renderAll();
-                }
+            // Busca Rápida Universal por Menu
+            document.getElementById('globalMenuSearchInput')?.addEventListener('input', function (e) {
+                state.menuSearchQuery = e.target.value || '';
+                var clrBtn = document.getElementById('btnClearMenuSearch');
+                if (clrBtn) clrBtn.classList.toggle('hidden', !state.menuSearchQuery);
+                renderAll();
             });
-
-            document.getElementById('btnResetCurrentMonth').addEventListener('click', function () {
-                state.selectedCycleYm = currentCalendarYm;
-                state.filterStartDate = '';
-                state.filterEndDate = '';
-                document.getElementById('globalCycleMonthInput').value = currentCalendarYm;
-                document.getElementById('filterStartDateInput').value = '';
-                document.getElementById('filterEndDateInput').value = '';
+            document.getElementById('btnClearMenuSearch')?.addEventListener('click', function () {
+                state.menuSearchQuery = '';
+                var sInp = document.getElementById('globalMenuSearchInput');
+                if (sInp) sInp.value = '';
+                this.classList.add('hidden');
+                renderAll();
+            });
+            document.getElementById('btnFilterOnlyDuplicates')?.addEventListener('click', function () {
+                state.showOnlyDuplicateExpenses = !state.showOnlyDuplicateExpenses;
+                if (state.showOnlyDuplicateExpenses) {
+                    state.menu3SubView = 'list';
+                    state.selectedCategoryFilter = 'all';
+                }
                 renderAll();
             });
 
@@ -5381,12 +5586,13 @@
                 if (!isAdminModeActive()) return;
                 var nm = document.getElementById('newProfileNameInput').value.trim();
                 var pw = document.getElementById('newProfilePassInput').value.trim();
+                var gd = (document.getElementById('newProfileGenderSelect')?.value) || inferGenderByName(nm);
                 if (!nm || !pw) { notify('Digite o nome e uma senha exclusiva para o novo perfil.'); return; }
                 if (usersRegistry.some(function (u) { return normKey(u.name) === normKey(nm); })) {
                     notify('Já existe um perfil com esse nome.');
                     return;
                 }
-                usersRegistry.push({ id: normKey(nm), name: nm, password: pw, role: 'user', permissions: defaultPermissions(false) });
+                usersRegistry.push({ id: normKey(nm), name: nm, password: pw, gender: gd, role: 'user', permissions: defaultPermissions(false) });
                 expandedProfilesMap[nm] = true;
                 document.getElementById('newProfileNameInput').value = '';
                 document.getElementById('newProfilePassInput').value = '';
@@ -5465,6 +5671,8 @@
                         source: src,
                         date: pDtRec,
                         note: note,
+                        installments: qtyRec,
+                        installmentIndex: rIdx + 1,
                         recurring: rec
                     });
                 }
@@ -5491,41 +5699,75 @@
                 var rec = qtyExp === 1 && document.getElementById('expRecurringCheck').checked;
                 if (amt <= 0) { notify('Informe um valor válido.'); return; }
 
-                if (origin === 'card') {
-                    var cid = document.getElementById('expCardSelect').value;
-                    var cardObj = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || findOrCreateCardByName('', state.profile).card;
-                    for (var cIdx = 0; cIdx < qtyExp; cIdx++) {
-                        var pDtCard = addMonthsIso(dt, cIdx);
-                        var lblCard = qtyExp > 1 ? (desc + ' (' + (cIdx + 1) + '/' + qtyExp + ')') : desc;
-                        state.profile.cardPurchases.unshift({
-                            id: 'cp_' + Date.now() + '_' + cIdx, cardId: cardObj.id, cardName: cardObj.name,
-                            description: lblCard, category: cat, amount: amt, installments: qtyExp,
-                            installmentIndex: cIdx + 1, date: pDtCard, note: note, paid: (cIdx === 0 && status === 'paid'), originType: 'expense'
-                        });
+                var commitExpenseEntry = function () {
+                    if (origin === 'card') {
+                        var cid = document.getElementById('expCardSelect').value;
+                        var cardObj = (state.profile.cards || []).find(function (c) { return c.id === cid; }) || findOrCreateCardByName('', state.profile).card;
+                        for (var cIdx = 0; cIdx < qtyExp; cIdx++) {
+                            var pDtCard = addMonthsIso(dt, cIdx);
+                            var lblCard = qtyExp > 1 ? (desc + ' (' + (cIdx + 1) + '/' + qtyExp + ')') : desc;
+                            state.profile.cardPurchases.unshift({
+                                id: 'cp_' + Date.now() + '_' + cIdx, cardId: cardObj.id, cardName: cardObj.name,
+                                description: lblCard, category: cat, amount: amt, installments: qtyExp,
+                                installmentIndex: cIdx + 1, date: pDtCard, note: note, paid: (cIdx === 0 && status === 'paid'), originType: 'expense'
+                            });
+                        }
+                        notify('Conta inserida em ' + qtyExp + 'x no cartão ' + cardObj.name + '!');
+                    } else {
+                        for (var eIdx = 0; eIdx < qtyExp; eIdx++) {
+                            var pDtExp = addMonthsIso(dt, eIdx);
+                            var lblExp = qtyExp > 1 ? (desc + ' (' + (eIdx + 1) + '/' + qtyExp + ')') : desc;
+                            var isPaidInst = (eIdx === 0 && status === 'paid');
+                            state.profile.expenses.unshift({
+                                id: 'exp_' + Date.now() + '_' + eIdx, seriesId: rec ? ('ser_' + Date.now()) : '',
+                                description: lblExp, amount: amt, category: cat, date: pDtExp, note: note,
+                                status: isPaidInst ? 'paid' : 'pending',
+                                method: origin === 'sales' ? 'sales' : 'principal',
+                                installments: qtyExp,
+                                installmentIndex: eIdx + 1,
+                                recurring: rec
+                            });
+                        }
+                        notify(qtyExp > 1 ? ('Conta parcelada em ' + qtyExp + 'x de ' + formatBRL(amt) + ' nos próximos meses!') : (origin === 'sales' ? '🏷️ Conta lançada e debitada do Saldo de Vendas!' : 'Conta registrada!'));
                     }
-                    notify('Conta inserida em ' + qtyExp + 'x no cartão ' + cardObj.name + '!');
-                } else {
-                    for (var eIdx = 0; eIdx < qtyExp; eIdx++) {
-                        var pDtExp = addMonthsIso(dt, eIdx);
-                        var lblExp = qtyExp > 1 ? (desc + ' (' + (eIdx + 1) + '/' + qtyExp + ')') : desc;
-                        var isPaidInst = (eIdx === 0 && status === 'paid');
-                        state.profile.expenses.unshift({
-                            id: 'exp_' + Date.now() + '_' + eIdx, seriesId: rec ? ('ser_' + Date.now()) : '',
-                            description: lblExp, amount: amt, category: cat, date: pDtExp, note: note,
-                            status: isPaidInst ? 'paid' : 'pending',
-                            method: origin === 'sales' ? 'sales' : 'principal',
-                            recurring: rec
-                        });
-                    }
-                    notify(qtyExp > 1 ? ('Conta parcelada em ' + qtyExp + 'x de ' + formatBRL(amt) + ' nos próximos meses!') : (origin === 'sales' ? '🏷️ Conta lançada e debitada do Saldo de Vendas!' : 'Conta registrada!'));
+                    document.getElementById('expDescInput').value = '';
+                    document.getElementById('expAmountInput').value = '';
+                    document.getElementById('expInstallmentsInput').value = '1';
+                    document.getElementById('expNoteInput').value = '';
+                    document.getElementById('expRecurringCheck').checked = false;
+                    saveProfile(); renderAll();
+                    setMascotEmotion(status === 'paid' ? 'party' : 'worried', 4500);
+                };
+
+                var candidateSig = buildExpenseDuplicateSignature({ description: desc, amount: amt, date: dt });
+                var hasDuplicateInMonth = (state.profile.expenses || []).some(function (existing) {
+                    return buildExpenseDuplicateSignature(existing) === candidateSig;
+                });
+                if (hasDuplicateInMonth) {
+                    openModal('⚠️ Alerta de Conta Duplicada',
+                        '<div class="space-y-3">'
+                        + '<p class="text-rose-300 font-bold">Já existe uma conta cadastrada neste mês com a mesma descrição, valor e data:</p>'
+                        + '<div class="bg-[#030806] border border-rose-500/45 rounded-xl p-3 space-y-1">'
+                        + '<p class="font-extrabold text-white">' + escapeHtml(desc) + '</p>'
+                        + '<p class="text-slate-300">Valor: <strong class="text-rose-400">' + formatBRL(amt) + '</strong> • Data: <strong>' + formatDateBR(dt) + '</strong></p>'
+                        + '</div>'
+                        + '<p class="text-slate-300">Deseja cadastrar mesmo assim ou cancelar?</p>'
+                        + '<div class="grid grid-cols-2 gap-2">'
+                        + '<button type="button" id="btnConfirmDupExpense" class="btn-press bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Cadastrar Mesmo Assim</button>'
+                        + '<button type="button" id="btnCancelDupExpense" class="btn-press bg-slate-800 text-slate-200 font-bold py-2.5 rounded-xl cursor-pointer">Cancelar</button>'
+                        + '</div></div>',
+                        function () {
+                            document.getElementById('btnConfirmDupExpense').addEventListener('click', function () {
+                                closeModal();
+                                commitExpenseEntry();
+                            });
+                            document.getElementById('btnCancelDupExpense').addEventListener('click', closeModal);
+                        }
+                    );
+                    return;
                 }
-                document.getElementById('expDescInput').value = '';
-                document.getElementById('expAmountInput').value = '';
-                document.getElementById('expInstallmentsInput').value = '1';
-                document.getElementById('expNoteInput').value = '';
-                document.getElementById('expRecurringCheck').checked = false;
-                saveProfile(); renderAll();
-                setMascotEmotion(status === 'paid' ? 'party' : 'worried', 4500);
+
+                commitExpenseEntry();
             });
 
             document.getElementById('btnAddCardPurchase').addEventListener('click', function () {
