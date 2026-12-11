@@ -348,10 +348,10 @@
 
         <!-- ==================== TELA 3: PAINEL DE GESTÃO COMPLETO (MENUS 1 A 8) ==================== -->
         <main id="screenDashboard" class="hidden flex-1 max-w-4xl w-full mx-auto px-3.5 py-4 space-y-3.5 pb-32">
-            <!-- Barra de Retorno Rápido para a Tela Inicial -->
+            <!-- Barra de Retorno Inteligente para Sempre Voltar Sem Ficar Preso -->
             <div class="flex items-center justify-between gap-2">
-                <button type="button" id="btnBackToVoiceHome" class="btn-press bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/45 text-emerald-300 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">&larr; Voltar à Tela Inicial</button>
-                <span class="text-[11px] font-semibold text-slate-400">Painel de Gestão</span>
+                <button type="button" id="btnBackToVoiceHome" class="btn-press bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/45 text-emerald-300 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">&larr; Voltar</button>
+                <span id="dashboardBreadcrumbLabel" class="text-[11px] font-semibold text-slate-400">Painel de Gestão</span>
             </div>
 
             <!-- Barra de Navegação dos Menus (1 a 8) -->
@@ -766,7 +766,7 @@
                 </div>
             </section>
 
-            <!-- MENU 4: CARTÕES DE CRÉDITO (ABAS ARRASTÁVEIS + 🔍 DETALHES + FILTRO TODOS/VENDAS/GASTOS) -->
+            <!-- MENU 4: CARTÕES DE CRÉDITO (ABAS ARRASTÁVEIS + VISÃO POR CATEGORIA DO CARTÃO + DETALHES ISOLADOS) -->
             <section id="menuPanel4" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex items-center justify-between gap-2">
@@ -782,10 +782,10 @@
                     </div>
 
                     <div id="m4CardBody" class="space-y-2.5 pt-1 border-t border-white/10">
-                        <!-- Abas de Cartões Arrastáveis + Botão 🔍 Detalhes -->
+                        <!-- Abas de Cartões Arrastáveis com Miniatura Visual + Botão 🔍 Detalhes -->
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] text-slate-400">Segure e arraste para reordenar seus cartões:</span>
+                                <span class="text-[10px] text-slate-400">Escolha o cartão (arraste para reordenar):</span>
                                 <button type="button" id="btnOpenCardDetailsModal" class="btn-press bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">🔍 Detalhes &amp; Limite</button>
                             </div>
                             <div id="m4CardsTabsRow" class="flex gap-1.5 overflow-x-auto custom-scroll pb-1"></div>
@@ -817,11 +817,11 @@
                     </div>
                 </div>
 
-                <!-- Submenu da Fatura com Filtro por Mês/Período e Todos / Vendas / Gastos Pessoais -->
+                <!-- Submenu da Fatura Isolada do Cartão Selecionado: Por Categoria OU Lista Detalhada + Pessoal vs Vendas -->
                 <div class="matrix-card rounded-2xl p-3.5 space-y-2.5">
                     <div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold text-sky-300 uppercase">📅 Filtro da Fatura (<span id="m4CardFilterBadge">Ciclo Atual</span>)</span>
+                            <span class="text-[11px] font-extrabold text-sky-300 uppercase">📅 Fatura <span id="m4InvoiceCardTitle" class="text-white">Nubank</span> (<span id="m4CardFilterBadge">Ciclo Atual</span>)</span>
                             <div class="flex items-center gap-1">
                                 <button type="button" id="btnM4PrevMonth" class="bg-[#072336] border border-sky-400/35 text-sky-200 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">◀ Mês</button>
                                 <input type="month" id="m4CycleMonthInput" class="bg-[#08140f] border border-sky-400/40 rounded-lg px-2 py-1 text-[11px] font-bold text-white">
@@ -834,18 +834,47 @@
                             <button type="button" id="btnM4ApplyRange" class="btn-press bg-sky-400 text-slate-950 font-extrabold text-[10px] py-1 rounded-lg cursor-pointer">✅ OK Período</button>
                             <button type="button" id="btnM4ClearRange" class="bg-slate-800 text-slate-200 font-bold text-[10px] py-1 rounded-lg cursor-pointer">🧹 Limpar</button>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-1 border-t border-white/10">
-                            <span class="text-slate-400">Total Fatura Filtrada:</span>
-                            <strong id="m4FilteredInvoiceTotal" class="text-sky-300">R$ 0,00</strong>
+                        <!-- Quadro Resumo Pessoal vs Vendas Exclusivo Deste Cartão -->
+                        <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-white/10 text-center">
+                            <div class="bg-[#08140f] border border-sky-400/25 rounded-lg p-1.5">
+                                <span class="block text-[9px] font-bold text-sky-300 uppercase">🏠 Pessoal</span>
+                                <strong id="m4CardPersonalTotal" class="text-xs text-white">R$ 0,00</strong>
+                            </div>
+                            <div class="bg-[#08140f] border border-amber-400/25 rounded-lg p-1.5">
+                                <span class="block text-[9px] font-bold text-amber-300 uppercase">🏷️ Vendas</span>
+                                <strong id="m4CardSalesTotal" class="text-xs text-amber-300">R$ 0,00</strong>
+                            </div>
+                            <div class="bg-[#08140f] border border-emerald-400/30 rounded-lg p-1.5">
+                                <span class="block text-[9px] font-bold text-emerald-300 uppercase">Total Cartão</span>
+                                <strong id="m4FilteredInvoiceTotal" class="text-xs text-emerald-300">R$ 0,00</strong>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-1.5 bg-[#030806] p-1 rounded-xl border border-sky-400/30">
-                        <button type="button" data-card-kind-filter="all" class="card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 text-center cursor-pointer">📋 Todos</button>
-                        <button type="button" data-card-kind-filter="sale_card" class="card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">🏷️ Vendas</button>
-                        <button type="button" data-card-kind-filter="expense" class="card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">🏠 Gastos Pessoais</button>
+                    <!-- Alternador Por Categoria vs Lista Detalhada dentro do Cartão -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-[#030806] p-1 rounded-xl border border-sky-400/25">
+                        <button type="button" id="btnSwitchCardViewCategory" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 text-center cursor-pointer">📂 Por Categoria</button>
+                        <button type="button" id="btnSwitchCardViewList" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">📋 Lista Detalhada</button>
                     </div>
-                    <div id="m4CardEntriesList" class="space-y-2"></div>
+
+                    <div id="m4CardCategoryGridView" class="space-y-2">
+                        <p class="text-[10px] text-slate-400">Categorias de dívidas neste cartão (toque para abrir os detalhes):</p>
+                        <div id="m4CardCategoryCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <div id="m4CardDetailedListView" class="hidden space-y-2">
+                        <div id="m4ActiveCardCatBar" class="hidden bg-[#04131d] border border-sky-400/35 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <span id="m4ActiveCardCatLabel" class="text-xs font-extrabold text-sky-300">Categoria</span>
+                            <button type="button" id="btnBackToCardCategoriesGrid" class="text-[11px] font-extrabold text-amber-300 underline cursor-pointer">&larr; Voltar às Categorias do Cartão</button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 bg-[#030806] p-1 rounded-xl border border-sky-400/30">
+                            <button type="button" data-card-kind-filter="all" class="card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 text-center cursor-pointer">📋 Todos</button>
+                            <button type="button" data-card-kind-filter="sale_card" class="card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">🏷️ Vendas</button>
+                            <button type="button" data-card-kind-filter="expense" class="card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">🏠 Gastos Pessoais</button>
+                        </div>
+                        <div id="m4CardEntriesList" class="space-y-2"></div>
+                    </div>
                 </div>
             </section>
 
@@ -1197,6 +1226,22 @@
                 return changed;
             }
 
+            function getCardMiniBadgeHtml(cardName) {
+                var n = normKey(cardName);
+                var bg = 'linear-gradient(135deg,#0f172a,#334155)';
+                var mark = String(cardName || 'CARD').slice(0, 4).toUpperCase();
+                var txtCol = '#fff';
+                if (n.indexOf('nubank') > -1) { bg = 'linear-gradient(135deg,#6d28d9,#9333ea)'; mark = 'nu'; }
+                else if (n.indexOf('renner') > -1) { bg = 'linear-gradient(135deg,#18181b,#dc2626)'; mark = 'RN'; }
+                else if (n.indexOf('inter') > -1) { bg = 'linear-gradient(135deg,#ea580c,#f97316)'; mark = 'in'; }
+                else if (n.indexOf('bmg') > -1) { bg = 'linear-gradient(135deg,#1e3a8a,#f97316)'; mark = 'BMG'; }
+                else if (n.indexOf('itau') > -1) { bg = 'linear-gradient(135deg,#1d4ed8,#f97316)'; mark = 'itaú'; }
+                else if (n.indexOf('santander') > -1) { bg = 'linear-gradient(135deg,#b91c1c,#ef4444)'; mark = 'SAN'; }
+                else if (n.indexOf('caixa') > -1) { bg = 'linear-gradient(135deg,#1d4ed8,#0284c7)'; mark = 'CX'; }
+                else if (n.indexOf('brasil') > -1 || n === 'bb') { bg = 'linear-gradient(135deg,#1d4ed8,#eab308)'; mark = 'BB'; txtCol = '#fef08a'; }
+                return '<span style="background:' + bg + ';color:' + txtCol + ';" class="inline-flex items-center justify-center w-8 h-5 rounded-[5px] border border-white/25 text-[8px] font-black tracking-tight shadow-sm flex-shrink-0">' + escapeHtml(mark) + '</span>';
+            }
+
             function suggestCategoryIconByName(name) {
                 var n = normKey(name);
                 var isMale = isActiveProfileMale();
@@ -1396,6 +1441,8 @@
                 filterEndDate: '',
                 selectedCategoryFilter: 'all',
                 menu3SubView: 'category',
+                selectedCardCategoryFilter: 'all',
+                menu4SubView: 'category',
                 selectedSaleCategoryFilter: 'all',
                 menu5SubView: 'category',
                 selectedCardId: 'card_nubank',
@@ -4290,68 +4337,6 @@
                 }).join('');
             }
 
-            // ==================== ARTE REALISTA EM MINIATURA DE CADA CARTÃO ====================
-            function getCardVisualMeta(cardName) {
-                var n = normKey(cardName);
-                if (n.indexOf('nubank') > -1) {
-                    return { c1: '#820ad1', c2: '#4c0677', border: '#c084fc', text: '#ffffff', tag: 'nu', chip: '#e9d5ff' };
-                }
-                if (n.indexOf('renner') > -1) {
-                    return { c1: '#1e1b18', c2: '#991b1b', border: '#f87171', text: '#ffffff', tag: 'RENNER', chip: '#fde68a' };
-                }
-                if (n.indexOf('inter') > -1) {
-                    return { c1: '#ff7a00', c2: '#c2410c', border: '#fdba74', text: '#ffffff', tag: 'inter', chip: '#fef3c7' };
-                }
-                if (n.indexOf('bmg') > -1) {
-                    return { c1: '#1e3a8a', c2: '#ea580c', border: '#fb923c', text: '#ffffff', tag: 'BMG', chip: '#fde68a' };
-                }
-                if (n.indexOf('itau') > -1) {
-                    return { c1: '#ec7000', c2: '#003399', border: '#fdba74', text: '#ffffff', tag: 'itaú', chip: '#fef08a' };
-                }
-                if (n.indexOf('santander') > -1) {
-                    return { c1: '#cc0000', c2: '#7f1d1d', border: '#fca5a5', text: '#ffffff', tag: 'SAN', chip: '#fde68a' };
-                }
-                if (n.indexOf('caixa') > -1) {
-                    return { c1: '#005ca9', c2: '#f39200', border: '#93c5fd', text: '#ffffff', tag: 'CAIXA', chip: '#fef08a' };
-                }
-                if (n.indexOf('brasil') > -1 || n === 'bb') {
-                    return { c1: '#facc15', c2: '#1d4ed8', border: '#fef08a', text: '#0f172a', tag: 'BB', chip: '#ffffff' };
-                }
-                if (n.indexOf('bradesco') > -1) {
-                    return { c1: '#cc092f', c2: '#881337', border: '#fda4af', text: '#ffffff', tag: 'BRAD', chip: '#fde68a' };
-                }
-                if (n.indexOf('c6') > -1) {
-                    return { c1: '#18181b', c2: '#3f3f46', border: '#a1a1aa', text: '#ffffff', tag: 'C6', chip: '#e4e4e7' };
-                }
-                if (n.indexOf('mercado') > -1) {
-                    return { c1: '#009ee3', c2: '#0369a1', border: '#7dd3fc', text: '#ffffff', tag: 'MP', chip: '#fef08a' };
-                }
-                if (n.indexOf('picpay') > -1) {
-                    return { c1: '#11c76f', c2: '#047857', border: '#6ee7b7', text: '#ffffff', tag: 'PicPay', chip: '#fef08a' };
-                }
-                var shortTag = String(cardName || 'CARD').trim().slice(0, 6).toUpperCase();
-                return { c1: '#0f766e', c2: '#064e3b', border: '#5eead4', text: '#ffffff', tag: shortTag, chip: '#fde68a' };
-            }
-
-            function getCardMiniSvg(cardName, sizeMode) {
-                var m = getCardVisualMeta(cardName);
-                var uid = 'cg_' + normKey(cardName) + '_' + Math.random().toString(36).slice(2, 6);
-                var w = sizeMode === 'lg' ? 54 : 38;
-                var h = sizeMode === 'lg' ? 34 : 24;
-                var fontSize = m.tag.length >= 6 ? 8.5 : (m.tag.length >= 4 ? 10 : 12);
-                return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 64 40" class="inline-block flex-shrink-0 rounded-md shadow-sm" xmlns="http://www.w3.org/2000/svg">'
-                    + '<defs><linearGradient id="' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%">'
-                    + '<stop offset="0%" stop-color="' + m.c1 + '"/><stop offset="100%" stop-color="' + m.c2 + '"/>'
-                    + '</linearGradient></defs>'
-                    + '<rect x="1" y="1" width="62" height="38" rx="6" fill="url(#' + uid + ')" stroke="' + m.border + '" stroke-width="1.5"/>'
-                    + '<rect x="7" y="10" width="11" height="8" rx="2" fill="' + m.chip + '" opacity="0.9"/>'
-                    + '<path d="M22 12 Q24 14 22 16 M25 10 Q28 14 25 18" stroke="' + m.text + '" stroke-width="1.2" fill="none" opacity="0.75" stroke-linecap="round"/>'
-                    + '<circle cx="50" cy="11" r="3.5" fill="#ef4444" opacity="0.85"/>'
-                    + '<circle cx="54" cy="11" r="3.5" fill="#f59e0b" opacity="0.85"/>'
-                    + '<text x="7" y="33" font-family="Inter, sans-serif" font-weight="900" font-size="' + fontSize + '" fill="' + m.text + '">' + escapeHtml(m.tag) + '</text>'
-                    + '</svg>';
-            }
-
             // ==================== MODAL DE DETALHES DA VENDA & DETALHES DO CARTÃO ====================
             function openSaleDetailsModal(saleId) {
                 var s = (state.profile.sales || []).find(function (x) { return x.id === saleId; });
@@ -4535,6 +4520,25 @@
 
                 var activeBadge = document.getElementById('activePeriodBadgeText');
                 if (activeBadge) activeBadge.textContent = filterLabel;
+
+                // Atualiza rótulo do botão Voltar conforme a profundidade da tela atual
+                var backBtnEl = document.getElementById('btnBackToVoiceHome');
+                var crumbEl = document.getElementById('dashboardBreadcrumbLabel');
+                if (backBtnEl) {
+                    if (state.activeMenu === '3' && state.selectedCategoryFilter !== 'all') {
+                        backBtnEl.innerHTML = '&larr; Voltar às Categorias';
+                    } else if (state.activeMenu === '4' && state.selectedCardCategoryFilter !== 'all') {
+                        backBtnEl.innerHTML = '&larr; Voltar às Categorias do Cartão';
+                    } else if (state.activeMenu === '5' && state.selectedSaleCategoryFilter !== 'all') {
+                        backBtnEl.innerHTML = '&larr; Voltar às Categorias de Vendas';
+                    } else {
+                        backBtnEl.innerHTML = '&larr; Voltar à Tela Inicial';
+                    }
+                }
+                if (crumbEl) {
+                    var menuTitles = { '1': 'Visão Geral', '2': 'Recebimentos', '3': 'Contas & Gastos', '4': 'Cartões de Crédito', '5': 'Vendas & Lucros', '6': 'Metas & Reserva', '7': 'Nuvem & Exportar', '8': 'Perfis & Permissões' };
+                    crumbEl.textContent = 'Painel • ' + (menuTitles[state.activeMenu] || 'Gestão');
+                }
 
                 var allCats = getAllCategoriesForActiveProfile();
                 var catOptionsHtml = function (selectedName) {
@@ -4978,15 +4982,14 @@
                         : '<span class="text-[10px] font-extrabold bg-amber-400/20 border border-amber-400/40 text-amber-300 px-2 py-0.5 rounded-full">A Pagar</span>';
                     gastosHtml += '<div class="bg-[#030806] border border-sky-400/35 rounded-2xl p-3 space-y-2 text-xs">'
                         + '<div class="flex items-center justify-between gap-2">'
-                        + '<div class="flex items-center gap-2.5 min-w-0 flex-1">'
-                        + getCardMiniSvg(cp.cardName, 'sm')
                         + '<div class="min-w-0 flex-1">'
                         + '<div class="flex flex-wrap items-center gap-1.5">'
+                        + getCardMiniBadgeHtml(cp.cardName)
                         + '<p class="font-bold text-sky-200 break-words">' + escapeHtml(cp.description) + ' - ' + formatBRL(cp.amount) + '</p>'
                         + stBadgeC
                         + '</div>'
                         + '<p class="text-[10px] text-sky-300 mt-0.5">Cartão: <strong>' + escapeHtml(cp.cardName) + '</strong> • ' + formatDateBR(cp.date) + '</p>'
-                        + '</div></div>'
+                        + '</div>'
                         + '<span class="text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 px-2 py-1 rounded-lg flex-shrink-0">Cartão</span>'
                         + '</div>'
                         + '<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10">'
@@ -4999,10 +5002,12 @@
 
                 document.getElementById('m3ExpensesList').innerHTML = gastosHtml || '<p class="text-xs text-slate-400 text-center py-3">Nenhuma conta encontrada neste filtro.</p>';
 
-                // Menu 4: Cartões de Crédito
+                // Menu 4: Cartões de Crédito (Abas com Miniatura Ilustrada + Visão Por Categoria dentro do Cartão + Lista Detalhada Isolada)
                 var activeCardObj = cardsList.find(function (c) { return c.id === state.selectedCardId; }) || cardsList[0];
                 var m4ActiveNameEl = document.getElementById('m4FormActiveCardName');
                 if (m4ActiveNameEl && activeCardObj) m4ActiveNameEl.textContent = activeCardObj.name;
+                var m4InvCardTitle = document.getElementById('m4InvoiceCardTitle');
+                if (m4InvCardTitle && activeCardObj) m4InvCardTitle.textContent = activeCardObj.name;
 
                 var m4Badge = document.getElementById('m4CardFilterBadge');
                 if (m4Badge) m4Badge.textContent = filterLabel;
@@ -5018,11 +5023,88 @@
                     tabsRow.innerHTML = cardsList.map(function (c) {
                         var isSelected = activeCardObj && c.id === activeCardObj.id;
                         return '<button type="button" draggable="true" data-select-card-tab="' + escapeHtml(c.id) + '" class="btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold cursor-grab active:cursor-grabbing flex items-center gap-2 '
-                            + (isSelected ? 'bg-sky-400 text-slate-950 shadow-md ring-2 ring-white/60' : 'bg-[#030806] border border-sky-400/35 text-sky-200 hover:bg-[#072336]') + '">'
-                            + getCardMiniSvg(c.name, 'sm')
+                            + (isSelected ? 'bg-sky-400 text-slate-950 shadow-md' : 'bg-[#030806] border border-sky-400/35 text-sky-200 hover:bg-[#072336]') + '">'
+                            + getCardMiniBadgeHtml(c.name)
                             + '<span>' + escapeHtml(c.name) + '</span>'
                             + '</button>';
                     }).join('');
+                }
+
+                // Todos os lançamentos exclusivos do cartão selecionado no período (nunca mistura cartões)
+                var cardAllPeriodEntries = (state.profile.cardPurchases || []).filter(function (cp) {
+                    if (activeCardObj && cp.cardId !== activeCardObj.id) return false;
+                    if (!matchesDateFilter(cp.date)) return false;
+                    return matchesMenuSearch([cp.description, cp.category, cp.cardName, cp.note, formatBRL(cp.amount), formatDateBR(cp.date)]);
+                });
+
+                var cardPersonalCents = 0;
+                var cardSalesCents = 0;
+                var cardCatMap = new Map();
+                cardAllPeriodEntries.forEach(function (cp) {
+                    var cAmt = toCents(cp.amount);
+                    if (cp.originType === 'sale_card') cardSalesCents += cAmt;
+                    else cardPersonalCents += cAmt;
+
+                    var catNm = cp.category || (cp.originType === 'sale_card' ? 'Vendas' : 'Cartão');
+                    var ck = normKey(catNm);
+                    if (!cardCatMap.has(ck)) {
+                        var metaC = getCategoryMetaByName(catNm);
+                        cardCatMap.set(ck, { name: catNm, icon: metaC.icon || suggestCategoryIconByName(catNm), count: 0, totalCents: 0 });
+                    }
+                    var gCat = cardCatMap.get(ck);
+                    gCat.count += 1;
+                    gCat.totalCents += cAmt;
+                });
+
+                var m4PersEl = document.getElementById('m4CardPersonalTotal');
+                if (m4PersEl) m4PersEl.textContent = formatBRL(fromCents(cardPersonalCents));
+                var m4SaleEl = document.getElementById('m4CardSalesTotal');
+                if (m4SaleEl) m4SaleEl.textContent = formatBRL(fromCents(cardSalesCents));
+                var m4TotEl = document.getElementById('m4FilteredInvoiceTotal');
+                if (m4TotEl) m4TotEl.textContent = formatBRL(fromCents(cardPersonalCents + cardSalesCents));
+
+                var btnSwCardCat = document.getElementById('btnSwitchCardViewCategory');
+                var btnSwCardList = document.getElementById('btnSwitchCardViewList');
+                var cardGridBox = document.getElementById('m4CardCategoryGridView');
+                var cardListBox = document.getElementById('m4CardDetailedListView');
+                var activeCardCatBar = document.getElementById('m4ActiveCardCatBar');
+
+                if (btnSwCardCat && btnSwCardList && cardGridBox && cardListBox) {
+                    var isCardCatMode = state.menu4SubView === 'category' && !state.menuSearchQuery;
+                    btnSwCardCat.className = isCardCatMode
+                        ? 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 text-center cursor-pointer'
+                        : 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer';
+                    btnSwCardList.className = !isCardCatMode
+                        ? 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 text-center cursor-pointer'
+                        : 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer';
+                    cardGridBox.classList.toggle('hidden', !isCardCatMode);
+                    cardListBox.classList.toggle('hidden', isCardCatMode);
+                }
+
+                var cardCatGridEl = document.getElementById('m4CardCategoryCardsGrid');
+                if (cardCatGridEl) {
+                    var cardCatArr = Array.from(cardCatMap.values());
+                    cardCatGridEl.innerHTML = cardCatArr.length === 0
+                        ? '<p class="col-span-full text-xs text-slate-400">Nenhuma dívida em ' + escapeHtml(activeCardObj ? activeCardObj.name : 'Cartão') + ' para ' + escapeHtml(filterLabel) + '.</p>'
+                        : cardCatArr.map(function (c) {
+                            return '<button type="button" data-open-card-cat="' + escapeHtml(c.name) + '" class="btn-press text-left p-2.5 rounded-2xl border border-sky-400/35 bg-[#030806] hover:bg-[#072336] space-y-1 cursor-pointer">'
+                                + '<div class="flex items-center justify-between gap-1">'
+                                + '<span class="text-base">' + c.icon + '</span>'
+                                + '<span class="text-[10px] font-bold text-slate-400">' + c.count + (c.count === 1 ? ' item' : ' itens') + '</span>'
+                                + '</div>'
+                                + '<p class="text-[11px] font-extrabold text-white leading-tight truncate">' + escapeHtml(c.name) + '</p>'
+                                + '<p class="text-xs font-extrabold text-sky-300">' + formatBRL(fromCents(c.totalCents)) + '</p>'
+                                + '</button>';
+                        }).join('');
+                }
+
+                if (activeCardCatBar) {
+                    if (state.selectedCardCategoryFilter !== 'all') {
+                        activeCardCatBar.classList.remove('hidden');
+                        document.getElementById('m4ActiveCardCatLabel').textContent = suggestCategoryIconByName(state.selectedCardCategoryFilter) + ' ' + state.selectedCardCategoryFilter;
+                    } else {
+                        activeCardCatBar.classList.add('hidden');
+                    }
                 }
 
                 document.querySelectorAll('.card-kind-filter-btn').forEach(function (btn) {
@@ -5032,17 +5114,15 @@
                         : 'card-kind-filter-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer';
                 });
 
-                var cps = (state.profile.cardPurchases || []).filter(function (cp) {
-                    if (activeCardObj && cp.cardId !== activeCardObj.id) return false;
-                    if (!matchesDateFilter(cp.date)) return false;
+                var cps = cardAllPeriodEntries.filter(function (cp) {
+                    if (state.selectedCardCategoryFilter !== 'all') {
+                        var cpCat = cp.category || (cp.originType === 'sale_card' ? 'Vendas' : 'Cartão');
+                        if (normKey(cpCat) !== normKey(state.selectedCardCategoryFilter)) return false;
+                    }
                     if (state.cardKindFilter === 'sale_card' && cp.originType !== 'sale_card') return false;
                     if (state.cardKindFilter === 'expense' && cp.originType === 'sale_card') return false;
-                    return matchesMenuSearch([cp.description, cp.category, cp.cardName, cp.note, formatBRL(cp.amount), formatDateBR(cp.date)]);
+                    return true;
                 });
-
-                var filteredInvTotal = fromCents(cps.reduce(function (acc, item) { return acc + toCents(item.amount); }, 0));
-                var m4TotEl = document.getElementById('m4FilteredInvoiceTotal');
-                if (m4TotEl) m4TotEl.textContent = formatBRL(filteredInvTotal);
 
                 document.getElementById('m4CardEntriesList').innerHTML = cps.length === 0
                     ? '<p class="text-xs text-slate-400 text-center py-3">Nenhum lançamento em ' + escapeHtml(activeCardObj ? activeCardObj.name : 'Cartão') + ' para ' + escapeHtml(filterLabel) + '.</p>'
@@ -5063,18 +5143,22 @@
                         return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs">'
                             + '<div class="flex items-start justify-between gap-2">'
                             + '<div class="min-w-0 flex-1">'
-                            + '<div class="flex flex-wrap items-center gap-1.5"><p class="font-bold text-white break-words">' + escapeHtml(cp.description) + '</p>' + kindBadge + stBadge4 + '</div>'
-                            + '<p class="text-[11px] text-sky-300 mt-0.5">Venc.: ' + formatDateBR(cp.date) + (cp.paidDate ? (' • OK em ' + formatDateBR(cp.paidDate)) : '') + '</p>'
+                            + '<div class="flex flex-wrap items-center gap-1.5">' + getCardMiniBadgeHtml(cp.cardName) + '<p class="font-bold text-white break-words">' + escapeHtml(cp.description) + '</p>' + kindBadge + stBadge4 + '</div>'
+                            + '<p class="text-[11px] text-sky-300 mt-0.5">Categoria: <strong>' + escapeHtml(cp.category || 'Cartão') + '</strong> • Venc.: ' + formatDateBR(cp.date) + (cp.paidDate ? (' • OK em ' + formatDateBR(cp.paidDate)) : '') + '</p>'
                             + noteCpHtml + '</div>'
                             + '<span class="font-extrabold ' + (isSaleCp ? 'text-amber-300' : 'text-sky-300') + ' flex-shrink-0">' + formatBRL(cp.amount) + '</span>'
                             + '</div>'
-                            + '<div class="flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-white/10">'
+                            + '<div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-white/10">'
+                            + '<select data-change-cp-cat="' + cp.id + '" class="bg-[#08140f] border border-sky-400/35 rounded-lg px-2 py-1 text-[10px] font-bold text-sky-300 max-w-[160px]">'
+                            + catOptionsHtml(cp.category || 'Cartão')
+                            + '</select>'
+                            + '<div class="flex flex-wrap items-center justify-end gap-1.5">'
                             + saleDetailBtn
                             + '<button type="button" data-toggle-cp-ok="' + cp.id + '" class="' + (isPaidC ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (isPaidC ? 'Estornar' : '✅ OK') + '</button>'
                             + '<button type="button" data-edit-cp="' + cp.id + '" title="Editar" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">✏️</button>'
                             + '<button type="button" data-move-cp="' + cp.id + '" title="Mover" class="bg-sky-950 hover:bg-sky-900 border border-sky-500/35 text-sky-200 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">🔀</button>'
                             + '<button type="button" data-del-cp="' + cp.id + '" title="Excluir" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button>'
-                            + '</div></div>';
+                            + '</div></div></div>';
                     }).join('');
 
                 // Menu 5: Vendas & Lucros
@@ -5328,6 +5412,8 @@
                 state.activeMenu = target;
                 state.menuSearchQuery = '';
                 state.showOnlyDuplicateExpenses = false;
+                state.selectedCardCategoryFilter = 'all';
+                state.menu4SubView = 'category';
                 var searchInp = document.getElementById('globalMenuSearchInput');
                 if (searchInp) searchInp.value = '';
                 var clearSearchBtn = document.getElementById('btnClearMenuSearch');
@@ -5462,6 +5548,24 @@
             });
 
             document.getElementById('btnBackToVoiceHome')?.addEventListener('click', function () {
+                if (state.activeMenu === '3' && state.selectedCategoryFilter !== 'all') {
+                    state.selectedCategoryFilter = 'all';
+                    state.menu3SubView = 'category';
+                    renderAll();
+                    return;
+                }
+                if (state.activeMenu === '4' && state.selectedCardCategoryFilter !== 'all') {
+                    state.selectedCardCategoryFilter = 'all';
+                    state.menu4SubView = 'category';
+                    renderAll();
+                    return;
+                }
+                if (state.activeMenu === '5' && state.selectedSaleCategoryFilter !== 'all') {
+                    state.selectedSaleCategoryFilter = 'all';
+                    state.menu5SubView = 'category';
+                    renderAll();
+                    return;
+                }
                 state.activeView = 'voice';
                 document.getElementById('screenDashboard').classList.add('hidden');
                 document.getElementById('screenVoice').classList.remove('hidden');
@@ -5691,7 +5795,7 @@
             document.getElementById('btnCustomizeSummaryHome')?.addEventListener('click', openCustomizeSummaryModal);
             document.getElementById('btnCustomizeSummaryM1')?.addEventListener('click', openCustomizeSummaryModal);
 
-            // Alternadores de Submenu no Menu 3 (Contas) e Menu 5 (Vendas)
+            // Alternadores de Submenu no Menu 3 (Contas), Menu 4 (Cartões) e Menu 5 (Vendas)
             document.getElementById('btnSwitchViewCategory').addEventListener('click', function () {
                 state.menu3SubView = 'category'; state.selectedCategoryFilter = 'all'; renderAll();
             });
@@ -5700,6 +5804,16 @@
             });
             document.getElementById('btnBackToCategoriesGrid').addEventListener('click', function () {
                 state.menu3SubView = 'category'; state.selectedCategoryFilter = 'all'; renderAll();
+            });
+
+            document.getElementById('btnSwitchCardViewCategory')?.addEventListener('click', function () {
+                state.menu4SubView = 'category'; state.selectedCardCategoryFilter = 'all'; renderAll();
+            });
+            document.getElementById('btnSwitchCardViewList')?.addEventListener('click', function () {
+                state.menu4SubView = 'list'; state.selectedCardCategoryFilter = 'all'; renderAll();
+            });
+            document.getElementById('btnBackToCardCategoriesGrid')?.addEventListener('click', function () {
+                state.menu4SubView = 'category'; state.selectedCardCategoryFilter = 'all'; renderAll();
             });
 
             document.getElementById('btnSwitchSaleViewCat').addEventListener('click', function () {
@@ -6296,6 +6410,14 @@
                     return;
                 }
 
+                var cardCatDetailBtn = el.closest ? el.closest('[data-open-card-cat]') : null;
+                if (cardCatDetailBtn) {
+                    state.selectedCardCategoryFilter = cardCatDetailBtn.getAttribute('data-open-card-cat');
+                    state.menu4SubView = 'list';
+                    renderAll();
+                    return;
+                }
+
                 var saleCatDetailBtn = el.closest ? el.closest('[data-open-sale-cat]') : null;
                 if (saleCatDetailBtn) {
                     state.selectedSaleCategoryFilter = saleCatDetailBtn.getAttribute('data-open-sale-cat');
@@ -6307,6 +6429,8 @@
                 var cardTabBtn = el.closest ? el.closest('[data-select-card-tab]') : null;
                 if (cardTabBtn) {
                     state.selectedCardId = cardTabBtn.getAttribute('data-select-card-tab');
+                    state.selectedCardCategoryFilter = 'all';
+                    state.menu4SubView = 'category';
                     renderAll();
                     return;
                 }
@@ -6411,7 +6535,6 @@
 
                                 if (!hasCardInstEd) {
                                     var firstStatus = document.getElementById('edSaleStatus').value;
-                                    // Remove parcelas irmãs antigas desta venda à vista/parcelada antes de recriar a série exata (1/N ... N/N)
                                     var groupKey = sEdit.saleGroupId || sEdit.id;
                                     state.profile.sales = (state.profile.sales || []).filter(function (item) {
                                         if (item.id === sEdit.id) return false;
@@ -6464,7 +6587,6 @@
                                     sEdit.price = totalNewCard;
                                     sEdit.note = newNote;
 
-                                    // Preserva status pago das parcelas existentes e reconstrói 1/N ... N/N no cartão
                                     var oldPaidMap = {};
                                     (state.profile.cardPurchases || []).forEach(function (cp) {
                                         if (cp.saleId === sEdit.id && cp.installmentIndex) {
