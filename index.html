@@ -245,7 +245,10 @@
                 <div id="homePeriodFilterBox" class="hidden bg-[#030806] border border-emerald-500/30 rounded-2xl p-2.5 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-bold text-emerald-300 uppercase">Filtrar Mês ou Período:</span>
-                        <input type="month" id="homeCycleMonthInput" class="bg-[#08140f] border border-emerald-500/40 rounded-lg px-2 py-1 text-[11px] font-bold text-white">
+                        <div class="flex items-center gap-1.5">
+                            <input type="month" id="homeCycleMonthInput" class="bg-[#08140f] border border-emerald-500/40 rounded-lg px-2 py-1 text-[11px] font-bold text-white">
+                            <button type="button" id="btnCloseHomePeriodFilter" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">✕ Fechar</button>
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                         <div>
@@ -345,6 +348,12 @@
 
         <!-- ==================== TELA 3: PAINEL DE GESTÃO COMPLETO (MENUS 1 A 8) ==================== -->
         <main id="screenDashboard" class="hidden flex-1 max-w-4xl w-full mx-auto px-3.5 py-4 space-y-3.5 pb-32">
+            <!-- Barra de Retorno Rápido para a Tela Inicial -->
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" id="btnBackToVoiceHome" class="btn-press bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/45 text-emerald-300 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">&larr; Voltar à Tela Inicial</button>
+                <span class="text-[11px] font-semibold text-slate-400">Painel de Gestão</span>
+            </div>
+
             <!-- Barra de Navegação dos Menus (1 a 8) -->
             <div id="dashboardMenuTabsRow" class="flex flex-wrap items-center gap-1.5 pb-1">
                 <button type="button" data-menu="1" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
@@ -577,14 +586,18 @@
                                 </div>
                             </div>
 
-                            <!-- Sub-bloco quando Venda é Dinheiro / Pix -->
-                            <div id="recSaleMoneySubBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <!-- Sub-bloco quando Venda é Dinheiro / Pix (À Vista ou Parcelado) -->
+                            <div id="recSaleMoneySubBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <div>
-                                    <label class="block text-[10px] font-bold text-amber-200 mb-0.5">Valor da Venda à Vista (R$)</label>
+                                    <label class="block text-[10px] font-bold text-amber-200 mb-0.5">Valor da Parcela / Venda (R$)</label>
                                     <input type="number" step="0.01" id="recSaleCashValueInput" placeholder="0,00" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-xs text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-bold text-amber-200 mb-0.5">Data do Recebimento</label>
+                                    <label class="block text-[10px] font-bold text-amber-200 mb-0.5">Quantas Parcelas (Vezes)</label>
+                                    <input type="number" min="1" max="48" id="recSaleCashInstallmentsInput" value="1" placeholder="1 = à vista, 2 = 2x..." class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-xs text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-amber-200 mb-0.5">Data (1ª Parcela)</label>
                                     <input type="date" id="recSaleCashDateInput" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-xs text-white">
                                 </div>
                             </div>
@@ -886,18 +899,22 @@
                             <datalist id="saleCatSuggestions"></datalist>
                             <input type="number" step="0.01" id="saleCostInput" placeholder="Custo (R$)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
                             <select id="saleIsCardSelect" class="sm:col-span-2 bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-xs font-bold text-white">
-                                <option value="money">💵 Dinheiro / Pix (À Vista)</option>
+                                <option value="money">💵 Dinheiro / Pix (À Vista ou Parcelado)</option>
                                 <option value="card">💳 Foi no Cartão (Entrada + Parcelas Mensais)</option>
                             </select>
                         </div>
 
-                        <div id="saleMoneyDirectBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div id="saleMoneyDirectBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <div>
-                                <label class="block text-[10px] font-bold text-slate-300 mb-1">Valor da Venda (R$)</label>
+                                <label class="block text-[10px] font-bold text-slate-300 mb-1">Valor da Parcela / Venda (R$)</label>
                                 <input type="number" step="0.01" id="salePriceInput" placeholder="0,00" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-slate-300 mb-1">Data da Venda</label>
+                                <label class="block text-[10px] font-bold text-slate-300 mb-1">Quantas Parcelas (Vezes)</label>
+                                <input type="number" min="1" max="48" id="saleMoneyInstallmentsInput" value="1" placeholder="1 = à vista, 2 = 2x..." class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-300 mb-1">Data (1ª Parcela)</label>
                                 <input type="date" id="saleMoneyDateInput" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
                             </div>
                         </div>
@@ -1097,9 +1114,9 @@
     <!-- ==================== MODAL UNIVERSAL ==================== -->
     <div id="universalModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-md bg-[#08140f] border border-emerald-500/45 rounded-3xl p-4 space-y-3 shadow-2xl max-h-[88dvh] overflow-y-auto custom-scroll">
-            <div class="flex items-center justify-between border-b border-white/10 pb-2">
-                <h3 id="universalModalTitle" class="text-sm font-extrabold text-white">Configuração</h3>
-                <button type="button" id="btnCloseModal" class="text-slate-400 hover:text-white text-lg font-bold px-2 cursor-pointer">×</button>
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <h3 id="universalModalTitle" class="text-sm font-extrabold text-white truncate">Configuração</h3>
+                <button type="button" id="btnCloseModal" class="btn-press bg-slate-900 hover:bg-rose-950 border border-white/15 text-slate-200 hover:text-rose-200 text-xs font-extrabold px-2.5 py-1 rounded-xl cursor-pointer flex-shrink-0">&larr; Voltar / Fechar ✕</button>
             </div>
             <div id="universalModalBody" class="space-y-3 text-xs"></div>
         </div>
@@ -1191,7 +1208,7 @@
                 if (n.indexOf('perfum') > -1 || n.indexOf('cosmet') > -1 || n.indexOf('hidrat') > -1 || n.indexOf('maquiag') > -1) return isMale ? '🧴' : '💄';
                 if (n.indexOf('roup') > -1 || n.indexOf('moda') > -1 || n.indexOf('calcad') > -1 || n.indexOf('tenis') > -1 || n.indexOf('camis') > -1 || n.indexOf('vestid') > -1 || n.indexOf('bolsa') > -1) return isMale ? '👔' : '👗';
                 if (n.indexOf('relog') > -1 || n.indexOf('acessor') > -1 || n.indexOf('joia') > -1 || n.indexOf('ocul') > -1) return '⌚';
-                if (n.indexOf('servic') > -1 || n.indexOf('manut') > -1 || n.indexOf('consert') > -1 || n.indexOf('instalac') > -1) return '🛠️';
+                if (n.indexOf('servic') > -1 || n.indexOf('manut') > -1 || n.indexOf('consert') > -1 || n.indexOf('instalac') > -1 || n.indexOf('ferrament') > -1 || n.indexOf('oficin') > -1) return '🛠️';
                 if (n.indexOf('farmac') > -1 || n.indexOf('saud') > -1 || n.indexOf('medic') > -1 || n.indexOf('remed') > -1) return '💊';
                 if (n.indexOf('coleg') > -1 || n.indexOf('escol') > -1 || n.indexOf('estud') > -1 || n.indexOf('curs') > -1 || n.indexOf('facul') > -1 || n.indexOf('educ') > -1) return '🎓';
                 if (n.indexOf('combust') > -1 || n.indexOf('gasol') > -1 || n.indexOf('transp') > -1 || n.indexOf('carr') > -1 || n.indexOf('uber') > -1) return '⛽';
@@ -1200,7 +1217,7 @@
                 if (n.indexOf('pet') > -1 || n.indexOf('cachorr') > -1 || n.indexOf('gat') > -1 || n.indexOf('vet') > -1) return '🐾';
                 if (n.indexOf('viag') > -1 || n.indexOf('passe') > -1 || n.indexOf('laz') > -1 || n.indexOf('feria') > -1) return '✈️';
                 if (n.indexOf('beleza') > -1 || n.indexOf('higien') > -1 || n.indexOf('barbear') > -1 || n.indexOf('cabel') > -1 || n.indexOf('salao') > -1 || n.indexOf('pessoal') > -1) return isMale ? '💈' : '💄';
-                if (n.indexOf('academ') > -1 || n.indexOf('esport') > -1 || n.indexOf('futebol') > -1) return '⚽';
+                if (n.indexOf('academ') > -1 || n.indexOf('esport') > -1 || n.indexOf('futebol') > -1 || n.indexOf('treino') > -1) return '⚽';
                 if (n.indexOf('cart') > -1) return '💳';
                 return '📁';
             }
@@ -1217,7 +1234,7 @@
                 { id: 'farmacia', name: 'Farmácia', icon: '💊', keywords: ['farmacia', 'drogaria', 'remedio', 'medicamento', 'saude', 'medico', 'consulta', 'exame', 'pitavastatina', 'diartacom'] },
                 { id: 'educacao', name: 'Educação / Estudo', icon: '🎓', keywords: ['colegio', 'escola', 'faculdade', 'curso', 'estudo', 'livro', 'mensalidade', 'material'] },
                 { id: 'transporte', name: 'Transporte / Combustível', icon: '⛽', keywords: ['combustivel', 'gasolina', 'etanol', 'posto', 'uber', '99', 'transporte', 'onibus', 'estacionamento', 'oficina'] },
-                { id: 'cartao', name: 'Cartão', icon: '💳', keywords: ['cartao', 'credito', 'fatura', 'nubank', 'itau', 'renner', 'inter'] },
+                { id: 'cartao', name: 'Cartão', icon: '💳', keywords: ['cartao', 'credito', 'fatura', 'nubank', 'itau', 'renner', 'inter', 'bmg'] },
                 { id: 'lazer', name: 'Lazer & Compras Pessoais', icon: '🛍️', keywords: ['lazer', 'shopping', 'roupa', 'cinema', 'viagem', 'netflix', 'presente', 'calcado'] },
                 { id: 'outros', name: 'Outros', icon: '📦', keywords: ['outros', 'geral', 'diversos'] }
             ];
@@ -1484,7 +1501,6 @@
                             return;
                         }
                     }
-                    // No Painel, posiciona no canto inferior direito sem cobrir nenhum conteúdo
                     box.style.left = 'auto';
                     box.style.top = 'auto';
                     box.style.right = '12px';
@@ -1568,7 +1584,7 @@
                 companion.soloPlayInterval = setInterval(performSoloTurn, 5800);
             }
 
-            // ==================== CONTROLE DE ATIVIDADE DO USUÁRIO (MASCOTE CALMO) ====================
+            // ==================== CONTROLE DE ATIVIDADE DO USUÁRIO ====================
             function registerUserInteraction() {
                 companion.lastUserInteractionAt = Date.now();
                 companion.neglectPromptSent = false;
@@ -1665,13 +1681,9 @@
                 if (!n) return getCategoryMetaByName('Outros');
                 var exact = cats.find(function (c) { return normKey(c.name) === n; });
                 if (exact) return exact;
-                var byKw = cats.find(function (c) {
-                    return Array.isArray(c.keywords) && c.keywords.some(function (k) { return n.indexOf(normKey(k)) > -1; });
-                });
-                if (byKw) return byKw;
                 var cleanTitle = String(rawText).trim();
                 cleanTitle = cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
-                var created = { id: 'cat_' + Date.now(), name: cleanTitle, icon: suggestCategoryIconByName(cleanTitle), keywords: [n] };
+                var created = { id: 'cat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: cleanTitle, icon: suggestCategoryIconByName(cleanTitle), keywords: [n] };
                 cats.push(created);
                 return created;
             }
@@ -2548,7 +2560,6 @@
             function normalizeInstallmentsOnExistingItems(profObj) {
                 if (!profObj) return false;
                 var changed = false;
-                // Normaliza contas já cadastradas com fração de parcela (ex: "Perfume Sandra/Rita 1/2")
                 (profObj.expenses || []).forEach(function (e) {
                     var m = String(e.description || '').match(/(?:\((\d+)\/(\d+)\)|\b(\d+)\/(\d+)\b)/);
                     if (m) {
@@ -2560,7 +2571,6 @@
                                 e.installmentIndex = idx;
                                 changed = true;
                             }
-                            // Garante que as parcelas restantes (ex: 2/2) existam nos meses seguintes se ainda não foram geradas
                             var baseTitle = String(e.description || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
                             for (var nextIdx = idx + 1; nextIdx <= total; nextIdx++) {
                                 var offsetMonths = nextIdx - idx;
@@ -2591,7 +2601,6 @@
                         }
                     }
                 });
-                // Normaliza recebimentos já cadastrados com fração de parcela (ex: "Kaiky (1/2)")
                 (profObj.receipts || []).forEach(function (r) {
                     var mR = String(r.description || '').match(/(?:\((\d+)\/(\d+)\)|\b(\d+)\/(\d+)\b)/);
                     if (mR) {
@@ -2637,7 +2646,6 @@
                 if (!profObj || normKey(userName) !== 'joabe') return false;
                 var changed = false;
 
-                // Recupera e mescla todos os recebimentos (Salário, Sodexo, etc.) e contas/despesas encontrados em backups locais sem apagar nada
                 if (!Array.isArray(profObj.receipts)) profObj.receipts = [];
                 if (!Array.isArray(profObj.expenses)) profObj.expenses = [];
                 try {
@@ -2683,7 +2691,6 @@
                     profObj.expenses = mergedExps;
                 } catch (e) {}
 
-                // Garante também a venda do Josafá no cartão Renner (R$ 1.000,00 de entrada + parcelas a partir de 10/01/2027)
                 if (!Array.isArray(profObj.sales)) profObj.sales = [];
                 if (!Array.isArray(profObj.cardPurchases)) profObj.cardPurchases = [];
 
@@ -2770,7 +2777,6 @@
                         });
                     }
 
-                    // Move qualquer parcela/venda do Josafá no Renner de Dez/2026 para o próximo ciclo em 10/01/2027
                     var josafaSalesIds = (profObj.sales || []).filter(function (s) {
                         return normKey((s.client || '') + ' ' + (s.product || '')).indexOf('josafa') > -1;
                     }).map(function (s) { return s.id; });
@@ -2802,7 +2808,6 @@
                     changed = true;
                 }
 
-                // Aplica Salário (R$ 3.300,00), Sodexo (R$ 777,00) e as 27 contas da planilha de Dez/2026
                 if (!profObj.dec2026SheetImported) {
                     var hasSal = (profObj.receipts || []).some(function (r) {
                         return r.id === 'rec_salario_2026_12' || (normKey(r.source).indexOf('salari') > -1 && String(r.date || '').indexOf('2026-12') === 0 && Math.abs(parseMoney(r.amount) - 3300) < 0.01);
@@ -2951,7 +2956,6 @@
                             base.cards = getEmptyProfile().cards;
                         }
                     }
-                    // Mescla também recebimentos e despesas da chave de backup caso existam
                     var rawBkp = localStorage.getItem(key + '_backup');
                     if (rawBkp) {
                         var parsedBkp = JSON.parse(rawBkp);
@@ -3187,7 +3191,6 @@
                     profObj.expenses = remainingExpenses;
                 }
 
-                // Corrige também lançamentos já existentes em cardPurchases do cartão BMG (ex: Compras Dezembro2026 R$ 592,91) que estavam em Alimentação / Mercado
                 profObj.cardPurchases.forEach(function (cp) {
                     var cNameNorm = normKey(cp.cardName || '');
                     var descCpNorm = normKey(cp.description || '');
@@ -3460,6 +3463,8 @@
                         source: src,
                         date: pDate,
                         note: d.note || '',
+                        installments: qty,
+                        installmentIndex: idx + 1,
                         recurring: false
                     });
                 }
@@ -3489,30 +3494,37 @@
                 var todayIso = new Date().toISOString().slice(0, 10);
 
                 if (!isCard) {
-                    var cashPrice = parseMoney(d.price);
+                    var cashInstAmt = parseMoney(d.price);
+                    var cashQty = Math.max(1, parseInt(d.installmentsCount, 10) || 1);
                     var saleDt = d.date || todayIso;
-                    targetProf.sales.unshift({
-                        id: 'sale_' + Date.now(),
-                        product: prod,
-                        client: client,
-                        category: saleCat,
-                        cost: cost,
-                        price: cashPrice,
-                        isCard: false,
-                        downPayment: cashPrice,
-                        downPaymentDate: saleDt,
-                        downPaymentStatus: 'received',
-                        installmentValue: 0,
-                        installmentsCount: 1,
-                        firstInstallmentDate: saleDt,
-                        note: d.note || '',
-                        date: saleDt
-                    });
+                    for (var sIdx = 0; sIdx < cashQty; sIdx++) {
+                        var pSaleDt = addMonthsIso(saleDt, sIdx);
+                        var lblProd = cashQty > 1 ? (prod + ' (' + (sIdx + 1) + '/' + cashQty + ')') : prod;
+                        targetProf.sales.unshift({
+                            id: 'sale_' + Date.now() + '_' + sIdx,
+                            product: lblProd,
+                            client: client,
+                            category: saleCat,
+                            cost: sIdx === 0 ? cost : 0,
+                            price: cashInstAmt,
+                            isCard: false,
+                            downPayment: cashInstAmt,
+                            downPaymentDate: pSaleDt,
+                            downPaymentStatus: sIdx === 0 ? 'received' : 'pending',
+                            installmentValue: cashInstAmt,
+                            installmentsCount: cashQty,
+                            installmentIndex: sIdx + 1,
+                            firstInstallmentDate: saleDt,
+                            note: d.note || '',
+                            date: pSaleDt
+                        });
+                    }
                     writeProfileToLocalAndCloud(targetName, targetProf);
                     if (isCurrentLoaded) renderAll();
                     setMascotEmotion('party', 'Venda registrada!', 5000);
                     voiceFlow = { active: false, type: '', step: '', data: {} };
-                    speakReply('Venda de "' + prod + '"' + (client ? (' para ' + client) : '') + ' (' + formatBRL(cashPrice) + ') registrada em ' + saleCat + '!', false);
+                    var cashQtyTxt = cashQty > 1 ? (' em ' + cashQty + 'x de ' + formatBRL(cashInstAmt)) : (' (' + formatBRL(cashInstAmt) + ')');
+                    speakReply('Venda de "' + prod + '"' + (client ? (' para ' + client) : '') + cashQtyTxt + ' registrada em ' + saleCat + '!', false);
                     return;
                 }
 
@@ -3552,8 +3564,6 @@
                     date: firstInstDate
                 });
 
-                // A entrada NÃO cria item duplicado no Menu 4 — fica registrada dentro da venda!
-                // Somente as parcelas futuras (1/N ... N/N) entram mês a mês no cartão para dar OK.
                 var startOffset = isCardCycleClosedForYm(targetProf, cardObj.id, String(firstInstDate || '').slice(0, 7)) ? 1 : 0;
                 for (var idx = 0; idx < instCount; idx++) {
                     var pDate = addMonthsIso(firstInstDate, idx + startOffset);
@@ -3586,9 +3596,43 @@
 
             function buildHelpfulFallback() {
                 return {
-                    text: 'Não entendi certinho. Escolha uma opção ou diga o que precisa:',
+                    text: 'Posso cadastrar contas, recebimentos, vendas, abrir qualquer menu ou conversar sobre qualquer assunto. Como posso ajudar?',
                     buttons: ['Cadastrar nova conta', 'Cadastrar recebimento', 'Cadastrar nova venda', 'Qual meu saldo?']
                 };
+            }
+
+            async function askMascotOpenWorld(userQuestion) {
+                var who = companion.mode === 'biel' ? 'biel' : 'millynha';
+                var personaRole = who === 'biel'
+                    ? 'Você é o Biel, assistente masculino jovem, simpático, inteligente e objetivo do app Zyon Finance.'
+                    : 'Você é a Millynha, assistente feminina simpática, acolhedora, inteligente e objetiva do app Zyon Finance.';
+                var sysPrompt = personaRole + ' Você faz tudo pelo usuário dentro do projeto financeiro e também responde sobre qualquer tema do mundo (ciência, história, curiosidades, dicas práticas, matemática, cultura) de forma humana, interativa, leve e sem ser chato ou prolixo (2 a 3 frases curtas).';
+
+                try {
+                    var rawKey = (geminiNeuralApiKey || '').trim();
+                    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent'
+                        + (rawKey ? ('?key=' + encodeURIComponent(rawKey)) : '');
+                    var resp = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userQuestion }] }],
+                            systemInstruction: { parts: [{ text: sysPrompt }] }
+                        })
+                    });
+                    if (resp.ok) {
+                        var data = await resp.json();
+                        var replyTxt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+                        if (replyTxt && replyTxt.trim()) {
+                            setMascotEmotion('happy', 'Conversando!', 4000);
+                            speakReply(replyTxt.trim(), false, who);
+                            return;
+                        }
+                    }
+                } catch (e) {}
+
+                var helpObj = buildHelpfulFallback();
+                speakReply(helpObj.text, false, who, helpObj.buttons);
             }
 
             function handlePrompt(raw) {
@@ -3597,7 +3641,6 @@
                 if (!q) return;
                 var nk = normKey(q);
                 var uName = (getEffectiveUser() && getEffectiveUser().name) || 'amigo';
-                var isFem = companion.mode !== 'biel';
 
                 if (nk === 'parar' || nk === 'pare' || nk.indexOf('ok_obrigad') > -1) { stopAllSpeech(); return; }
 
@@ -3684,7 +3727,7 @@
                     }
                 }
 
-                // FLUXO GUIADO: NOVO RECEBIMENTO (SE FOR VENDA, ABRE FLUXO DE VENDA)
+                // FLUXO GUIADO: NOVO RECEBIMENTO
                 if (voiceFlow.active && voiceFlow.type === 'receipt') {
                     var rd = voiceFlow.data;
                     if (voiceFlow.step === 'ask_source') {
@@ -3737,7 +3780,7 @@
                         sd.isCard = isCardSale;
                         if (!isCardSale) {
                             voiceFlow.step = 'ask_cash_price'; voiceSessionActive = true; activateEarWaves(8500);
-                            speakReply('Qual o valor da venda à vista?', true);
+                            speakReply('Qual o valor da venda ou parcela?', true);
                             return;
                         }
                         voiceFlow.step = 'ask_sale_card_name'; voiceSessionActive = true; activateEarWaves(9000);
@@ -3749,6 +3792,12 @@
                         var cPrice = extractAmount(q);
                         if (cPrice <= 0) { speakReply('Repita o valor da venda em reais.', true); return; }
                         sd.price = cPrice;
+                        voiceFlow.step = 'ask_cash_qty'; voiceSessionActive = true; activateEarWaves(8500);
+                        speakReply('É à vista (1x) ou parcelado em quantas vezes?', true, null, ['1x (À Vista)', '2 vezes', '3 vezes', '4 vezes']); return;
+                    }
+                    if (voiceFlow.step === 'ask_cash_qty') {
+                        var cQtyM = String(q).match(/(\d+)/);
+                        sd.installmentsCount = cQtyM ? Math.max(1, parseInt(cQtyM[1], 10)) : 1;
                         registerDetailedSale(sd); return;
                     }
                     if (voiceFlow.step === 'ask_sale_card_name') {
@@ -3799,6 +3848,38 @@
                     }
                 }
 
+                // Comandos Diretos de Controle Total pelo Mascote
+                if (nk.indexOf('abrir_visao') > -1 || nk.indexOf('menu_1') > -1) { switchToMenu('1'); speakReply('Visão Geral aberta!', false); return; }
+                if (nk.indexOf('abrir_recebiment') > -1 || nk.indexOf('menu_2') > -1) { switchToMenu('2'); speakReply('Menu de Recebimentos aberto!', false); return; }
+                if (nk.indexOf('abrir_conta') > -1 || nk.indexOf('menu_3') > -1) { switchToMenu('3'); speakReply('Menu de Contas e Gastos aberto!', false); return; }
+                if (nk.indexOf('abrir_cartao') > -1 || nk.indexOf('abrir_cartoes') > -1 || nk.indexOf('menu_4') > -1) { switchToMenu('4'); speakReply('Menu de Cartões aberto!', false); return; }
+                if (nk.indexOf('abrir_venda') > -1 || nk.indexOf('menu_5') > -1) { switchToMenu('5'); speakReply('Menu de Vendas aberto!', false); return; }
+                if (nk.indexOf('abrir_meta') > -1 || nk.indexOf('menu_6') > -1) { switchToMenu('6'); speakReply('Menu de Metas e Reserva aberto!', false); return; }
+
+                if (nk.indexOf('criar_categoria') > -1 || nk.indexOf('nova_categoria') > -1) {
+                    var catRaw = q.replace(/^(?:criar|nova|adicionar)\s+categoria\s+(?:de\s+)?/i, '').trim();
+                    if (catRaw.length >= 2) {
+                        var newC = resolveOrCreateCategory(catRaw);
+                        saveProfile(); renderAll();
+                        speakReply('Pronto! Criei a categoria ' + newC.icon + ' ' + newC.name + ' para você.', false);
+                        return;
+                    }
+                }
+
+                if (nk.indexOf('pagar_conta') > -1 || nk.indexOf('dar_baixa') > -1) {
+                    var billTarget = q.replace(/^(?:pagar\s+conta|dar\s+baixa\s+em|pagar)\s+/i, '').trim();
+                    var foundExp = (state.profile.expenses || []).find(function (ex) {
+                        return ex.status !== 'paid' && normKey(ex.description).indexOf(normKey(billTarget)) > -1;
+                    });
+                    if (foundExp) {
+                        foundExp.status = 'paid';
+                        saveProfile(); renderAll();
+                        setMascotEmotion('party', 'Conta paga!', 4000);
+                        speakReply('Feito! Marquei "' + foundExp.description + '" (' + formatBRL(foundExp.amount) + ') como Pago.', false);
+                        return;
+                    }
+                }
+
                 var mentionedUser = detectTargetUserInSpeech(q);
 
                 // Nova Conta
@@ -3839,8 +3920,8 @@
                     return;
                 }
 
-                var helpObj = buildHelpfulFallback();
-                speakReply(helpObj.text, false, null, helpObj.buttons);
+                // Conversa Geral sobre Qualquer Tema do Mundo
+                askMascotOpenWorld(q);
             }
 
             // ==================== CÁLCULO FINANCEIRO EXATO ATÉ NOS CENTAVOS ====================
@@ -3861,7 +3942,6 @@
                 var cardPurchasesList = p.cardPurchases || [];
                 var salesList = p.sales || [];
 
-                // Ignora lançamentos legados duplicados de entrada (rec_ent_) caso a venda já exista em p.sales
                 var hasSalesRecords = salesList.length > 0;
                 (p.receipts || []).forEach(function (r) {
                     if (hasSalesRecords && String(r.id || '').indexOf('rec_ent_') === 0) return;
@@ -4511,7 +4591,6 @@
                 var sharedSourcesHtml = buildIncomeSourceCardsHtml();
                 var prefs = state.summaryPrefs || DEFAULT_SUMMARY_PREFS;
 
-                // Soma exata dos Blocos 2 e 3 para alimentar o Bloco 1 (Entradas, Gastos e Positivo/Negativo)
                 var block2EntradasCents = toCents(t.sumSalario) + toCents(t.sumSodexo)
                     + (t.customIncomeSources || []).reduce(function (s, x) { return s + toCents(x.amount); }, 0);
                 var block2GastosCents = (state.profile.expenses || []).filter(function (e) { return matchesDateFilter(e.date) && e.method !== 'sales'; }).reduce(function (s, x) { return s + toCents(x.amount); }, 0)
@@ -4567,7 +4646,7 @@
                 document.getElementById('homeWidgetCardsOnly').classList.toggle('hidden', !prefs.homeCardsOnly);
                 document.getElementById('homeCardsOnlyVal').textContent = formatBRL(t.cardInvoice);
 
-                // Menu 1: Visão Geral (Bloco 1 soma Blocos 2 e 3 | Bloco 2: Salário, Sodexo, Contas, Sobrou do Salário | Bloco 3: Vendas)
+                // Menu 1: Visão Geral
                 var m1TotBlk = document.getElementById('m1BlockTotalGeral');
                 if (m1TotBlk) m1TotBlk.classList.toggle('hidden', !prefs.m1TotalGeral);
                 var m1VenBlk = document.getElementById('m1BlockVendas');
@@ -4605,7 +4684,6 @@
                     ? 'text-xs sm:text-sm font-extrabold text-rose-400 truncate mt-0.5'
                     : 'text-xs sm:text-sm font-extrabold text-emerald-400 truncate mt-0.5';
 
-                // Dicas de Economia & Regra 50-30-20 no Menu 1 e Menu 6
                 var tipsHtml = buildEconomyTipsHtml(t);
                 var m1Tips = document.getElementById('m1EconomyTipsContent');
                 if (m1Tips) m1Tips.innerHTML = tipsHtml;
@@ -4857,7 +4935,7 @@
 
                 document.getElementById('m3ExpensesList').innerHTML = gastosHtml || '<p class="text-xs text-slate-400 text-center py-3">Nenhuma conta encontrada neste filtro.</p>';
 
-                // Menu 4: Cartões de Crédito (Abas Arrastáveis + Filtro por Mês/Período + Todos/Vendas/Gastos Pessoais)
+                // Menu 4: Cartões de Crédito
                 var activeCardObj = cardsList.find(function (c) { return c.id === state.selectedCardId; }) || cardsList[0];
                 var m4ActiveNameEl = document.getElementById('m4FormActiveCardName');
                 if (m4ActiveNameEl && activeCardObj) m4ActiveNameEl.textContent = activeCardObj.name;
@@ -4934,7 +5012,7 @@
                             + '</div></div>';
                     }).join('');
 
-                // Menu 5: Vendas & Lucros (Visão por Categoria de Produto + Lista Detalhada)
+                // Menu 5: Vendas & Lucros
                 document.getElementById('m5SalesReceived').textContent = formatBRL(t.salesTotalReceived);
                 document.getElementById('m5SalesSpent').textContent = formatBRL(t.totalOpenBills);
                 var m5SalesPendEl = document.getElementById('m5SalesPending');
@@ -5024,9 +5102,12 @@
                         var profit = fromCents(toCents(s.price) - toCents(s.cost));
                         var catDisplay = classifySaleCategoryByProduct(s.product, s.category);
                         var catBadge = '<span class="text-[10px] font-bold bg-amber-400/15 border border-amber-400/35 text-amber-200 px-2 py-0.5 rounded-full">' + suggestCategoryIconByName(catDisplay) + ' ' + escapeHtml(catDisplay) + '</span>';
+                        var instCashBadge = (!hasCardInst && s.installmentsCount && s.installmentsCount > 1)
+                            ? '<span class="text-[10px] font-bold bg-purple-500/20 border border-purple-400/40 text-purple-200 px-2 py-0.5 rounded-full">Parcela ' + (s.installmentIndex || 1) + '/' + s.installmentsCount + '</span>'
+                            : '';
                         var extraCardHtml = hasCardInst
                             ? '<p class="text-[11px] text-sky-300 mt-0.5">💳 Cartão: <strong>' + escapeHtml(s.cardName) + '</strong> • Entrada: ' + formatBRL(s.downPayment) + ' (' + (s.downPaymentStatus === 'pending' ? '⏳ Pendente' : '✅ Recebida') + ') • <strong>' + s.installmentsCount + 'x de ' + formatBRL(s.installmentValue) + '</strong></p>'
-                            : '<p class="text-[11px] text-emerald-400 mt-0.5">💵 Dinheiro / Pix (' + formatDateBR(s.date) + ')</p>';
+                            : '<p class="text-[11px] text-emerald-400 mt-0.5">💵 Dinheiro / Pix (' + formatDateBR(s.date) + ') • ' + (s.downPaymentStatus === 'pending' ? '⏳ A Receber' : '✅ Recebida') + '</p>';
                         var noteSaleHtml = s.note ? ('<p class="text-[11px] text-slate-300 mt-0.5">📝 ' + escapeHtml(s.note) + '</p>') : '';
 
                         return '<div class="bg-[#030806] border border-amber-400/30 rounded-2xl p-3 space-y-2 text-xs">'
@@ -5034,7 +5115,7 @@
                             + '<div class="min-w-0 flex-1">'
                             + '<div class="flex flex-wrap items-center gap-1.5">'
                             + '<p class="font-bold text-white break-words">' + escapeHtml(s.product) + (s.client ? (' (' + escapeHtml(s.client) + ')') : '') + ' — <span class="text-amber-300">' + formatBRL(s.price) + '</span> (Lucro: ' + formatBRL(profit) + ')</p>'
-                            + catBadge
+                            + catBadge + instCashBadge
                             + '</div>'
                             + extraCardHtml + noteSaleHtml + '</div>'
                             + '</div>'
@@ -5315,6 +5396,19 @@
                 notify('Gerenciando perfil: ' + state.adminSelectedTargetName);
             });
 
+            document.getElementById('btnBackToVoiceHome')?.addEventListener('click', function () {
+                state.activeView = 'voice';
+                document.getElementById('screenDashboard').classList.add('hidden');
+                document.getElementById('screenVoice').classList.remove('hidden');
+                document.getElementById('btnSwitchMode').textContent = '📊 Painel';
+                if (isAdminModeActive()) {
+                    state.adminSelectedTargetName = state.currentUser.name;
+                    loadProfileByUserName(state.currentUser.name);
+                }
+                setTimeout(positionMascotSmartly, 80);
+                renderAll();
+            });
+
             document.getElementById('btnSwitchMode').addEventListener('click', function () {
                 var isVoice = state.activeView === 'voice';
                 if (!isVoice && !hasScreenAccess('voice')) {
@@ -5366,6 +5460,24 @@
                 renderAll();
             });
 
+            document.getElementById('globalCycleMonthInput')?.addEventListener('change', function (e) {
+                if (!e.target.value) return;
+                state.selectedCycleYm = e.target.value;
+                state.filterStartDate = ''; state.filterEndDate = '';
+                document.getElementById('filterStartDateInput').value = '';
+                document.getElementById('filterEndDateInput').value = '';
+                if (ensureRecurringItemsForCycle(state.selectedCycleYm)) saveProfile();
+                renderAll();
+            });
+            document.getElementById('btnResetCurrentMonth')?.addEventListener('click', function () {
+                state.selectedCycleYm = currentCalendarYm;
+                state.filterStartDate = ''; state.filterEndDate = '';
+                document.getElementById('globalCycleMonthInput').value = currentCalendarYm;
+                document.getElementById('filterStartDateInput').value = '';
+                document.getElementById('filterEndDateInput').value = '';
+                renderAll();
+            });
+
             document.getElementById('btnApplyDateRange').addEventListener('click', function () {
                 var sDt = document.getElementById('filterStartDateInput').value || '';
                 var eDt = document.getElementById('filterEndDateInput').value || '';
@@ -5399,6 +5511,9 @@
             // Filtro por Mês e Período na Tela Inicial (#screenVoice)
             document.getElementById('btnToggleHomePeriodFilter')?.addEventListener('click', function () {
                 document.getElementById('homePeriodFilterBox')?.classList.toggle('hidden');
+            });
+            document.getElementById('btnCloseHomePeriodFilter')?.addEventListener('click', function () {
+                document.getElementById('homePeriodFilterBox')?.classList.add('hidden');
             });
             document.getElementById('homeCycleMonthInput')?.addEventListener('change', function (e) {
                 if (!e.target.value) return;
@@ -5536,8 +5651,8 @@
             document.getElementById('btnNewCategoryModal').addEventListener('click', function () {
                 openModal('📁 Nova Categoria',
                     '<div class="space-y-3">'
-                    + '<p class="text-slate-300">Digite o nome da nova categoria:</p>'
-                    + '<input type="text" id="newCustomCatNameInput" placeholder="Ex: Pet, Viagem, Oficina, Academia..." class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white">'
+                    + '<p class="text-slate-300">Digite o nome da nova categoria (o ícone sugestivo é criado automaticamente no novo tema e perfil):</p>'
+                    + '<input type="text" id="newCustomCatNameInput" placeholder="Ex: Pet, Viagem, Oficina, Academia, Ferramentas..." class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white">'
                     + '<button type="button" id="btnSaveCustomCategory" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Criar Categoria</button>'
                     + '</div>',
                     function () {
@@ -5545,7 +5660,11 @@
                             var nm = document.getElementById('newCustomCatNameInput').value.trim();
                             if (!nm) { notify('Informe o nome da categoria.'); return; }
                             var created = resolveOrCreateCategory(nm);
-                            saveProfile(); closeModal(); renderAll(); notify('Categoria "' + created.icon + ' ' + created.name + '" criada!');
+                            state.menu3SubView = 'category';
+                            state.selectedCategoryFilter = 'all';
+                            state.menuSearchQuery = '';
+                            saveProfile(); closeModal(); renderAll();
+                            notify('Categoria "' + created.icon + ' ' + created.name + '" criada e exibida!');
                         });
                     }
                 );
@@ -5683,10 +5802,11 @@
                     if (!isCard) {
                         var cashVal = parseMoney(document.getElementById('recSaleCashValueInput').value);
                         var cashDt = document.getElementById('recSaleCashDateInput').value || todayIso;
-                        if (cashVal <= 0) { notify('Informe o valor da venda à vista.'); return; }
+                        var cashInstQty = Math.max(1, parseInt(document.getElementById('recSaleCashInstallmentsInput')?.value, 10) || 1);
+                        if (cashVal <= 0) { notify('Informe o valor da venda.'); return; }
                         registerDetailedSale({
                             product: prod, client: client, category: sCat, cost: 0, price: cashVal,
-                            isCard: false, date: cashDt, note: sNote, targetUserName: getActiveStorageUserName()
+                            isCard: false, installmentsCount: cashInstQty, date: cashDt, note: sNote, targetUserName: getActiveStorageUserName()
                         });
                     } else {
                         var cardNm = document.getElementById('recSaleCardNameInput').value.trim();
@@ -5710,6 +5830,7 @@
                     document.getElementById('recSaleProductInput').value = '';
                     document.getElementById('recSaleCategoryInput').value = '';
                     document.getElementById('recSaleCashValueInput').value = '';
+                    if (document.getElementById('recSaleCashInstallmentsInput')) document.getElementById('recSaleCashInstallmentsInput').value = '1';
                     document.getElementById('recSaleCardNameInput').value = '';
                     document.getElementById('recSaleInstValInput').value = '';
                     document.getElementById('recSaleDownValInput').value = '0';
@@ -5926,7 +6047,6 @@
                             if (!Array.isArray(card.paidCycles)) card.paidCycles = [];
                             if (card.paidCycles.indexOf(cycleBeingClosed) === -1) card.paidCycles.push(cycleBeingClosed);
 
-                            // Move parcelas de vendas em aberto deste ciclo fechado para o próximo ciclo aberto
                             openItems.forEach(function (cp) {
                                 if (cp.originType === 'sale_card') {
                                     cp.date = addMonthsIso(cp.date, 1);
@@ -5960,10 +6080,11 @@
                 if (!isCard) {
                     var price = parseMoney(document.getElementById('salePriceInput').value);
                     var mDate = document.getElementById('saleMoneyDateInput').value || todayIso;
+                    var cashQty = Math.max(1, parseInt(document.getElementById('saleMoneyInstallmentsInput')?.value, 10) || 1);
                     if (price <= 0) { notify('Informe o valor da venda.'); return; }
                     registerDetailedSale({
                         product: prod, client: client, category: sCat, cost: cost, price: price,
-                        isCard: false, date: mDate, targetUserName: getActiveStorageUserName()
+                        isCard: false, installmentsCount: cashQty, date: mDate, targetUserName: getActiveStorageUserName()
                     });
                 } else {
                     var cardNm = document.getElementById('saleCardNameInput').value.trim();
@@ -5986,6 +6107,7 @@
                 document.getElementById('saleCategoryInput').value = '';
                 document.getElementById('saleCostInput').value = '';
                 document.getElementById('salePriceInput').value = '';
+                if (document.getElementById('saleMoneyInstallmentsInput')) document.getElementById('saleMoneyInstallmentsInput').value = '1';
                 document.getElementById('saleCardNameInput').value = '';
                 document.getElementById('saleDownPaymentInput').value = '0';
                 document.getElementById('saleInstallmentValueInput').value = '';
@@ -6167,6 +6289,156 @@
                     return;
                 }
 
+                if (el.getAttribute('data-edit-sale')) {
+                    var sEdit = (state.profile.sales || []).find(function (x) { return x.id === el.getAttribute('data-edit-sale'); });
+                    if (!sEdit) return;
+                    var hasCardInstEd = saleHasCardInstallments(sEdit, state.profile.cardPurchases || []);
+                    var curQtyEd = Math.max(1, parseInt(sEdit.installmentsCount, 10) || 1);
+                    var curUnitValEd = hasCardInstEd
+                        ? parseMoney(sEdit.installmentValue || sEdit.price)
+                        : parseMoney(sEdit.installmentValue || sEdit.price);
+                    var cleanBaseProd = String(sEdit.product || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
+
+                    openModal('✏️ Editar Venda — ' + (sEdit.client || cleanBaseProd),
+                        '<div class="space-y-3">'
+                        + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'
+                        + '<div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Produto / Serviço</label>'
+                        + '<input type="text" id="edSaleProd" value="' + escapeHtml(cleanBaseProd) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                        + '<div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Cliente</label>'
+                        + '<input type="text" id="edSaleClient" value="' + escapeHtml(sEdit.client || '') + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                        + '<div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Categoria</label>'
+                        + '<input type="text" id="edSaleCat" list="saleCatSuggestions" value="' + escapeHtml(classifySaleCategoryByProduct(sEdit.product, sEdit.category)) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                        + '<div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Data da 1ª Parcela</label>'
+                        + '<input type="date" id="edSaleDate" value="' + escapeHtml(sEdit.firstInstallmentDate || sEdit.date || '') + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                        + '<div><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Valor da Parcela (R$)</label>'
+                        + '<input type="number" step="0.01" id="edSaleInstVal" value="' + curUnitValEd + '" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white"></div>'
+                        + '<div><label class="block text-[10px] font-bold text-purple-300 mb-0.5">Quantidade de Parcelas (ex: 2 para 1/2)</label>'
+                        + '<input type="number" min="1" max="48" id="edSaleInstQty" value="' + curQtyEd + '" class="w-full bg-[#030806] border border-purple-400/45 rounded-xl px-3 py-2 text-white"></div>'
+                        + (hasCardInstEd ? (
+                            '<div><label class="block text-[10px] font-bold text-sky-300 mb-0.5">Cartão</label>'
+                            + '<input type="text" id="edSaleCardNm" list="cardsNameSuggestions" value="' + escapeHtml(sEdit.cardName || '') + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold text-sky-300 mb-0.5">Entrada (R$)</label>'
+                            + '<input type="number" step="0.01" id="edSaleDownVal" value="' + parseMoney(sEdit.downPayment) + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                        ) : (
+                            '<div class="sm:col-span-2"><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Situação da 1ª Parcela</label>'
+                            + '<select id="edSaleStatus" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white">'
+                            + '<option value="received"' + ((sEdit.downPaymentStatus || 'received') === 'received' ? ' selected' : '') + '>✅ Recebida</option>'
+                            + '<option value="pending"' + (sEdit.downPaymentStatus === 'pending' ? ' selected' : '') + '>⏳ A Receber</option>'
+                            + '</select></div>'
+                        ))
+                        + '<div class="sm:col-span-2"><label class="block text-[10px] font-bold text-slate-300 mb-0.5">Observação / Anotação</label>'
+                        + '<input type="text" id="edSaleNote" value="' + escapeHtml(sEdit.note || '') + '" placeholder="Observações da venda..." class="w-full bg-[#030806] border border-white/15 rounded-xl px-3 py-2 text-white"></div>'
+                        + '</div>'
+                        + '<p class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">💡 Se você informar <strong>2 parcelas</strong>, o sistema marca esta como <strong>1/2</strong> e cria automaticamente a parcela <strong>2/2</strong> no próximo mês, encerrando após ela.</p>'
+                        + '<button type="button" id="btnSaveEditedSale" class="w-full btn-press bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Alterações da Venda</button>'
+                        + '</div>',
+                        function () {
+                            document.getElementById('btnSaveEditedSale').addEventListener('click', function () {
+                                var newProd = document.getElementById('edSaleProd').value.trim() || cleanBaseProd || 'Venda';
+                                var newClient = document.getElementById('edSaleClient').value.trim();
+                                var newCat = classifySaleCategoryByProduct(newProd, document.getElementById('edSaleCat').value.trim());
+                                var newDate = document.getElementById('edSaleDate').value || sEdit.date || new Date().toISOString().slice(0, 10);
+                                var newUnitVal = parseMoney(document.getElementById('edSaleInstVal').value);
+                                var newQty = Math.max(1, parseInt(document.getElementById('edSaleInstQty').value, 10) || 1);
+                                var newNote = document.getElementById('edSaleNote').value.trim();
+
+                                if (newUnitVal <= 0) { notify('Informe um valor válido.'); return; }
+
+                                if (!hasCardInstEd) {
+                                    var firstStatus = document.getElementById('edSaleStatus').value;
+                                    // Remove parcelas irmãs antigas desta venda à vista/parcelada antes de recriar a série exata (1/N ... N/N)
+                                    var groupKey = sEdit.saleGroupId || sEdit.id;
+                                    state.profile.sales = (state.profile.sales || []).filter(function (item) {
+                                        if (item.id === sEdit.id) return false;
+                                        if (item.saleGroupId && item.saleGroupId === groupKey) return false;
+                                        var itemBase = String(item.product || '').replace(/\s*\(?\b\d+\/\d+\b\)?/g, '').trim();
+                                        if (normKey(itemBase) === normKey(cleanBaseProd) && normKey(item.client || '') === normKey(sEdit.client || '') && item.installmentsCount > 1) return false;
+                                        return true;
+                                    });
+
+                                    for (var idxS = 0; idxS < newQty; idxS++) {
+                                        var pDtS = addMonthsIso(newDate, idxS);
+                                        var lblProdS = newQty > 1 ? (newProd + ' (' + (idxS + 1) + '/' + newQty + ')') : newProd;
+                                        var stThisInst = idxS === 0 ? firstStatus : 'pending';
+                                        state.profile.sales.unshift({
+                                            id: idxS === 0 ? sEdit.id : ('sale_' + Date.now() + '_' + idxS),
+                                            saleGroupId: groupKey,
+                                            product: lblProdS,
+                                            client: newClient,
+                                            category: newCat,
+                                            cost: idxS === 0 ? parseMoney(sEdit.cost) : 0,
+                                            price: newUnitVal,
+                                            isCard: false,
+                                            downPayment: newUnitVal,
+                                            downPaymentDate: pDtS,
+                                            downPaymentStatus: stThisInst,
+                                            installmentValue: newUnitVal,
+                                            installmentsCount: newQty,
+                                            installmentIndex: idxS + 1,
+                                            firstInstallmentDate: newDate,
+                                            note: newNote,
+                                            date: pDtS
+                                        });
+                                    }
+                                } else {
+                                    var newCardNm = document.getElementById('edSaleCardNm').value.trim() || sEdit.cardName || 'Nubank';
+                                    var cObjEd = findOrCreateCardByName(newCardNm, state.profile).card;
+                                    var newDownVal = Math.max(0, parseMoney(document.getElementById('edSaleDownVal').value));
+                                    var totalNewCard = fromCents(toCents(newDownVal) + (toCents(newUnitVal) * newQty));
+
+                                    sEdit.product = newProd;
+                                    sEdit.client = newClient;
+                                    sEdit.category = newCat;
+                                    sEdit.cardId = cObjEd.id;
+                                    sEdit.cardName = cObjEd.name;
+                                    sEdit.downPayment = newDownVal;
+                                    sEdit.installmentValue = newUnitVal;
+                                    sEdit.installmentsCount = newQty;
+                                    sEdit.firstInstallmentDate = newDate;
+                                    sEdit.date = newDate;
+                                    sEdit.price = totalNewCard;
+                                    sEdit.note = newNote;
+
+                                    // Preserva status pago das parcelas existentes e reconstrói 1/N ... N/N no cartão
+                                    var oldPaidMap = {};
+                                    (state.profile.cardPurchases || []).forEach(function (cp) {
+                                        if (cp.saleId === sEdit.id && cp.installmentIndex) {
+                                            oldPaidMap[cp.installmentIndex] = { paid: !!cp.paid, paidDate: cp.paidDate || '' };
+                                        }
+                                    });
+                                    state.profile.cardPurchases = (state.profile.cardPurchases || []).filter(function (cp) { return cp.saleId !== sEdit.id; });
+                                    for (var idxC = 0; idxC < newQty; idxC++) {
+                                        var instNum = idxC + 1;
+                                        var prevSt = oldPaidMap[instNum] || { paid: false, paidDate: '' };
+                                        state.profile.cardPurchases.unshift({
+                                            id: 'cp_sale_' + sEdit.id + '_' + instNum,
+                                            saleId: sEdit.id,
+                                            cardId: cObjEd.id,
+                                            cardName: cObjEd.name,
+                                            description: newProd + (newClient ? (' (' + newClient + ')') : '') + ' - ' + instNum + '/' + newQty,
+                                            category: newCat,
+                                            amount: newUnitVal,
+                                            installments: newQty,
+                                            installmentIndex: instNum,
+                                            date: addMonthsIso(newDate, idxC),
+                                            paid: prevSt.paid,
+                                            paidDate: prevSt.paidDate,
+                                            note: newNote,
+                                            originType: 'sale_card'
+                                        });
+                                    }
+                                }
+
+                                saveProfile(); closeModal(); renderAll();
+                                notify(newQty > 1
+                                    ? ('✅ Venda atualizada em ' + newQty + 'x (1/' + newQty + ' neste mês e ' + newQty + '/' + newQty + ' no próximo mês)!')
+                                    : '✅ Venda atualizada com sucesso!');
+                            });
+                        }
+                    );
+                    return;
+                }
+
                 if (el.closest && el.closest('[data-open-sales-audit]')) {
                     var tAud = computeFinancialTotalsForProfile(state.profile);
                     var paidWithSalesItems = [];
@@ -6214,7 +6486,7 @@
                         if (cpR) { cpR.paid = false; cpR.paySource = ''; cpR.paidDate = ''; }
                     }
                     saveProfile(); closeModal(); renderAll();
-                    notify('✅ Débito estornado! Saldo de Vendas atualizado para R$ 1.000,00.');
+                    notify('✅ Débito estornado!');
                     return;
                 }
 
@@ -6238,7 +6510,6 @@
                     var cpObj = (state.profile.cardPurchases || []).find(function (x) { return x.id === cpIdOk; });
                     if (!cpObj) return;
 
-                    // Se for parcela de Venda no Cartão ou estiver estornando, alterna direto
                     if (cpObj.originType === 'sale_card' || cpObj.paid) {
                         cpObj.paid = !cpObj.paid;
                         cpObj.paidDate = cpObj.paid ? new Date().toISOString().slice(0, 10) : '';
@@ -6254,7 +6525,6 @@
                         return;
                     }
 
-                    // Se for Gasto Pessoal no Cartão sendo pago agora, pergunta de qual saldo debitar!
                     var totBeforeCp = computeFinancialTotalsForProfile(state.profile);
                     openModal('💳 Pagar Gasto no Cartão — ' + cpObj.description + ' (' + formatBRL(cpObj.amount) + ')',
                         '<div class="space-y-3">'
@@ -6767,10 +7037,10 @@
                     var isOk = normKey(statusRaw) === 'ok' || normKey(statusRaw) === 'pago' || normKey(statusRaw) === 'paga';
                     var fullDesc = (receiver && normKey(receiver) !== normKey(desc)) ? (receiver + ' - ' + desc) : desc;
                     var combinedNorm = normKey(receiver + ' ' + desc + ' ' + note);
-                    var isCardRow = combinedNorm.indexOf('nubank') > -1 || combinedNorm.indexOf('renner') > -1 || combinedNorm.indexOf('inter') > -1 || combinedNorm.indexOf('cartao') > -1;
+                    var isCardRow = combinedNorm.indexOf('nubank') > -1 || combinedNorm.indexOf('renner') > -1 || combinedNorm.indexOf('inter') > -1 || combinedNorm.indexOf('bmg') > -1 || combinedNorm.indexOf('cartao') > -1;
 
                     if (isCardRow) {
-                        var cardHint = combinedNorm.indexOf('renner') > -1 ? 'Renner' : (combinedNorm.indexOf('inter') > -1 ? 'Inter' : 'Nubank');
+                        var cardHint = combinedNorm.indexOf('bmg') > -1 ? 'BMG' : (combinedNorm.indexOf('renner') > -1 ? 'Renner' : (combinedNorm.indexOf('inter') > -1 ? 'Inter' : 'Nubank'));
                         var cObj = findOrCreateCardByName(cardHint, state.profile).card;
                         state.profile.cardPurchases.unshift({
                             id: 'cp_imp_' + Date.now() + '_' + idx,
