@@ -4290,6 +4290,68 @@
                 }).join('');
             }
 
+            // ==================== ARTE REALISTA EM MINIATURA DE CADA CARTÃO ====================
+            function getCardVisualMeta(cardName) {
+                var n = normKey(cardName);
+                if (n.indexOf('nubank') > -1) {
+                    return { c1: '#820ad1', c2: '#4c0677', border: '#c084fc', text: '#ffffff', tag: 'nu', chip: '#e9d5ff' };
+                }
+                if (n.indexOf('renner') > -1) {
+                    return { c1: '#1e1b18', c2: '#991b1b', border: '#f87171', text: '#ffffff', tag: 'RENNER', chip: '#fde68a' };
+                }
+                if (n.indexOf('inter') > -1) {
+                    return { c1: '#ff7a00', c2: '#c2410c', border: '#fdba74', text: '#ffffff', tag: 'inter', chip: '#fef3c7' };
+                }
+                if (n.indexOf('bmg') > -1) {
+                    return { c1: '#1e3a8a', c2: '#ea580c', border: '#fb923c', text: '#ffffff', tag: 'BMG', chip: '#fde68a' };
+                }
+                if (n.indexOf('itau') > -1) {
+                    return { c1: '#ec7000', c2: '#003399', border: '#fdba74', text: '#ffffff', tag: 'itaú', chip: '#fef08a' };
+                }
+                if (n.indexOf('santander') > -1) {
+                    return { c1: '#cc0000', c2: '#7f1d1d', border: '#fca5a5', text: '#ffffff', tag: 'SAN', chip: '#fde68a' };
+                }
+                if (n.indexOf('caixa') > -1) {
+                    return { c1: '#005ca9', c2: '#f39200', border: '#93c5fd', text: '#ffffff', tag: 'CAIXA', chip: '#fef08a' };
+                }
+                if (n.indexOf('brasil') > -1 || n === 'bb') {
+                    return { c1: '#facc15', c2: '#1d4ed8', border: '#fef08a', text: '#0f172a', tag: 'BB', chip: '#ffffff' };
+                }
+                if (n.indexOf('bradesco') > -1) {
+                    return { c1: '#cc092f', c2: '#881337', border: '#fda4af', text: '#ffffff', tag: 'BRAD', chip: '#fde68a' };
+                }
+                if (n.indexOf('c6') > -1) {
+                    return { c1: '#18181b', c2: '#3f3f46', border: '#a1a1aa', text: '#ffffff', tag: 'C6', chip: '#e4e4e7' };
+                }
+                if (n.indexOf('mercado') > -1) {
+                    return { c1: '#009ee3', c2: '#0369a1', border: '#7dd3fc', text: '#ffffff', tag: 'MP', chip: '#fef08a' };
+                }
+                if (n.indexOf('picpay') > -1) {
+                    return { c1: '#11c76f', c2: '#047857', border: '#6ee7b7', text: '#ffffff', tag: 'PicPay', chip: '#fef08a' };
+                }
+                var shortTag = String(cardName || 'CARD').trim().slice(0, 6).toUpperCase();
+                return { c1: '#0f766e', c2: '#064e3b', border: '#5eead4', text: '#ffffff', tag: shortTag, chip: '#fde68a' };
+            }
+
+            function getCardMiniSvg(cardName, sizeMode) {
+                var m = getCardVisualMeta(cardName);
+                var uid = 'cg_' + normKey(cardName) + '_' + Math.random().toString(36).slice(2, 6);
+                var w = sizeMode === 'lg' ? 54 : 38;
+                var h = sizeMode === 'lg' ? 34 : 24;
+                var fontSize = m.tag.length >= 6 ? 8.5 : (m.tag.length >= 4 ? 10 : 12);
+                return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 64 40" class="inline-block flex-shrink-0 rounded-md shadow-sm" xmlns="http://www.w3.org/2000/svg">'
+                    + '<defs><linearGradient id="' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%">'
+                    + '<stop offset="0%" stop-color="' + m.c1 + '"/><stop offset="100%" stop-color="' + m.c2 + '"/>'
+                    + '</linearGradient></defs>'
+                    + '<rect x="1" y="1" width="62" height="38" rx="6" fill="url(#' + uid + ')" stroke="' + m.border + '" stroke-width="1.5"/>'
+                    + '<rect x="7" y="10" width="11" height="8" rx="2" fill="' + m.chip + '" opacity="0.9"/>'
+                    + '<path d="M22 12 Q24 14 22 16 M25 10 Q28 14 25 18" stroke="' + m.text + '" stroke-width="1.2" fill="none" opacity="0.75" stroke-linecap="round"/>'
+                    + '<circle cx="50" cy="11" r="3.5" fill="#ef4444" opacity="0.85"/>'
+                    + '<circle cx="54" cy="11" r="3.5" fill="#f59e0b" opacity="0.85"/>'
+                    + '<text x="7" y="33" font-family="Inter, sans-serif" font-weight="900" font-size="' + fontSize + '" fill="' + m.text + '">' + escapeHtml(m.tag) + '</text>'
+                    + '</svg>';
+            }
+
             // ==================== MODAL DE DETALHES DA VENDA & DETALHES DO CARTÃO ====================
             function openSaleDetailsModal(saleId) {
                 var s = (state.profile.sales || []).find(function (x) { return x.id === saleId; });
@@ -4916,13 +4978,15 @@
                         : '<span class="text-[10px] font-extrabold bg-amber-400/20 border border-amber-400/40 text-amber-300 px-2 py-0.5 rounded-full">A Pagar</span>';
                     gastosHtml += '<div class="bg-[#030806] border border-sky-400/35 rounded-2xl p-3 space-y-2 text-xs">'
                         + '<div class="flex items-center justify-between gap-2">'
+                        + '<div class="flex items-center gap-2.5 min-w-0 flex-1">'
+                        + getCardMiniSvg(cp.cardName, 'sm')
                         + '<div class="min-w-0 flex-1">'
                         + '<div class="flex flex-wrap items-center gap-1.5">'
-                        + '<p class="font-bold text-sky-200 break-words">💳 ' + escapeHtml(cp.description) + ' - ' + formatBRL(cp.amount) + '</p>'
+                        + '<p class="font-bold text-sky-200 break-words">' + escapeHtml(cp.description) + ' - ' + formatBRL(cp.amount) + '</p>'
                         + stBadgeC
                         + '</div>'
                         + '<p class="text-[10px] text-sky-300 mt-0.5">Cartão: <strong>' + escapeHtml(cp.cardName) + '</strong> • ' + formatDateBR(cp.date) + '</p>'
-                        + '</div>'
+                        + '</div></div>'
                         + '<span class="text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 px-2 py-1 rounded-lg flex-shrink-0">Cartão</span>'
                         + '</div>'
                         + '<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10">'
@@ -4953,9 +5017,10 @@
                 if (tabsRow) {
                     tabsRow.innerHTML = cardsList.map(function (c) {
                         var isSelected = activeCardObj && c.id === activeCardObj.id;
-                        return '<button type="button" draggable="true" data-select-card-tab="' + escapeHtml(c.id) + '" class="btn-press flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-grab active:cursor-grabbing flex items-center gap-1.5 '
-                            + (isSelected ? 'bg-sky-400 text-slate-950 shadow-md' : 'bg-[#030806] border border-sky-400/35 text-sky-200 hover:bg-[#072336]') + '">'
-                            + '<span>💳 ' + escapeHtml(c.name) + '</span>'
+                        return '<button type="button" draggable="true" data-select-card-tab="' + escapeHtml(c.id) + '" class="btn-press flex-shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold cursor-grab active:cursor-grabbing flex items-center gap-2 '
+                            + (isSelected ? 'bg-sky-400 text-slate-950 shadow-md ring-2 ring-white/60' : 'bg-[#030806] border border-sky-400/35 text-sky-200 hover:bg-[#072336]') + '">'
+                            + getCardMiniSvg(c.name, 'sm')
+                            + '<span>' + escapeHtml(c.name) + '</span>'
                             + '</button>';
                     }).join('');
                 }
