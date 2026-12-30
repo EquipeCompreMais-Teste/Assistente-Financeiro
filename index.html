@@ -89,14 +89,10 @@
                 color: #0f172a !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                font-family: 'Inter', Arial, sans-serif !important;
+                overflow: visible !important;
             }
-            #printReportArea table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; }
             #printReportArea thead { display: table-header-group; }
             #printReportArea tr { page-break-inside: avoid; break-inside: avoid; }
-            #printReportArea th, #printReportArea td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
-            #printReportArea th { background: #064e3b !important; color: #fff !important; font-weight: 700; }
-            #printReportArea tr:nth-child(even) td { background: #f8fafc !important; }
             .pdf-no-break { page-break-inside: avoid; break-inside: avoid; }
         }
     </style>
@@ -109,7 +105,6 @@
         <span id="zyonToastMessage" class="min-w-0 flex-1 break-words leading-snug">Operação concluída</span>
     </div>
 
-    <!-- Área de impressão / pré-visualização PDF com filtros no próprio documento -->
     <div id="printReportArea" class="hidden"></div>
     <input type="file" id="importSpreadsheetFileInput" accept=".xlsx,.xls,.csv" class="hidden">
 
@@ -358,7 +353,7 @@
                 <div id="m2ReceiptsList" class="space-y-2"></div>
             </section>
 
-            <!-- MENU 3: CONTAS & GASTOS (CAMPO DE BUSCA ACIMA DAS CONTAS) -->
+            <!-- MENU 3: CONTAS & GASTOS -->
             <section id="menuPanel3" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -391,7 +386,6 @@
                     </div>
                 </div>
 
-                <!-- Campo de busca posicionado imediatamente acima das contas -->
                 <div class="matrix-card rounded-2xl px-3 py-2 flex items-center gap-2 border-emerald-500/45">
                     <span class="text-emerald-400 text-xs">🔍</span>
                     <input type="text" id="m3SearchInput" placeholder="Buscar conta rápido por nome, quem recebe, categoria ou valor..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
@@ -776,42 +770,26 @@
                 return html;
             }
 
-            // ==================== POP-UP INTELIGENTE DE VENCIMENTOS / PENDÊNCIAS ====================
-            function openDueAlertsPopup() {
-                var todayIso = new Date().toISOString().slice(0, 10);
-                var pending = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e); });
-                if (!pending.length) {
-                    notify('Nenhuma conta pendente neste ciclo! 🎉');
-                    return;
-                }
-                var overdueCount = pending.filter(function (e) { return e.date && e.date < todayIso; }).length;
-                var listHtml = pending.map(function (e) {
-                    var isLate = e.date && e.date < todayIso;
-                    return '<div class="flex items-center justify-between gap-2 bg-[#030806] border ' + (isLate ? 'border-rose-500/50' : 'border-amber-400/35') + ' rounded-xl p-2.5">'
-                        + '<div><p class="font-bold text-white">' + (isLate ? '🚨 ' : '⏳ ') + escapeHtml(e.description) + '</p>'
-                        + '<p class="text-[10px] ' + (isLate ? 'text-rose-400 font-bold' : 'text-slate-400') + '">Venc.: ' + formatDateBR(e.date) + (isLate ? ' (VENCIDA)' : '') + ' • ' + formatBRL(e.amount) + '</p></div>'
-                        + '<button type="button" data-popup-pay="' + e.id + '" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">✅ Marcar Pago</button></div>';
-                }).join('');
-
-                openModal('🔔 ' + (state.mascotPersona === 'biel' ? 'Biel' : 'Millynha') + ' — Pendências de ' + formatMonthName(state.selectedCycleYm),
-                    '<div class="space-y-3">'
-                    + '<div class="flex items-center gap-3 bg-[#030806] border border-amber-400/40 rounded-2xl p-2.5">'
-                    + '<div class="w-12 h-14 flex-shrink-0">' + buildMascotSvg(state.mascotPersona) + '</div>'
-                    + '<p class="text-xs text-slate-200 leading-snug">Você tem <strong>' + pending.length + ' conta(s) a pagar</strong>' + (overdueCount > 0 ? (' (<span class="text-rose-400 font-bold">' + overdueCount + ' vencida(s)</span>)') : '') + '. Deseja marcar alguma como paga agora?</p></div>'
-                    + '<div class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll">' + listHtml + '</div></div>',
-                    function () {
-                        document.querySelectorAll('[data-popup-pay]').forEach(function (btn) {
-                            btn.addEventListener('click', function () {
-                                var id = btn.getAttribute('data-popup-pay');
-                                var target = (state.profile.expenses || []).find(function (x) { return x.id === id; });
-                                if (target) { target.status = 'paid'; saveActiveProfile(); renderAll(); openDueAlertsPopup(); notify(target.description + ' marcada como paga!'); }
-                            });
-                        });
-                    }
-                );
+            // ==================== GRÁFICO DE ROSCA SVG & PDF EXECUTIVO COLORIDO ====================
+            function buildSvgDonutChart(catMap, totalVal) {
+                var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
+                var keys = Object.keys(catMap || {}).filter(function (k) { return catMap[k] > 0; });
+                if (!keys.length || totalVal <= 0) return '<p style="font-size:11px;color:#64748b;">Sem gastos para gerar gráfico.</p>';
+                keys.sort(function (a, b) { return catMap[b] - catMap[a]; });
+                var radius = 52, circumference = 2 * Math.PI * radius, offset = 0, idx = 0, circles = '', legend = '';
+                keys.forEach(function (k) {
+                    var val = fromCents(catMap[k]), pct = val / totalVal, dash = pct * circumference, col = colors[idx % colors.length];
+                    circles += '<circle r="' + radius + '" cx="70" cy="70" fill="transparent" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + dash + ' ' + circumference + '" stroke-dashoffset="-' + offset + '"></circle>';
+                    legend += '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;color:#1e293b;">'
+                        + '<span style="width:10px;height:10px;background:' + col + ';display:inline-block;border-radius:2px;flex-shrink:0;"></span>'
+                        + '<strong>' + escapeHtml(k) + ':</strong> ' + formatBRL(val) + ' <span style="color:#64748b;">(' + Math.round(pct * 100) + '%)</span></div>';
+                    offset += dash; idx++;
+                });
+                return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin:10px 0;">'
+                    + '<svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex-shrink:0;">' + circles + '</svg>'
+                    + '<div>' + legend + '</div></div>';
             }
 
-            // ==================== PRÉ-VISUALIZAÇÃO INTERATIVA DO PDF (FILTROS NO PRÓPRIO DOCUMENTO) ====================
             function openInteractivePdfPreview(menuNum) {
                 var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
                 var currentSort = 'date_asc', currentOrient = 'portrait';
@@ -829,16 +807,17 @@
                     });
                     var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
                     var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
+
                     var toolbar = '<div id="pdfPreviewToolbar" style="position:sticky;top:0;z-index:99999;background:#04160e;border-bottom:2px solid #10b981;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:#fff;">'
                         + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">'
                         + '<strong style="color:#34d399;font-size:12px;">Prévia do Relatório:</strong>'
-                        + '<select id="pdfLiveSort" style="background:#08140f;color:#fff;border:1px solid #10b981;border-radius:8px;padding:4px 8px;font-size:11px;">'
+                        + '<select id="pdfLiveSort" style="background:#08140f;color:#fff;border:1px solid #10b981;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
                         + '<option value="date_asc"' + (currentSort === 'date_asc' ? ' selected' : '') + '>Ordenar: Data ↑</option>'
                         + '<option value="date_desc"' + (currentSort === 'date_desc' ? ' selected' : '') + '>Ordenar: Data ↓</option>'
                         + '<option value="payee_asc"' + (currentSort === 'payee_asc' ? ' selected' : '') + '>Ordenar: Quem Recebe</option>'
                         + '<option value="cat_asc"' + (currentSort === 'cat_asc' ? ' selected' : '') + '>Ordenar: Categoria</option>'
                         + '<option value="val_desc"' + (currentSort === 'val_desc' ? ' selected' : '') + '>Ordenar: Maior Valor</option></select>'
-                        + '<select id="pdfLiveOrient" style="background:#08140f;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 8px;font-size:11px;">'
+                        + '<select id="pdfLiveOrient" style="background:#08140f;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
                         + '<option value="portrait"' + (currentOrient === 'portrait' ? ' selected' : '') + '>Folha: Retrato</option>'
                         + '<option value="landscape"' + (currentOrient === 'landscape' ? ' selected' : '') + '>Folha: Paisagem</option></select></div>'
                         + '<div style="display:flex;gap:8px;">'
@@ -846,21 +825,60 @@
                         + '<button type="button" id="btnPdfClosePreview" style="background:#991b1b;color:#fff;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">Fechar ✕</button></div></div>';
 
                     var cutsHtml = (t.cuttableItems && t.cuttableItems.length > 0)
-                        ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;">' + t.cuttableItems.slice(0, 5).map(function (it) { return '<li><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>'; }).join('') + '</ul>'
-                        : '<p style="margin:6px 0 0;font-size:11px;">Sem gastos variáveis para cortar.</p>';
+                        ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#78350f;">'
+                          + t.cuttableItems.slice(0, 5).map(function (it) {
+                              return '<li style="margin-bottom:3px;"><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>';
+                          }).join('') + '</ul>'
+                        : '<p style="margin:6px 0 0;font-size:11px;color:#78350f;">Sem gastos variáveis para cortar neste ciclo.</p>';
+
+                    var tableRowsHtml = exps.map(function (e, i) {
+                        var bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+                        var stColor = e.status === 'paid' ? '#065f46' : '#b45309';
+                        var stBg = e.status === 'paid' ? '#d1fae5' : '#fef3c7';
+                        return '<tr style="background:' + bg + ';">'
+                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(e.date) + '</td>'
+                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.payee || '-') + '</td>'
+                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">' + escapeHtml(e.description) + '</td>'
+                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.category) + '</td>'
+                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stColor + ';padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;">' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</span></td>'
+                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;text-align:right;">' + formatBRL(e.amount) + '</td></tr>';
+                    }).join('');
 
                     var area = document.getElementById('printReportArea');
                     area.classList.remove('hidden');
                     area.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#fff;color:#0f172a;overflow:auto;padding:0;';
                     area.innerHTML = toolbar
                         + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">'
-                        + '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;"><div><h1 style="margin:0;color:#064e3b;font-size:20px;">ZYON FINANCE — Relatório Executivo</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div><div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: ' + (currentOrient === 'landscape' ? 'Paisagem' : 'Retrato') + '</div></div>'
-                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;"><div style="background:#ecfdf5;border:1px solid #10b981;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:700;">ENTRADAS</span><div style="font-size:16px;font-weight:900;color:#064e3b;">' + formatBRL(t.entradas) + '</div></div><div style="background:#fef2f2;border:1px solid #ef4444;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:700;">GASTOS</span><div style="font-size:16px;font-weight:900;color:#991b1b;">' + formatBRL(t.gastos) + '</div></div><div style="background:#f8fafc;border:1px solid #64748b;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:700;">SALDO FINAL</span><div style="font-size:16px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';">' + formatBRL(t.sobrou) + '</div></div></div>'
-                        + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div><div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
-                        + '<div class="pdf-no-break" style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px;margin:10px 0;"><strong style="font-size:12px;color:#92400e;">✂️ O que você pode cortar no próximo mês (preservando essenciais):</strong>' + cutsHtml + '</div>'
-                        + '<table><thead><tr><th>Data</th><th>Quem Recebe</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th></tr></thead><tbody>'
-                        + exps.map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>' + escapeHtml(e.payee || '-') + '</td><td>' + escapeHtml(e.description) + '</td><td>' + escapeHtml(e.category) + '</td><td>' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</td><td>' + formatBRL(e.amount) + '</td></tr>'; }).join('')
-                        + '</tbody></table></div>';
+                        + '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;">'
+                        + '<div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — Relatório Executivo</h1>'
+                        + '<p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div>'
+                        + '<div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: <strong>' + (currentOrient === 'landscape' ? 'Paisagem' : 'Retrato') + '</strong></div></div>'
+                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;">'
+                        + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:800;">ENTRADAS</span><div style="font-size:17px;font-weight:900;color:#064e3b;margin-top:2px;">' + formatBRL(t.entradas) + '</div></div>'
+                        + '<div style="background:#fef2f2;border:1.5px solid #ef4444;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:800;">GASTOS</span><div style="font-size:17px;font-weight:900;color:#991b1b;margin-top:2px;">' + formatBRL(t.gastos) + '</div></div>'
+                        + '<div style="background:#f8fafc;border:1.5px solid #64748b;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:800;">SALDO FINAL</span><div style="font-size:17px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';margin-top:2px;">' + formatBRL(t.sobrou) + '</div></div></div>'
+                        + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">'
+                        + '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;color:#0f172a;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div>'
+                        + '<div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div>'
+                        + '<div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;color:#334155;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
+                        + '<div class="pdf-no-break" style="margin:12px 0;"><h3 style="margin:0 0 6px;font-size:13px;color:#064e3b;font-weight:800;">Distribuição de Gastos por Categoria</h3>'
+                        + buildSvgDonutChart(t.catMap, t.gastos) + '</div>'
+                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;">'
+                        + '<div style="background:#f0f9ff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#0369a1;">🛡️ Diagnóstico (Preservando Essenciais)</strong>'
+                        + '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#0c4a6e;">'
+                        + '<li style="margin-bottom:3px;"><strong>Essenciais (comida, colégio, saúde, fixas):</strong> ' + formatBRL(t.essential) + '</li>'
+                        + '<li style="margin-bottom:3px;"><strong>Variáveis / Estilo de vida:</strong> ' + formatBRL(t.variable) + '</li>'
+                        + '<li>' + (t.sobrou < 0 ? ('<strong>Déficit do mês:</strong> ' + formatBRL(Math.abs(t.sobrou))) : ('<strong>Saldo livre:</strong> ' + formatBRL(t.sobrou))) + '</li></ul></div>'
+                        + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#92400e;">✂️ O que cortar no próximo mês:</strong>' + cutsHtml + '</div></div>'
+                        + '<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;">'
+                        + '<thead><tr style="background:#064e3b;color:#fff;">'
+                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Data</th>'
+                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Quem Recebe</th>'
+                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Descrição</th>'
+                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Categoria</th>'
+                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Status</th>'
+                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:right;">Valor</th>'
+                        + '</tr></thead><tbody>' + tableRowsHtml + '</tbody></table></div>';
 
                     document.getElementById('pdfLiveSort').addEventListener('change', function (e) { currentSort = e.target.value; renderPdfContent(); });
                     document.getElementById('pdfLiveOrient').addEventListener('change', function (e) { currentOrient = e.target.value; renderPdfContent(); });
@@ -870,7 +888,33 @@
                 renderPdfContent();
             }
 
-            // ==================== RENDERIZAÇÃO DE CATEGORIAS ====================
+            // ==================== POP-UP DE PENDÊNCIAS ====================
+            function openDueAlertsPopup() {
+                var todayIso = new Date().toISOString().slice(0, 10);
+                var pending = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e); });
+                if (!pending.length) { notify('Nenhuma conta pendente neste ciclo! 🎉'); return; }
+                var overdueCount = pending.filter(function (e) { return e.date && e.date < todayIso; }).length;
+                var listHtml = pending.map(function (e) {
+                    var isLate = e.date && e.date < todayIso;
+                    return '<div class="flex items-center justify-between gap-2 bg-[#030806] border ' + (isLate ? 'border-rose-500/50' : 'border-amber-400/35') + ' rounded-xl p-2.5">'
+                        + '<div><p class="font-bold text-white">' + (isLate ? '🚨 ' : '⏳ ') + escapeHtml(e.description) + '</p>'
+                        + '<p class="text-[10px] ' + (isLate ? 'text-rose-400 font-bold' : 'text-slate-400') + '">Venc.: ' + formatDateBR(e.date) + (isLate ? ' (VENCIDA)' : '') + ' • ' + formatBRL(e.amount) + '</p></div>'
+                        + '<button type="button" data-popup-pay="' + e.id + '" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">✅ Marcar Pago</button></div>';
+                }).join('');
+                openModal('🔔 ' + (state.mascotPersona === 'biel' ? 'Biel' : 'Millynha') + ' — Pendências de ' + formatMonthName(state.selectedCycleYm),
+                    '<div class="space-y-3"><div class="flex items-center gap-3 bg-[#030806] border border-amber-400/40 rounded-2xl p-2.5"><div class="w-12 h-14 flex-shrink-0">' + buildMascotSvg(state.mascotPersona) + '</div><p class="text-xs text-slate-200 leading-snug">Você tem <strong>' + pending.length + ' conta(s) a pagar</strong>' + (overdueCount > 0 ? (' (<span class="text-rose-400 font-bold">' + overdueCount + ' vencida(s)</span>)') : '') + '. Deseja marcar alguma como paga agora?</p></div><div class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll">' + listHtml + '</div></div>',
+                    function () {
+                        document.querySelectorAll('[data-popup-pay]').forEach(function (btn) {
+                            btn.addEventListener('click', function () {
+                                var target = (state.profile.expenses || []).find(function (x) { return x.id === btn.getAttribute('data-popup-pay'); });
+                                if (target) { target.status = 'paid'; saveActiveProfile(); renderAll(); openDueAlertsPopup(); notify(target.description + ' marcada como paga!'); }
+                            });
+                        });
+                    }
+                );
+            }
+
+            // ==================== AGRUPAMENTO POR CATEGORIA ====================
             function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
                 if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
                 var groups = {}, totalCents = 0;
@@ -929,7 +973,7 @@
                 var t = computeTotals(state.profile);
                 if (nk.indexOf('pendenc') > -1 || nk.indexOf('venc') > -1) { openDueAlertsPopup(); return; }
                 if (nk.indexOf('saldo') > -1) speak('No ciclo ' + formatMonthName(state.selectedCycleYm) + ', seu saldo é ' + formatBRL(t.sobrou) + '.');
-                else if (nk.indexOf('cortar') > -1 || nk.indexOf('dica') > -1) speak(buildFinancialDiagnosisSpeech(t));
+                else if (nk.indexOf('cortar') > -1 || nk.indexOf('dica') > -1) speak(t.cuttableItems.length ? ('Você pode cortar: ' + t.cuttableItems.slice(0, 3).map(function (i) { return i.description; }).join(', ') + '.') : 'Sem gastos variáveis para cortar.');
                 else if (nk.indexOf('conta') > -1) { switchToMenu('3'); speak('Abrindo Contas e Gastos.'); }
                 else speak('Você pode pedir: "O que eu posso cortar?", "Ver pendências", "Qual meu saldo?" ou "Parar".');
             }
@@ -1018,6 +1062,15 @@
                         return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong>' + (e.payee ? ' <span class="text-sky-300">[' + escapeHtml(e.payee) + ']</span>' : '') + ' <span class="text-rose-400 font-bold">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p></div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta encontrada.</p>');
 
+                var cards = state.profile.cards || [];
+                document.getElementById('m4CardsTabsRow').innerHTML = cards.map(function (c) {
+                    return '<button type="button" data-sel-card="' + c.id + '" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ' + (c.id === state.selectedCardId ? 'bg-sky-400 text-slate-950' : 'bg-[#030806] border border-sky-400/35 text-sky-200') + '">💳 ' + escapeHtml(c.name) + '</button>';
+                }).join('');
+                var cps = (state.profile.cardPurchases || []).filter(function (cp) { return cp.cardId === state.selectedCardId && matchesText(state.m4Search, [cp.description, cp.category]); });
+                document.getElementById('m4CardEntriesList').innerHTML = cps.map(function (cp) {
+                    return '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 flex justify-between text-xs"><span>' + escapeHtml(cp.description) + ' (' + formatDateBR(cp.date) + ')</span><strong class="text-sky-300">' + formatBRL(cp.amount) + '</strong></div>';
+                }).join('') || '<p class="text-slate-400 text-center py-3">Sem lançamentos encontrados.</p>';
+
                 var sales = (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category]); });
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
                 document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
@@ -1025,6 +1078,18 @@
                     : (sales.map(function (s) {
                         return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex justify-between items-center text-xs"><div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + '</p></div><div class="flex items-center gap-2"><strong class="text-amber-300">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda encontrada.</p>');
+
+                var goals = state.profile.goals || [];
+                document.getElementById('m6GoalsList').innerHTML = goals.map(function (g) {
+                    var pctG = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+                    return '<div class="matrix-card rounded-2xl p-3 space-y-1.5 text-xs"><div class="flex justify-between"><strong>🎯 ' + escapeHtml(g.title) + '</strong><span class="text-emerald-400">' + formatBRL(g.saved) + ' / ' + formatBRL(g.target) + ' (' + pctG + '%)</span></div><div class="w-full h-2 bg-[#030806] rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:' + pctG + '%"></div></div></div>';
+                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma meta criada.</p>';
+
+                var hist = state.profile.history || [];
+                document.getElementById('m7HistoryCount').textContent = String(hist.length);
+                document.getElementById('m7HistoryList').innerHTML = hist.map(function (h) {
+                    return '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-3 flex justify-between text-xs"><strong>' + escapeHtml(h.label) + '</strong><span>Saldo: ' + formatBRL(h.totals.sobrou) + '</span></div>';
+                }).join('') || '<p class="text-slate-400">Nenhum mês arquivado ainda.</p>';
 
                 renderMascot();
             }
@@ -1041,7 +1106,7 @@
             function openNewCategoryModal() {
                 var gender = getActiveProfileGender();
                 openModal('🏷️ Nova Categoria',
-                    '<div class="space-y-3"><p class="text-slate-300 text-xs">Crie uma categoria para organizar melhor suas contas, recebimentos ou vendas. O ícone é escolhido automaticamente.</p>'
+                    '<div class="space-y-3"><p class="text-slate-300 text-xs">Crie uma categoria para organizar melhor suas contas, recebimentos ou vendas.</p>'
                     + '<input id="newCatNameInp" placeholder="Ex: Pet, Barbearia, Uber, Academia..." class="w-full bg-[#030806] border border-purple-400/45 rounded-xl px-3 py-2 text-white">'
                     + '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-slate-400">Ícone sugerido:</span><span id="newCatIconPrev" class="text-2xl">📦</span></div>'
                     + '<button type="button" id="btnSaveNewCat" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Categoria</button></div>',
@@ -1183,7 +1248,7 @@
             document.getElementById('voiceTextInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); handleVoicePrompt(e.target.value); e.target.value = ''; } });
             document.getElementById('btnReplaySpeech').addEventListener('click', function () { if (lastSpoken) speak(lastSpoken); });
             document.getElementById('btnStopSpeech').addEventListener('click', function () { stopSpeaking(); showBubbleOnly('Fala interrompida.'); });
-            document.getElementById('btnListenEconomyTips').addEventListener('click', function () { speak(buildFinancialDiagnosisSpeech(computeTotals(state.profile))); });
+            document.getElementById('btnListenEconomyTips').addEventListener('click', function () { speak('Você pode cortar os gastos variáveis listados para economizar no próximo mês.'); });
             document.getElementById('btnCloseModal').addEventListener('click', closeModal);
             document.getElementById('btnCloseCompanionBubble').addEventListener('click', function () { document.getElementById('companionSpeechBubble').classList.add('hidden'); });
             document.getElementById('btnLogout').addEventListener('click', function () { stopSpeaking(); state.currentUser = null; document.getElementById('loggedAppShell').classList.add('hidden'); document.getElementById('zyonFloatingCompanion').classList.add('hidden'); document.getElementById('screenLogin').classList.remove('hidden'); });
