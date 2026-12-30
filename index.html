@@ -118,7 +118,7 @@
                 </div>
                 <h1 class="text-2xl font-extrabold tracking-tight text-white">ZYON FINANCE</h1>
                 <p class="text-xs font-semibold text-emerald-400 tracking-widest uppercase">Assistente Financeiro Inteligente</p>
-                <p class="text-xs text-slate-300">Controle por voz, cartões de crédito, vendas parceladas e relatórios executivos</p>
+                <p class="text-xs text-slate-300">Controle por voz, cartões de crédito, vendas, empréstimos e relatórios executivos</p>
             </div>
 
             <div class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
@@ -275,15 +275,19 @@
                         <span class="text-sm font-extrabold text-white">1. Visão Geral <span id="m1ProfileTag" class="text-emerald-400"></span></span>
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" data-export-excel="1" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF Interativo</button>
+                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF Geral</button>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-3 gap-2 bg-[#030806] border border-emerald-500/35 rounded-2xl p-3.5 text-center sm:text-left">
                         <div><span class="block text-[9px] font-bold uppercase text-slate-400">Entradas</span><p id="m1TotalHas" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-0.5">R$ 0,00</p></div>
-                        <div class="border-x border-white/10 px-2"><span class="block text-[9px] font-bold uppercase text-slate-400">Gastos</span><p id="m1TotalSpent" class="text-sm sm:text-base font-extrabold text-rose-400 mt-0.5">R$ 0,00</p></div>
+                        <div class="border-x border-white/10 px-2"><span class="block text-[9px] font-bold uppercase text-slate-400">Gastos / Emprést.</span><p id="m1TotalSpent" class="text-sm sm:text-base font-extrabold text-rose-400 mt-0.5">R$ 0,00</p></div>
                         <div class="pl-1 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-2 py-1"><span class="block text-[9px] font-extrabold uppercase text-emerald-300">Saldo</span><p id="m1CashBalance" class="text-base sm:text-lg font-black text-emerald-300 mt-0.5">R$ 0,00</p></div>
                     </div>
+
+                    <!-- Mini-cards de Tipos de Recebimento -->
+                    <div id="m1ReceiptBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+
                     <div id="m1SalaryThermometer" class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2"></div>
                 </div>
 
@@ -316,7 +320,7 @@
                         </div>
                         <div class="bg-[#030806]/80 border border-rose-500/35 rounded-2xl p-3 space-y-2">
                             <div class="flex items-center justify-between border-b border-rose-500/20 pb-1.5">
-                                <span class="text-[11px] font-extrabold uppercase text-rose-400">▼ Saídas / Gastos</span>
+                                <span class="text-[11px] font-extrabold uppercase text-rose-400">▼ Saídas / Gastos &amp; Empréstimos</span>
                                 <span id="m1SplitOutTotal" class="text-xs font-black text-rose-300">R$ 0,00</span>
                             </div>
                             <div id="m1AuditOutList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto custom-scroll pr-1"></div>
@@ -333,7 +337,7 @@
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Recebimento</button>
                             <button type="button" data-export-excel="2" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="2" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
+                            <button type="button" data-export-pdf="2" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -357,13 +361,13 @@
             <section id="menuPanel3" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-extrabold text-white">3. Contas &amp; Gastos</h3>
+                        <h3 class="text-sm font-extrabold text-white">3. Contas, Gastos &amp; Empréstimos</h3>
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <button type="button" id="btnTriggerImportSpreadsheet" class="btn-press bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">📥 Importar Planilha</button>
+                            <button type="button" data-open-new-modal="loan" class="btn-press bg-amber-400/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">🤝 + Empréstimo</button>
                             <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Categoria</button>
                             <button type="button" data-open-new-modal="expense" class="btn-press bg-emerald-500 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Nova Conta</button>
                             <button type="button" data-export-excel="3" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="3" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
+                            <button type="button" data-export-pdf="3" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Gastos</button>
                         </div>
                     </div>
 
@@ -402,7 +406,7 @@
                         <h3 class="text-sm font-extrabold text-white">4. Cartões de Crédito</h3>
                         <div class="flex gap-1.5">
                             <button type="button" data-export-excel="4" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="4" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
+                            <button type="button" data-export-pdf="4" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
                         </div>
                     </div>
                     <div class="bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
@@ -422,7 +426,7 @@
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" data-open-new-modal="sale" class="btn-press bg-amber-400 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Nova Venda</button>
                             <button type="button" data-export-excel="5" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="5" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
+                            <button type="button" data-export-pdf="5" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Vendas</button>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -455,7 +459,7 @@
                 <div id="m6GoalsList" class="space-y-2"></div>
             </section>
 
-            <!-- MENU 7: HISTÓRICO & BACKUP -->
+            <!-- MENU 7: HISTÓRICO -->
             <section id="menuPanel7" class="menu-panel hidden space-y-3">
                 <div class="matrix-card border-amber-400/45 rounded-2xl p-4 space-y-3">
                     <h3 class="text-sm font-extrabold text-amber-300">📦 Fechar Mês no Histórico &amp; Começar do Zero</h3>
@@ -487,7 +491,7 @@
                 </div>
             </section>
 
-            <!-- RODAPÉ: Acesso Rápido Admin -->
+            <!-- RODAPÉ ADMIN -->
             <div id="adminTargetUserBar" class="hidden matrix-card border-amber-400/50 rounded-2xl p-3.5 space-y-2.5 mt-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-amber-300">👑 Acesso Rápido do Admin (Joabe):</span>
@@ -563,14 +567,15 @@
                 { id: 'fixas', name: 'Contas Fixas', icon: '🏠' },
                 { id: 'alimentacao', name: 'Alimentação / Mercado', icon: '🛒' },
                 { id: 'farmacia', name: 'Farmácia', icon: '💊' },
-                { id: 'educacao', name: 'Educação', icon: '🎓' },
+                { id: 'educacao', name: 'Educação / Estudo', icon: '🎓' },
+                { id: 'emprestimo', name: 'Empréstimo / Devolver', icon: '🤝' },
                 { id: 'beleza', name: 'Beleza & Pessoal', icon: '💄' },
                 { id: 'lazer', name: 'Lazer', icon: '🛍️' },
                 { id: 'vendas', name: 'Vendas', icon: '🏷️' },
                 { id: 'outros', name: 'Outros', icon: '📦' }
             ];
 
-            var RECEIPT_SOURCES = ['Salário', 'Sodexo', 'Vendas', 'Freela / Extra', 'Bolsa/Freela', 'Saldo Anterior', 'Outros'];
+            var RECEIPT_SOURCES = ['Salário', 'Sodexo', 'Férias', 'Bonificação', 'Vendas', 'Freela / Extra', 'Saldo Anterior', 'Outros'];
             var SALE_CATEGORIES = ['Celulares', 'Eletrônicos', 'Roupas', 'Perfumes', 'Serviços', 'Outros'];
             var MENU_LABELS = { '1': '1. Visão Geral', '2': '2. Recebimentos', '3': '3. Contas & Gastos', '4': '4. Cartões Crédito', '5': '5. Vendas & Lucros', '6': '6. Metas & Reserva', '7': '7. Histórico & Backup', '8': '8. Perfis & Permissões' };
 
@@ -636,14 +641,15 @@
             }
             function pickCategoryIconByGender(categoryName, gender) {
                 var nk = normKey(categoryName), isMale = gender === 'male';
+                if (nk.indexOf('emprest') > -1 || nk.indexOf('devolv') > -1) return '🤝';
                 if (nk.indexOf('belez') > -1 || nk.indexOf('barbe') > -1 || nk.indexOf('cabel') > -1 || nk.indexOf('salao') > -1 || nk.indexOf('pessoal') > -1) return isMale ? '💈' : '💄';
                 if (nk.indexOf('saude') > -1 || nk.indexOf('farma') > -1 || nk.indexOf('medic') > -1) return '🩺';
                 if (nk.indexOf('aliment') > -1 || nk.indexOf('mercad') > -1) return '🛒';
                 if (nk.indexOf('fixa') > -1 || nk.indexOf('internet') > -1 || nk.indexOf('casa') > -1) return '🏠';
                 if (nk.indexOf('educa') > -1 || nk.indexOf('colegi') > -1) return '🎓';
                 if (nk.indexOf('lazer') > -1) return '🎉';
-                if (nk.indexOf('pet') > -1) return '🐾';
-                if (nk.indexOf('uber') > -1 || nk.indexOf('carro') > -1 || nk.indexOf('gasol') > -1) return '🚗';
+                if (nk.indexOf('feria') > -1) return '🏖️';
+                if (nk.indexOf('bonif') > -1) return '🎁';
                 if (nk.indexOf('venda') > -1) return '🏷️';
                 if (nk.indexOf('salari') > -1) return '💼';
                 if (nk.indexOf('sodex') > -1) return '🍽️';
@@ -675,10 +681,9 @@
                             { id: 'rec_j2', source: 'Sodexo', description: 'Benefício Sodexo', amount: 777.00, date: '2026-12-05', referenceMonth: REAL_CURRENT_YM, note: '' }
                         ],
                         expenses: [
-                            { id: 'exp_j1', payee: 'Pinheiros', description: 'Colégio', amount: 906.84, category: 'Educação', date: '2026-12-15', referenceMonth: REAL_CURRENT_YM, status: 'pending', method: 'principal', note: '' },
-                            { id: 'exp_j2', payee: 'Caixinha', description: 'Compras de Casa', amount: 280.00, category: 'Alimentação / Mercado', date: '2026-12-12', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' },
-                            { id: 'exp_j3', payee: 'Wsat', description: 'Internet', amount: 80.00, category: 'Contas Fixas', date: '2026-12-10', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' },
-                            { id: 'exp_j4', payee: 'Lazer', description: 'Lanche Petrópolis', amount: 141.96, category: 'Lazer', date: '2026-12-18', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' }
+                            { id: 'exp_j1', payee: 'Pinheiros', description: 'Colégio', amount: 906.84, category: 'Educação / Estudo', date: '2026-12-15', referenceMonth: REAL_CURRENT_YM, status: 'pending', method: 'principal', note: '' },
+                            { id: 'exp_j2', payee: 'Mãe - Devolver', description: 'Compras de Casa (Empréstimo Lins)', amount: 530.00, category: 'Empréstimo / Devolver', date: '2026-12-12', referenceMonth: REAL_CURRENT_YM, status: 'pending', method: 'principal', note: 'Devolver quando entrar salário ou venda' },
+                            { id: 'exp_j3', payee: 'Wsat', description: 'Internet', amount: 80.00, category: 'Contas Fixas', date: '2026-12-10', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' }
                         ],
                         cards: [{ id: 'card_nubank', name: 'Nubank', limit: 3500, closingDay: 5, dueDay: 12 }, { id: 'card_renner', name: 'Renner', limit: 2500, closingDay: 10, dueDay: 20 }],
                         cardPurchases: [], sales: [], goals: [{ id: 'g1', title: 'Reserva de Emergência', target: 5000, saved: 800 }],
@@ -715,32 +720,42 @@
                 if (asImpersonation && normKey(userObj.name) !== 'joabe') { state.impersonatedUser = userObj; state.adminTargetName = userObj.name; }
                 else { state.adminTargetName = userObj.name; }
                 state.profile = loadProfileForUser(userObj.name);
-                renderAll();
-                syncAvatarBubbleWithCycle();
+                renderAll(); syncAvatarBubbleWithCycle();
             }
 
-            // ==================== CÁLCULOS & DIAGNÓSTICO ====================
+            // ==================== CÁLCULOS (COM TIPOS DE RECEBIMENTO) ====================
             function computeTotals(p) {
-                var salC = 0, sodC = 0, otherC = 0, salesRecC = 0, paidC = 0, pendC = 0, essentialC = 0, variableC = 0, catMap = {}, cuttableItems = [];
+                var salC = 0, sodC = 0, feriasC = 0, bonifC = 0, salesRecC = 0, otherC = 0;
+                var paidC = 0, pendC = 0, essentialC = 0, variableC = 0, loansPendC = 0, catMap = {}, cuttableItems = [];
+
                 (p.receipts || []).filter(matchesCycle).forEach(function (r) {
                     var a = toCents(r.amount), sk = normKey(r.source);
                     if (sk.indexOf('salari') > -1) salC += a;
                     else if (sk.indexOf('sodex') > -1) sodC += a;
+                    else if (sk.indexOf('feria') > -1) feriasC += a;
+                    else if (sk.indexOf('bonif') > -1) bonifC += a;
                     else if (sk.indexOf('venda') > -1) salesRecC += a;
                     else otherC += a;
                 });
+
                 (p.expenses || []).filter(matchesCycle).forEach(function (e) {
                     var a = toCents(e.amount), cn = e.category || 'Outros';
                     catMap[cn] = (catMap[cn] || 0) + a;
+                    if (normKey(cn).indexOf('emprest') > -1 && e.status !== 'paid') loansPendC += a;
                     if (isEssentialCategory(cn)) essentialC += a;
                     else { variableC += a; cuttableItems.push({ description: e.description, category: cn, amount: fromCents(a) }); }
                     if (e.status === 'paid') paidC += a; else pendC += a;
                 });
+
                 cuttableItems.sort(function (a, b) { return b.amount - a.amount; });
-                var entradasC = salC + sodC + otherC + salesRecC, gastosC = paidC + pendC;
+                var entradasC = salC + sodC + feriasC + bonifC + salesRecC + otherC;
+                var gastosC = paidC + pendC;
+
                 return {
                     entradas: fromCents(entradasC), gastos: fromCents(gastosC), sobrou: fromCents(entradasC - gastosC),
-                    expPaid: fromCents(paidC), expPending: fromCents(pendC),
+                    salario: fromCents(salC), sodexo: fromCents(sodC), ferias: fromCents(feriasC),
+                    bonificacao: fromCents(bonifC), salesRec: fromCents(salesRecC), outros: fromCents(otherC),
+                    expPaid: fromCents(paidC), expPending: fromCents(pendC), loansPending: fromCents(loansPendC),
                     essential: fromCents(essentialC), variable: fromCents(variableC),
                     cuttableItems: cuttableItems, catMap: catMap
                 };
@@ -756,7 +771,7 @@
                 var html = t.sobrou < 0
                     ? '<div class="border border-rose-500/45 bg-rose-500/10 text-rose-200 rounded-xl px-3 py-2 text-[11px]">🚨 <strong>Alerta:</strong> suas saídas ultrapassaram as entradas em <strong>' + formatBRL(Math.abs(t.sobrou)) + '</strong>.</div>'
                     : '<div class="border border-emerald-500/45 bg-emerald-500/10 text-emerald-200 rounded-xl px-3 py-2 text-[11px]">✅ <strong>Situação positiva:</strong> você está com <strong>' + formatBRL(t.sobrou) + '</strong> livre neste ciclo.</div>';
-                html += '<div class="border border-sky-400/35 bg-sky-500/10 text-sky-200 rounded-xl px-3 py-2 text-[11px]">🛡️ <strong>Essenciais preservados:</strong> ' + formatBRL(t.essential) + '.</div>';
+                html += '<div class="border border-sky-400/35 bg-sky-500/10 text-sky-200 rounded-xl px-3 py-2 text-[11px]">🛡️ <strong>Essenciais preservados:</strong> ' + formatBRL(t.essential) + (t.loansPending > 0 ? (' • 🤝 <strong>Empréstimos p/ devolver:</strong> ' + formatBRL(t.loansPending)) : '') + '.</div>';
                 if (t.cuttableItems && t.cuttableItems.length > 0) {
                     var topCuts = t.cuttableItems.slice(0, 5);
                     var potentialSave = topCuts.reduce(function (acc, it) { return acc + toCents(it.amount); }, 0);
@@ -770,7 +785,7 @@
                 return html;
             }
 
-            // ==================== GRÁFICO DE ROSCA SVG & PDF EXECUTIVO COLORIDO ====================
+            // ==================== GRÁFICO DE ROSCA SVG & RELATÓRIOS PDF ====================
             function buildSvgDonutChart(catMap, totalVal) {
                 var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
                 var keys = Object.keys(catMap || {}).filter(function (k) { return catMap[k] > 0; });
@@ -780,37 +795,22 @@
                 keys.forEach(function (k) {
                     var val = fromCents(catMap[k]), pct = val / totalVal, dash = pct * circumference, col = colors[idx % colors.length];
                     circles += '<circle r="' + radius + '" cx="70" cy="70" fill="transparent" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + dash + ' ' + circumference + '" stroke-dashoffset="-' + offset + '"></circle>';
-                    legend += '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;color:#1e293b;">'
-                        + '<span style="width:10px;height:10px;background:' + col + ';display:inline-block;border-radius:2px;flex-shrink:0;"></span>'
-                        + '<strong>' + escapeHtml(k) + ':</strong> ' + formatBRL(val) + ' <span style="color:#64748b;">(' + Math.round(pct * 100) + '%)</span></div>';
+                    legend += '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;color:#1e293b;"><span style="width:10px;height:10px;background:' + col + ';display:inline-block;border-radius:2px;flex-shrink:0;"></span><strong>' + escapeHtml(k) + ':</strong> ' + formatBRL(val) + ' <span style="color:#64748b;">(' + Math.round(pct * 100) + '%)</span></div>';
                     offset += dash; idx++;
                 });
-                return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin:10px 0;">'
-                    + '<svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex-shrink:0;">' + circles + '</svg>'
-                    + '<div>' + legend + '</div></div>';
+                return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin:10px 0;"><svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex-shrink:0;">' + circles + '</svg><div>' + legend + '</div></div>';
             }
 
             function openInteractivePdfPreview(menuNum) {
                 var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
                 var currentSort = 'date_asc', currentOrient = 'portrait';
+                var reportType = String(menuNum || '1');
 
                 function renderPdfContent() {
                     document.getElementById('dynamicPrintOrientationStyle').textContent = '@page { size: ' + currentOrient + '; margin: 10mm; }';
-                    var exps = (p.expenses || []).filter(matchesCycle).slice();
-                    exps.sort(function (a, b) {
-                        if (currentSort === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
-                        if (currentSort === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
-                        if (currentSort === 'payee_asc') return String(a.payee || '').localeCompare(String(b.payee || ''));
-                        if (currentSort === 'cat_asc') return String(a.category || '').localeCompare(String(b.category || ''));
-                        if (currentSort === 'val_desc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
-                        return 0;
-                    });
-                    var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
-                    var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
-
                     var toolbar = '<div id="pdfPreviewToolbar" style="position:sticky;top:0;z-index:99999;background:#04160e;border-bottom:2px solid #10b981;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:#fff;">'
                         + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">'
-                        + '<strong style="color:#34d399;font-size:12px;">Prévia do Relatório:</strong>'
+                        + '<strong style="color:#34d399;font-size:12px;">Prévia (' + (MENU_LABELS[reportType] || 'Geral') + '):</strong>'
                         + '<select id="pdfLiveSort" style="background:#08140f;color:#fff;border:1px solid #10b981;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
                         + '<option value="date_asc"' + (currentSort === 'date_asc' ? ' selected' : '') + '>Ordenar: Data ↑</option>'
                         + '<option value="date_desc"' + (currentSort === 'date_desc' ? ' selected' : '') + '>Ordenar: Data ↓</option>'
@@ -824,61 +824,74 @@
                         + '<button type="button" id="btnPdfDoPrint" style="background:#10b981;color:#022c22;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">🖨️ Imprimir / Salvar PDF</button>'
                         + '<button type="button" id="btnPdfClosePreview" style="background:#991b1b;color:#fff;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">Fechar ✕</button></div></div>';
 
-                    var cutsHtml = (t.cuttableItems && t.cuttableItems.length > 0)
-                        ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#78350f;">'
-                          + t.cuttableItems.slice(0, 5).map(function (it) {
-                              return '<li style="margin-bottom:3px;"><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>';
-                          }).join('') + '</ul>'
-                        : '<p style="margin:6px 0 0;font-size:11px;color:#78350f;">Sem gastos variáveis para cortar neste ciclo.</p>';
-
-                    var tableRowsHtml = exps.map(function (e, i) {
-                        var bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
-                        var stColor = e.status === 'paid' ? '#065f46' : '#b45309';
-                        var stBg = e.status === 'paid' ? '#d1fae5' : '#fef3c7';
-                        return '<tr style="background:' + bg + ';">'
-                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(e.date) + '</td>'
-                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.payee || '-') + '</td>'
-                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">' + escapeHtml(e.description) + '</td>'
-                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.category) + '</td>'
-                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stColor + ';padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;">' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</span></td>'
-                            + '<td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;text-align:right;">' + formatBRL(e.amount) + '</td></tr>';
-                    }).join('');
-
                     var area = document.getElementById('printReportArea');
                     area.classList.remove('hidden');
                     area.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#fff;color:#0f172a;overflow:auto;padding:0;';
-                    area.innerHTML = toolbar
-                        + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">'
-                        + '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;">'
-                        + '<div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — Relatório Executivo</h1>'
+
+                    var headerHtml = '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;">'
+                        + '<div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — ' + (MENU_LABELS[reportType] || 'Relatório Executivo') + '</h1>'
                         + '<p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div>'
-                        + '<div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: <strong>' + (currentOrient === 'landscape' ? 'Paisagem' : 'Retrato') + '</strong></div></div>'
-                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;">'
-                        + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:800;">ENTRADAS</span><div style="font-size:17px;font-weight:900;color:#064e3b;margin-top:2px;">' + formatBRL(t.entradas) + '</div></div>'
-                        + '<div style="background:#fef2f2;border:1.5px solid #ef4444;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:800;">GASTOS</span><div style="font-size:17px;font-weight:900;color:#991b1b;margin-top:2px;">' + formatBRL(t.gastos) + '</div></div>'
-                        + '<div style="background:#f8fafc;border:1.5px solid #64748b;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:800;">SALDO FINAL</span><div style="font-size:17px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';margin-top:2px;">' + formatBRL(t.sobrou) + '</div></div></div>'
-                        + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">'
-                        + '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;color:#0f172a;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div>'
-                        + '<div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div>'
-                        + '<div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;color:#334155;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
-                        + '<div class="pdf-no-break" style="margin:12px 0;"><h3 style="margin:0 0 6px;font-size:13px;color:#064e3b;font-weight:800;">Distribuição de Gastos por Categoria</h3>'
-                        + buildSvgDonutChart(t.catMap, t.gastos) + '</div>'
-                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;">'
-                        + '<div style="background:#f0f9ff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#0369a1;">🛡️ Diagnóstico (Preservando Essenciais)</strong>'
-                        + '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#0c4a6e;">'
-                        + '<li style="margin-bottom:3px;"><strong>Essenciais (comida, colégio, saúde, fixas):</strong> ' + formatBRL(t.essential) + '</li>'
-                        + '<li style="margin-bottom:3px;"><strong>Variáveis / Estilo de vida:</strong> ' + formatBRL(t.variable) + '</li>'
-                        + '<li>' + (t.sobrou < 0 ? ('<strong>Déficit do mês:</strong> ' + formatBRL(Math.abs(t.sobrou))) : ('<strong>Saldo livre:</strong> ' + formatBRL(t.sobrou))) + '</li></ul></div>'
-                        + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#92400e;">✂️ O que cortar no próximo mês:</strong>' + cutsHtml + '</div></div>'
-                        + '<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;">'
-                        + '<thead><tr style="background:#064e3b;color:#fff;">'
-                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Data</th>'
-                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Quem Recebe</th>'
-                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Descrição</th>'
-                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Categoria</th>'
-                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Status</th>'
-                        + '<th style="border:1px solid #064e3b;padding:7px 8px;text-align:right;">Valor</th>'
-                        + '</tr></thead><tbody>' + tableRowsHtml + '</tbody></table></div>';
+                        + '<div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: <strong>' + (currentOrient === 'landscape' ? 'Paisagem' : 'Retrato') + '</strong></div></div>';
+
+                    // Mini-cards de tipos de recebimento harmoniosos
+                    var recBreakdownHtml = '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0;">'
+                        + '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#166534;font-weight:800;">SALÁRIO</span><div style="font-size:12px;font-weight:900;color:#14532d;">' + formatBRL(t.salario) + '</div></div>'
+                        + '<div style="background:#f0f9ff;border:1px solid #7dd3fc;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#075985;font-weight:800;">SODEXO</span><div style="font-size:12px;font-weight:900;color:#0c4a6e;">' + formatBRL(t.sodexo) + '</div></div>'
+                        + '<div style="background:#faf5ff;border:1px solid #d8b4fe;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#6b21a8;font-weight:800;">FÉRIAS / BONIF.</span><div style="font-size:12px;font-weight:900;color:#581c87;">' + formatBRL(fromCents(toCents(t.ferias) + toCents(t.bonificacao))) + '</div></div>'
+                        + '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#92400e;font-weight:800;">VENDAS</span><div style="font-size:12px;font-weight:900;color:#78350f;">' + formatBRL(t.salesRec) + '</div></div>'
+                        + '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#475569;font-weight:800;">OUTROS</span><div style="font-size:12px;font-weight:900;color:#334155;">' + formatBRL(t.outros) + '</div></div></div>';
+
+                    if (reportType === '5') {
+                        // RELATÓRIO DEDICADO DE VENDAS
+                        var sales = (p.sales || []).slice();
+                        var totalSales = sales.reduce(function (a, s) { return a + toCents(s.price); }, 0);
+                        var salesRows = sales.map(function (s, i) {
+                            return '<tr style="background:' + (i % 2 === 0 ? '#fff' : '#f8fafc') + ';">'
+                                + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(s.date) + '</td>'
+                                + '<td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">' + escapeHtml(s.product) + '</td>'
+                                + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(s.client || '-') + '</td>'
+                                + '<td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(s.category || 'Outros') + '</td>'
+                                + '<td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:700;">' + formatBRL(s.price) + '</td></tr>';
+                        }).join('');
+                        area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
+                            + '<div class="pdf-no-break" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;margin:14px 0;"><span style="font-size:10px;font-weight:800;color:#92400e;">TOTAL EM VENDAS</span><div style="font-size:20px;font-weight:900;color:#78350f;">' + formatBRL(fromCents(totalSales)) + '</div></div>'
+                            + '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:#fff;"><th style="padding:7px 8px;text-align:left;">Data</th><th style="padding:7px 8px;text-align:left;">Produto</th><th style="padding:7px 8px;text-align:left;">Cliente</th><th style="padding:7px 8px;text-align:left;">Categoria</th><th style="padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + (salesRows || '<tr><td colspan="5" style="padding:10px;text-align:center;">Sem vendas registradas.</td></tr>') + '</tbody></table></div>';
+                    } else {
+                        var exps = (p.expenses || []).filter(matchesCycle).slice();
+                        exps.sort(function (a, b) {
+                            if (currentSort === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
+                            if (currentSort === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
+                            if (currentSort === 'payee_asc') return String(a.payee || '').localeCompare(String(b.payee || ''));
+                            if (currentSort === 'cat_asc') return String(a.category || '').localeCompare(String(b.category || ''));
+                            if (currentSort === 'val_desc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+                            return 0;
+                        });
+                        var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
+                        var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
+                        var cutsHtml = (t.cuttableItems && t.cuttableItems.length > 0)
+                            ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#78350f;">' + t.cuttableItems.slice(0, 5).map(function (it) { return '<li style="margin-bottom:3px;"><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>'; }).join('') + '</ul>'
+                            : '<p style="margin:6px 0 0;font-size:11px;color:#78350f;">Sem gastos variáveis para cortar.</p>';
+
+                        var tableRowsHtml = exps.map(function (e, i) {
+                            var bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+                            var stColor = e.status === 'paid' ? '#065f46' : '#b45309';
+                            var stBg = e.status === 'paid' ? '#d1fae5' : '#fef3c7';
+                            return '<tr style="background:' + bg + ';"><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(e.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.payee || '-') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">' + escapeHtml(e.description) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.category) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stColor + ';padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;">' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</span></td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;text-align:right;">' + formatBRL(e.amount) + '</td></tr>';
+                        }).join('');
+
+                        area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
+                            + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;">'
+                            + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:800;">ENTRADAS</span><div style="font-size:17px;font-weight:900;color:#064e3b;margin-top:2px;">' + formatBRL(t.entradas) + '</div></div>'
+                            + '<div style="background:#fef2f2;border:1.5px solid #ef4444;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:800;">GASTOS &amp; EMPRÉSTIMOS</span><div style="font-size:17px;font-weight:900;color:#991b1b;margin-top:2px;">' + formatBRL(t.gastos) + '</div></div>'
+                            + '<div style="background:#f8fafc;border:1.5px solid #64748b;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:800;">SALDO FINAL</span><div style="font-size:17px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';margin-top:2px;">' + formatBRL(t.sobrou) + '</div></div></div>'
+                            + recBreakdownHtml
+                            + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;color:#0f172a;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div><div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;color:#334155;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
+                            + '<div class="pdf-no-break" style="margin:12px 0;"><h3 style="margin:0 0 6px;font-size:13px;color:#064e3b;font-weight:800;">Distribuição de Gastos por Categoria</h3>' + buildSvgDonutChart(t.catMap, t.gastos) + '</div>'
+                            + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;">'
+                            + '<div style="background:#f0f9ff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#0369a1;">🛡️ Diagnóstico (Preservando Essenciais)</strong><ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#0c4a6e;"><li><strong>Essenciais:</strong> ' + formatBRL(t.essential) + '</li><li><strong>Variáveis:</strong> ' + formatBRL(t.variable) + '</li><li><strong>Empréstimos a devolver:</strong> ' + formatBRL(t.loansPending) + '</li></ul></div>'
+                            + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#92400e;">✂️ O que cortar no próximo mês:</strong>' + cutsHtml + '</div></div>'
+                            + '<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;"><thead><tr style="background:#064e3b;color:#fff;"><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Data</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Quem Recebe</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Descrição</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Categoria</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Status</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + tableRowsHtml + '</tbody></table></div>';
+                    }
 
                     document.getElementById('pdfLiveSort').addEventListener('change', function (e) { currentSort = e.target.value; renderPdfContent(); });
                     document.getElementById('pdfLiveOrient').addEventListener('change', function (e) { currentOrient = e.target.value; renderPdfContent(); });
@@ -893,21 +906,17 @@
                 var todayIso = new Date().toISOString().slice(0, 10);
                 var pending = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e); });
                 if (!pending.length) { notify('Nenhuma conta pendente neste ciclo! 🎉'); return; }
-                var overdueCount = pending.filter(function (e) { return e.date && e.date < todayIso; }).length;
                 var listHtml = pending.map(function (e) {
                     var isLate = e.date && e.date < todayIso;
-                    return '<div class="flex items-center justify-between gap-2 bg-[#030806] border ' + (isLate ? 'border-rose-500/50' : 'border-amber-400/35') + ' rounded-xl p-2.5">'
-                        + '<div><p class="font-bold text-white">' + (isLate ? '🚨 ' : '⏳ ') + escapeHtml(e.description) + '</p>'
-                        + '<p class="text-[10px] ' + (isLate ? 'text-rose-400 font-bold' : 'text-slate-400') + '">Venc.: ' + formatDateBR(e.date) + (isLate ? ' (VENCIDA)' : '') + ' • ' + formatBRL(e.amount) + '</p></div>'
-                        + '<button type="button" data-popup-pay="' + e.id + '" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">✅ Marcar Pago</button></div>';
+                    return '<div class="flex items-center justify-between gap-2 bg-[#030806] border ' + (isLate ? 'border-rose-500/50' : 'border-amber-400/35') + ' rounded-xl p-2.5"><div><p class="font-bold text-white">' + (isLate ? '🚨 ' : '⏳ ') + escapeHtml(e.description) + '</p><p class="text-[10px] ' + (isLate ? 'text-rose-400 font-bold' : 'text-slate-400') + '">Venc.: ' + formatDateBR(e.date) + ' • ' + formatBRL(e.amount) + '</p></div><button type="button" data-popup-pay="' + e.id + '" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">✅ Marcar Pago</button></div>';
                 }).join('');
-                openModal('🔔 ' + (state.mascotPersona === 'biel' ? 'Biel' : 'Millynha') + ' — Pendências de ' + formatMonthName(state.selectedCycleYm),
-                    '<div class="space-y-3"><div class="flex items-center gap-3 bg-[#030806] border border-amber-400/40 rounded-2xl p-2.5"><div class="w-12 h-14 flex-shrink-0">' + buildMascotSvg(state.mascotPersona) + '</div><p class="text-xs text-slate-200 leading-snug">Você tem <strong>' + pending.length + ' conta(s) a pagar</strong>' + (overdueCount > 0 ? (' (<span class="text-rose-400 font-bold">' + overdueCount + ' vencida(s)</span>)') : '') + '. Deseja marcar alguma como paga agora?</p></div><div class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll">' + listHtml + '</div></div>',
+                openModal('🔔 Pendências de ' + formatMonthName(state.selectedCycleYm),
+                    '<div class="space-y-3"><div class="flex items-center gap-3 bg-[#030806] border border-amber-400/40 rounded-2xl p-2.5"><div class="w-12 h-14 flex-shrink-0">' + buildMascotSvg(state.mascotPersona) + '</div><p class="text-xs text-slate-200">Você tem <strong>' + pending.length + ' conta(s) / empréstimo(s)</strong> em aberto.</p></div><div class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll">' + listHtml + '</div></div>',
                     function () {
                         document.querySelectorAll('[data-popup-pay]').forEach(function (btn) {
                             btn.addEventListener('click', function () {
                                 var target = (state.profile.expenses || []).find(function (x) { return x.id === btn.getAttribute('data-popup-pay'); });
-                                if (target) { target.status = 'paid'; saveActiveProfile(); renderAll(); openDueAlertsPopup(); notify(target.description + ' marcada como paga!'); }
+                                if (target) { target.status = 'paid'; saveActiveProfile(); renderAll(); openDueAlertsPopup(); notify('Marcado como pago!'); }
                             });
                         });
                     }
@@ -1002,6 +1011,14 @@
                 document.querySelectorAll('.m3-view-btn').forEach(function (b) { var on = b.getAttribute('data-m3-view') === state.m3ViewMode; b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m5-view-btn').forEach(function (b) { var on = b.getAttribute('data-m5-view') === state.m5ViewMode; b.className = 'm5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300'); });
 
+                // Mini-cards de Tipos de Recebimento no Menu 1
+                document.getElementById('m1ReceiptBreakdownGrid').innerHTML =
+                    '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💼 Salário</span><strong class="text-xs text-white">' + formatBRL(t.salario) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">🍽️ Sodexo</span><strong class="text-xs text-white">' + formatBRL(t.sodexo) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-purple-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-purple-300">🏖️ Férias / Bonif.</span><strong class="text-xs text-white">' + formatBRL(fromCents(toCents(t.ferias) + toCents(t.bonificacao))) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-amber-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Vendas</span><strong class="text-xs text-white">' + formatBRL(t.salesRec) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-slate-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-slate-300">📦 Outros</span><strong class="text-xs text-white">' + formatBRL(t.outros) + '</strong></div>';
+
                 document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
                 document.getElementById('adminTargetUserBar').classList.toggle('hidden', !isAdminMode());
                 if (isAdminMode()) {
@@ -1046,22 +1063,26 @@
                     document.getElementById('m1AuditOutList').innerHTML = expsAll.map(function (e) { return '<div class="flex justify-between bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400">' + formatBRL(e.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center">Sem gastos.</p>';
                 }
 
+                // Menu 2: Recebimentos (COM BOTÃO EDITAR)
                 document.getElementById('m2RecCount').textContent = String(recsFiltered.length);
                 document.getElementById('m2ReceiptsList').innerHTML = state.m2ViewMode === 'category'
                     ? renderGroupedCategoriesHtml(recsFiltered, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Nenhum recebimento encontrado.')
                     : (recsFiltered.map(function (r) {
-                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>💵 ' + escapeHtml(r.description) + '</strong> <span class="text-emerald-300 font-bold">(' + escapeHtml(r.source) + ')</span><p class="text-[10px] text-slate-400">Pago em ' + formatDateBR(r.date) + '</p></div><div class="flex items-center gap-2"><strong class="text-emerald-400 text-sm">' + formatBRL(r.amount) + '</strong><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold cursor-pointer">🗑️</button></div></div>';
+                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>💵 ' + escapeHtml(r.description) + '</strong> <span class="text-emerald-300 font-bold">(' + escapeHtml(r.source) + ')</span><p class="text-[10px] text-slate-400">Pago em ' + formatDateBR(r.date) + '</p></div><div class="flex items-center gap-1.5"><strong class="text-emerald-400 text-sm mr-1">' + formatBRL(r.amount) + '</strong><button type="button" data-edit-rec="' + r.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhum recebimento encontrado.</p>');
 
+                // Menu 3: Contas & Empréstimos (COM BOTÃO EDITAR)
                 document.getElementById('m3PaidCycle').textContent = formatBRL(t.expPaid);
                 document.getElementById('m3PendingCycle').textContent = formatBRL(t.expPending);
                 document.getElementById('m3ExpensesList').innerHTML = state.m3ViewMode === 'category'
                     ? renderGroupedCategoriesHtml(expsFiltered, function (e) { return e.category; }, function (e) { return e.amount; }, function (e) { return e.description; }, function (e) { return formatDateBR(e.date); }, 'text-rose-400', 'bg-rose-500', 'Nenhuma conta encontrada.')
                     : (expsFiltered.map(function (e) {
                         var paid = e.status === 'paid';
-                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong>' + (e.payee ? ' <span class="text-sky-300">[' + escapeHtml(e.payee) + ']</span>' : '') + ' <span class="text-rose-400 font-bold">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p></div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
+                        var isLoan = normKey(e.category).indexOf('emprest') > -1;
+                        return '<div class="matrix-card ' + (isLoan ? 'border-amber-400/45' : '') + ' rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong>' + (e.payee ? ' <span class="text-sky-300">[' + escapeHtml(e.payee) + ']</span>' : '') + ' <span class="text-rose-400 font-bold">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + (paid && e.method ? (' • Pago via: ' + escapeHtml(e.method)) : '') + '</p></div><div class="flex flex-wrap gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-edit-exp="' + e.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta encontrada.</p>');
 
+                // Menu 4: Cartões
                 var cards = state.profile.cards || [];
                 document.getElementById('m4CardsTabsRow').innerHTML = cards.map(function (c) {
                     return '<button type="button" data-sel-card="' + c.id + '" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ' + (c.id === state.selectedCardId ? 'bg-sky-400 text-slate-950' : 'bg-[#030806] border border-sky-400/35 text-sky-200') + '">💳 ' + escapeHtml(c.name) + '</button>';
@@ -1071,30 +1092,19 @@
                     return '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 flex justify-between text-xs"><span>' + escapeHtml(cp.description) + ' (' + formatDateBR(cp.date) + ')</span><strong class="text-sky-300">' + formatBRL(cp.amount) + '</strong></div>';
                 }).join('') || '<p class="text-slate-400 text-center py-3">Sem lançamentos encontrados.</p>';
 
+                // Menu 5: Vendas (COM BOTÃO EDITAR)
                 var sales = (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category]); });
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
                 document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
                     ? renderGroupedCategoriesHtml(sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return formatDateBR(s.date); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma venda encontrada.')
                     : (sales.map(function (s) {
-                        return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex justify-between items-center text-xs"><div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + '</p></div><div class="flex items-center gap-2"><strong class="text-amber-300">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer">🗑️</button></div></div>';
+                        return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex justify-between items-center text-xs"><div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + '</p></div><div class="flex items-center gap-1.5"><strong class="text-amber-300 mr-1">' + formatBRL(s.price) + '</strong><button type="button" data-edit-sale="' + s.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer px-1">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda encontrada.</p>');
-
-                var goals = state.profile.goals || [];
-                document.getElementById('m6GoalsList').innerHTML = goals.map(function (g) {
-                    var pctG = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-                    return '<div class="matrix-card rounded-2xl p-3 space-y-1.5 text-xs"><div class="flex justify-between"><strong>🎯 ' + escapeHtml(g.title) + '</strong><span class="text-emerald-400">' + formatBRL(g.saved) + ' / ' + formatBRL(g.target) + ' (' + pctG + '%)</span></div><div class="w-full h-2 bg-[#030806] rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:' + pctG + '%"></div></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma meta criada.</p>';
-
-                var hist = state.profile.history || [];
-                document.getElementById('m7HistoryCount').textContent = String(hist.length);
-                document.getElementById('m7HistoryList').innerHTML = hist.map(function (h) {
-                    return '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-3 flex justify-between text-xs"><strong>' + escapeHtml(h.label) + '</strong><span>Saldo: ' + formatBRL(h.totals.sobrou) + '</span></div>';
-                }).join('') || '<p class="text-slate-400">Nenhum mês arquivado ainda.</p>';
 
                 renderMascot();
             }
 
-            // ==================== MODAIS ====================
+            // ==================== MODAIS DE EDIÇÃO (TODOS ATIVOS) ====================
             function openModal(title, html, onReady) {
                 document.getElementById('universalModalTitle').textContent = title;
                 document.getElementById('universalModalBody').innerHTML = html;
@@ -1103,43 +1113,113 @@
             }
             function closeModal() { document.getElementById('universalModal').classList.add('hidden'); }
 
-            function openNewCategoryModal() {
-                var gender = getActiveProfileGender();
-                openModal('🏷️ Nova Categoria',
-                    '<div class="space-y-3"><p class="text-slate-300 text-xs">Crie uma categoria para organizar melhor suas contas, recebimentos ou vendas.</p>'
-                    + '<input id="newCatNameInp" placeholder="Ex: Pet, Barbearia, Uber, Academia..." class="w-full bg-[#030806] border border-purple-400/45 rounded-xl px-3 py-2 text-white">'
-                    + '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-slate-400">Ícone sugerido:</span><span id="newCatIconPrev" class="text-2xl">📦</span></div>'
-                    + '<button type="button" id="btnSaveNewCat" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Categoria</button></div>',
+            function openEditExpenseModal(expId) {
+                var e = (state.profile.expenses || []).find(function (x) { return x.id === expId; }); if (!e) return;
+                var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) {
+                    return '<option value="' + escapeHtml(c.name) + '"' + (c.name === e.category ? ' selected' : '') + '>' + getCategoryIcon(c.name) + ' ' + escapeHtml(c.name) + '</option>';
+                }).join('');
+                openModal('✏️ Editar Cobrança / Empréstimo',
+                    '<div class="space-y-2.5">'
+                    + '<input id="edExpPayee" value="' + escapeHtml(e.payee || '') + '" placeholder="Quem recebe / Devolver para" class="w-full bg-[#030806] border border-sky-400/35 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="edExpDesc" value="' + escapeHtml(e.description) + '" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="edExpAmt" type="number" step="0.01" value="' + e.amount + '" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] text-slate-400 mb-0.5">Data</label><input id="edExpDate" type="date" value="' + escapeHtml(e.date) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[10px] text-amber-300 mb-0.5">Mês Referência</label><input id="edExpRef" type="month" value="' + escapeHtml(getItemRefMonth(e)) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div>'
+                    + '<div class="grid grid-cols-2 gap-2"><select id="edExpCat" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white">' + catOpts + '</select><select id="edExpSt" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white"><option value="pending"' + (e.status !== 'paid' ? ' selected' : '') + '>⏳ A Pagar</option><option value="paid"' + (e.status === 'paid' ? ' selected' : '') + '>✅ Pago</option></select></div>'
+                    + '<button type="button" id="btnSaveEdExp" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Alterações</button></div>',
                     function () {
-                        var inp = document.getElementById('newCatNameInp'), prev = document.getElementById('newCatIconPrev');
-                        inp.addEventListener('input', function () { prev.textContent = pickCategoryIconByGender(inp.value, gender); });
-                        document.getElementById('btnSaveNewCat').addEventListener('click', function () {
-                            var nm = inp.value.trim(); if (!nm) { notify('Digite o nome da categoria.'); return; }
-                            if (!Array.isArray(state.profile.categories)) state.profile.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-                            var ico = pickCategoryIconByGender(nm, gender);
-                            state.profile.categories.push({ id: normKey(nm) + '_' + Date.now(), name: nm, icon: ico });
-                            saveActiveProfile(); closeModal(); renderAll(); notify('Categoria "' + ico + ' ' + nm + '" criada!');
+                        document.getElementById('btnSaveEdExp').addEventListener('click', function () {
+                            e.payee = document.getElementById('edExpPayee').value.trim();
+                            e.description = document.getElementById('edExpDesc').value.trim() || 'Conta';
+                            e.amount = parseMoney(document.getElementById('edExpAmt').value);
+                            e.date = document.getElementById('edExpDate').value || e.date;
+                            e.referenceMonth = document.getElementById('edExpRef').value || e.date.slice(0, 7);
+                            e.category = document.getElementById('edExpCat').value;
+                            e.status = document.getElementById('edExpSt').value;
+                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Cobrança atualizada!');
                         });
                     }
                 );
             }
 
+            function openEditReceiptModal(recId) {
+                var r = (state.profile.receipts || []).find(function (x) { return x.id === recId; }); if (!r) return;
+                var srcOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '"' + (s === r.source ? ' selected' : '') + '>' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
+                openModal('✏️ Editar Recebimento',
+                    '<div class="space-y-2.5"><select id="edRecSrc" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + srcOpts + '</select>'
+                    + '<input id="edRecDesc" value="' + escapeHtml(r.description) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="edRecAmt" type="number" step="0.01" value="' + r.amount + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><input id="edRecDate" type="date" value="' + escapeHtml(r.date) + '" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white"><input id="edRecRef" type="month" value="' + escapeHtml(getItemRefMonth(r)) + '" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div>'
+                    + '<button type="button" id="btnSaveEdRec" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Alterações</button></div>',
+                    function () {
+                        document.getElementById('btnSaveEdRec').addEventListener('click', function () {
+                            r.source = document.getElementById('edRecSrc').value || 'Outros';
+                            r.description = document.getElementById('edRecDesc').value.trim() || r.source;
+                            r.amount = parseMoney(document.getElementById('edRecAmt').value);
+                            r.date = document.getElementById('edRecDate').value || r.date;
+                            r.referenceMonth = document.getElementById('edRecRef').value || r.date.slice(0, 7);
+                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Recebimento atualizado!');
+                        });
+                    }
+                );
+            }
+
+            function openEditSaleModal(saleId) {
+                var s = (state.profile.sales || []).find(function (x) { return x.id === saleId; }); if (!s) return;
+                var saleOpts = SALE_CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '"' + (c === (s.category || 'Outros') ? ' selected' : '') + '>' + getCategoryIcon(c) + ' ' + escapeHtml(c) + '</option>'; }).join('');
+                openModal('✏️ Editar Venda',
+                    '<div class="space-y-2.5"><input id="edSaleProd" value="' + escapeHtml(s.product) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="edSaleCli" value="' + escapeHtml(s.client || '') + '" placeholder="Cliente" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<select id="edSaleCat" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select>'
+                    + '<input id="edSalePrice" type="number" step="0.01" value="' + s.price + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<button type="button" id="btnSaveEdSale" class="w-full btn-press bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Alterações</button></div>',
+                    function () {
+                        document.getElementById('btnSaveEdSale').addEventListener('click', function () {
+                            s.product = document.getElementById('edSaleProd').value.trim() || s.product;
+                            s.client = document.getElementById('edSaleCli').value.trim();
+                            s.category = document.getElementById('edSaleCat').value || 'Outros';
+                            s.price = parseMoney(document.getElementById('edSalePrice').value);
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Venda atualizada!');
+                        });
+                    }
+                );
+            }
+
+            function openNewCategoryModal() {
+                var gender = getActiveProfileGender();
+                openModal('🏷️ Nova Categoria',
+                    '<div class="space-y-3"><input id="newCatNameInp" placeholder="Ex: Pet, Barbearia, Uber, Academia..." class="w-full bg-[#030806] border border-purple-400/45 rounded-xl px-3 py-2 text-white"><div class="bg-[#030806] border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-slate-400">Ícone sugerido:</span><span id="newCatIconPrev" class="text-2xl">📦</span></div><button type="button" id="btnSaveNewCat" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Categoria</button></div>',
+                    function () {
+                        var inp = document.getElementById('newCatNameInp'), prev = document.getElementById('newCatIconPrev');
+                        inp.addEventListener('input', function () { prev.textContent = pickCategoryIconByGender(inp.value, gender); });
+                        document.getElementById('btnSaveNewCat').addEventListener('click', function () {
+                            var nm = inp.value.trim(); if (!nm) return;
+                            state.profile.categories.push({ id: normKey(nm) + '_' + Date.now(), name: nm, icon: pickCategoryIconByGender(nm, gender) });
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Categoria criada!');
+                        });
+                    }
+                );
+            }
+
+            // ==================== MODAL + NOVO LANÇAMENTO (COM EMPRÉSTIMO) ====================
             function openNewEntryModal(defaultTab) {
                 var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return '<option value="' + escapeHtml(c.name) + '">' + getCategoryIcon(c.name) + ' ' + escapeHtml(c.name) + '</option>'; }).join('');
                 var recOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
                 var saleOpts = SALE_CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '">' + getCategoryIcon(c) + ' ' + escapeHtml(c) + '</option>'; }).join('');
                 openModal('+ Novo Lançamento — ' + getActiveProfileName(),
-                    '<div class="grid grid-cols-3 gap-1.5 bg-[#030806] p-1 rounded-xl border border-emerald-500/30">'
-                    + '<button type="button" data-ntab="expense" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">💸 Despesa</button>'
-                    + '<button type="button" data-ntab="receipt" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">💵 Recebimento</button>'
-                    + '<button type="button" data-ntab="sale" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">🏷️ Venda</button></div>'
+                    '<div class="grid grid-cols-4 gap-1 bg-[#030806] p-1 rounded-xl border border-emerald-500/30">'
+                    + '<button type="button" data-ntab="expense" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer">💸 Despesa</button>'
+                    + '<button type="button" data-ntab="loan" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer">🤝 Emprést.</button>'
+                    + '<button type="button" data-ntab="receipt" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer">💵 Recebim.</button>'
+                    + '<button type="button" data-ntab="sale" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer">🏷️ Venda</button></div>'
                     + '<div id="ntabBodyExpense" class="space-y-2"><input id="modExpPayee" placeholder="Quem recebe (opcional)" class="w-full bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-2 text-white"><input id="modExpDesc" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modExpAmt" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><select id="modExpCat" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + catOpts + '</select><input id="modExpRef" type="month" value="' + state.selectedCycleYm + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveExp" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Despesa</button></div>'
+                    + '<div id="ntabBodyLoan" class="hidden space-y-2"><p class="text-[11px] text-amber-200">Registre dinheiro pego emprestado (ex: cartão/Lins da mãe, Caixinha) para não esquecer de devolver:</p><input id="modLoanWho" placeholder="De quem pegou? (ex: Mãe - Lins, Caixinha)" class="w-full bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-white"><input id="modLoanDesc" placeholder="Para que usou? (ex: Compras de Casa)" class="w-full bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-white"><input id="modLoanAmt" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-white"><input id="modLoanRef" type="month" value="' + state.selectedCycleYm + '" class="w-full bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveLoan" class="w-full bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">🤝 Salvar Empréstimo p/ Devolver</button></div>'
                     + '<div id="ntabBodyReceipt" class="hidden space-y-2"><select id="modRecSrc" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + recOpts + '</select><input id="modRecDesc" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecAmt" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecRef" type="month" value="' + state.selectedCycleYm + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveRec" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Recebimento</button></div>'
-                    + '<div id="ntabBodySale" class="hidden space-y-2"><input id="modSaleProd" placeholder="Produto" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><select id="modSaleCat" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select><input id="modSalePrice" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveSale" class="w-full bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Registrar Venda</button></div>',
+                    + '<div id="ntabBodySale" class="hidden space-y-2"><input id="modSaleProd" placeholder="Produto" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><input id="modSaleCli" placeholder="Cliente (opcional)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><select id="modSaleCat" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select><input id="modSalePrice" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveSale" class="w-full bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Registrar Venda</button></div>',
                     function () {
                         function setTab(a) {
-                            document.querySelectorAll('.ntab-btn').forEach(function (b) { b.className = 'ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer ' + (b.getAttribute('data-ntab') === a ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                            document.querySelectorAll('.ntab-btn').forEach(function (b) { b.className = 'ntab-btn py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer ' + (b.getAttribute('data-ntab') === a ? (a === 'loan' || a === 'sale' ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'text-slate-300'); });
                             document.getElementById('ntabBodyExpense').classList.toggle('hidden', a !== 'expense');
+                            document.getElementById('ntabBodyLoan').classList.toggle('hidden', a !== 'loan');
                             document.getElementById('ntabBodyReceipt').classList.toggle('hidden', a !== 'receipt');
                             document.getElementById('ntabBodySale').classList.toggle('hidden', a !== 'sale');
                         }
@@ -1149,17 +1229,24 @@
                             var amt = parseMoney(document.getElementById('modExpAmt').value); if (amt <= 0) return;
                             var rf = document.getElementById('modExpRef').value || state.selectedCycleYm;
                             state.profile.expenses.unshift({ id: 'exp_' + Date.now(), payee: document.getElementById('modExpPayee').value.trim(), description: document.getElementById('modExpDesc').value.trim() || 'Conta', amount: amt, category: document.getElementById('modExpCat').value, date: rf + '-10', referenceMonth: rf, status: 'pending', method: 'principal' });
-                            saveActiveProfile(); closeModal(); renderAll(); notify('Despesa salva!');
+                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Despesa salva!');
+                        });
+                        document.getElementById('btnModSaveLoan').addEventListener('click', function () {
+                            var amt = parseMoney(document.getElementById('modLoanAmt').value); if (amt <= 0) return;
+                            var rf = document.getElementById('modLoanRef').value || state.selectedCycleYm;
+                            var who = document.getElementById('modLoanWho').value.trim() || 'Empréstimo';
+                            state.profile.expenses.unshift({ id: 'loan_' + Date.now(), payee: who + ' (Devolver)', description: document.getElementById('modLoanDesc').value.trim() || ('Empréstimo de ' + who), amount: amt, category: 'Empréstimo / Devolver', date: rf + '-10', referenceMonth: rf, status: 'pending', method: 'principal' });
+                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Empréstimo registrado para devolver!');
                         });
                         document.getElementById('btnModSaveRec').addEventListener('click', function () {
                             var amt = parseMoney(document.getElementById('modRecAmt').value); if (amt <= 0) return;
                             var rf = document.getElementById('modRecRef').value || state.selectedCycleYm, src = document.getElementById('modRecSrc').value;
                             state.profile.receipts.unshift({ id: 'rec_' + Date.now(), source: src, description: document.getElementById('modRecDesc').value.trim() || src, amount: amt, date: rf + '-05', referenceMonth: rf });
-                            saveActiveProfile(); closeModal(); renderAll(); notify('Recebimento salvo!');
+                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Recebimento salvo!');
                         });
                         document.getElementById('btnModSaveSale').addEventListener('click', function () {
                             var pr = parseMoney(document.getElementById('modSalePrice').value); if (pr <= 0) return;
-                            state.profile.sales.unshift({ id: 'sale_' + Date.now(), product: document.getElementById('modSaleProd').value.trim() || 'Venda', category: document.getElementById('modSaleCat').value, price: pr, date: state.selectedCycleYm + '-10' });
+                            state.profile.sales.unshift({ id: 'sale_' + Date.now(), product: document.getElementById('modSaleProd').value.trim() || 'Venda', client: document.getElementById('modSaleCli').value.trim(), category: document.getElementById('modSaleCat').value, price: pr, date: state.selectedCycleYm + '-10' });
                             saveActiveProfile(); closeModal(); renderAll(); notify('Venda registrada!');
                         });
                     }
@@ -1186,46 +1273,22 @@
                 state.mascotPersona = userObj.gender === 'female' ? 'millynha' : 'biel';
                 document.getElementById('screenLogin').classList.add('hidden');
                 document.getElementById('loggedAppShell').classList.remove('hidden');
-                renderAll();
-                syncAvatarBubbleWithCycle();
+                renderAll(); syncAvatarBubbleWithCycle();
             }
 
             // ==================== EVENTOS ====================
             document.getElementById('btnCheckDueAlerts').addEventListener('click', openDueAlertsPopup);
             document.getElementById('btnPinActiveCycle').addEventListener('click', function () {
                 try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll(); syncAvatarBubbleWithCycle();
-                notify('Ciclo ' + formatMonthName(state.selectedCycleYm) + ' fixado!');
+                renderAll(); syncAvatarBubbleWithCycle(); notify('Ciclo fixado!');
             });
-            document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () {
-                state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1);
-                try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll(); syncAvatarBubbleWithCycle();
-            });
-            document.getElementById('btnGlobalNextMonth').addEventListener('click', function () {
-                state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1);
-                try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll(); syncAvatarBubbleWithCycle();
-            });
-            document.getElementById('btnGlobalBackToCurrent').addEventListener('click', function () {
-                state.selectedCycleYm = getRealCurrentYm();
-                try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll(); syncAvatarBubbleWithCycle();
-            });
-            document.getElementById('globalCycleMonthInput').addEventListener('change', function (e) {
-                if (e.target.value) {
-                    state.selectedCycleYm = e.target.value;
-                    try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (err) {}
-                    renderAll(); syncAvatarBubbleWithCycle();
-                }
-            });
+            document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1); try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {} renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('btnGlobalNextMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1); try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {} renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('btnGlobalBackToCurrent').addEventListener('click', function () { state.selectedCycleYm = getRealCurrentYm(); try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {} renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('globalCycleMonthInput').addEventListener('change', function (e) { if (e.target.value) { state.selectedCycleYm = e.target.value; try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (err) {} renderAll(); syncAvatarBubbleWithCycle(); } });
 
             document.getElementById('m2SearchInput').addEventListener('input', function (e) { state.m2Search = e.target.value || ''; renderAll(); });
-            document.getElementById('m3SearchInput').addEventListener('input', function (e) {
-                state.m3Search = e.target.value || '';
-                document.getElementById('btnClearM3Search').classList.toggle('hidden', !state.m3Search);
-                renderAll();
-            });
+            document.getElementById('m3SearchInput').addEventListener('input', function (e) { state.m3Search = e.target.value || ''; document.getElementById('btnClearM3Search').classList.toggle('hidden', !state.m3Search); renderAll(); });
             document.getElementById('btnClearM3Search').addEventListener('click', function () { state.m3Search = ''; document.getElementById('m3SearchInput').value = ''; this.classList.add('hidden'); renderAll(); });
             document.getElementById('m4SearchInput').addEventListener('input', function (e) { state.m4Search = e.target.value || ''; renderAll(); });
             document.getElementById('m5SearchInput').addEventListener('input', function (e) { state.m5Search = e.target.value || ''; renderAll(); });
@@ -1276,6 +1339,9 @@
             document.addEventListener('click', function (e) {
                 var el = e.target;
                 if (el.closest('[data-open-new-cat]')) { openNewCategoryModal(); return; }
+                if (el.getAttribute('data-edit-exp')) { openEditExpenseModal(el.getAttribute('data-edit-exp')); return; }
+                if (el.getAttribute('data-edit-rec')) { openEditReceiptModal(el.getAttribute('data-edit-rec')); return; }
+                if (el.getAttribute('data-edit-sale')) { openEditSaleModal(el.getAttribute('data-edit-sale')); return; }
                 if (el.getAttribute('data-m1-view')) { state.m1ViewMode = el.getAttribute('data-m1-view'); renderAll(); return; }
                 if (el.getAttribute('data-m2-view')) { state.m2ViewMode = el.getAttribute('data-m2-view'); renderAll(); return; }
                 if (el.getAttribute('data-m3-view')) { state.m3ViewMode = el.getAttribute('data-m3-view'); renderAll(); return; }
@@ -1294,10 +1360,31 @@
                     var csv = '\uFEFF"Data";"Quem Recebe";"Categoria";"Descricao";"Status";"Valor"\n';
                     (state.profile.expenses || []).filter(matchesCycle).forEach(function (ex) { csv += '"' + formatDateBR(ex.date) + '";"' + (ex.payee || '-') + '";"' + ex.category + '";"' + ex.description + '";"' + (ex.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(ex.amount) + '"\n'; });
                     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + state.selectedCycleYm + '.csv'; a.click();
-                    notify('Excel/CSV baixado! Use o botão Filtro do Excel para ordenar.');
+                    notify('Excel/CSV baixado!'); return;
+                }
+                if (el.getAttribute('data-pay-exp')) {
+                    var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (!exp) return;
+                    if (exp.status === 'paid') { exp.status = 'pending'; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
+                    var tPay = computeTotals(state.profile);
+                    openModal('💰 Pagar: ' + exp.description,
+                        '<p class="text-slate-300">Escolha de qual saldo ou cartão pagar <strong>' + formatBRL(exp.amount) + '</strong>:</p>'
+                        + '<div class="grid grid-cols-2 gap-2">'
+                        + '<button type="button" data-pay-src="Salário" class="btn-pay-src bg-emerald-500 text-slate-950 font-extrabold py-2 rounded-xl cursor-pointer text-[11px]">💼 Salário (' + formatBRL(tPay.salario) + ')</button>'
+                        + '<button type="button" data-pay-src="Sodexo" class="btn-pay-src bg-sky-400 text-slate-950 font-extrabold py-2 rounded-xl cursor-pointer text-[11px]">🍽️ Sodexo (' + formatBRL(tPay.sodexo) + ')</button>'
+                        + '<button type="button" data-pay-src="Férias/Bonif." class="btn-pay-src bg-purple-400 text-slate-950 font-extrabold py-2 rounded-xl cursor-pointer text-[11px]">🏖️ Férias/Bonif.</button>'
+                        + '<button type="button" data-pay-src="Vendas" class="btn-pay-src bg-amber-400 text-slate-950 font-extrabold py-2 rounded-xl cursor-pointer text-[11px]">🏷️ Vendas (' + formatBRL(tPay.salesRec) + ')</button>'
+                        + '<button type="button" data-pay-src="Cartão" class="col-span-2 btn-pay-src bg-slate-700 text-white font-extrabold py-2 rounded-xl cursor-pointer text-[11px]">💳 Pagar com Cartão de Crédito</button></div>',
+                        function () {
+                            document.querySelectorAll('.btn-pay-src').forEach(function (btn) {
+                                btn.addEventListener('click', function () {
+                                    exp.status = 'paid'; exp.method = btn.getAttribute('data-pay-src');
+                                    saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Pago via ' + exp.method + '!');
+                                });
+                            });
+                        }
+                    );
                     return;
                 }
-                if (el.getAttribute('data-pay-exp')) { var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (exp) { exp.status = exp.status === 'paid' ? 'pending' : 'paid'; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); } return; }
                 if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
                 if (el.getAttribute('data-del-rec')) { state.profile.receipts = state.profile.receipts.filter(function (x) { return x.id !== el.getAttribute('data-del-rec'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
                 if (el.getAttribute('data-del-sale')) { state.profile.sales = state.profile.sales.filter(function (x) { return x.id !== el.getAttribute('data-del-sale'); }); saveActiveProfile(); renderAll(); return; }
