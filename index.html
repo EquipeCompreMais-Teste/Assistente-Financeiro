@@ -80,7 +80,7 @@
         @media print {
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body { background: #fff !important; color: #0f172a !important; overflow: visible !important; }
-            #screenLogin, #loggedAppShell, #zyonFloatingCompanion, #universalModal, #zyonToastBanner { display: none !important; }
+            #screenLogin, #loggedAppShell, #zyonFloatingCompanion, #universalModal, #zyonToastBanner, #pdfPreviewToolbar { display: none !important; }
             #printReportArea {
                 display: block !important;
                 position: static !important;
@@ -109,6 +109,7 @@
         <span id="zyonToastMessage" class="min-w-0 flex-1 break-words leading-snug">Operação concluída</span>
     </div>
 
+    <!-- Área de impressão / pré-visualização PDF com filtros no próprio documento -->
     <div id="printReportArea" class="hidden"></div>
     <input type="file" id="importSpreadsheetFileInput" accept=".xlsx,.xls,.csv" class="hidden">
 
@@ -128,19 +129,17 @@
             <div class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
                 <p class="text-[11px] font-bold tracking-wider uppercase text-center text-sky-300">Acesso Rápido por Biometria</p>
                 <div class="grid grid-cols-2 gap-3">
-                    <button type="button" id="btnBiometricLogin" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] hover:from-[#0a2f47] hover:to-[#061b2c] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
+                    <button type="button" id="btnBiometricLogin" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
                         <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center mb-1.5">
                             <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
                         </div>
                         <span class="text-xs font-bold text-white leading-tight">Entrar com Biometria</span>
-                        <span class="text-[10px] text-sky-200/80 mt-0.5">Toque para entrar</span>
                     </button>
-                    <button type="button" id="btnBiometricRegister" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] hover:from-[#0a2f47] hover:to-[#061b2c] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
+                    <button type="button" id="btnBiometricRegister" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
                         <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center mb-1.5">
                             <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                         </div>
                         <span class="text-xs font-bold text-white leading-tight">Cadastrar Biometria</span>
-                        <span class="text-[10px] text-sky-200/80 mt-0.5">Vincular dispositivo</span>
                     </button>
                 </div>
             </div>
@@ -151,9 +150,9 @@
                     <div class="relative flex-1 min-w-0">
                         <input type="password" id="loginPasswordInput" placeholder="Digite sua senha pessoal" autocomplete="current-password"
                             class="w-full bg-[#030806] border border-emerald-500/40 rounded-2xl pl-4 pr-10 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
-                        <button type="button" id="btnToggleLoginPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white p-1 cursor-pointer" title="Mostrar/ocultar senha">👁️</button>
+                        <button type="button" id="btnToggleLoginPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white p-1 cursor-pointer">👁️</button>
                     </div>
-                    <button type="submit" id="btnPasswordLogin" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 rounded-2xl shadow-lg cursor-pointer flex-shrink-0">Entrar</button>
+                    <button type="submit" id="btnPasswordLogin" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 rounded-2xl shadow-lg cursor-pointer">Entrar</button>
                 </div>
                 <p id="loginErrorMsg" class="hidden text-xs text-rose-400 font-semibold text-center"></p>
             </form>
@@ -181,26 +180,26 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <button type="button" id="btnOpenAvatarModal" class="btn-press bg-[#072417] hover:bg-[#0b3523] border border-emerald-500/40 text-emerald-300 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">🤖 Avatar</button>
-                        <button type="button" id="btnSwitchMode" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">📊 Painel</button>
-                        <button type="button" id="btnLogout" class="btn-press bg-rose-950/90 hover:bg-rose-900 border border-rose-500/50 text-rose-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">Sair</button>
+                        <button type="button" id="btnCheckDueAlerts" class="btn-press bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">🔔 Pendências</button>
+                        <button type="button" id="btnOpenAvatarModal" class="btn-press bg-[#072417] border border-emerald-500/40 text-emerald-300 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">🤖 Avatar</button>
+                        <button type="button" id="btnSwitchMode" class="btn-press bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">📊 Painel</button>
+                        <button type="button" id="btnLogout" class="btn-press bg-rose-950/90 border border-rose-500/50 text-rose-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">Sair</button>
                     </div>
                 </div>
 
-                <!-- Barra de Período Global com Fixar Ciclo Ativo -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-[#030806]/90 border border-emerald-500/35 rounded-2xl px-2.5 py-1.5">
                     <div class="flex items-center gap-1.5">
-                        <button type="button" id="btnGlobalPrevMonth" class="btn-press w-7 h-7 rounded-lg bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center cursor-pointer">◀</button>
+                        <button type="button" id="btnGlobalPrevMonth" class="btn-press w-7 h-7 rounded-lg bg-[#072417] border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center cursor-pointer">◀</button>
                         <div class="relative flex items-center">
                             <span id="globalCycleMonthDisplay" class="bg-[#08140f] border border-emerald-500/35 rounded-lg px-3 py-1 text-xs sm:text-sm font-extrabold text-emerald-300 min-w-[148px] text-center select-none pointer-events-none">Dezembro de 2026</span>
                             <input type="month" id="globalCycleMonthInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                         </div>
-                        <button type="button" id="btnGlobalNextMonth" class="btn-press w-7 h-7 rounded-lg bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center cursor-pointer">▶</button>
+                        <button type="button" id="btnGlobalNextMonth" class="btn-press w-7 h-7 rounded-lg bg-[#072417] border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center cursor-pointer">▶</button>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" id="btnPinActiveCycle" class="btn-press px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/45 text-amber-200 text-[10px] font-extrabold cursor-pointer" title="Lembrar este ciclo ao abrir o programa">📌 Fixar Ciclo</button>
+                        <button type="button" id="btnPinActiveCycle" class="btn-press px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/45 text-amber-200 text-[10px] font-extrabold cursor-pointer">📌 Fixar Ciclo</button>
                         <span id="globalSmartCurrentBadge" class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">● MÊS ATUAL</span>
-                        <button type="button" id="btnGlobalBackToCurrent" class="hidden btn-press px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-300 text-[10px] font-extrabold cursor-pointer">↺ Voltar p/ Hoje</button>
+                        <button type="button" id="btnGlobalBackToCurrent" class="hidden btn-press px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-extrabold cursor-pointer">↺ Voltar p/ Hoje</button>
                     </div>
                 </div>
             </div>
@@ -214,26 +213,15 @@
                         <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">💰 Resumo Financeiro</span>
                         <span id="voiceCycleLabel" class="text-[11px] font-bold bg-[#041810] border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full truncate">Dezembro de 2026</span>
                     </div>
-                    <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-xl cursor-pointer flex-shrink-0">+ Lançar</button>
+                    <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-xl cursor-pointer">+ Lançar</button>
                 </div>
 
                 <div class="bg-[#030806] border border-emerald-500/35 rounded-2xl p-3.5 grid grid-cols-3 gap-2.5 text-center sm:text-left">
-                    <div class="min-w-0">
-                        <span class="block text-[10px] font-bold uppercase text-slate-400">Entradas (Ref.)</span>
-                        <span id="voiceTotalHasDisplay" class="block text-sm sm:text-lg font-extrabold text-emerald-400 mt-0.5 truncate">R$ 0,00</span>
-                    </div>
-                    <div class="min-w-0 border-x border-white/10 px-2">
-                        <span class="block text-[10px] font-bold uppercase text-slate-400">Gastos (Ref.)</span>
-                        <span id="voiceTotalSpentDisplay" class="block text-sm sm:text-lg font-extrabold text-rose-400 mt-0.5 truncate">R$ 0,00</span>
-                    </div>
-                    <div id="voiceBalBox" class="min-w-0 bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-2 py-1.5">
-                        <span id="voiceTotalLeftLabel" class="block text-[10px] font-extrabold uppercase text-emerald-300">SOBROU</span>
-                        <span id="voiceTotalBalanceDisplay" class="block text-sm sm:text-lg font-black text-emerald-300 mt-0.5 truncate">R$ 0,00</span>
-                    </div>
+                    <div><span class="block text-[10px] font-bold uppercase text-slate-400">Entradas</span><span id="voiceTotalHasDisplay" class="block text-sm sm:text-lg font-extrabold text-emerald-400 mt-0.5">R$ 0,00</span></div>
+                    <div class="border-x border-white/10 px-2"><span class="block text-[10px] font-bold uppercase text-slate-400">Gastos</span><span id="voiceTotalSpentDisplay" class="block text-sm sm:text-lg font-extrabold text-rose-400 mt-0.5">R$ 0,00</span></div>
+                    <div class="bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-2 py-1.5"><span class="block text-[10px] font-extrabold uppercase text-emerald-300">Saldo</span><span id="voiceTotalBalanceDisplay" class="block text-sm sm:text-lg font-black text-emerald-300 mt-0.5">R$ 0,00</span></div>
                 </div>
-
                 <div id="voiceSalaryThermometer" class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2"></div>
-                <div id="homeWidgetDynamicSources" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
             </div>
 
             <div class="matrix-card rounded-3xl p-5 flex flex-col items-center text-center space-y-3.5 relative">
@@ -245,20 +233,19 @@
                 </div>
                 <p id="voiceStatusTitle" class="text-[11px] font-extrabold tracking-widest uppercase text-emerald-400">APERTE PARA FALAR COM O AVATAR</p>
 
-                <div class="w-full bg-[#030806] border border-emerald-500/25 rounded-2xl p-3.5 text-left text-xs text-slate-200 min-h-[58px] space-y-2.5">
+                <div class="w-full bg-[#030806] border border-emerald-500/25 rounded-2xl p-3.5 text-left text-xs text-slate-200 space-y-2.5">
                     <div id="voiceTranscriptContent" class="leading-relaxed">Olá! Só falo quando você perguntar ou mandar executar algo.</div>
                     <div class="flex flex-wrap gap-1.5">
                         <button type="button" data-prompt="Qual meu saldo?" class="btn-press bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Qual meu saldo?</button>
                         <button type="button" data-prompt="O que eu posso cortar?" class="btn-press bg-rose-500/15 border border-rose-400/40 text-rose-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">O que cortar?</button>
-                        <button type="button" data-prompt="Gerar relatório" class="btn-press bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Gerar relatório</button>
-                        <button type="button" data-prompt="Abrir contas" class="btn-press bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Abrir contas</button>
-                        <button type="button" data-prompt="Que horas são?" class="btn-press bg-purple-500/15 border border-purple-400/40 text-purple-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Que horas são?</button>
+                        <button type="button" data-prompt="Ver pendências" class="btn-press bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Ver pendências</button>
+                        <button type="button" data-prompt="Abrir contas" class="btn-press bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Abrir contas</button>
                     </div>
                 </div>
 
                 <div class="w-full flex gap-2">
                     <input type="text" id="voiceTextInput" placeholder="Peça qualquer coisa ao avatar..." class="flex-1 min-w-0 bg-[#030806] border border-emerald-500/35 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
-                    <button type="button" id="btnSendTextPrompt" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 rounded-2xl cursor-pointer flex-shrink-0">Enviar</button>
+                    <button type="button" id="btnSendTextPrompt" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-xs px-4 rounded-2xl cursor-pointer">Enviar</button>
                 </div>
 
                 <div class="w-full flex items-center justify-center gap-2">
@@ -292,23 +279,19 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-sm font-extrabold text-white">1. Visão Geral <span id="m1ProfileTag" class="text-emerald-400"></span></span>
                         <div class="flex flex-wrap gap-1.5">
-                            <button type="button" id="btnQuickArchiveMonth" class="btn-press bg-amber-400/20 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">📦 Arquivar &amp; Zerar</button>
                             <button type="button" data-export-excel="1" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF</button>
+                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF Interativo</button>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-3 gap-2 bg-[#030806] border border-emerald-500/35 rounded-2xl p-3.5 text-center sm:text-left">
                         <div><span class="block text-[9px] font-bold uppercase text-slate-400">Entradas</span><p id="m1TotalHas" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-0.5">R$ 0,00</p></div>
                         <div class="border-x border-white/10 px-2"><span class="block text-[9px] font-bold uppercase text-slate-400">Gastos</span><p id="m1TotalSpent" class="text-sm sm:text-base font-extrabold text-rose-400 mt-0.5">R$ 0,00</p></div>
-                        <div id="m1BalBox" class="pl-1 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-2 py-1"><span id="m1TotalLeftLabel" class="block text-[9px] font-extrabold uppercase text-emerald-300">SOBROU</span><p id="m1CashBalance" class="text-base sm:text-lg font-black text-emerald-300 mt-0.5">R$ 0,00</p></div>
+                        <div class="pl-1 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-2 py-1"><span class="block text-[9px] font-extrabold uppercase text-emerald-300">Saldo</span><p id="m1CashBalance" class="text-base sm:text-lg font-black text-emerald-300 mt-0.5">R$ 0,00</p></div>
                     </div>
-
                     <div id="m1SalaryThermometer" class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2"></div>
-                    <div id="m1DynamicIncomeSourcesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                 </div>
 
-                <!-- DIAGNÓSTICO & O QUE CORTAR PARA O PRÓXIMO MÊS -->
                 <div class="matrix-card border-sky-400/35 rounded-2xl p-3.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-extrabold text-sky-300 uppercase">🧠 Diagnóstico Financeiro — O Que Cortar p/ o Próximo Mês</span>
@@ -320,9 +303,12 @@
                 <div class="matrix-card rounded-2xl p-3.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
                         <span class="text-xs font-extrabold text-emerald-400 uppercase">📊 Resumo de Entradas &amp; Gastos</span>
-                        <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
-                            <button type="button" data-m1-view="detail" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                            <button type="button" data-m1-view="category" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
+                            <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m1-view="detail" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                                <button type="button" data-m1-view="category" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                            </div>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -352,42 +338,38 @@
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Recebimento</button>
                             <button type="button" data-export-excel="2" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="2" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
+                            <button type="button" data-export-pdf="2" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex-1 min-w-[200px] bg-[#030806] border border-emerald-500/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
                             <span class="text-emerald-400 text-xs">🔍</span>
-                            <input type="text" id="m2SearchInput" placeholder="Buscar recebimento por origem ou descrição..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                            <input type="text" id="m2SearchInput" placeholder="Buscar recebimento..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
                         </div>
-                        <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
-                            <button type="button" data-m2-view="detail" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                            <button type="button" data-m2-view="category" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
+                            <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m2-view="detail" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                                <button type="button" data-m2-view="category" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div id="m2ReceiptsList" class="space-y-2"></div>
             </section>
 
-            <!-- MENU 3: CONTAS & GASTOS -->
+            <!-- MENU 3: CONTAS & GASTOS (CAMPO DE BUSCA ACIMA DAS CONTAS) -->
             <section id="menuPanel3" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-extrabold text-white">3. Contas &amp; Gastos</h3>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" id="btnTriggerImportSpreadsheet" class="btn-press bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">📥 Importar Planilha</button>
-                            <button type="button" id="btnOpenNewCategoryModal" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Categoria</button>
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Categoria</button>
                             <button type="button" data-open-new-modal="expense" class="btn-press bg-emerald-500 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Nova Conta</button>
                             <button type="button" data-export-excel="3" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="3" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
+                            <button type="button" data-export-pdf="3" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
                         </div>
-                    </div>
-
-                    <!-- Busca rápida dedicada às despesas -->
-                    <div class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 flex items-center gap-2">
-                        <span class="text-emerald-400 text-xs">🔍</span>
-                        <input type="text" id="m3SearchInput" placeholder="Buscar conta rápido por nome, quem recebe, categoria ou valor..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
-                        <button type="button" id="btnClearM3Search" class="hidden text-xs text-slate-400 hover:text-white cursor-pointer">✕</button>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-[#030806] border border-emerald-500/25 rounded-xl px-2.5 py-2 text-[11px]">
@@ -395,9 +377,12 @@
                             <option value="month">📅 Mês de Referência (Padrão)</option>
                             <option value="all">🌐 Todo o Período</option>
                         </select>
-                        <div class="flex bg-[#08140f] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
-                            <button type="button" data-m3-view="detail" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                            <button type="button" data-m3-view="category" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
+                            <div class="flex bg-[#08140f] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m3-view="detail" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                                <button type="button" data-m3-view="category" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                            </div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
@@ -405,6 +390,14 @@
                         <div class="bg-[#030806] border border-amber-400/35 rounded-2xl p-2.5"><span class="text-[10px] font-bold uppercase text-amber-300">A Pagar</span><p id="m3PendingCycle" class="text-sm font-extrabold text-amber-300 mt-0.5">R$ 0,00</p></div>
                     </div>
                 </div>
+
+                <!-- Campo de busca posicionado imediatamente acima das contas -->
+                <div class="matrix-card rounded-2xl px-3 py-2 flex items-center gap-2 border-emerald-500/45">
+                    <span class="text-emerald-400 text-xs">🔍</span>
+                    <input type="text" id="m3SearchInput" placeholder="Buscar conta rápido por nome, quem recebe, categoria ou valor..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                    <button type="button" id="btnClearM3Search" class="hidden text-xs text-slate-400 hover:text-white cursor-pointer">✕</button>
+                </div>
+
                 <div id="m3ExpensesList" class="space-y-2"></div>
             </section>
 
@@ -413,9 +406,9 @@
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-extrabold text-white">4. Cartões de Crédito</h3>
-                        <div class="flex flex-wrap gap-1.5">
+                        <div class="flex gap-1.5">
                             <button type="button" data-export-excel="4" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="4" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
+                            <button type="button" data-export-pdf="4" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
                         </div>
                     </div>
                     <div class="bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
@@ -427,7 +420,7 @@
                 </div>
             </section>
 
-            <!-- MENU 5: VENDAS & LUCROS -->
+            <!-- MENU 5: VENDAS -->
             <section id="menuPanel5" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -435,7 +428,7 @@
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" data-open-new-modal="sale" class="btn-press bg-amber-400 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Nova Venda</button>
                             <button type="button" data-export-excel="5" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="5" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
+                            <button type="button" data-export-pdf="5" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Interativo</button>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -443,9 +436,12 @@
                             <span class="text-amber-300 text-xs">🔍</span>
                             <input type="text" id="m5SearchInput" placeholder="Buscar venda por produto ou cliente..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
                         </div>
-                        <div class="flex bg-[#030806] border border-amber-400/35 rounded-xl p-0.5 text-[10px]">
-                            <button type="button" data-m5-view="detail" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                            <button type="button" data-m5-view="category" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
+                            <div class="flex bg-[#030806] border border-amber-400/35 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m5-view="detail" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                                <button type="button" data-m5-view="category" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -455,13 +451,7 @@
             <!-- MENU 6: METAS -->
             <section id="menuPanel6" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-extrabold text-white">6. Metas &amp; Reserva</h3>
-                        <div class="flex gap-1.5">
-                            <button type="button" data-export-excel="6" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="6" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
-                        </div>
-                    </div>
+                    <h3 class="text-sm font-extrabold text-white">6. Metas &amp; Reserva</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input type="text" id="goalTitleInput" placeholder="Nome da Meta" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
                         <input type="number" step="0.01" id="goalTargetInput" placeholder="Objetivo (R$)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
@@ -478,7 +468,7 @@
                     <button type="button" id="btnOpenArchiveResetModal" class="w-full btn-press bg-amber-400 text-slate-950 font-extrabold text-xs py-2.5 rounded-xl cursor-pointer">📦 Arquivar Mês Atual no Histórico &amp; Zerar</button>
                 </div>
                 <div class="matrix-card rounded-2xl p-4 space-y-2.5">
-                    <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-white">📚 Histórico Arquivado (<span id="m7HistoryCount">0</span>)</h3><div class="flex gap-1.5"><button type="button" data-export-excel="7" class="bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button><button type="button" data-export-pdf="7" class="bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button></div></div>
+                    <h3 class="text-sm font-extrabold text-white">📚 Histórico Arquivado (<span id="m7HistoryCount">0</span>)</h3>
                     <div id="m7HistoryList" class="space-y-2 text-xs"></div>
                 </div>
             </section>
@@ -521,7 +511,7 @@
 
     <!-- MASCOTE FLUTUANTE CHIBI -->
     <div id="zyonFloatingCompanion" style="right: 18px; bottom: 86px; touch-action: none;" class="hidden fixed z-30 flex flex-col items-end gap-1.5">
-        <div id="companionSpeechBubble" class="hidden w-[235px] bg-[#08140f]/95 border border-emerald-500/55 text-slate-100 rounded-2xl px-3 py-2 shadow-2xl text-[11px] leading-snug">
+        <div id="companionSpeechBubble" class="hidden w-[240px] bg-[#08140f]/95 border border-emerald-500/55 text-slate-100 rounded-2xl px-3 py-2 shadow-2xl text-[11px] leading-snug">
             <div class="flex items-center justify-between gap-2 mb-0.5">
                 <span id="companionNameTag" class="font-extrabold text-pink-300 text-[10px]">🎀 Millynha</span>
                 <button type="button" id="btnCloseCompanionBubble" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer">×</button>
@@ -658,20 +648,17 @@
                 if (nk.indexOf('fixa') > -1 || nk.indexOf('internet') > -1 || nk.indexOf('casa') > -1) return '🏠';
                 if (nk.indexOf('educa') > -1 || nk.indexOf('colegi') > -1) return '🎓';
                 if (nk.indexOf('lazer') > -1) return '🎉';
+                if (nk.indexOf('pet') > -1) return '🐾';
+                if (nk.indexOf('uber') > -1 || nk.indexOf('carro') > -1 || nk.indexOf('gasol') > -1) return '🚗';
                 if (nk.indexOf('venda') > -1) return '🏷️';
                 if (nk.indexOf('salari') > -1) return '💼';
                 if (nk.indexOf('sodex') > -1) return '🍽️';
                 return '📦';
             }
-            function getCategoryIcon(catName) { return pickCategoryIconByGender(catName, getActiveProfileGender()); }
-            function guessCategoryFromText(text) {
-                var nk = normKey(text);
-                if (nk.indexOf('remedio') > -1 || nk.indexOf('farma') > -1 || nk.indexOf('dentist') > -1) return 'Farmácia';
-                if (nk.indexOf('colegio') > -1 || nk.indexOf('escola') > -1 || nk.indexOf('curso') > -1) return 'Educação';
-                if (nk.indexOf('mercado') > -1 || nk.indexOf('ifood') > -1 || nk.indexOf('lanche') > -1 || nk.indexOf('comida') > -1) return 'Alimentação / Mercado';
-                if (nk.indexOf('internet') > -1 || nk.indexOf('luz') > -1 || nk.indexOf('agua') > -1 || nk.indexOf('aluguel') > -1) return 'Contas Fixas';
-                if (nk.indexOf('salao') > -1 || nk.indexOf('cabelo') > -1 || nk.indexOf('perfume') > -1) return 'Beleza & Pessoal';
-                return 'Outros';
+            function getCategoryIcon(catName) {
+                var list = (state.profile && state.profile.categories) || DEFAULT_CATEGORIES;
+                var found = list.find(function (c) { return normKey(c.name) === normKey(catName); });
+                return (found && found.icon && normKey(catName).indexOf('belez') === -1) ? found.icon : pickCategoryIconByGender(catName, getActiveProfileGender());
             }
 
             // ==================== PERSISTÊNCIA ====================
@@ -690,15 +677,14 @@
                 if (nk === 'joabe') {
                     return {
                         receipts: [
-                            { id: 'rec_j1', source: 'Salário', description: 'Salário Mensal', amount: 3300.00, date: '2026-12-05', referenceMonth: REAL_CURRENT_YM, note: 'Pagamento principal' },
-                            { id: 'rec_j2', source: 'Sodexo', description: 'Benefício Sodexo', amount: 777.00, date: '2026-12-05', referenceMonth: REAL_CURRENT_YM, note: 'Vale alimentação' }
+                            { id: 'rec_j1', source: 'Salário', description: 'Salário Mensal', amount: 3300.00, date: '2026-12-05', referenceMonth: REAL_CURRENT_YM, note: '' },
+                            { id: 'rec_j2', source: 'Sodexo', description: 'Benefício Sodexo', amount: 777.00, date: '2026-12-05', referenceMonth: REAL_CURRENT_YM, note: '' }
                         ],
                         expenses: [
                             { id: 'exp_j1', payee: 'Pinheiros', description: 'Colégio', amount: 906.84, category: 'Educação', date: '2026-12-15', referenceMonth: REAL_CURRENT_YM, status: 'pending', method: 'principal', note: '' },
                             { id: 'exp_j2', payee: 'Caixinha', description: 'Compras de Casa', amount: 280.00, category: 'Alimentação / Mercado', date: '2026-12-12', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' },
                             { id: 'exp_j3', payee: 'Wsat', description: 'Internet', amount: 80.00, category: 'Contas Fixas', date: '2026-12-10', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' },
-                            { id: 'exp_j4', payee: 'Lazer', description: 'Lanche Petrópolis', amount: 141.96, category: 'Lazer', date: '2026-12-18', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' },
-                            { id: 'exp_j5', payee: 'Vitinho', description: 'Cabelo do Gabriel', amount: 30.00, category: 'Beleza & Pessoal', date: '2026-12-19', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' }
+                            { id: 'exp_j4', payee: 'Lazer', description: 'Lanche Petrópolis', amount: 141.96, category: 'Lazer', date: '2026-12-18', referenceMonth: REAL_CURRENT_YM, status: 'paid', method: 'principal', note: '' }
                         ],
                         cards: [{ id: 'card_nubank', name: 'Nubank', limit: 3500, closingDay: 5, dueDay: 12 }, { id: 'card_renner', name: 'Renner', limit: 2500, closingDay: 10, dueDay: 20 }],
                         cardPurchases: [], sales: [], goals: [{ id: 'g1', title: 'Reserva de Emergência', target: 5000, saved: 800 }],
@@ -736,12 +722,12 @@
                 else { state.adminTargetName = userObj.name; }
                 state.profile = loadProfileForUser(userObj.name);
                 renderAll();
+                syncAvatarBubbleWithCycle();
             }
 
-            // ==================== CÁLCULOS & DIAGNÓSTICO COM ITENS CORTÁVEIS ====================
+            // ==================== CÁLCULOS & DIAGNÓSTICO ====================
             function computeTotals(p) {
-                var salC = 0, sodC = 0, otherC = 0, salesRecC = 0, paidC = 0, pendC = 0, essentialC = 0, variableC = 0, catMap = {};
-                var cuttableItems = [];
+                var salC = 0, sodC = 0, otherC = 0, salesRecC = 0, paidC = 0, pendC = 0, essentialC = 0, variableC = 0, catMap = {}, cuttableItems = [];
                 (p.receipts || []).filter(matchesCycle).forEach(function (r) {
                     var a = toCents(r.amount), sk = normKey(r.source);
                     if (sk.indexOf('salari') > -1) salC += a;
@@ -752,66 +738,139 @@
                 (p.expenses || []).filter(matchesCycle).forEach(function (e) {
                     var a = toCents(e.amount), cn = e.category || 'Outros';
                     catMap[cn] = (catMap[cn] || 0) + a;
-                    if (isEssentialCategory(cn)) {
-                        essentialC += a;
-                    } else {
-                        variableC += a;
-                        cuttableItems.push({ description: e.description, category: cn, amount: fromCents(a), payee: e.payee || '' });
-                    }
+                    if (isEssentialCategory(cn)) essentialC += a;
+                    else { variableC += a; cuttableItems.push({ description: e.description, category: cn, amount: fromCents(a) }); }
                     if (e.status === 'paid') paidC += a; else pendC += a;
                 });
                 cuttableItems.sort(function (a, b) { return b.amount - a.amount; });
                 var entradasC = salC + sodC + otherC + salesRecC, gastosC = paidC + pendC;
                 return {
                     entradas: fromCents(entradasC), gastos: fromCents(gastosC), sobrou: fromCents(entradasC - gastosC),
-                    salario: fromCents(salC), sodexo: fromCents(sodC), outros: fromCents(otherC), salesRec: fromCents(salesRecC),
                     expPaid: fromCents(paidC), expPending: fromCents(pendC),
                     essential: fromCents(essentialC), variable: fromCents(variableC),
                     cuttableItems: cuttableItems, catMap: catMap
                 };
             }
 
-            function buildFinancialDiagnosisHtml(t) {
-                var html = '';
-                if (t.sobrou < 0) {
-                    html += '<div class="border border-rose-500/45 bg-rose-500/10 text-rose-200 rounded-xl px-3 py-2 text-[11px]">🚨 <strong>Alerta:</strong> suas saídas ultrapassaram as entradas em <strong>' + formatBRL(Math.abs(t.sobrou)) + '</strong>.</div>';
-                } else {
-                    html += '<div class="border border-emerald-500/45 bg-emerald-500/10 text-emerald-200 rounded-xl px-3 py-2 text-[11px]">✅ <strong>Situação positiva:</strong> você está com <strong>' + formatBRL(t.sobrou) + '</strong> de saldo livre neste ciclo.</div>';
-                }
-                html += '<div class="border border-sky-400/35 bg-sky-500/10 text-sky-200 rounded-xl px-3 py-2 text-[11px]">🛡️ <strong>Essenciais preservados (comida, colégio, saúde, fixas):</strong> ' + formatBRL(t.essential) + '.</div>';
+            function syncAvatarBubbleWithCycle() {
+                if (!state.currentUser || !state.profile) return;
+                var t = computeTotals(state.profile);
+                showBubbleOnly('Olá, ' + getActiveProfileName() + '! Ciclo ativo: ' + formatMonthName(state.selectedCycleYm) + '. Saldo: ' + formatBRL(t.sobrou) + '.');
+            }
 
+            function buildFinancialDiagnosisHtml(t) {
+                var html = t.sobrou < 0
+                    ? '<div class="border border-rose-500/45 bg-rose-500/10 text-rose-200 rounded-xl px-3 py-2 text-[11px]">🚨 <strong>Alerta:</strong> suas saídas ultrapassaram as entradas em <strong>' + formatBRL(Math.abs(t.sobrou)) + '</strong>.</div>'
+                    : '<div class="border border-emerald-500/45 bg-emerald-500/10 text-emerald-200 rounded-xl px-3 py-2 text-[11px]">✅ <strong>Situação positiva:</strong> você está com <strong>' + formatBRL(t.sobrou) + '</strong> livre neste ciclo.</div>';
+                html += '<div class="border border-sky-400/35 bg-sky-500/10 text-sky-200 rounded-xl px-3 py-2 text-[11px]">🛡️ <strong>Essenciais preservados:</strong> ' + formatBRL(t.essential) + '.</div>';
                 if (t.cuttableItems && t.cuttableItems.length > 0) {
                     var topCuts = t.cuttableItems.slice(0, 5);
                     var potentialSave = topCuts.reduce(function (acc, it) { return acc + toCents(it.amount); }, 0);
-                    var projectedBalance = fromCents(toCents(t.sobrou) + potentialSave);
                     html += '<div class="border border-amber-400/45 bg-amber-400/10 text-amber-100 rounded-xl p-3 space-y-2 text-[11px]">'
-                        + '<p class="font-extrabold text-amber-300">✂️ O que você pode cortar ou reduzir no próximo mês:</p>'
-                        + '<div class="space-y-1">'
+                        + '<p class="font-extrabold text-amber-300">✂️ O que cortar ou reduzir no próximo mês:</p>'
                         + topCuts.map(function (it) {
-                            return '<div class="flex justify-between gap-2 bg-[#030806]/75 border border-amber-400/20 rounded-lg px-2.5 py-1.5">'
-                                + '<span>' + getCategoryIcon(it.category) + ' <strong>' + escapeHtml(it.description) + '</strong> <span class="text-slate-400">(' + escapeHtml(it.category) + ')</span></span>'
-                                + '<strong class="text-amber-300 flex-shrink-0">-' + formatBRL(it.amount) + '</strong></div>';
+                            return '<div class="flex justify-between gap-2 bg-[#030806]/75 border border-amber-400/20 rounded-lg px-2.5 py-1.5"><span>' + getCategoryIcon(it.category) + ' <strong>' + escapeHtml(it.description) + '</strong></span><strong class="text-amber-300">-' + formatBRL(it.amount) + '</strong></div>';
                         }).join('')
-                        + '</div>'
-                        + '<p class="text-[11px] pt-1 border-t border-amber-400/25">Se cortar esses itens, você economiza <strong>' + formatBRL(fromCents(potentialSave)) + '</strong> e seu saldo projetado sobe para <strong class="text-emerald-300">' + formatBRL(projectedBalance) + '</strong>.</p>'
-                        + '</div>';
-                } else {
-                    html += '<div class="border border-emerald-500/35 bg-[#030806] text-emerald-200 rounded-xl px-3 py-2 text-[11px]">🎉 Não há despesas variáveis/supérfluas registradas neste ciclo para cortar!</div>';
+                        + '<p class="pt-1 border-t border-amber-400/25">Economia potencial: <strong>' + formatBRL(fromCents(potentialSave)) + '</strong>.</p></div>';
                 }
                 return html;
             }
 
-            function buildFinancialDiagnosisSpeech(t) {
-                var parts = [];
-                if (t.sobrou < 0) parts.push('Atenção, seu saldo está negativo em ' + formatBRL(Math.abs(t.sobrou)) + '.');
-                else parts.push('Você tem ' + formatBRL(t.sobrou) + ' de saldo livre.');
-                if (t.cuttableItems && t.cuttableItems.length > 0) {
-                    var names = t.cuttableItems.slice(0, 3).map(function (it) { return it.description + ' de ' + formatBRL(it.amount); }).join(', ');
-                    parts.push('Para melhorar no próximo mês, você pode cortar ou reduzir: ' + names + '.');
+            // ==================== POP-UP INTELIGENTE DE VENCIMENTOS / PENDÊNCIAS ====================
+            function openDueAlertsPopup() {
+                var todayIso = new Date().toISOString().slice(0, 10);
+                var pending = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e); });
+                if (!pending.length) {
+                    notify('Nenhuma conta pendente neste ciclo! 🎉');
+                    return;
                 }
-                return parts.join(' ');
+                var overdueCount = pending.filter(function (e) { return e.date && e.date < todayIso; }).length;
+                var listHtml = pending.map(function (e) {
+                    var isLate = e.date && e.date < todayIso;
+                    return '<div class="flex items-center justify-between gap-2 bg-[#030806] border ' + (isLate ? 'border-rose-500/50' : 'border-amber-400/35') + ' rounded-xl p-2.5">'
+                        + '<div><p class="font-bold text-white">' + (isLate ? '🚨 ' : '⏳ ') + escapeHtml(e.description) + '</p>'
+                        + '<p class="text-[10px] ' + (isLate ? 'text-rose-400 font-bold' : 'text-slate-400') + '">Venc.: ' + formatDateBR(e.date) + (isLate ? ' (VENCIDA)' : '') + ' • ' + formatBRL(e.amount) + '</p></div>'
+                        + '<button type="button" data-popup-pay="' + e.id + '" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">✅ Marcar Pago</button></div>';
+                }).join('');
+
+                openModal('🔔 ' + (state.mascotPersona === 'biel' ? 'Biel' : 'Millynha') + ' — Pendências de ' + formatMonthName(state.selectedCycleYm),
+                    '<div class="space-y-3">'
+                    + '<div class="flex items-center gap-3 bg-[#030806] border border-amber-400/40 rounded-2xl p-2.5">'
+                    + '<div class="w-12 h-14 flex-shrink-0">' + buildMascotSvg(state.mascotPersona) + '</div>'
+                    + '<p class="text-xs text-slate-200 leading-snug">Você tem <strong>' + pending.length + ' conta(s) a pagar</strong>' + (overdueCount > 0 ? (' (<span class="text-rose-400 font-bold">' + overdueCount + ' vencida(s)</span>)') : '') + '. Deseja marcar alguma como paga agora?</p></div>'
+                    + '<div class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll">' + listHtml + '</div></div>',
+                    function () {
+                        document.querySelectorAll('[data-popup-pay]').forEach(function (btn) {
+                            btn.addEventListener('click', function () {
+                                var id = btn.getAttribute('data-popup-pay');
+                                var target = (state.profile.expenses || []).find(function (x) { return x.id === id; });
+                                if (target) { target.status = 'paid'; saveActiveProfile(); renderAll(); openDueAlertsPopup(); notify(target.description + ' marcada como paga!'); }
+                            });
+                        });
+                    }
+                );
             }
 
+            // ==================== PRÉ-VISUALIZAÇÃO INTERATIVA DO PDF (FILTROS NO PRÓPRIO DOCUMENTO) ====================
+            function openInteractivePdfPreview(menuNum) {
+                var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
+                var currentSort = 'date_asc', currentOrient = 'portrait';
+
+                function renderPdfContent() {
+                    document.getElementById('dynamicPrintOrientationStyle').textContent = '@page { size: ' + currentOrient + '; margin: 10mm; }';
+                    var exps = (p.expenses || []).filter(matchesCycle).slice();
+                    exps.sort(function (a, b) {
+                        if (currentSort === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
+                        if (currentSort === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
+                        if (currentSort === 'payee_asc') return String(a.payee || '').localeCompare(String(b.payee || ''));
+                        if (currentSort === 'cat_asc') return String(a.category || '').localeCompare(String(b.category || ''));
+                        if (currentSort === 'val_desc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+                        return 0;
+                    });
+                    var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
+                    var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
+                    var toolbar = '<div id="pdfPreviewToolbar" style="position:sticky;top:0;z-index:99999;background:#04160e;border-bottom:2px solid #10b981;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:#fff;">'
+                        + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">'
+                        + '<strong style="color:#34d399;font-size:12px;">Prévia do Relatório:</strong>'
+                        + '<select id="pdfLiveSort" style="background:#08140f;color:#fff;border:1px solid #10b981;border-radius:8px;padding:4px 8px;font-size:11px;">'
+                        + '<option value="date_asc"' + (currentSort === 'date_asc' ? ' selected' : '') + '>Ordenar: Data ↑</option>'
+                        + '<option value="date_desc"' + (currentSort === 'date_desc' ? ' selected' : '') + '>Ordenar: Data ↓</option>'
+                        + '<option value="payee_asc"' + (currentSort === 'payee_asc' ? ' selected' : '') + '>Ordenar: Quem Recebe</option>'
+                        + '<option value="cat_asc"' + (currentSort === 'cat_asc' ? ' selected' : '') + '>Ordenar: Categoria</option>'
+                        + '<option value="val_desc"' + (currentSort === 'val_desc' ? ' selected' : '') + '>Ordenar: Maior Valor</option></select>'
+                        + '<select id="pdfLiveOrient" style="background:#08140f;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 8px;font-size:11px;">'
+                        + '<option value="portrait"' + (currentOrient === 'portrait' ? ' selected' : '') + '>Folha: Retrato</option>'
+                        + '<option value="landscape"' + (currentOrient === 'landscape' ? ' selected' : '') + '>Folha: Paisagem</option></select></div>'
+                        + '<div style="display:flex;gap:8px;">'
+                        + '<button type="button" id="btnPdfDoPrint" style="background:#10b981;color:#022c22;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">🖨️ Imprimir / Salvar PDF</button>'
+                        + '<button type="button" id="btnPdfClosePreview" style="background:#991b1b;color:#fff;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">Fechar ✕</button></div></div>';
+
+                    var cutsHtml = (t.cuttableItems && t.cuttableItems.length > 0)
+                        ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;">' + t.cuttableItems.slice(0, 5).map(function (it) { return '<li><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>'; }).join('') + '</ul>'
+                        : '<p style="margin:6px 0 0;font-size:11px;">Sem gastos variáveis para cortar.</p>';
+
+                    var area = document.getElementById('printReportArea');
+                    area.classList.remove('hidden');
+                    area.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#fff;color:#0f172a;overflow:auto;padding:0;';
+                    area.innerHTML = toolbar
+                        + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">'
+                        + '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;"><div><h1 style="margin:0;color:#064e3b;font-size:20px;">ZYON FINANCE — Relatório Executivo</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div><div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: ' + (currentOrient === 'landscape' ? 'Paisagem' : 'Retrato') + '</div></div>'
+                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;"><div style="background:#ecfdf5;border:1px solid #10b981;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:700;">ENTRADAS</span><div style="font-size:16px;font-weight:900;color:#064e3b;">' + formatBRL(t.entradas) + '</div></div><div style="background:#fef2f2;border:1px solid #ef4444;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:700;">GASTOS</span><div style="font-size:16px;font-weight:900;color:#991b1b;">' + formatBRL(t.gastos) + '</div></div><div style="background:#f8fafc;border:1px solid #64748b;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:700;">SALDO FINAL</span><div style="font-size:16px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';">' + formatBRL(t.sobrou) + '</div></div></div>'
+                        + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div><div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
+                        + '<div class="pdf-no-break" style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px;margin:10px 0;"><strong style="font-size:12px;color:#92400e;">✂️ O que você pode cortar no próximo mês (preservando essenciais):</strong>' + cutsHtml + '</div>'
+                        + '<table><thead><tr><th>Data</th><th>Quem Recebe</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th></tr></thead><tbody>'
+                        + exps.map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>' + escapeHtml(e.payee || '-') + '</td><td>' + escapeHtml(e.description) + '</td><td>' + escapeHtml(e.category) + '</td><td>' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</td><td>' + formatBRL(e.amount) + '</td></tr>'; }).join('')
+                        + '</tbody></table></div>';
+
+                    document.getElementById('pdfLiveSort').addEventListener('change', function (e) { currentSort = e.target.value; renderPdfContent(); });
+                    document.getElementById('pdfLiveOrient').addEventListener('change', function (e) { currentOrient = e.target.value; renderPdfContent(); });
+                    document.getElementById('btnPdfDoPrint').addEventListener('click', function () { window.print(); });
+                    document.getElementById('btnPdfClosePreview').addEventListener('click', function () { area.classList.add('hidden'); area.style.cssText = ''; });
+                }
+                renderPdfContent();
+            }
+
+            // ==================== RENDERIZAÇÃO DE CATEGORIAS ====================
             function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
                 if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
                 var groups = {}, totalCents = 0;
@@ -826,119 +885,10 @@
                 return arr.map(function (g) {
                     var pct = totalCents > 0 ? Math.round((g.totalCents / totalCents) * 100) : 0;
                     var entriesHtml = g.entries.map(function (en) {
-                        return '<div class="flex items-center justify-between gap-2 text-[11px] bg-[#08140f]/90 border border-white/5 rounded-lg px-2.5 py-1.5">'
-                            + '<div class="min-w-0 truncate"><span class="text-slate-200 font-semibold">' + escapeHtml(en.label) + '</span>'
-                            + (en.sub ? ' <span class="text-[10px] text-slate-400">• ' + escapeHtml(en.sub) + '</span>' : '') + '</div>'
-                            + '<span class="font-bold flex-shrink-0 ' + toneColorClass + '">' + formatBRL(en.val) + '</span></div>';
+                        return '<div class="flex items-center justify-between gap-2 text-[11px] bg-[#08140f]/90 border border-white/5 rounded-lg px-2.5 py-1.5"><div class="min-w-0 truncate"><span class="text-slate-200 font-semibold">' + escapeHtml(en.label) + '</span>' + (en.sub ? ' <span class="text-[10px] text-slate-400">• ' + escapeHtml(en.sub) + '</span>' : '') + '</div><span class="font-bold flex-shrink-0 ' + toneColorClass + '">' + formatBRL(en.val) + '</span></div>';
                     }).join('');
-                    return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs">'
-                        + '<div class="flex items-center justify-between gap-2"><span class="font-bold text-white">' + getCategoryIcon(g.name) + ' ' + escapeHtml(g.name) + ' <span class="text-[10px] text-slate-400">(' + g.count + ' ' + (g.count > 1 ? 'itens' : 'item') + ')</span></span>'
-                        + '<span class="font-extrabold ' + toneColorClass + '">' + formatBRL(fromCents(g.totalCents)) + ' <span class="text-[10px] text-slate-400">(' + pct + '%)</span></span></div>'
-                        + '<div class="w-full h-1.5 bg-[#030806] rounded-full overflow-hidden"><div class="h-full ' + barColorClass + ' rounded-full" style="width:' + pct + '%"></div></div>'
-                        + '<div class="space-y-1 pt-1">' + entriesHtml + '</div></div>';
+                    return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs"><div class="flex items-center justify-between gap-2"><span class="font-bold text-white">' + getCategoryIcon(g.name) + ' ' + escapeHtml(g.name) + ' <span class="text-[10px] text-slate-400">(' + g.count + ')</span></span><span class="font-extrabold ' + toneColorClass + '">' + formatBRL(fromCents(g.totalCents)) + ' (' + pct + '%)</span></div><div class="w-full h-1.5 bg-[#030806] rounded-full overflow-hidden"><div class="h-full ' + barColorClass + ' rounded-full" style="width:' + pct + '%"></div></div><div class="space-y-1 pt-1">' + entriesHtml + '</div></div>';
                 }).join('');
-            }
-
-            // ==================== GRÁFICO & PDF ====================
-            function buildSvgDonutChart(catMap, totalVal) {
-                var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
-                var keys = Object.keys(catMap || {}).filter(function (k) { return catMap[k] > 0; });
-                if (!keys.length || totalVal <= 0) return '<p style="font-size:11px;color:#64748b;">Sem gastos para gerar gráfico.</p>';
-                var radius = 52, circumference = 2 * Math.PI * radius, offset = 0, idx = 0, circles = '', legend = '';
-                keys.forEach(function (k) {
-                    var val = fromCents(catMap[k]), pct = val / totalVal, dash = pct * circumference, col = colors[idx % colors.length];
-                    circles += '<circle r="' + radius + '" cx="70" cy="70" fill="transparent" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + dash + ' ' + circumference + '" stroke-dashoffset="-' + offset + '"></circle>';
-                    legend += '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;"><span style="width:10px;height:10px;background:' + col + ';display:inline-block;border-radius:2px;"></span><strong>' + escapeHtml(k) + ':</strong> ' + formatBRL(val) + ' (' + Math.round(pct * 100) + '%)</div>';
-                    offset += dash; idx++;
-                });
-                return '<div style="display:flex;align-items:center;gap:22px;margin:10px 0;"><svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);">' + circles + '</svg><div>' + legend + '</div></div>';
-            }
-
-            function openExportOptionsModal(format, menuNum) {
-                var isPdf = format === 'pdf';
-                openModal(isPdf ? '📄 Configurar Relatório Executivo (PDF)' : '📊 Configurar Exportação (Excel / CSV)',
-                    '<div class="space-y-3">'
-                    + '<div><label class="block text-[10px] font-bold text-emerald-300 mb-1">Ordenar lançamentos por:</label>'
-                    + '<select id="expSortBy" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white">'
-                    + '<option value="date_asc">📅 Data (Mais antiga → Mais recente)</option>'
-                    + '<option value="date_desc">📅 Data (Mais recente → Mais antiga)</option>'
-                    + '<option value="payee_asc">👤 Quem Recebe / Favorecido (A-Z)</option>'
-                    + '<option value="cat_asc">🏷️ Categoria (A-Z)</option>'
-                    + '<option value="val_desc">💰 Valor (Maior → Menor)</option></select></div>'
-                    + (isPdf ? '<div><label class="block text-[10px] font-bold text-sky-300 mb-1">Orientação da página:</label>'
-                        + '<select id="expOrientation" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white">'
-                        + '<option value="portrait">📄 Retrato (Em pé / Vertical)</option>'
-                        + '<option value="landscape">📄 Paisagem (Deitado / Horizontal)</option></select></div>' : '')
-                    + '<button type="button" id="btnDoGenerateExport" class="w-full btn-press ' + (isPdf ? 'bg-sky-500' : 'bg-emerald-500') + ' text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">' + (isPdf ? '🖨️ Gerar PDF Profissional' : '💾 Baixar Excel (CSV)') + '</button></div>',
-                    function () {
-                        document.getElementById('btnDoGenerateExport').addEventListener('click', function () {
-                            var sortBy = document.getElementById('expSortBy').value;
-                            var orientation = isPdf ? document.getElementById('expOrientation').value : 'portrait';
-                            closeModal();
-                            if (isPdf) generateProfessionalPdf(menuNum, sortBy, orientation);
-                            else generateSortedExcel(menuNum, sortBy);
-                        });
-                    }
-                );
-            }
-
-            function sortList(arr, sortBy) {
-                var copy = arr.slice();
-                copy.sort(function (a, b) {
-                    if (sortBy === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
-                    if (sortBy === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
-                    if (sortBy === 'payee_asc') return String(a.payee || a.source || a.client || '').localeCompare(String(b.payee || b.source || b.client || ''));
-                    if (sortBy === 'cat_asc') return String(a.category || a.source || '').localeCompare(String(b.category || b.source || ''));
-                    if (sortBy === 'val_desc') return (Number(b.amount || b.price) || 0) - (Number(a.amount || a.price) || 0);
-                    return 0;
-                });
-                return copy;
-            }
-
-            function generateSortedExcel(menuNum, sortBy) {
-                var p = state.profile, csv = '\uFEFF"Data";"Quem Recebe / Origem";"Categoria";"Descricao";"Status";"Valor"\n';
-                sortList((p.expenses || []).filter(matchesCycle), sortBy).forEach(function (e) {
-                    csv += '"' + formatDateBR(e.date) + '";"' + (e.payee || '-') + '";"' + e.category + '";"' + e.description + '";"' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(e.amount) + '"\n';
-                });
-                var a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-                a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + state.selectedCycleYm + '.csv';
-                a.click(); notify('Excel ordenado baixado!');
-            }
-
-            function generateProfessionalPdf(menuNum, sortBy, orientation) {
-                document.getElementById('dynamicPrintOrientationStyle').textContent = '@page { size: ' + orientation + '; margin: 10mm; }';
-                var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
-                var exps = sortList((p.expenses || []).filter(matchesCycle), sortBy);
-                var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
-                var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
-
-                var cutsHtml = (t.cuttableItems && t.cuttableItems.length > 0)
-                    ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;">'
-                      + t.cuttableItems.slice(0, 5).map(function (it) {
-                          return '<li><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>';
-                      }).join('') + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:11px;">Sem gastos variáveis para cortar neste ciclo.</p>';
-
-                var area = document.getElementById('printReportArea');
-                area.innerHTML =
-                    '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;">'
-                    + '<div><h1 style="margin:0;color:#064e3b;font-size:20px;">ZYON FINANCE — Relatório Executivo</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div>'
-                    + '<div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: ' + (orientation === 'landscape' ? 'Paisagem' : 'Retrato') + '</div></div>'
-                    + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;">'
-                    + '<div style="background:#ecfdf5;border:1px solid #10b981;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:700;">ENTRADAS</span><div style="font-size:16px;font-weight:900;color:#064e3b;">' + formatBRL(t.entradas) + '</div></div>'
-                    + '<div style="background:#fef2f2;border:1px solid #ef4444;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:700;">GASTOS</span><div style="font-size:16px;font-weight:900;color:#991b1b;">' + formatBRL(t.gastos) + '</div></div>'
-                    + '<div style="background:#f8fafc;border:1px solid #64748b;border-radius:8px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:700;">SALDO FINAL</span><div style="font-size:16px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';">' + formatBRL(t.sobrou) + '</div></div></div>'
-                    + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">'
-                    + '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div>'
-                    + '<div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div>'
-                    + '<div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;color:#334155;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
-                    + '<div class="pdf-no-break"><h3 style="margin:12px 0 4px;font-size:13px;color:#064e3b;">Distribuição de Gastos por Categoria</h3>'
-                    + buildSvgDonutChart(t.catMap, t.gastos) + '</div>'
-                    + '<div class="pdf-no-break" style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px;margin:10px 0;"><strong style="font-size:12px;color:#92400e;">✂️ O que você pode cortar para melhorar no próximo mês (preservando essenciais):</strong>' + cutsHtml + '</div>'
-                    + '<table><thead><tr><th>Data</th><th>Quem Recebe</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th></tr></thead><tbody>'
-                    + exps.map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>' + escapeHtml(e.payee || '-') + '</td><td>' + escapeHtml(e.description) + '</td><td>' + escapeHtml(e.category) + '</td><td>' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</td><td>' + formatBRL(e.amount) + '</td></tr>'; }).join('') + '</tbody></table>';
-                setTimeout(function () { window.print(); }, 200);
             }
 
             // ==================== MASCOTE SVG CHIBI ====================
@@ -962,22 +912,12 @@
                 if (!state.currentUser || state.mascotPersona === 'off') { box.classList.add('hidden'); return; }
                 box.classList.remove('hidden'); wrap.innerHTML = buildMascotSvg(state.mascotPersona);
             }
-            (function initMascotDrag() {
-                var box = document.getElementById('zyonFloatingCompanion'), dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
-                function start(e) { if (e.target.id === 'btnCloseCompanionBubble') return; var p = e.touches ? e.touches[0] : e, r = box.getBoundingClientRect(); dragging = true; sx = p.clientX; sy = p.clientY; sl = r.left; st = r.top; box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.left = sl + 'px'; box.style.top = st + 'px'; }
-                function move(e) { if (!dragging) return; var p = e.touches ? e.touches[0] : e; box.style.left = Math.min(window.innerWidth - box.offsetWidth - 8, Math.max(8, sl + (p.clientX - sx))) + 'px'; box.style.top = Math.min(window.innerHeight - box.offsetHeight - 8, Math.max(70, st + (p.clientY - sy))) + 'px'; }
-                function end() { dragging = false; }
-                box.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
-                box.addEventListener('touchstart', start, { passive: true }); window.addEventListener('touchmove', move, { passive: true }); window.addEventListener('touchend', end);
-            })();
-
             var lastSpoken = '';
             function stopSpeaking() { try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} }
             function showBubbleOnly(text) {
                 lastSpoken = String(text || ''); var tag = state.mascotPersona === 'biel' ? '🤖 Biel' : '🎀 Millynha';
                 document.getElementById('voiceTranscriptContent').innerHTML = '<strong>' + tag + ':</strong> ' + escapeHtml(lastSpoken);
                 document.getElementById('companionNameTag').textContent = tag;
-                document.getElementById('companionNameTag').className = state.mascotPersona === 'biel' ? 'font-extrabold text-sky-300 text-[10px]' : 'font-extrabold text-pink-300 text-[10px]';
                 document.getElementById('companionBubbleText').textContent = lastSpoken;
                 document.getElementById('companionSpeechBubble').classList.remove('hidden');
             }
@@ -985,33 +925,16 @@
 
             function handleVoicePrompt(raw) {
                 var text = String(raw || '').trim(), nk = normKey(text); if (!nk) return;
-                if (nk === 'parar' || nk === 'pare' || nk === 'silencio' || nk.indexOf('cala_a_boca') > -1 || nk.indexOf('para_de_falar') > -1) { stopSpeaking(); showBubbleOnly('Tudo bem, parei! Estou aqui em silêncio quando precisar.'); return; }
+                if (nk === 'parar' || nk === 'pare' || nk === 'silencio') { stopSpeaking(); showBubbleOnly('Tudo bem, parei!'); return; }
                 var t = computeTotals(state.profile);
-                if (text.toLowerCase().indexOf('pagar ') === 0) {
-                    var targetName = text.replace(/^pagar\s+/i, '').trim();
-                    var found = (state.profile.expenses || []).find(function (e) { return e.status !== 'paid' && normKey(e.description).indexOf(normKey(targetName)) > -1; });
-                    if (found) { found.status = 'paid'; saveActiveProfile(); renderAll(); speak('Pronto! Marquei ' + found.description + ' (' + formatBRL(found.amount) + ') como paga.'); }
-                    else speak('Não encontrei nenhuma conta pendente chamada "' + targetName + '".');
-                    return;
-                }
-                var addExpMatch = text.match(/(?:adicionar|lancar|cadastrar|gastei)\s+(?:despesa|conta|gasto)?\s*(.+?)\s+(\d+(?:[.,]\d{1,2})?)$/i);
-                if (addExpMatch) {
-                    var desc = addExpMatch[1].trim(), val = parseMoney(addExpMatch[2]), cat = guessCategoryFromText(desc);
-                    state.profile.expenses.unshift({ id: 'exp_av_' + Date.now(), payee: '', description: desc, amount: val, category: cat, date: new Date().toISOString().slice(0, 10), referenceMonth: state.selectedCycleYm, status: 'pending', method: 'principal', note: 'Adicionado pelo Avatar' });
-                    saveActiveProfile(); renderAll(); speak('Despesa ' + desc + ' de ' + formatBRL(val) + ' cadastrada em ' + cat + '.'); return;
-                }
-                if (nk.indexOf('saldo') > -1 || nk.indexOf('sobrou') > -1) speak('Em ' + formatMonthName(state.selectedCycleYm) + ', entraram ' + formatBRL(t.entradas) + ', gastou ' + formatBRL(t.gastos) + ' e sobrou ' + formatBRL(t.sobrou) + '.');
-                else if (nk.indexOf('cortar') > -1 || nk.indexOf('erro') > -1 || nk.indexOf('dica') > -1) speak(buildFinancialDiagnosisSpeech(t));
-                else if (nk.indexOf('relatori') > -1 || nk.indexOf('pdf') > -1) { openExportOptionsModal('pdf', state.activeMenu || '1'); speak('Abrindo opções do relatório em PDF.'); }
+                if (nk.indexOf('pendenc') > -1 || nk.indexOf('venc') > -1) { openDueAlertsPopup(); return; }
+                if (nk.indexOf('saldo') > -1) speak('No ciclo ' + formatMonthName(state.selectedCycleYm) + ', seu saldo é ' + formatBRL(t.sobrou) + '.');
+                else if (nk.indexOf('cortar') > -1 || nk.indexOf('dica') > -1) speak(buildFinancialDiagnosisSpeech(t));
                 else if (nk.indexOf('conta') > -1) { switchToMenu('3'); speak('Abrindo Contas e Gastos.'); }
-                else if (nk.indexOf('recebiment') > -1) { switchToMenu('2'); speak('Abrindo Recebimentos.'); }
-                else if (nk.indexOf('cartao') > -1) { switchToMenu('4'); speak('Abrindo Cartões.'); }
-                else if (nk.indexOf('venda') > -1) { switchToMenu('5'); speak('Abrindo Vendas.'); }
-                else if (nk.indexOf('hora') > -1) { var d = new Date(); speak('Agora são ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0') + '.'); }
-                else speak('Entendi. Você pode pedir: "Adicionar despesa Mercado 250", "Pagar Colégio", "O que eu posso cortar?" ou "Parar".');
+                else speak('Você pode pedir: "O que eu posso cortar?", "Ver pendências", "Qual meu saldo?" ou "Parar".');
             }
 
-            // ==================== RENDERIZAÇÃO COMPLETA ====================
+            // ==================== RENDERIZAÇÃO ====================
             function renderAll() {
                 if (!state.currentUser || !state.profile) return;
                 var t = computeTotals(state.profile), mName = formatMonthName(state.selectedCycleYm), activeName = getActiveProfileName();
@@ -1025,58 +948,31 @@
                 document.getElementById('dashboardBreadcrumbLabel').textContent = 'Painel de Gestão / ' + (MENU_LABELS[state.activeMenu] || '1. Visão Geral');
                 document.getElementById('globalSmartCurrentBadge').classList.toggle('hidden', !isRealCurrent);
                 document.getElementById('btnGlobalBackToCurrent').classList.toggle('hidden', isRealCurrent);
-                document.getElementById('headerUserBadge').textContent = (state.impersonatedUser ? '🎭 ' : (isAdminMode() ? '👑 ' : '👤 ')) + activeName;
-                document.getElementById('impersonationBanner').classList.toggle('hidden', !state.impersonatedUser);
-                if (state.impersonatedUser) document.getElementById('impersonationBannerText').textContent = '🎭 Personificando: ' + state.impersonatedUser.name;
+                document.getElementById('headerUserBadge').textContent = (isAdminMode() ? '👑 ' : '👤 ') + activeName;
 
-                // Destaque do botão Fixar Ciclo
-                var pinnedYm = '';
-                try { pinnedYm = localStorage.getItem('zyon_active_cycle_ym') || ''; } catch (e) {}
-                var pinBtn = document.getElementById('btnPinActiveCycle');
-                if (pinnedYm === state.selectedCycleYm) {
-                    pinBtn.textContent = '📌 Ciclo Fixado';
-                    pinBtn.className = 'btn-press px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold cursor-pointer';
-                } else {
-                    pinBtn.textContent = '📌 Fixar Ciclo';
-                    pinBtn.className = 'btn-press px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/45 text-amber-200 text-[10px] font-extrabold cursor-pointer';
-                }
+                var pinnedYm = ''; try { pinnedYm = localStorage.getItem('zyon_active_cycle_ym') || ''; } catch (e) {}
+                document.getElementById('btnPinActiveCycle').textContent = (pinnedYm === state.selectedCycleYm) ? '📌 Ciclo Fixado' : '📌 Fixar Ciclo';
 
-                // Botões Detalhe vs Categoria
                 document.querySelectorAll('.m1-view-btn').forEach(function (b) { var on = b.getAttribute('data-m1-view') === state.m1ViewMode; b.className = 'm1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m2-view-btn').forEach(function (b) { var on = b.getAttribute('data-m2-view') === state.m2ViewMode; b.className = 'm2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m3-view-btn').forEach(function (b) { var on = b.getAttribute('data-m3-view') === state.m3ViewMode; b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m5-view-btn').forEach(function (b) { var on = b.getAttribute('data-m5-view') === state.m5ViewMode; b.className = 'm5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300'); });
 
-                // Admin: Acesso Rápido + Menu 8
                 document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
                 document.getElementById('adminTargetUserBar').classList.toggle('hidden', !isAdminMode());
                 if (isAdminMode()) {
                     var reg = getUsersRegistry();
-                    document.getElementById('adminTargetUserSelect').innerHTML = reg.map(function (u) {
-                        return '<option value="' + escapeHtml(u.name) + '"' + (normKey(u.name) === normKey(state.adminTargetName) ? ' selected' : '') + '>' + escapeHtml(u.name) + '</option>';
-                    }).join('');
+                    document.getElementById('adminTargetUserSelect').innerHTML = reg.map(function (u) { return '<option value="' + escapeHtml(u.name) + '"' + (normKey(u.name) === normKey(state.adminTargetName) ? ' selected' : '') + '>' + escapeHtml(u.name) + '</option>'; }).join('');
                     document.getElementById('adminQuickProfileButtons').innerHTML = reg.map(function (u) {
                         var isA = normKey(u.name) === normKey(state.adminTargetName);
                         return '<button type="button" data-quick-switch-user="' + escapeHtml(u.name) + '" class="btn-press px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer ' + (isA ? 'bg-amber-400 text-slate-950' : 'bg-[#030806] border border-amber-400/35 text-amber-200') + '">' + (u.role === 'admin' ? '👑 ' : '👤 ') + escapeHtml(u.name) + '</button>';
                     }).join('');
-                    var selU = reg.find(function (u) { return normKey(u.name) === normKey(state.adminTargetName); }) || reg[0];
-                    if (selU) {
-                        var isAdmSel = normKey(selU.name) === 'joabe', isPwShown = state.revealedPasswords[selU.name] !== false, sc = (selU.permissions && selU.permissions.screens) || {};
-                        var qChecks = ['voice', 'menu1', 'menu2', 'menu3', 'menu4', 'menu5', 'menu6', 'menu7'].map(function (k) {
-                            return '<label class="inline-flex items-center gap-1 bg-[#08140f] border border-white/10 rounded-lg px-1.5 py-0.5 text-[10px] cursor-pointer"><input type="checkbox" data-perm-user="' + escapeHtml(selU.name) + '" data-perm-group="screens" data-perm-key="' + k + '"' + (sc[k] !== false ? ' checked' : '') + (isAdmSel ? ' disabled' : '') + ' class="accent-emerald-500"><span>' + (k === 'voice' ? 'Voz' : 'M' + k.replace('menu', '')) + '</span></label>';
-                        }).join('');
-                        document.getElementById('adminQuickUserDetailCard').innerHTML =
-                            '<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-1.5"><span class="text-slate-400">Senha:</span><code class="bg-[#08140f] border border-amber-400/35 text-amber-300 font-extrabold px-2 py-0.5 rounded-lg">' + (isPwShown ? escapeHtml(selU.password) : '••••••') + '</code><button type="button" data-adm-togglepw="' + escapeHtml(selU.name) + '" class="bg-slate-800 px-1.5 py-0.5 rounded text-[10px] cursor-pointer">' + (isPwShown ? '🙈' : '👁️') + '</button><button type="button" data-adm-copypw="' + escapeHtml(selU.password) + '" class="bg-slate-800 text-emerald-300 px-1.5 py-0.5 rounded text-[10px] cursor-pointer">📋</button></div>'
-                            + '<div class="flex gap-1.5">' + (!isAdmSel ? '<button type="button" data-adm-imp="' + escapeHtml(selU.name) + '" class="bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">🎭 Personificar</button>' : '') + '</div></div>'
-                            + (!isAdmSel ? '<div class="flex flex-wrap items-center gap-1 pt-1 border-t border-white/10"><span class="text-[10px] font-bold text-emerald-400 mr-1">Telas:</span>' + qChecks + '</div>' : '');
-                    }
                     document.getElementById('adminProfilesListContainer').innerHTML = reg.map(function (u) {
                         var isAdm = normKey(u.name) === 'joabe', shown = state.revealedPasswords[u.name] !== false;
                         return '<div class="bg-[#030806] border border-emerald-500/35 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + (isAdm ? '👑 ' : '👤 ') + escapeHtml(u.name) + '</strong> • Senha: <code class="text-amber-300">' + (shown ? escapeHtml(u.password) : '••••') + '</code></div><div class="flex gap-1.5"><button type="button" data-adm-togglepw="' + escapeHtml(u.name) + '" class="bg-slate-800 px-2 py-1 rounded cursor-pointer">' + (shown ? '🙈' : '👁️') + '</button>' + (!isAdm ? '<button type="button" data-adm-imp="' + escapeHtml(u.name) + '" class="bg-amber-400 text-slate-950 font-bold px-2 py-1 rounded cursor-pointer">🎭</button><button type="button" data-adm-del="' + escapeHtml(u.name) + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">✖</button>' : '') + '</div></div>';
                     }).join('');
                 }
 
-                // Termômetro
                 var pct = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
                 var barCol = t.sobrou < 0 ? 'bg-rose-500' : (pct > 75 ? 'bg-amber-400' : 'bg-emerald-500');
                 var thermoHtml = '<div class="flex justify-between text-[10px] font-bold"><span class="text-emerald-300">Linha do Tempo do Mês</span><span>' + pct + '% consumido</span></div><div class="w-full h-2.5 bg-[#08140f] rounded-full overflow-hidden"><div class="h-full ' + barCol + '" style="width:' + pct + '%"></div></div><div class="flex justify-between text-[10px]"><span>Recebido: <strong>' + formatBRL(t.entradas) + '</strong></span><span>Gasto: <strong class="text-rose-400">' + formatBRL(t.gastos) + '</strong></span><span>Sobrou: <strong class="text-emerald-400">' + formatBRL(t.sobrou) + '</strong></span></div>';
@@ -1091,17 +987,13 @@
                 document.getElementById('m1CashBalance').textContent = formatBRL(t.sobrou);
                 document.getElementById('m1SplitInTotal').textContent = formatBRL(t.entradas);
                 document.getElementById('m1SplitOutTotal').textContent = formatBRL(t.gastos);
-
-                // Diagnóstico com o que cortar no Painel
                 document.getElementById('m1EconomyTipsContent').innerHTML = buildFinancialDiagnosisHtml(t);
 
                 var recsAll = (state.profile.receipts || []).filter(matchesCycle);
                 var expsAll = (state.profile.expenses || []).filter(function (e) { return state.m3PeriodMode === 'all' || matchesCycle(e); });
-
                 var recsFiltered = recsAll.filter(function (r) { return matchesText(state.m2Search, [r.source, r.description, r.note, r.amount]); });
                 var expsFiltered = expsAll.filter(function (e) { return matchesText(state.m3Search, [e.description, e.payee, e.category, e.note, e.amount]); });
 
-                // Menu 1
                 if (state.m1ViewMode === 'category') {
                     document.getElementById('m1AuditInList').innerHTML = renderGroupedCategoriesHtml(recsAll, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Sem entradas.');
                     document.getElementById('m1AuditOutList').innerHTML = renderGroupedCategoriesHtml(expsAll, function (e) { return e.category; }, function (e) { return e.amount; }, function (e) { return e.description; }, function (e) { return formatDateBR(e.date); }, 'text-rose-400', 'bg-rose-500', 'Sem gastos.');
@@ -1110,15 +1002,13 @@
                     document.getElementById('m1AuditOutList').innerHTML = expsAll.map(function (e) { return '<div class="flex justify-between bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400">' + formatBRL(e.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center">Sem gastos.</p>';
                 }
 
-                // Menu 2: Recebimentos
                 document.getElementById('m2RecCount').textContent = String(recsFiltered.length);
                 document.getElementById('m2ReceiptsList').innerHTML = state.m2ViewMode === 'category'
                     ? renderGroupedCategoriesHtml(recsFiltered, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Nenhum recebimento encontrado.')
                     : (recsFiltered.map(function (r) {
-                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>💵 ' + escapeHtml(r.description) + '</strong> <span class="text-emerald-300 font-bold">(' + escapeHtml(r.source) + ')</span><p class="text-[10px] text-slate-400">Pago em ' + formatDateBR(r.date) + ' • Ref.: ' + formatMonthName(getItemRefMonth(r)) + '</p></div><div class="flex items-center gap-2"><strong class="text-emerald-400 text-sm">' + formatBRL(r.amount) + '</strong><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold cursor-pointer">🗑️</button></div></div>';
+                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>💵 ' + escapeHtml(r.description) + '</strong> <span class="text-emerald-300 font-bold">(' + escapeHtml(r.source) + ')</span><p class="text-[10px] text-slate-400">Pago em ' + formatDateBR(r.date) + '</p></div><div class="flex items-center gap-2"><strong class="text-emerald-400 text-sm">' + formatBRL(r.amount) + '</strong><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhum recebimento encontrado.</p>');
 
-                // Menu 3: Contas & Gastos
                 document.getElementById('m3PaidCycle').textContent = formatBRL(t.expPaid);
                 document.getElementById('m3PendingCycle').textContent = formatBRL(t.expPending);
                 document.getElementById('m3ExpensesList').innerHTML = state.m3ViewMode === 'category'
@@ -1128,17 +1018,6 @@
                         return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong>' + (e.payee ? ' <span class="text-sky-300">[' + escapeHtml(e.payee) + ']</span>' : '') + ' <span class="text-rose-400 font-bold">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p></div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta encontrada.</p>');
 
-                // Menu 4: Cartões
-                var cards = state.profile.cards || [];
-                document.getElementById('m4CardsTabsRow').innerHTML = cards.map(function (c) {
-                    return '<button type="button" data-sel-card="' + c.id + '" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ' + (c.id === state.selectedCardId ? 'bg-sky-400 text-slate-950' : 'bg-[#030806] border border-sky-400/35 text-sky-200') + '">💳 ' + escapeHtml(c.name) + '</button>';
-                }).join('');
-                var cps = (state.profile.cardPurchases || []).filter(function (cp) { return cp.cardId === state.selectedCardId && matchesText(state.m4Search, [cp.description, cp.category]); });
-                document.getElementById('m4CardEntriesList').innerHTML = cps.map(function (cp) {
-                    return '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 flex justify-between text-xs"><span>' + escapeHtml(cp.description) + ' (' + formatDateBR(cp.date) + ')</span><strong class="text-sky-300">' + formatBRL(cp.amount) + '</strong></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-3">Sem lançamentos encontrados.</p>';
-
-                // Menu 5: Vendas
                 var sales = (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category]); });
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
                 document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
@@ -1146,20 +1025,6 @@
                     : (sales.map(function (s) {
                         return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex justify-between items-center text-xs"><div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + '</p></div><div class="flex items-center gap-2"><strong class="text-amber-300">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda encontrada.</p>');
-
-                // Menu 6: Metas
-                var goals = state.profile.goals || [];
-                document.getElementById('m6GoalsList').innerHTML = goals.map(function (g) {
-                    var pctG = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-                    return '<div class="matrix-card rounded-2xl p-3 space-y-1.5 text-xs"><div class="flex justify-between"><strong>🎯 ' + escapeHtml(g.title) + '</strong><span class="text-emerald-400">' + formatBRL(g.saved) + ' / ' + formatBRL(g.target) + ' (' + pctG + '%)</span></div><div class="w-full h-2 bg-[#030806] rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:' + pctG + '%"></div></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma meta criada.</p>';
-
-                // Menu 7: Histórico
-                var hist = state.profile.history || [];
-                document.getElementById('m7HistoryCount').textContent = String(hist.length);
-                document.getElementById('m7HistoryList').innerHTML = hist.map(function (h) {
-                    return '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-3 flex justify-between text-xs"><strong>' + escapeHtml(h.label) + '</strong><span>Saldo: ' + formatBRL(h.totals.sobrou) + '</span></div>';
-                }).join('') || '<p class="text-slate-400">Nenhum mês arquivado ainda.</p>';
 
                 renderMascot();
             }
@@ -1172,6 +1037,27 @@
                 if (onReady) onReady();
             }
             function closeModal() { document.getElementById('universalModal').classList.add('hidden'); }
+
+            function openNewCategoryModal() {
+                var gender = getActiveProfileGender();
+                openModal('🏷️ Nova Categoria',
+                    '<div class="space-y-3"><p class="text-slate-300 text-xs">Crie uma categoria para organizar melhor suas contas, recebimentos ou vendas. O ícone é escolhido automaticamente.</p>'
+                    + '<input id="newCatNameInp" placeholder="Ex: Pet, Barbearia, Uber, Academia..." class="w-full bg-[#030806] border border-purple-400/45 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-slate-400">Ícone sugerido:</span><span id="newCatIconPrev" class="text-2xl">📦</span></div>'
+                    + '<button type="button" id="btnSaveNewCat" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Categoria</button></div>',
+                    function () {
+                        var inp = document.getElementById('newCatNameInp'), prev = document.getElementById('newCatIconPrev');
+                        inp.addEventListener('input', function () { prev.textContent = pickCategoryIconByGender(inp.value, gender); });
+                        document.getElementById('btnSaveNewCat').addEventListener('click', function () {
+                            var nm = inp.value.trim(); if (!nm) { notify('Digite o nome da categoria.'); return; }
+                            if (!Array.isArray(state.profile.categories)) state.profile.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+                            var ico = pickCategoryIconByGender(nm, gender);
+                            state.profile.categories.push({ id: normKey(nm) + '_' + Date.now(), name: nm, icon: ico });
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Categoria "' + ico + ' ' + nm + '" criada!');
+                        });
+                    }
+                );
+            }
 
             function openNewEntryModal(defaultTab) {
                 var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return '<option value="' + escapeHtml(c.name) + '">' + getCategoryIcon(c.name) + ' ' + escapeHtml(c.name) + '</option>'; }).join('');
@@ -1236,49 +1122,46 @@
                 document.getElementById('screenLogin').classList.add('hidden');
                 document.getElementById('loggedAppShell').classList.remove('hidden');
                 renderAll();
-                var t = computeTotals(state.profile), personaName = state.mascotPersona === 'biel' ? 'Biel' : 'Millynha';
-                showBubbleOnly('Olá, ' + userObj.name + '! Ciclo ativo: ' + formatMonthName(state.selectedCycleYm) + '. Saldo: ' + formatBRL(t.sobrou) + '.');
+                syncAvatarBubbleWithCycle();
             }
 
             // ==================== EVENTOS ====================
+            document.getElementById('btnCheckDueAlerts').addEventListener('click', openDueAlertsPopup);
             document.getElementById('btnPinActiveCycle').addEventListener('click', function () {
                 try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll();
-                notify('Ciclo ' + formatMonthName(state.selectedCycleYm) + ' fixado como padrão!');
+                renderAll(); syncAvatarBubbleWithCycle();
+                notify('Ciclo ' + formatMonthName(state.selectedCycleYm) + ' fixado!');
             });
             document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () {
                 state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1);
                 try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll();
+                renderAll(); syncAvatarBubbleWithCycle();
             });
             document.getElementById('btnGlobalNextMonth').addEventListener('click', function () {
                 state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1);
                 try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll();
+                renderAll(); syncAvatarBubbleWithCycle();
             });
             document.getElementById('btnGlobalBackToCurrent').addEventListener('click', function () {
                 state.selectedCycleYm = getRealCurrentYm();
                 try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {}
-                renderAll();
+                renderAll(); syncAvatarBubbleWithCycle();
             });
             document.getElementById('globalCycleMonthInput').addEventListener('change', function (e) {
                 if (e.target.value) {
                     state.selectedCycleYm = e.target.value;
                     try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (err) {}
-                    renderAll();
+                    renderAll(); syncAvatarBubbleWithCycle();
                 }
             });
 
-            // Buscas dedicadas por menu
             document.getElementById('m2SearchInput').addEventListener('input', function (e) { state.m2Search = e.target.value || ''; renderAll(); });
             document.getElementById('m3SearchInput').addEventListener('input', function (e) {
                 state.m3Search = e.target.value || '';
                 document.getElementById('btnClearM3Search').classList.toggle('hidden', !state.m3Search);
                 renderAll();
             });
-            document.getElementById('btnClearM3Search').addEventListener('click', function () {
-                state.m3Search = ''; document.getElementById('m3SearchInput').value = ''; this.classList.add('hidden'); renderAll();
-            });
+            document.getElementById('btnClearM3Search').addEventListener('click', function () { state.m3Search = ''; document.getElementById('m3SearchInput').value = ''; this.classList.add('hidden'); renderAll(); });
             document.getElementById('m4SearchInput').addEventListener('input', function (e) { state.m4Search = e.target.value || ''; renderAll(); });
             document.getElementById('m5SearchInput').addEventListener('input', function (e) { state.m5Search = e.target.value || ''; renderAll(); });
 
@@ -1304,7 +1187,7 @@
             document.getElementById('btnCloseModal').addEventListener('click', closeModal);
             document.getElementById('btnCloseCompanionBubble').addEventListener('click', function () { document.getElementById('companionSpeechBubble').classList.add('hidden'); });
             document.getElementById('btnLogout').addEventListener('click', function () { stopSpeaking(); state.currentUser = null; document.getElementById('loggedAppShell').classList.add('hidden'); document.getElementById('zyonFloatingCompanion').classList.add('hidden'); document.getElementById('screenLogin').classList.remove('hidden'); });
-            document.getElementById('btnExitImpersonation').addEventListener('click', function () { state.impersonatedUser = null; state.adminTargetName = state.currentUser.name; state.profile = loadProfileForUser(state.currentUser.name); renderAll(); });
+            document.getElementById('btnExitImpersonation').addEventListener('click', function () { state.impersonatedUser = null; state.adminTargetName = state.currentUser.name; state.profile = loadProfileForUser(state.currentUser.name); renderAll(); syncAvatarBubbleWithCycle(); });
             document.getElementById('adminTargetUserSelect').addEventListener('change', function (e) { switchActiveProfileData(e.target.value, false); });
             document.getElementById('m3PeriodModeSelect').addEventListener('change', function (e) { state.m3PeriodMode = e.target.value; renderAll(); });
 
@@ -1327,6 +1210,7 @@
             document.querySelectorAll('.menu-tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchToMenu(b.getAttribute('data-menu')); }); });
             document.addEventListener('click', function (e) {
                 var el = e.target;
+                if (el.closest('[data-open-new-cat]')) { openNewCategoryModal(); return; }
                 if (el.getAttribute('data-m1-view')) { state.m1ViewMode = el.getAttribute('data-m1-view'); renderAll(); return; }
                 if (el.getAttribute('data-m2-view')) { state.m2ViewMode = el.getAttribute('data-m2-view'); renderAll(); return; }
                 if (el.getAttribute('data-m3-view')) { state.m3ViewMode = el.getAttribute('data-m3-view'); renderAll(); return; }
@@ -1338,13 +1222,19 @@
                 if (el.getAttribute('data-adm-del')) { saveUsersRegistry(getUsersRegistry().filter(function (x) { return x.name !== el.getAttribute('data-adm-del'); })); renderAll(); return; }
                 if (el.getAttribute('data-sel-card')) { state.selectedCardId = el.getAttribute('data-sel-card'); renderAll(); return; }
                 if (el.closest('[data-open-new-modal]')) { openNewEntryModal(el.closest('[data-open-new-modal]').getAttribute('data-open-new-modal')); return; }
-                if (el.getAttribute('data-set-mascot')) { state.mascotPersona = el.getAttribute('data-set-mascot'); closeModal(); renderMascot(); return; }
+                if (el.getAttribute('data-set-mascot')) { state.mascotPersona = el.getAttribute('data-set-mascot'); closeModal(); renderMascot(); syncAvatarBubbleWithCycle(); return; }
                 if (el.getAttribute('data-prompt')) { handleVoicePrompt(el.getAttribute('data-prompt')); return; }
-                if (el.getAttribute('data-export-excel')) { openExportOptionsModal('excel', el.getAttribute('data-export-excel')); return; }
-                if (el.getAttribute('data-export-pdf')) { openExportOptionsModal('pdf', el.getAttribute('data-export-pdf')); return; }
-                if (el.getAttribute('data-pay-exp')) { var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (exp) { exp.status = exp.status === 'paid' ? 'pending' : 'paid'; saveActiveProfile(); renderAll(); } return; }
-                if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); return; }
-                if (el.getAttribute('data-del-rec')) { state.profile.receipts = state.profile.receipts.filter(function (x) { return x.id !== el.getAttribute('data-del-rec'); }); saveActiveProfile(); renderAll(); return; }
+                if (el.getAttribute('data-export-pdf')) { openInteractivePdfPreview(el.getAttribute('data-export-pdf')); return; }
+                if (el.getAttribute('data-export-excel')) {
+                    var csv = '\uFEFF"Data";"Quem Recebe";"Categoria";"Descricao";"Status";"Valor"\n';
+                    (state.profile.expenses || []).filter(matchesCycle).forEach(function (ex) { csv += '"' + formatDateBR(ex.date) + '";"' + (ex.payee || '-') + '";"' + ex.category + '";"' + ex.description + '";"' + (ex.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(ex.amount) + '"\n'; });
+                    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + state.selectedCycleYm + '.csv'; a.click();
+                    notify('Excel/CSV baixado! Use o botão Filtro do Excel para ordenar.');
+                    return;
+                }
+                if (el.getAttribute('data-pay-exp')) { var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (exp) { exp.status = exp.status === 'paid' ? 'pending' : 'paid'; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); } return; }
+                if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
+                if (el.getAttribute('data-del-rec')) { state.profile.receipts = state.profile.receipts.filter(function (x) { return x.id !== el.getAttribute('data-del-rec'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
                 if (el.getAttribute('data-del-sale')) { state.profile.sales = state.profile.sales.filter(function (x) { return x.id !== el.getAttribute('data-del-sale'); }); saveActiveProfile(); renderAll(); return; }
             });
 
