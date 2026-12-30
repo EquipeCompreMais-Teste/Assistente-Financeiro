@@ -326,16 +326,31 @@
                     </div>
                 </div>
 
+                <!-- DIVISÃO CLARA: ENTRADAS vs SAÍDAS -->
                 <div class="matrix-card rounded-2xl p-3.5 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
                         <span class="text-xs font-extrabold text-emerald-400 uppercase">📊 Resumo de Entradas &amp; Gastos</span>
                         <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
                             <button type="button" data-m1-view="detail" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
                             <button type="button" data-m1-view="category" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
                         </div>
                     </div>
-                    <div id="m1AuditList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto custom-scroll"></div>
-                    <span class="hidden" id="m1AuditCount">0</span>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="bg-[#030806]/80 border border-emerald-500/35 rounded-2xl p-3 space-y-2">
+                            <div class="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
+                                <span class="text-[11px] font-extrabold uppercase text-emerald-400">▲ Entradas / Recebimentos</span>
+                                <span id="m1SplitInTotal" class="text-xs font-black text-emerald-300">R$ 0,00</span>
+                            </div>
+                            <div id="m1AuditInList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto custom-scroll pr-1"></div>
+                        </div>
+                        <div class="bg-[#030806]/80 border border-rose-500/35 rounded-2xl p-3 space-y-2">
+                            <div class="flex items-center justify-between border-b border-rose-500/20 pb-1.5">
+                                <span class="text-[11px] font-extrabold uppercase text-rose-400">▼ Saídas / Gastos</span>
+                                <span id="m1SplitOutTotal" class="text-xs font-black text-rose-300">R$ 0,00</span>
+                            </div>
+                            <div id="m1AuditOutList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto custom-scroll pr-1"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="matrix-card rounded-2xl p-3.5 space-y-2.5">
@@ -374,7 +389,7 @@
                 <div id="m2ReceiptsList" class="space-y-2"></div>
             </section>
 
-            <!-- MENU 3: CONTAS & GASTOS (COM IMPORTAR PLANILHA) -->
+            <!-- MENU 3: CONTAS & GASTOS -->
             <section id="menuPanel3" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -471,6 +486,10 @@
                             <button type="button" data-export-excel="5" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
                             <button type="button" data-export-pdf="5" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
                         </div>
+                    </div>
+                    <div class="flex bg-[#030806] border border-amber-400/35 rounded-xl p-0.5 text-[10px] w-fit">
+                        <button type="button" data-m5-view="detail" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                        <button type="button" data-m5-view="category" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#030806] border border-amber-400/35 rounded-xl p-2.5 text-center sm:text-left">
                         <div><span class="block text-[9px] font-bold uppercase text-slate-400">Recebido</span><p id="m5SalesReceived" class="text-xs sm:text-sm font-extrabold text-amber-300">R$ 0,00</p></div>
@@ -636,6 +655,9 @@
                 { id: 'outros', name: 'Outros', icon: '📦' }
             ];
 
+            var RECEIPT_SOURCES = ['Salário', 'Sodexo', 'Vendas', 'Freela / Extra', 'Bolsa/Freela', 'Saldo Anterior', 'Outros'];
+            var SALE_CATEGORIES = ['Celulares', 'Eletrônicos', 'Roupas', 'Perfumes', 'Serviços', 'Outros'];
+
             var MENU_LABELS = {
                 '1': '1. Visão Geral', '2': '2. Recebimentos', '3': '3. Contas & Gastos',
                 '4': '4. Cartões Crédito', '5': '5. Vendas & Lucros', '6': '6. Metas & Reserva',
@@ -654,6 +676,7 @@
                 m1ViewMode: 'detail',
                 m2ViewMode: 'detail',
                 m3ViewMode: 'detail',
+                m5ViewMode: 'detail',
                 m3PeriodMode: 'month',
                 m3DateStart: '',
                 m3DateEnd: '',
@@ -746,7 +769,7 @@
                 a.download = filename; a.click();
             }
 
-            // ==================== ÍCONES INTELIGENTES POR GÊNERO ====================
+            // ==================== ÍCONES & SUGESTÕES INTELIGENTES ====================
             function getActiveProfileGender() {
                 var name = getActiveProfileName();
                 var userObj = getUsersRegistry().find(function (u) { return normKey(u.name) === normKey(name); });
@@ -754,7 +777,7 @@
             }
             function pickCategoryIconByGender(categoryName, gender) {
                 var nk = normKey(categoryName), isMale = gender === 'male';
-                if (nk.indexOf('belez') > -1 || nk.indexOf('barbe') > -1 || nk.indexOf('cabel') > -1 || nk.indexOf('salao') > -1 || nk.indexOf('pessoal') > -1 || nk.indexOf('estetic') > -1) return isMale ? '💈' : '💄';
+                if (nk.indexOf('belez') > -1 || nk.indexOf('barbe') > -1 || nk.indexOf('cabel') > -1 || nk.indexOf('salao') > -1 || nk.indexOf('pessoal') > -1 || nk.indexOf('estetic') > -1 || nk.indexOf('perfum') > -1) return isMale ? '💈' : '💄';
                 if (nk.indexOf('saude') > -1 || nk.indexOf('medic') > -1 || nk.indexOf('farma') > -1 || nk.indexOf('dentist') > -1 || nk.indexOf('remedio') > -1) return '🩺';
                 if (nk.indexOf('academ') > -1 || nk.indexOf('treino') > -1 || nk.indexOf('esport') > -1) return '🏋️';
                 if (nk.indexOf('aliment') > -1 || nk.indexOf('mercad') > -1 || nk.indexOf('comida') > -1 || nk.indexOf('ifood') > -1 || nk.indexOf('lanche') > -1) return '🛒';
@@ -762,6 +785,8 @@
                 if (nk.indexOf('carro') > -1 || nk.indexOf('gasol') > -1 || nk.indexOf('posto') > -1 || nk.indexOf('transp') > -1 || nk.indexOf('uber') > -1 || nk.indexOf('van') > -1 || nk.indexOf('estacion') > -1) return '🚗';
                 if (nk.indexOf('educa') > -1 || nk.indexOf('curso') > -1 || nk.indexOf('colegi') > -1 || nk.indexOf('escol') > -1) return '🎓';
                 if (nk.indexOf('roupa') > -1 || nk.indexOf('moda') > -1) return isMale ? '👔' : '👗';
+                if (nk.indexOf('celular') > -1 || nk.indexOf('iphone') > -1 || nk.indexOf('eletron') > -1) return '📱';
+                if (nk.indexOf('servic') > -1) return '🛠️';
                 if (nk.indexOf('lazer') > -1 || nk.indexOf('viag') > -1 || nk.indexOf('petropol') > -1) return '🎉';
                 if (nk.indexOf('venda') > -1) return '🏷️';
                 if (nk.indexOf('salari') > -1) return '💼';
@@ -777,12 +802,30 @@
             }
             function guessCategoryFromText(text) {
                 var nk = normKey(text);
-                if (nk.indexOf('remedio') > -1 || nk.indexOf('drogaria') > -1 || nk.indexOf('dentist') > -1 || nk.indexOf('camim') > -1 || nk.indexOf('plano de saude') > -1) return 'Farmácia';
+                if (!nk) return 'Outros';
+                if (nk.indexOf('remedio') > -1 || nk.indexOf('drogaria') > -1 || nk.indexOf('farma') > -1 || nk.indexOf('dentist') > -1 || nk.indexOf('camim') > -1 || nk.indexOf('plano de saude') > -1 || nk.indexOf('xultophy') > -1) return 'Farmácia';
                 if (nk.indexOf('colegio') > -1 || nk.indexOf('pinheiros') > -1 || nk.indexOf('escola') > -1 || nk.indexOf('curso') > -1) return 'Educação';
-                if (nk.indexOf('cabelo') > -1 || nk.indexOf('vitinho') > -1 || nk.indexOf('salao') > -1 || nk.indexOf('perfume') > -1) return 'Beleza & Pessoal';
+                if (nk.indexOf('cabelo') > -1 || nk.indexOf('vitinho') > -1 || nk.indexOf('salao') > -1 || nk.indexOf('perfume') > -1 || nk.indexOf('barbe') > -1) return 'Beleza & Pessoal';
                 if (nk.indexOf('ifood') > -1 || nk.indexOf('lanche') > -1 || nk.indexOf('biscoito') > -1 || nk.indexOf('milho') > -1 || nk.indexOf('compras de casa') > -1 || nk.indexOf('mercado') > -1) return 'Alimentação / Mercado';
-                if (nk.indexOf('internet') > -1 || nk.indexOf('wsat') > -1 || nk.indexOf('claro') > -1 || nk.indexOf('telefone') > -1 || nk.indexOf('mei') > -1 || nk.indexOf('caixinha') > -1) return 'Contas Fixas';
-                if (nk.indexOf('petropolis') > -1 || nk.indexOf('lembranca') > -1 || nk.indexOf('viagem') > -1) return 'Lazer';
+                if (nk.indexOf('internet') > -1 || nk.indexOf('wsat') > -1 || nk.indexOf('claro') > -1 || nk.indexOf('telefone') > -1 || nk.indexOf('mei') > -1 || nk.indexOf('caixinha') > -1 || nk.indexOf('aluguel') > -1 || nk.indexOf('luz') > -1 || nk.indexOf('agua') > -1) return 'Contas Fixas';
+                if (nk.indexOf('petropolis') > -1 || nk.indexOf('lembranca') > -1 || nk.indexOf('viagem') > -1 || nk.indexOf('cinema') > -1) return 'Lazer';
+                return 'Outros';
+            }
+            function guessReceiptSourceFromText(text) {
+                var nk = normKey(text);
+                if (nk.indexOf('salari') > -1 || nk.indexOf('pagamento') > -1) return 'Salário';
+                if (nk.indexOf('sodex') > -1 || nk.indexOf('vale') > -1 || nk.indexOf('aliment') > -1) return 'Sodexo';
+                if (nk.indexOf('venda') > -1 || nk.indexOf('cliente') > -1 || nk.indexOf('entrada') > -1) return 'Vendas';
+                if (nk.indexOf('freela') > -1 || nk.indexOf('extra') > -1 || nk.indexOf('bico') > -1) return 'Freela / Extra';
+                return 'Outros';
+            }
+            function guessSaleCategoryFromText(text) {
+                var nk = normKey(text);
+                if (nk.indexOf('iphone') > -1 || nk.indexOf('celular') > -1 || nk.indexOf('samsung') > -1 || nk.indexOf('xiaomi') > -1 || nk.indexOf('motorola') > -1) return 'Celulares';
+                if (nk.indexOf('tv') > -1 || nk.indexOf('notebook') > -1 || nk.indexOf('fone') > -1 || nk.indexOf('relogio') > -1 || nk.indexOf('smart') > -1 || nk.indexOf('caixa de som') > -1) return 'Eletrônicos';
+                if (nk.indexOf('camisa') > -1 || nk.indexOf('calca') > -1 || nk.indexOf('vestido') > -1 || nk.indexOf('blusa') > -1 || nk.indexOf('tenis') > -1 || nk.indexOf('roupa') > -1) return 'Roupas';
+                if (nk.indexOf('perfume') > -1 || nk.indexOf('colonia') > -1 || nk.indexOf('natura') > -1 || nk.indexOf('boticario') > -1 || nk.indexOf('avon') > -1) return 'Perfumes';
+                if (nk.indexOf('servico') > -1 || nk.indexOf('instalacao') > -1 || nk.indexOf('conserto') > -1 || nk.indexOf('manutencao') > -1) return 'Serviços';
                 return 'Outros';
             }
 
@@ -1029,13 +1072,10 @@
                 };
             }
 
-            // ==================== IMPORTADOR INTELIGENTE DE PLANILHA EXCEL / CSV ====================
+            // ==================== IMPORTADOR INTELIGENTE DE PLANILHA ====================
             function handleSpreadsheetFileUpload(file) {
                 if (!file) return;
-                if (typeof XLSX === 'undefined') {
-                    notify('Biblioteca de leitura Excel ainda carregando. Tente novamente em 2 segundos.');
-                    return;
-                }
+                if (typeof XLSX === 'undefined') { notify('Biblioteca Excel ainda carregando. Tente novamente.'); return; }
                 var reader = new FileReader();
                 reader.onload = function (ev) {
                     try {
@@ -1044,17 +1084,13 @@
                         var firstSheet = workbook.Sheets[workbook.SheetNames[0]];
                         var rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
 
-                        var headerRowIdx = -1;
-                        var colMap = { payee: -1, desc: -1, val: -1, payForm: -1, status: -1, obs: -1 };
-
+                        var headerRowIdx = -1, colMap = { payee: -1, desc: -1, val: -1, payForm: -1, status: -1, obs: -1 };
                         for (var r = 0; r < Math.min(rows.length, 15); r++) {
                             var rowStr = rows[r].map(function (cell) { return normKey(cell); });
                             var descIdx = rowStr.findIndex(function (c) { return c.indexOf('descri') > -1 || c.indexOf('conta') > -1; });
                             var valIdx = rowStr.findIndex(function (c) { return c.indexOf('valor') > -1 || c.indexOf('gasto') > -1; });
                             if (descIdx > -1 && valIdx > -1) {
-                                headerRowIdx = r;
-                                colMap.desc = descIdx;
-                                colMap.val = valIdx;
+                                headerRowIdx = r; colMap.desc = descIdx; colMap.val = valIdx;
                                 colMap.payee = rowStr.findIndex(function (c) { return c.indexOf('quem') > -1 || c.indexOf('receb') > -1 || c.indexOf('fornec') > -1; });
                                 colMap.payForm = rowStr.findIndex(function (c) { return c.indexOf('forma') > -1; });
                                 colMap.status = rowStr.findIndex(function (c) { return c.indexOf('status') > -1; });
@@ -1063,19 +1099,14 @@
                             }
                         }
 
-                        var parsedItems = [];
-                        var startIdx = headerRowIdx > -1 ? headerRowIdx + 1 : 0;
+                        var parsedItems = [], startIdx = headerRowIdx > -1 ? headerRowIdx + 1 : 0;
                         for (var i = startIdx; i < rows.length; i++) {
-                            var row = rows[i];
-                            if (!row || !row.length) continue;
+                            var row = rows[i]; if (!row || !row.length) continue;
                             var rawDesc = colMap.desc > -1 ? String(row[colMap.desc] || '').trim() : String(row[1] || row[0] || '').trim();
                             var rawPayee = colMap.payee > -1 ? String(row[colMap.payee] || '').trim() : '';
-                            var rawVal = colMap.val > -1 ? row[colMap.val] : row[2];
-                            var val = parseMoney(rawVal);
-
+                            var val = parseMoney(colMap.val > -1 ? row[colMap.val] : row[2]);
                             var combinedNorm = normKey(rawPayee + ' ' + rawDesc);
                             if (!rawDesc || val <= 0 || combinedNorm.indexOf('total_de_gasto') > -1 || combinedNorm === 'total' || combinedNorm.indexOf('salario') > -1 || combinedNorm === 'resta') continue;
-
                             var rawStatus = colMap.status > -1 ? normKey(row[colMap.status]) : '';
                             var isPaid = rawStatus === 'ok' || rawStatus.indexOf('pago') > -1;
                             var rawForm = colMap.payForm > -1 ? String(row[colMap.payForm] || '').trim() : '';
@@ -1083,215 +1114,121 @@
                             var cat = guessCategoryFromText(rawPayee + ' ' + rawDesc + ' ' + rawObs);
                             var obsAndPayee = normKey(rawPayee + ' ' + rawObs);
                             var isCardHint = obsAndPayee.indexOf('nubank') > -1 || obsAndPayee.indexOf('renner') > -1 || obsAndPayee.indexOf('inter') > -1 || obsAndPayee.indexOf('cartao') > -1;
-
-                            parsedItems.push({
-                                payee: rawPayee,
-                                description: rawDesc,
-                                amount: val,
-                                category: cat,
-                                payForm: rawForm,
-                                status: isPaid ? 'paid' : 'pending',
-                                note: rawObs,
-                                isCardHint: isCardHint
-                            });
+                            parsedItems.push({ payee: rawPayee, description: rawDesc, amount: val, category: cat, payForm: rawForm, status: isPaid ? 'paid' : 'pending', note: rawObs, isCardHint: isCardHint });
                         }
-
-                        if (!parsedItems.length) {
-                            notify('Nenhuma despesa válida encontrada na planilha. Verifique se ela tem colunas de Descrição e Valor.');
-                            return;
-                        }
+                        if (!parsedItems.length) { notify('Nenhuma despesa válida encontrada na planilha.'); return; }
                         openImportPreviewModal(parsedItems, file.name);
-                    } catch (err) {
-                        notify('Erro ao ler a planilha. Tente salvar como .xlsx ou .csv.');
-                    }
+                    } catch (err) { notify('Erro ao ler a planilha.'); }
                 };
                 reader.readAsArrayBuffer(file);
             }
 
             function openImportPreviewModal(items, fileName) {
-                var targetDefaultMonth = state.selectedCycleYm;
                 var listHtml = items.map(function (it, idx) {
                     return '<label class="flex items-start gap-2 bg-[#030806] border border-emerald-500/25 rounded-xl p-2.5 cursor-pointer hover:border-emerald-400/60">'
                         + '<input type="checkbox" class="imp-row-chk mt-1 accent-emerald-500" data-idx="' + idx + '" checked>'
-                        + '<div class="flex-1 min-w-0">'
-                        + '<div class="flex justify-between gap-2"><span class="font-bold text-white truncate">' + (it.payee ? ('[' + escapeHtml(it.payee) + '] ') : '') + escapeHtml(it.description) + '</span><span class="font-extrabold text-rose-400 flex-shrink-0">' + formatBRL(it.amount) + '</span></div>'
-                        + '<p class="text-[10px] text-slate-400">' + getCategoryIcon(it.category) + ' ' + escapeHtml(it.category) + (it.isCardHint ? ' • <span class="text-sky-300 font-bold">💳 Cartão detectado</span>' : '') + (it.note ? (' • ' + escapeHtml(it.note)) : '') + '</p>'
-                        + '</div></label>';
+                        + '<div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><span class="font-bold text-white truncate">' + (it.payee ? ('[' + escapeHtml(it.payee) + '] ') : '') + escapeHtml(it.description) + '</span><span class="font-extrabold text-rose-400 flex-shrink-0">' + formatBRL(it.amount) + '</span></div>'
+                        + '<p class="text-[10px] text-slate-400">' + getCategoryIcon(it.category) + ' ' + escapeHtml(it.category) + (it.isCardHint ? ' • <span class="text-sky-300 font-bold">💳 Cartão</span>' : '') + (it.note ? (' • ' + escapeHtml(it.note)) : '') + '</p></div></label>';
                 }).join('');
 
-                openModal('📥 Importar Planilha — ' + items.length + ' contas encontradas',
-                    '<div class="space-y-3">'
-                    + '<p class="text-slate-300 text-[11px]">Arquivo: <strong class="text-sky-300">' + escapeHtml(fileName) + '</strong>. Desmarque o que você não quiser levar para o novo mês:</p>'
+                openModal('📥 Importar Planilha — ' + items.length + ' contas',
+                    '<div class="space-y-3"><p class="text-slate-300 text-[11px]">Arquivo: <strong class="text-sky-300">' + escapeHtml(fileName) + '</strong>. Desmarque o que não quiser importar:</p>'
                     + '<div class="grid grid-cols-2 gap-2 bg-[#030806] border border-amber-400/35 rounded-xl p-2.5">'
-                    + '<div><label class="block text-[10px] font-bold text-amber-300 mb-1">Salvar no Mês de Referência:</label><input type="month" id="impTargetMonth" value="' + targetDefaultMonth + '" class="w-full bg-[#08140f] border border-amber-400/40 rounded-lg px-2 py-1.5 text-white text-xs"></div>'
-                    + '<div><label class="block text-[10px] font-bold text-emerald-300 mb-1">Status inicial das contas:</label><select id="impDefaultStatus" class="w-full bg-[#08140f] border border-emerald-500/40 rounded-lg px-2 py-1.5 text-white text-xs"><option value="pending">⏳ A Pagar (Novo mês)</option><option value="keep">Manter status da planilha</option></select></div>'
-                    + '</div>'
-                    + '<div class="flex items-center justify-between text-[11px]">'
-                    + '<button type="button" id="btnImpToggleAll" class="text-emerald-300 font-bold underline cursor-pointer">Marcar / Desmarcar Todas</button>'
-                    + '<span id="impSelectedSummary" class="text-slate-300 font-bold">' + items.length + ' selecionadas</span></div>'
+                    + '<div><label class="block text-[10px] font-bold text-amber-300 mb-1">Mês de Referência:</label><input type="month" id="impTargetMonth" value="' + state.selectedCycleYm + '" class="w-full bg-[#08140f] border border-amber-400/40 rounded-lg px-2 py-1.5 text-white text-xs"></div>'
+                    + '<div><label class="block text-[10px] font-bold text-emerald-300 mb-1">Status inicial:</label><select id="impDefaultStatus" class="w-full bg-[#08140f] border border-emerald-500/40 rounded-lg px-2 py-1.5 text-white text-xs"><option value="pending">⏳ A Pagar</option><option value="keep">Manter da planilha</option></select></div></div>'
+                    + '<div class="flex items-center justify-between text-[11px]"><button type="button" id="btnImpToggleAll" class="text-emerald-300 font-bold underline cursor-pointer">Marcar / Desmarcar Todas</button><span id="impSelectedSummary" class="text-slate-300 font-bold">' + items.length + ' selecionadas</span></div>'
                     + '<div class="space-y-1.5 max-h-64 overflow-y-auto custom-scroll pr-1">' + listHtml + '</div>'
-                    + '<button type="button" id="btnConfirmImportItems" class="w-full btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">✅ Importar Contas Selecionadas</button>'
-                    + '</div>',
+                    + '<button type="button" id="btnConfirmImportItems" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">✅ Importar Selecionadas</button></div>',
                     function () {
                         var allChecked = true;
-                        function updateSummary() {
-                            var count = document.querySelectorAll('.imp-row-chk:checked').length;
-                            document.getElementById('impSelectedSummary').textContent = count + ' selecionada' + (count === 1 ? '' : 's');
-                        }
-                        document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.addEventListener('change', updateSummary); });
-                        document.getElementById('btnImpToggleAll').addEventListener('click', function () {
-                            allChecked = !allChecked;
-                            document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.checked = allChecked; });
-                            updateSummary();
-                        });
+                        function upd() { var n = document.querySelectorAll('.imp-row-chk:checked').length; document.getElementById('impSelectedSummary').textContent = n + ' selecionada' + (n === 1 ? '' : 's'); }
+                        document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.addEventListener('change', upd); });
+                        document.getElementById('btnImpToggleAll').addEventListener('click', function () { allChecked = !allChecked; document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.checked = allChecked; }); upd(); });
                         document.getElementById('btnConfirmImportItems').addEventListener('click', function () {
-                            var refYm = document.getElementById('impTargetMonth').value || state.selectedCycleYm;
-                            var stMode = document.getElementById('impDefaultStatus').value;
-                            var chks = document.querySelectorAll('.imp-row-chk:checked');
-                            if (!chks.length) { notify('Selecione pelo menos 1 conta para importar.'); return; }
-                            var importedCount = 0;
+                            var refYm = document.getElementById('impTargetMonth').value || state.selectedCycleYm, stMode = document.getElementById('impDefaultStatus').value;
+                            var chks = document.querySelectorAll('.imp-row-chk:checked'); if (!chks.length) { notify('Selecione ao menos 1 conta.'); return; }
+                            var cnt = 0;
                             chks.forEach(function (chk) {
-                                var it = items[parseInt(chk.getAttribute('data-idx'), 10)];
-                                if (!it) return;
-                                state.profile.expenses.unshift({
-                                    id: 'exp_imp_' + Date.now() + '_' + importedCount,
-                                    payee: it.payee || '',
-                                    description: it.description,
-                                    amount: it.amount,
-                                    category: it.category,
-                                    date: refYm + '-10',
-                                    referenceMonth: refYm,
-                                    status: stMode === 'keep' ? it.status : 'pending',
-                                    method: 'principal',
-                                    note: (it.payForm ? it.payForm + (it.note ? ' • ' : '') : '') + (it.note || '')
-                                });
-                                importedCount++;
+                                var it = items[parseInt(chk.getAttribute('data-idx'), 10)]; if (!it) return;
+                                state.profile.expenses.unshift({ id: 'exp_imp_' + Date.now() + '_' + cnt, payee: it.payee || '', description: it.description, amount: it.amount, category: it.category, date: refYm + '-10', referenceMonth: refYm, status: stMode === 'keep' ? it.status : 'pending', method: 'principal', note: (it.payForm ? it.payForm + (it.note ? ' • ' : '') : '') + (it.note || '') });
+                                cnt++;
                             });
-                            state.selectedCycleYm = refYm;
-                            saveActiveProfile();
-                            closeModal();
-                            switchToMenu('3');
-                            notify(importedCount + ' contas importadas para ' + formatMonthName(refYm) + '!');
+                            state.selectedCycleYm = refYm; saveActiveProfile(); closeModal(); switchToMenu('3'); notify(cnt + ' contas importadas!');
                         });
                     }
                 );
             }
 
-            // ==================== EXPORTAÇÃO EXCEL & PDF POR MENU (1 A 7) ====================
+            // ==================== EXPORTAÇÃO EXCEL & PDF ====================
             function exportMenuToExcel(menuNum) {
-                var m = String(menuNum || state.activeMenu || '1');
-                var csv = '\uFEFF';
-                var p = state.profile;
-                var mName = formatMonthName(state.selectedCycleYm);
-                var fileSuffix = 'Menu' + m;
-
+                var m = String(menuNum || state.activeMenu || '1'), csv = '\uFEFF', p = state.profile, fileSuffix = 'Menu' + m;
                 if (m === '2') {
-                    fileSuffix = 'Recebimentos';
-                    csv += '"Data Pagamento";"Mes Referencia";"Origem";"Descricao";"Valor";"Observacao"\n';
-                    (p.receipts || []).filter(matchesCycle).forEach(function (r) {
-                        csv += '"' + formatDateBR(r.date) + '";"' + formatMonthName(getItemRefMonth(r)) + '";"' + r.source + '";"' + r.description + '";"' + formatBRL(r.amount) + '";"' + (r.note || '') + '"\n';
-                    });
+                    fileSuffix = 'Recebimentos'; csv += '"Data Pagamento";"Mes Referencia";"Origem";"Descricao";"Valor";"Observacao"\n';
+                    (p.receipts || []).filter(matchesCycle).forEach(function (r) { csv += '"' + formatDateBR(r.date) + '";"' + formatMonthName(getItemRefMonth(r)) + '";"' + r.source + '";"' + r.description + '";"' + formatBRL(r.amount) + '";"' + (r.note || '') + '"\n'; });
                 } else if (m === '3') {
-                    fileSuffix = 'Contas_Gastos';
-                    csv += '"Data";"Mes Referencia";"Quem Recebe";"Descricao";"Categoria";"Status";"Valor";"Observacao"\n';
-                    (p.expenses || []).filter(matchesCycle).forEach(function (e) {
-                        csv += '"' + formatDateBR(e.date) + '";"' + formatMonthName(getItemRefMonth(e)) + '";"' + (e.payee || '') + '";"' + e.description + '";"' + e.category + '";"' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(e.amount) + '";"' + (e.note || '') + '"\n';
-                    });
+                    fileSuffix = 'Contas_Gastos'; csv += '"Data";"Mes Referencia";"Quem Recebe";"Descricao";"Categoria";"Status";"Valor";"Observacao"\n';
+                    (p.expenses || []).filter(matchesCycle).forEach(function (e) { csv += '"' + formatDateBR(e.date) + '";"' + formatMonthName(getItemRefMonth(e)) + '";"' + (e.payee || '') + '";"' + e.description + '";"' + e.category + '";"' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(e.amount) + '";"' + (e.note || '') + '"\n'; });
                 } else if (m === '4') {
-                    fileSuffix = 'Cartoes';
-                    csv += '"Cartao";"Data";"Mes Referencia";"Descricao";"Tipo";"Status";"Valor"\n';
-                    (p.cardPurchases || []).forEach(function (cp) {
-                        csv += '"' + (cp.cardName || '') + '";"' + formatDateBR(cp.date) + '";"' + formatMonthName(getItemRefMonth(cp)) + '";"' + cp.description + '";"' + (cp.originType === 'sale_card' ? 'Venda' : 'Pessoal') + '";"' + (cp.paid ? 'OK' : 'Aberto') + '";"' + formatBRL(cp.amount) + '"\n';
-                    });
+                    fileSuffix = 'Cartoes'; csv += '"Cartao";"Data";"Mes Referencia";"Descricao";"Tipo";"Status";"Valor"\n';
+                    (p.cardPurchases || []).forEach(function (cp) { csv += '"' + (cp.cardName || '') + '";"' + formatDateBR(cp.date) + '";"' + formatMonthName(getItemRefMonth(cp)) + '";"' + cp.description + '";"' + (cp.originType === 'sale_card' ? 'Venda' : 'Pessoal') + '";"' + (cp.paid ? 'OK' : 'Aberto') + '";"' + formatBRL(cp.amount) + '"\n'; });
                 } else if (m === '5') {
-                    fileSuffix = 'Vendas';
-                    csv += '"Data";"Produto";"Cliente";"Valor Total";"Entrada";"Parcelas";"Forma"\n';
-                    (p.sales || []).forEach(function (s) {
-                        csv += '"' + formatDateBR(s.date) + '";"' + s.product + '";"' + (s.client || '') + '";"' + formatBRL(s.price) + '";"' + formatBRL(s.downPayment || 0) + '";"' + (s.installmentsCount || 1) + '";"' + (s.cardName || 'Dinheiro/Pix') + '"\n';
-                    });
+                    fileSuffix = 'Vendas'; csv += '"Data";"Categoria";"Produto";"Cliente";"Valor Total";"Entrada";"Parcelas";"Forma"\n';
+                    (p.sales || []).forEach(function (s) { csv += '"' + formatDateBR(s.date) + '";"' + (s.category || 'Outros') + '";"' + s.product + '";"' + (s.client || '') + '";"' + formatBRL(s.price) + '";"' + formatBRL(s.downPayment || 0) + '";"' + (s.installmentsCount || 1) + '";"' + (s.cardName || 'Dinheiro/Pix') + '"\n'; });
                 } else if (m === '6') {
-                    fileSuffix = 'Metas';
-                    csv += '"Meta";"Guardado";"Objetivo"\n';
-                    (p.goals || []).forEach(function (g) {
-                        csv += '"' + g.title + '";"' + formatBRL(g.saved) + '";"' + formatBRL(g.target) + '"\n';
-                    });
+                    fileSuffix = 'Metas'; csv += '"Meta";"Guardado";"Objetivo"\n';
+                    (p.goals || []).forEach(function (g) { csv += '"' + g.title + '";"' + formatBRL(g.saved) + '";"' + formatBRL(g.target) + '"\n'; });
                 } else if (m === '7') {
-                    fileSuffix = 'Historico';
-                    csv += '"Mes Arquivado";"Data Arquivamento";"Entradas";"Gastos";"Saldo"\n';
-                    (p.history || []).forEach(function (h) {
-                        csv += '"' + h.label + '";"' + formatDateBR(h.archivedAt) + '";"' + formatBRL(h.totals.entradas) + '";"' + formatBRL(h.totals.gastos) + '";"' + formatBRL(h.totals.sobrou) + '"\n';
-                    });
+                    fileSuffix = 'Historico'; csv += '"Mes Arquivado";"Data Arquivamento";"Entradas";"Gastos";"Saldo"\n';
+                    (p.history || []).forEach(function (h) { csv += '"' + h.label + '";"' + formatDateBR(h.archivedAt) + '";"' + formatBRL(h.totals.entradas) + '";"' + formatBRL(h.totals.gastos) + '";"' + formatBRL(h.totals.sobrou) + '"\n'; });
                 } else {
-                    fileSuffix = 'VisaoGeral';
-                    csv += '"Data Pagamento";"Mes Referencia";"Tipo/Origem";"Quem Recebe";"Descricao";"Valor"\n';
-                    (p.receipts || []).filter(matchesCycle).forEach(function (r) {
-                        csv += '"' + formatDateBR(r.date) + '";"' + formatMonthName(getItemRefMonth(r)) + '";"' + r.source + '";"";"+ ' + r.description + '";"' + formatBRL(r.amount) + '"\n';
-                    });
-                    (p.expenses || []).filter(matchesCycle).forEach(function (e) {
-                        csv += '"' + formatDateBR(e.date) + '";"' + formatMonthName(getItemRefMonth(e)) + '";"' + e.category + '";"' + (e.payee || '') + '";"- ' + e.description + '";"' + formatBRL(e.amount) + '"\n';
-                    });
+                    fileSuffix = 'VisaoGeral'; csv += '"Data Pagamento";"Mes Referencia";"Tipo/Origem";"Quem Recebe";"Descricao";"Valor"\n';
+                    (p.receipts || []).filter(matchesCycle).forEach(function (r) { csv += '"' + formatDateBR(r.date) + '";"' + formatMonthName(getItemRefMonth(r)) + '";"' + r.source + '";"";"+ ' + r.description + '";"' + formatBRL(r.amount) + '"\n'; });
+                    (p.expenses || []).filter(matchesCycle).forEach(function (e) { csv += '"' + formatDateBR(e.date) + '";"' + formatMonthName(getItemRefMonth(e)) + '";"' + e.category + '";"' + (e.payee || '') + '";"- ' + e.description + '";"' + formatBRL(e.amount) + '"\n'; });
                 }
-
-                var a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-                a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + fileSuffix + '_' + state.selectedCycleYm + '.csv';
-                a.click();
-                notify('Excel/CSV (' + fileSuffix + ') baixado!');
+                var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + fileSuffix + '_' + state.selectedCycleYm + '.csv'; a.click(); notify('Excel/CSV baixado!');
             }
 
             function exportMenuToPdf(menuNum) {
-                var m = String(menuNum || state.activeMenu || '1');
-                var area = document.getElementById('printReportArea');
-                var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
-                var header = '<h2>Zyon Finance — ' + (MENU_LABELS[m] || 'Relatório') + '</h2><p><strong>Perfil:</strong> ' + escapeHtml(getActiveProfileName()) + ' | <strong>Período:</strong> ' + mName + '</p>';
-                var body = '';
-
-                if (m === '2') {
-                    body = '<table><tr><th>Data</th><th>Origem</th><th>Descrição</th><th>Valor</th></tr>'
-                        + (p.receipts || []).filter(matchesCycle).map(function (r) { return '<tr><td>' + formatDateBR(r.date) + '</td><td>' + escapeHtml(r.source) + '</td><td>' + escapeHtml(r.description) + '</td><td>' + formatBRL(r.amount) + '</td></tr>'; }).join('') + '</table>';
-                } else if (m === '3') {
-                    body = '<table><tr><th>Data</th><th>Quem Recebe</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th></tr>'
-                        + (p.expenses || []).filter(matchesCycle).map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>' + escapeHtml(e.payee || '-') + '</td><td>' + escapeHtml(e.description) + '</td><td>' + escapeHtml(e.category) + '</td><td>' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</td><td>' + formatBRL(e.amount) + '</td></tr>'; }).join('') + '</table>';
-                } else if (m === '4') {
-                    body = '<table><tr><th>Cartão</th><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr>'
-                        + (p.cardPurchases || []).map(function (cp) { return '<tr><td>' + escapeHtml(cp.cardName) + '</td><td>' + formatDateBR(cp.date) + '</td><td>' + escapeHtml(cp.description) + '</td><td>' + (cp.originType === 'sale_card' ? 'Venda' : 'Pessoal') + '</td><td>' + formatBRL(cp.amount) + '</td></tr>'; }).join('') + '</table>';
-                } else if (m === '5') {
-                    body = '<table><tr><th>Data</th><th>Produto</th><th>Cliente</th><th>Entrada</th><th>Total</th></tr>'
-                        + (p.sales || []).map(function (s) { return '<tr><td>' + formatDateBR(s.date) + '</td><td>' + escapeHtml(s.product) + '</td><td>' + escapeHtml(s.client || '-') + '</td><td>' + formatBRL(s.downPayment || 0) + '</td><td>' + formatBRL(s.price) + '</td></tr>'; }).join('') + '</table>';
-                } else if (m === '6') {
-                    body = '<table><tr><th>Meta</th><th>Guardado</th><th>Objetivo</th></tr>'
-                        + (p.goals || []).map(function (g) { return '<tr><td>' + escapeHtml(g.title) + '</td><td>' + formatBRL(g.saved) + '</td><td>' + formatBRL(g.target) + '</td></tr>'; }).join('') + '</table>';
-                } else if (m === '7') {
-                    body = '<table><tr><th>Mês</th><th>Arquivado em</th><th>Entradas</th><th>Gastos</th><th>Saldo</th></tr>'
-                        + (p.history || []).map(function (h) { return '<tr><td>' + escapeHtml(h.label) + '</td><td>' + formatDateBR(h.archivedAt) + '</td><td>' + formatBRL(h.totals.entradas) + '</td><td>' + formatBRL(h.totals.gastos) + '</td><td>' + formatBRL(h.totals.sobrou) + '</td></tr>'; }).join('') + '</table>';
-                } else {
-                    body = '<p><strong>Entradas:</strong> ' + formatBRL(t.entradas) + ' | <strong>Gastos:</strong> ' + formatBRL(t.gastos) + ' | <strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</p>'
-                        + '<table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th></tr>'
-                        + (p.receipts || []).filter(matchesCycle).map(function (r) { return '<tr><td>' + formatDateBR(r.date) + '</td><td>Entrada (' + escapeHtml(r.source) + ')</td><td>' + escapeHtml(r.description) + '</td><td>+ ' + formatBRL(r.amount) + '</td></tr>'; }).join('')
-                        + (p.expenses || []).filter(matchesCycle).map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>Gasto (' + escapeHtml(e.category) + ')</td><td>' + escapeHtml(e.description) + '</td><td>- ' + formatBRL(e.amount) + '</td></tr>'; }).join('') + '</table>';
-                }
-
-                area.innerHTML = header + body;
-                setTimeout(function () { window.print(); }, 100);
+                var m = String(menuNum || state.activeMenu || '1'), area = document.getElementById('printReportArea'), p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
+                var header = '<h2>Zyon Finance — ' + (MENU_LABELS[m] || 'Relatório') + '</h2><p><strong>Perfil:</strong> ' + escapeHtml(getActiveProfileName()) + ' | <strong>Período:</strong> ' + mName + '</p>', body = '';
+                if (m === '2') body = '<table><tr><th>Data</th><th>Origem</th><th>Descrição</th><th>Valor</th></tr>' + (p.receipts || []).filter(matchesCycle).map(function (r) { return '<tr><td>' + formatDateBR(r.date) + '</td><td>' + escapeHtml(r.source) + '</td><td>' + escapeHtml(r.description) + '</td><td>' + formatBRL(r.amount) + '</td></tr>'; }).join('') + '</table>';
+                else if (m === '3') body = '<table><tr><th>Data</th><th>Quem Recebe</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th></tr>' + (p.expenses || []).filter(matchesCycle).map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>' + escapeHtml(e.payee || '-') + '</td><td>' + escapeHtml(e.description) + '</td><td>' + escapeHtml(e.category) + '</td><td>' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</td><td>' + formatBRL(e.amount) + '</td></tr>'; }).join('') + '</table>';
+                else if (m === '4') body = '<table><tr><th>Cartão</th><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr>' + (p.cardPurchases || []).map(function (cp) { return '<tr><td>' + escapeHtml(cp.cardName) + '</td><td>' + formatDateBR(cp.date) + '</td><td>' + escapeHtml(cp.description) + '</td><td>' + (cp.originType === 'sale_card' ? 'Venda' : 'Pessoal') + '</td><td>' + formatBRL(cp.amount) + '</td></tr>'; }).join('') + '</table>';
+                else if (m === '5') body = '<table><tr><th>Data</th><th>Categoria</th><th>Produto</th><th>Cliente</th><th>Total</th></tr>' + (p.sales || []).map(function (s) { return '<tr><td>' + formatDateBR(s.date) + '</td><td>' + escapeHtml(s.category || 'Outros') + '</td><td>' + escapeHtml(s.product) + '</td><td>' + escapeHtml(s.client || '-') + '</td><td>' + formatBRL(s.price) + '</td></tr>'; }).join('') + '</table>';
+                else if (m === '6') body = '<table><tr><th>Meta</th><th>Guardado</th><th>Objetivo</th></tr>' + (p.goals || []).map(function (g) { return '<tr><td>' + escapeHtml(g.title) + '</td><td>' + formatBRL(g.saved) + '</td><td>' + formatBRL(g.target) + '</td></tr>'; }).join('') + '</table>';
+                else if (m === '7') body = '<table><tr><th>Mês</th><th>Arquivado em</th><th>Entradas</th><th>Gastos</th><th>Saldo</th></tr>' + (p.history || []).map(function (h) { return '<tr><td>' + escapeHtml(h.label) + '</td><td>' + formatDateBR(h.archivedAt) + '</td><td>' + formatBRL(h.totals.entradas) + '</td><td>' + formatBRL(h.totals.gastos) + '</td><td>' + formatBRL(h.totals.sobrou) + '</td></tr>'; }).join('') + '</table>';
+                else body = '<p><strong>Entradas:</strong> ' + formatBRL(t.entradas) + ' | <strong>Gastos:</strong> ' + formatBRL(t.gastos) + ' | <strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</p><table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th></tr>' + (p.receipts || []).filter(matchesCycle).map(function (r) { return '<tr><td>' + formatDateBR(r.date) + '</td><td>Entrada (' + escapeHtml(r.source) + ')</td><td>' + escapeHtml(r.description) + '</td><td>+ ' + formatBRL(r.amount) + '</td></tr>'; }).join('') + (p.expenses || []).filter(matchesCycle).map(function (e) { return '<tr><td>' + formatDateBR(e.date) + '</td><td>Gasto (' + escapeHtml(e.category) + ')</td><td>' + escapeHtml(e.description) + '</td><td>- ' + formatBRL(e.amount) + '</td></tr>'; }).join('') + '</table>';
+                area.innerHTML = header + body; setTimeout(function () { window.print(); }, 100);
             }
 
-            // ==================== RENDERIZAÇÃO DE CATEGORIAS ====================
-            function renderGroupedCategoriesHtml(items, getCatFn, getValFn, toneColorClass, barColorClass, emptyMsg) {
-                if (!items.length) return '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
+            // ==================== AGRUPAMENTO POR CATEGORIA COM ITENS DENTRO ====================
+            function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
+                if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
                 var groups = {}, totalCents = 0;
                 items.forEach(function (it) {
                     var cName = getCatFn(it) || 'Outros', v = toCents(getValFn(it));
-                    if (!groups[cName]) groups[cName] = { name: cName, totalCents: 0, count: 0 };
-                    groups[cName].totalCents += v; groups[cName].count += 1; totalCents += v;
+                    if (!groups[cName]) groups[cName] = { name: cName, totalCents: 0, count: 0, entries: [] };
+                    groups[cName].totalCents += v;
+                    groups[cName].count += 1;
+                    groups[cName].entries.push({ label: getLabelFn(it), sub: getSubFn(it), val: fromCents(v) });
+                    totalCents += v;
                 });
                 var arr = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.totalCents - a.totalCents; });
                 return arr.map(function (g) {
                     var pct = totalCents > 0 ? Math.round((g.totalCents / totalCents) * 100) : 0;
-                    return '<div class="matrix-card rounded-2xl p-3 space-y-1.5 text-xs">'
+                    var entriesHtml = g.entries.map(function (en) {
+                        return '<div class="flex items-center justify-between gap-2 text-[11px] bg-[#08140f]/90 border border-white/5 rounded-lg px-2.5 py-1.5">'
+                            + '<div class="min-w-0 truncate"><span class="text-slate-200 font-semibold">' + escapeHtml(en.label) + '</span>'
+                            + (en.sub ? ' <span class="text-[10px] text-slate-400">• ' + escapeHtml(en.sub) + '</span>' : '') + '</div>'
+                            + '<span class="font-bold flex-shrink-0 ' + toneColorClass + '">' + formatBRL(en.val) + '</span></div>';
+                    }).join('');
+                    return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs">'
                         + '<div class="flex items-center justify-between gap-2">'
-                        + '<span class="font-bold text-white">' + getCategoryIcon(g.name) + ' ' + escapeHtml(g.name) + ' <span class="text-[10px] text-slate-400">(' + g.count + ' lançamento' + (g.count > 1 ? 's' : '') + ')</span></span>'
+                        + '<span class="font-bold text-white">' + getCategoryIcon(g.name) + ' ' + escapeHtml(g.name) + ' <span class="text-[10px] text-slate-400">(' + g.count + ' ' + (g.count > 1 ? 'itens' : 'item') + ')</span></span>'
                         + '<span class="font-extrabold ' + toneColorClass + '">' + formatBRL(fromCents(g.totalCents)) + ' <span class="text-[10px] text-slate-400">(' + pct + '%)</span></span></div>'
-                        + '<div class="w-full h-2 bg-[#030806] rounded-full overflow-hidden"><div class="h-full ' + barColorClass + ' rounded-full" style="width:' + pct + '%"></div></div></div>';
+                        + '<div class="w-full h-1.5 bg-[#030806] rounded-full overflow-hidden"><div class="h-full ' + barColorClass + ' rounded-full" style="width:' + pct + '%"></div></div>'
+                        + '<div class="space-y-1 pt-1">' + entriesHtml + '</div></div>';
                 }).join('');
             }
 
@@ -1306,14 +1243,9 @@
                 } else if (pctRaw > 60) {
                     barColor = 'bg-amber-400'; badgeColor = 'bg-amber-400/20 border-amber-400/50 text-amber-300'; statusText = 'Atenção';
                 }
-                return '<div class="flex flex-wrap items-center justify-between gap-2">'
-                    + '<span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">🌡️ Linha do Tempo do Salário (Base Fixa)</span>'
-                    + '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ' + badgeColor + '">' + pctDisplay + '% consumido • ' + statusText + '</span></div>'
+                return '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">🌡️ Linha do Tempo do Salário (Base Fixa)</span><span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ' + badgeColor + '">' + pctDisplay + '% consumido • ' + statusText + '</span></div>'
                     + '<div class="w-full h-3 bg-[#08140f] border border-white/10 rounded-full overflow-hidden"><div class="h-full ' + barColor + ' transition-all duration-300 rounded-full" style="width:' + pctWidth + '%"></div></div>'
-                    + '<div class="grid grid-cols-3 gap-2 text-[10px] sm:text-xs">'
-                    + '<div><span class="text-slate-400 block">Total Base</span><strong class="text-white">' + formatBRL(base) + '</strong></div>'
-                    + '<div class="text-center"><span class="text-slate-400 block">Gasto</span><strong class="text-rose-400">' + formatBRL(spent) + '</strong></div>'
-                    + '<div class="text-right"><span class="text-slate-400 block">Restante</span><strong class="' + (rest < 0 ? 'text-rose-400' : 'text-emerald-400') + '">' + formatBRL(rest) + '</strong></div></div>';
+                    + '<div class="grid grid-cols-3 gap-2 text-[10px] sm:text-xs"><div><span class="text-slate-400 block">Total Base</span><strong class="text-white">' + formatBRL(base) + '</strong></div><div class="text-center"><span class="text-slate-400 block">Gasto</span><strong class="text-rose-400">' + formatBRL(spent) + '</strong></div><div class="text-right"><span class="text-slate-400 block">Restante</span><strong class="' + (rest < 0 ? 'text-rose-400' : 'text-emerald-400') + '">' + formatBRL(rest) + '</strong></div></div>';
             }
 
             function buildEconomyTipsData(t) {
@@ -1340,31 +1272,21 @@
                     + '<g><g class="bot-arm-left-wave"><rect x="19" y="83" width="13" height="21" rx="6.5" transform="rotate(16 25 90)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/><circle cx="22" cy="101" r="4.5" fill="' + accent + '" opacity="0.9"/></g>'
                     + '<g class="bot-arm-right-wave"><rect x="80" y="83" width="13" height="21" rx="6.5" transform="rotate(-16 87 90)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/><circle cx="90" cy="101" r="4.5" fill="' + (isBiel ? '#7dd3fc' : '#38bdf8') + '" opacity="0.9"/></g></g>'
                     + topHair + '<rect x="19" y="42" width="8" height="22" rx="4" fill="' + accent + '"/><rect x="85" y="42" width="8" height="22" rx="4" fill="#38bdf8"/>'
-                    + '<rect x="24" y="24" width="64" height="54" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>'
-                    + '<rect x="30" y="34" width="52" height="36" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-width="1.4"/>'
+                    + '<rect x="24" y="24" width="64" height="54" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/><rect x="30" y="34" width="52" height="36" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-width="1.4"/>'
                     + '<ellipse cx="37" cy="59" rx="3.8" ry="2.2" fill="' + accent + '" opacity="0.65"/><ellipse cx="75" cy="59" rx="3.8" ry="2.2" fill="' + accent + '" opacity="0.65"/>'
-                    + '<path d="M37 51 Q43 44 49 51" stroke="' + eyeColor + '" stroke-width="3" stroke-linecap="round" fill="none"/>'
-                    + '<path d="M63 51 Q69 44 75 51" stroke="' + eyeColor + '" stroke-width="3" stroke-linecap="round" fill="none"/>'
-                    + '<path d="M48 58 Q56 66 64 58" stroke="' + eyeColor + '" stroke-width="2.8" stroke-linecap="round" fill="none"/>'
-                    + '<rect x="33" y="81" width="46" height="31" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>'
-                    + '<text x="56" y="96" text-anchor="middle" font-weight="900" font-size="8" fill="#334155">' + label + '</text>'
+                    + '<path d="M37 51 Q43 44 49 51" stroke="' + eyeColor + '" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M63 51 Q69 44 75 51" stroke="' + eyeColor + '" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M48 58 Q56 66 64 58" stroke="' + eyeColor + '" stroke-width="2.8" stroke-linecap="round" fill="none"/>'
+                    + '<rect x="33" y="81" width="46" height="31" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/><text x="56" y="96" text-anchor="middle" font-weight="900" font-size="8" fill="#334155">' + label + '</text>'
                     + '<rect x="41" y="109" width="11" height="11" rx="5" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/><rect x="60" y="109" width="11" height="11" rx="5" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/></svg>';
             }
 
             function positionMascotSmartly() {
-                var box = document.getElementById('zyonFloatingCompanion');
-                if (!box || box.classList.contains('hidden')) return;
+                var box = document.getElementById('zyonFloatingCompanion'); if (!box || box.classList.contains('hidden')) return;
                 box.style.left = 'auto'; box.style.top = 'auto';
                 if (state.activeView === 'voice' && window.innerWidth >= 640) {
                     var orb = document.getElementById('btnVoiceOrb');
                     if (orb) {
                         var rect = orb.getBoundingClientRect();
-                        if (rect.width > 0) {
-                            box.style.right = 'auto'; box.style.bottom = 'auto';
-                            box.style.left = Math.min(window.innerWidth - 112, rect.right + 18) + 'px';
-                            box.style.top = Math.min(window.innerHeight - 160, Math.max(96, rect.top - 12)) + 'px';
-                            return;
-                        }
+                        if (rect.width > 0) { box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.left = Math.min(window.innerWidth - 112, rect.right + 18) + 'px'; box.style.top = Math.min(window.innerHeight - 160, Math.max(96, rect.top - 12)) + 'px'; return; }
                     }
                 }
                 box.style.right = '16px'; box.style.bottom = '86px';
@@ -1373,26 +1295,15 @@
             function renderMascot() {
                 var box = document.getElementById('zyonFloatingCompanion'), wrap = document.getElementById('mascotSvgContainer');
                 if (!state.currentUser || state.mascotPersona === 'off') { box.classList.add('hidden'); return; }
-                box.classList.remove('hidden');
-                wrap.innerHTML = buildMascotSvg(state.mascotPersona);
+                box.classList.remove('hidden'); wrap.innerHTML = buildMascotSvg(state.mascotPersona);
                 wrap.className = 'w-24 h-28 cursor-grab active:cursor-grabbing drop-shadow-2xl bot-anim-' + (state.mascotEmotion || 'happy');
                 requestAnimationFrame(positionMascotSmartly);
             }
 
             (function initMascotDrag() {
                 var box = document.getElementById('zyonFloatingCompanion'), dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
-                function start(e) {
-                    if (e.target.id === 'btnCloseCompanionBubble') return;
-                    var p = e.touches ? e.touches[0] : e, r = box.getBoundingClientRect();
-                    dragging = true; sx = p.clientX; sy = p.clientY; sl = r.left; st = r.top;
-                    box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.left = sl + 'px'; box.style.top = st + 'px';
-                }
-                function move(e) {
-                    if (!dragging) return;
-                    var p = e.touches ? e.touches[0] : e;
-                    box.style.left = Math.min(window.innerWidth - box.offsetWidth - 8, Math.max(8, sl + (p.clientX - sx))) + 'px';
-                    box.style.top = Math.min(window.innerHeight - box.offsetHeight - 8, Math.max(70, st + (p.clientY - sy))) + 'px';
-                }
+                function start(e) { if (e.target.id === 'btnCloseCompanionBubble') return; var p = e.touches ? e.touches[0] : e, r = box.getBoundingClientRect(); dragging = true; sx = p.clientX; sy = p.clientY; sl = r.left; st = r.top; box.style.right = 'auto'; box.style.bottom = 'auto'; box.style.left = sl + 'px'; box.style.top = st + 'px'; }
+                function move(e) { if (!dragging) return; var p = e.touches ? e.touches[0] : e; box.style.left = Math.min(window.innerWidth - box.offsetWidth - 8, Math.max(8, sl + (p.clientX - sx))) + 'px'; box.style.top = Math.min(window.innerHeight - box.offsetHeight - 8, Math.max(70, st + (p.clientY - sy))) + 'px'; }
                 function end() { dragging = false; }
                 box.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
                 box.addEventListener('touchstart', start, { passive: true }); window.addEventListener('touchmove', move, { passive: true }); window.addEventListener('touchend', end);
@@ -1400,24 +1311,17 @@
 
             var lastSpoken = '';
             function speak(text) {
-                lastSpoken = String(text || '');
-                var tag = state.mascotPersona === 'biel' ? '🤖 Biel' : '🎀 Millynha';
+                lastSpoken = String(text || ''); var tag = state.mascotPersona === 'biel' ? '🤖 Biel' : '🎀 Millynha';
                 document.getElementById('voiceTranscriptContent').innerHTML = '<strong>' + tag + ':</strong> ' + escapeHtml(lastSpoken);
                 document.getElementById('companionNameTag').textContent = tag;
                 document.getElementById('companionNameTag').className = state.mascotPersona === 'biel' ? 'font-extrabold text-sky-300 text-[10px]' : 'font-extrabold text-pink-300 text-[10px]';
                 document.getElementById('companionBubbleText').textContent = lastSpoken;
                 document.getElementById('companionSpeechBubble').classList.remove('hidden');
-                try {
-                    if ('speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
-                        var u = new SpeechSynthesisUtterance(lastSpoken); u.lang = 'pt-BR'; window.speechSynthesis.speak(u);
-                    }
-                } catch (e) {}
+                try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(lastSpoken); u.lang = 'pt-BR'; window.speechSynthesis.speak(u); } } catch (e) {}
             }
 
             function handleVoicePrompt(raw) {
-                var nk = normKey(raw); if (!nk) return;
-                var t = computeTotals(state.profile);
+                var nk = normKey(raw); if (!nk) return; var t = computeTotals(state.profile);
                 if (nk.indexOf('saldo') > -1 || nk.indexOf('sobrou') > -1) speak('Em ' + formatMonthName(state.selectedCycleYm) + ' (' + getActiveProfileName() + '), entraram ' + formatBRL(t.entradas) + ', gastou ' + formatBRL(t.gastos) + ' e sobrou ' + formatBRL(t.sobrou) + '.');
                 else if (nk.indexOf('dica') > -1 || nk.indexOf('economi') > -1) speak(buildEconomyTipsData(t).map(function (x) { return x.text; }).join(' '));
                 else if (nk.indexOf('hora') > -1) { var d = new Date(); speak('Agora são ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0') + '.'); }
@@ -1446,18 +1350,11 @@
                 document.getElementById('impersonationBanner').classList.toggle('hidden', !state.impersonatedUser);
                 if (state.impersonatedUser) document.getElementById('impersonationBannerText').textContent = '🎭 Personificando: ' + state.impersonatedUser.name;
 
-                document.querySelectorAll('.m1-view-btn').forEach(function (b) {
-                    var on = b.getAttribute('data-m1-view') === state.m1ViewMode;
-                    b.className = 'm1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
-                });
-                document.querySelectorAll('.m2-view-btn').forEach(function (b) {
-                    var on = b.getAttribute('data-m2-view') === state.m2ViewMode;
-                    b.className = 'm2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
-                });
-                document.querySelectorAll('.m3-view-btn').forEach(function (b) {
-                    var on = b.getAttribute('data-m3-view') === state.m3ViewMode;
-                    b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
-                });
+                // Botões Detalhe vs Categoria
+                document.querySelectorAll('.m1-view-btn').forEach(function (b) { var on = b.getAttribute('data-m1-view') === state.m1ViewMode; b.className = 'm1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                document.querySelectorAll('.m2-view-btn').forEach(function (b) { var on = b.getAttribute('data-m2-view') === state.m2ViewMode; b.className = 'm2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                document.querySelectorAll('.m3-view-btn').forEach(function (b) { var on = b.getAttribute('data-m3-view') === state.m3ViewMode; b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                document.querySelectorAll('.m5-view-btn').forEach(function (b) { var on = b.getAttribute('data-m5-view') === state.m5ViewMode; b.className = 'm5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300'); });
 
                 // Rodapé Admin
                 document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
@@ -1480,13 +1377,10 @@
                         var isAdmSel = normKey(selU.name) === 'joabe', isPwShown = state.revealedPasswords[selU.name] !== false, sc = (selU.permissions && selU.permissions.screens) || {};
                         var quickChecks = ['voice', 'menu1', 'menu2', 'menu3', 'menu4', 'menu5', 'menu6', 'menu7'].map(function (k) {
                             var lbl = k === 'voice' ? 'Voz' : ('M' + k.replace('menu', ''));
-                            return '<label class="inline-flex items-center gap-1 bg-[#08140f] border border-white/10 rounded-lg px-1.5 py-0.5 text-[10px] cursor-pointer">'
-                                + '<input type="checkbox" data-perm-user="' + escapeHtml(selU.name) + '" data-perm-group="screens" data-perm-key="' + k + '"' + (sc[k] !== false ? ' checked' : '') + (isAdmSel ? ' disabled' : '') + ' class="accent-emerald-500"><span>' + lbl + '</span></label>';
+                            return '<label class="inline-flex items-center gap-1 bg-[#08140f] border border-white/10 rounded-lg px-1.5 py-0.5 text-[10px] cursor-pointer"><input type="checkbox" data-perm-user="' + escapeHtml(selU.name) + '" data-perm-group="screens" data-perm-key="' + k + '"' + (sc[k] !== false ? ' checked' : '') + (isAdmSel ? ' disabled' : '') + ' class="accent-emerald-500"><span>' + lbl + '</span></label>';
                         }).join('');
-
                         document.getElementById('adminQuickUserDetailCard').innerHTML =
-                            '<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5">'
-                            + '<span class="text-slate-400">Senha de <strong class="text-white">' + escapeHtml(selU.name) + '</strong>:</span>'
+                            '<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-slate-400">Senha de <strong class="text-white">' + escapeHtml(selU.name) + '</strong>:</span>'
                             + '<code class="bg-[#08140f] border border-amber-400/35 text-amber-300 font-extrabold px-2 py-0.5 rounded-lg">' + (isPwShown ? escapeHtml(selU.password) : '••••••') + '</code>'
                             + '<button type="button" data-adm-togglepw="' + escapeHtml(selU.name) + '" class="bg-slate-800 px-1.5 py-0.5 rounded text-[10px] cursor-pointer">' + (isPwShown ? '🙈' : '👁️') + '</button>'
                             + '<button type="button" data-adm-copypw="' + escapeHtml(selU.password) + '" class="bg-slate-800 text-emerald-300 px-1.5 py-0.5 rounded text-[10px] cursor-pointer">📋</button></div>'
@@ -1497,10 +1391,7 @@
                     }
                 }
 
-                for (var mi = 1; mi <= 7; mi++) {
-                    var tb = document.querySelector('.menu-tab-btn[data-menu="' + mi + '"]');
-                    if (tb) tb.classList.toggle('hidden', !canAccessScreen('menu' + mi));
-                }
+                for (var mi = 1; mi <= 7; mi++) { var tb = document.querySelector('.menu-tab-btn[data-menu="' + mi + '"]'); if (tb) tb.classList.toggle('hidden', !canAccessScreen('menu' + mi)); }
 
                 var thermoHtml = buildSalaryThermometerHtml(t);
                 document.getElementById('voiceSalaryThermometer').innerHTML = thermoHtml;
@@ -1537,6 +1428,40 @@
                 document.getElementById('m1SalesPending').textContent = formatBRL(t.salesPendingTotal);
                 document.getElementById('m1SalesLeft').textContent = formatBRL(t.salesLeft);
 
+                // Menu 1: DIVISÃO CLARA ENTRADAS vs SAÍDAS
+                var recsM1 = (state.profile.receipts || []).filter(matchesCycle);
+                var expsM1 = (state.profile.expenses || []).filter(matchesCycle);
+                document.getElementById('m1SplitInTotal').textContent = formatBRL(t.entradas);
+                document.getElementById('m1SplitOutTotal').textContent = formatBRL(t.gastos);
+                if (state.m1ViewMode === 'category') {
+                    document.getElementById('m1AuditInList').innerHTML = renderGroupedCategoriesHtml(
+                        recsM1, function (r) { return r.source; }, function (r) { return r.amount; },
+                        function (r) { return r.description; }, function (r) { return formatDateBR(r.date); },
+                        'text-emerald-400', 'bg-emerald-500', 'Nenhuma entrada neste mês.'
+                    );
+                    document.getElementById('m1AuditOutList').innerHTML = renderGroupedCategoriesHtml(
+                        expsM1, function (e) { return e.category; }, function (e) { return e.amount; },
+                        function (e) { return (e.payee ? '[' + e.payee + '] ' : '') + e.description; },
+                        function (e) { return formatDateBR(e.date) + (e.status === 'paid' ? ' • Pago' : ' • A Pagar'); },
+                        'text-rose-400', 'bg-rose-500', 'Nenhum gasto neste mês.'
+                    );
+                } else {
+                    document.getElementById('m1AuditInList').innerHTML = recsM1.length === 0
+                        ? '<p class="text-slate-400 text-center py-2">Nenhuma entrada neste mês.</p>'
+                        : recsM1.map(function (r) {
+                            return '<div class="flex justify-between gap-2 bg-[#08140f] border border-emerald-500/20 rounded-xl px-2.5 py-2">'
+                                + '<span class="truncate"><strong>' + escapeHtml(r.source) + ':</strong> ' + escapeHtml(r.description) + ' <span class="text-[10px] text-slate-400">(' + formatDateBR(r.date) + ')</span></span>'
+                                + '<span class="font-bold text-emerald-400 flex-shrink-0">' + formatBRL(r.amount) + '</span></div>';
+                        }).join('');
+                    document.getElementById('m1AuditOutList').innerHTML = expsM1.length === 0
+                        ? '<p class="text-slate-400 text-center py-2">Nenhum gasto neste mês.</p>'
+                        : expsM1.map(function (e) {
+                            return '<div class="flex justify-between gap-2 bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-2">'
+                                + '<span class="truncate">' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + ' <span class="text-[10px] text-slate-400">(' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + ')</span></span>'
+                                + '<span class="font-bold text-rose-400 flex-shrink-0">' + formatBRL(e.amount) + '</span></div>';
+                        }).join('');
+                }
+
                 var tipsArr = buildEconomyTipsData(t);
                 document.getElementById('m1EconomyTipsContent').innerHTML =
                     '<div class="grid grid-cols-3 gap-2 text-center">'
@@ -1550,29 +1475,15 @@
                 document.getElementById('m1AlertsList').innerHTML = openExps.length === 0 ? '<p class="text-slate-400">Nenhuma conta em aberto para ' + mName + '. 🎉</p>'
                     : openExps.map(function (a) { return '<div class="flex justify-between bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-2"><span>' + getCategoryIcon(a.category) + ' <strong>' + escapeHtml(a.description) + '</strong>' + (a.payee ? (' (' + escapeHtml(a.payee) + ')') : '') + ' • Venc.: ' + formatDateBR(a.date) + '</span><span class="font-bold text-amber-300">' + formatBRL(a.amount) + '</span></div>'; }).join('');
 
-                // Menu 1: Detalhe vs Categoria
-                var recsM1 = (state.profile.receipts || []).filter(function (r) { return matchesCycle(r); });
-                var expsM1 = (state.profile.expenses || []).filter(function (e) { return matchesCycle(e); });
-                if (state.m1ViewMode === 'category') {
-                    var htmlCat1 = '';
-                    if (recsM1.length) htmlCat1 += '<p class="text-[10px] font-bold uppercase text-emerald-400 pt-1">Entradas por Origem</p>' + renderGroupedCategoriesHtml(recsM1, function (r) { return r.source; }, function (r) { return r.amount; }, 'text-emerald-400', 'bg-emerald-500', '');
-                    htmlCat1 += '<p class="text-[10px] font-bold uppercase text-rose-400 pt-2">Gastos por Categoria</p>' + renderGroupedCategoriesHtml(expsM1, function (e) { return e.category; }, function (e) { return e.amount; }, 'text-rose-400', 'bg-rose-500', 'Sem gastos em ' + mName + '.');
-                    document.getElementById('m1AuditList').innerHTML = htmlCat1;
-                } else {
-                    var audit = [];
-                    recsM1.forEach(function (r) { audit.push({ d: r.date, t: '+ [' + r.source + '] ' + r.description + ' (Pago em ' + formatDateBR(r.date) + ')', v: r.amount, c: 'text-emerald-400' }); });
-                    expsM1.forEach(function (e) { audit.push({ d: e.date, t: getCategoryIcon(e.category) + ' - ' + (e.payee ? '[' + e.payee + '] ' : '') + e.description + ' [' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + ']', v: e.amount, c: 'text-rose-400' }); });
-                    audit.sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); });
-                    document.getElementById('m1AuditCount').textContent = String(audit.length);
-                    document.getElementById('m1AuditList').innerHTML = audit.length === 0 ? '<p class="text-slate-400">Sem movimentações com referência em ' + mName + '.</p>'
-                        : audit.map(function (x) { return '<div class="flex justify-between gap-2 bg-[#030806] border border-white/10 rounded-xl px-3 py-2"><span class="truncate">' + escapeHtml(x.t) + '</span><span class="font-bold flex-shrink-0 ' + x.c + '">' + formatBRL(x.v) + '</span></div>'; }).join('');
-                }
-
                 // Menu 2: Recebimentos
                 var recs = (state.profile.receipts || []).filter(function (r) { return matchesCycle(r) && matchesSearch([r.description, r.source, r.note]); });
                 document.getElementById('m2RecCount').textContent = String(recs.length);
                 if (state.m2ViewMode === 'category') {
-                    document.getElementById('m2ReceiptsList').innerHTML = renderGroupedCategoriesHtml(recs, function (r) { return r.source; }, function (r) { return r.amount; }, 'text-emerald-400', 'bg-emerald-500', 'Nenhum recebimento com referência em ' + mName + '.');
+                    document.getElementById('m2ReceiptsList').innerHTML = renderGroupedCategoriesHtml(
+                        recs, function (r) { return r.source; }, function (r) { return r.amount; },
+                        function (r) { return r.description; }, function (r) { return formatDateBR(r.date); },
+                        'text-emerald-400', 'bg-emerald-500', 'Nenhum recebimento com referência em ' + mName + '.'
+                    );
                 } else {
                     document.getElementById('m2ReceiptsList').innerHTML = recs.length === 0 ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhum recebimento com referência em ' + mName + '.</div>'
                         : recs.map(function (r) {
@@ -1609,7 +1520,12 @@
                     b.className = 'exp-st-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ' + (isSel ? 'bg-emerald-500 text-slate-950' : 'bg-[#030806] border border-white/15 text-slate-300');
                 });
                 if (state.m3ViewMode === 'category') {
-                    document.getElementById('m3ExpensesList').innerHTML = renderGroupedCategoriesHtml(exps, function (e) { return e.category; }, function (e) { return e.amount; }, 'text-rose-400', 'bg-rose-500', 'Nenhuma conta encontrada neste filtro.');
+                    document.getElementById('m3ExpensesList').innerHTML = renderGroupedCategoriesHtml(
+                        exps, function (e) { return e.category; }, function (e) { return e.amount; },
+                        function (e) { return (e.payee ? '[' + e.payee + '] ' : '') + e.description; },
+                        function (e) { return formatDateBR(e.date) + (e.status === 'paid' ? ' • Pago' : ' • A Pagar'); },
+                        'text-rose-400', 'bg-rose-500', 'Nenhuma conta encontrada neste filtro.'
+                    );
                 } else {
                     document.getElementById('m3ExpensesList').innerHTML = exps.length === 0 ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhuma conta encontrada neste filtro.</div>'
                         : exps.map(function (e) {
@@ -1655,22 +1571,31 @@
                             + '<button type="button" data-edit-cp="' + cp.id + '" class="btn-press bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button></div></div>';
                     }).join('');
 
-                // Menu 5: Vendas
+                // Menu 5: Vendas (Detalhe vs Categoria)
                 document.getElementById('m5SalesReceived').textContent = formatBRL(t.salesRec);
                 document.getElementById('m5SalesSpent').textContent = formatBRL(t.salesOpenPeriod);
                 document.getElementById('m5SalesPending').textContent = formatBRL(t.salesPendingTotal);
                 document.getElementById('m5SalesLeft').textContent = formatBRL(t.salesLeft);
                 var sales = (state.profile.sales || []).filter(function (s) { return matchesSearch([s.product, s.client, s.category]); });
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
-                document.getElementById('m5SalesList').innerHTML = sales.length === 0 ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhuma venda registrada.</div>'
-                    : sales.map(function (s) {
-                        var lucro = fromCents(toCents(s.price) - toCents(s.cost || 0));
-                        return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">'
-                            + '<div><p class="font-bold text-white">' + escapeHtml(s.product) + (s.client ? (' (' + escapeHtml(s.client) + ')') : '') + ' — <span class="text-amber-300">' + formatBRL(s.price) + '</span></p>'
-                            + '<p class="text-[11px] text-slate-400">Entrada: <strong class="text-emerald-400">' + formatBRL(s.downPayment || 0) + '</strong> (' + formatDateBR(s.downPaymentDate || s.date) + ') • Lucro: <strong class="text-emerald-400">' + formatBRL(lucro) + '</strong> • ' + (s.isCard ? ('💳 ' + escapeHtml(s.cardName) + ' (' + s.installmentsCount + 'x de ' + formatBRL(s.installmentValue) + ')') : '💵 Dinheiro / Pix') + '</p></div>'
-                            + '<div class="flex gap-1.5"><button type="button" data-edit-sale="' + s.id + '" class="btn-press bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button>'
-                            + '<button type="button" data-del-sale="' + s.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
-                    }).join('');
+                if (state.m5ViewMode === 'category') {
+                    document.getElementById('m5SalesList').innerHTML = renderGroupedCategoriesHtml(
+                        sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; },
+                        function (s) { return s.product + (s.client ? ' (' + s.client + ')' : ''); },
+                        function (s) { return formatDateBR(s.date) + ' • ' + (s.isCard ? (s.cardName || 'Cartão') : 'Dinheiro/Pix'); },
+                        'text-amber-300', 'bg-amber-400', 'Nenhuma venda registrada.'
+                    );
+                } else {
+                    document.getElementById('m5SalesList').innerHTML = sales.length === 0 ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhuma venda registrada.</div>'
+                        : sales.map(function (s) {
+                            var lucro = fromCents(toCents(s.price) - toCents(s.cost || 0));
+                            return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">'
+                                + '<div><p class="font-bold text-white">' + getCategoryIcon(s.category || 'Outros') + ' ' + escapeHtml(s.product) + (s.client ? (' (' + escapeHtml(s.client) + ')') : '') + ' — <span class="text-amber-300">' + formatBRL(s.price) + '</span></p>'
+                                + '<p class="text-[11px] text-slate-400"><span class="text-sky-300 font-semibold">' + escapeHtml(s.category || 'Outros') + '</span> • Entrada: <strong class="text-emerald-400">' + formatBRL(s.downPayment || 0) + '</strong> (' + formatDateBR(s.downPaymentDate || s.date) + ') • Lucro: <strong class="text-emerald-400">' + formatBRL(lucro) + '</strong> • ' + (s.isCard ? ('💳 ' + escapeHtml(s.cardName) + ' (' + s.installmentsCount + 'x de ' + formatBRL(s.installmentValue) + ')') : '💵 Dinheiro / Pix') + '</p></div>'
+                                + '<div class="flex gap-1.5"><button type="button" data-edit-sale="' + s.id + '" class="btn-press bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button>'
+                                + '<button type="button" data-del-sale="' + s.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
+                        }).join('');
+                }
 
                 // Menu 6: Metas
                 var goals = state.profile.goals || [];
@@ -1770,7 +1695,7 @@
             function openCardCycleModal(card) {
                 if (!card) return;
                 openModal('⚙️ Ciclo da Fatura — ' + card.name,
-                    '<div class="space-y-3"><p class="text-slate-300">Configure o ciclo da fatura para que o Zyon Finance salve e filtre suas compras automaticamente:</p>'
+                    '<div class="space-y-3"><p class="text-slate-300">Configure o ciclo da fatura:</p>'
                     + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold text-amber-300 mb-1">Dia de Fechamento</label><input id="edCClose" type="number" min="1" max="31" value="' + (card.closingDay || 10) + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white"></div>'
                     + '<div><label class="block text-[10px] font-bold text-emerald-300 mb-1">Dia de Vencimento</label><input id="edCDue" type="number" min="1" max="31" value="' + (card.dueDay || 20) + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white"></div></div>'
                     + '<div><label class="block text-[10px] font-bold text-slate-400 mb-1">Limite do Cartão (R$)</label><input id="edCLim" type="number" step="0.01" value="' + (card.limit || 2000) + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white"></div>'
@@ -1781,7 +1706,7 @@
                             card.dueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('edCDue').value, 10) || 20));
                             card.limit = parseMoney(document.getElementById('edCLim').value);
                             card.cycleConfigured = true;
-                            saveActiveProfile(); closeModal(); renderAll(); notify('Ciclo do cartão ' + card.name + ' salvo!');
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Ciclo salvo!');
                         });
                     }
                 );
@@ -1829,18 +1754,21 @@
                             var joabe = getUsersRegistry().find(function (u) { return normKey(u.name) === 'joabe'; });
                             if (pw !== (joabe ? String(joabe.password) : ADMIN_MASTER_PASSWORD)) { document.getElementById('wipeErrorMsg').textContent = 'Senha incorreta!'; document.getElementById('wipeErrorMsg').classList.remove('hidden'); return; }
                             if (isAll) { getUsersRegistry().forEach(function (u) { localStorage.setItem('zyon_prof_' + normKey(u.name), JSON.stringify(buildEmptyProfile())); }); state.profile = buildEmptyProfile(); notify('Todos os perfis zerados!'); }
-                            else { localStorage.setItem('zyon_prof_' + normKey(targetUserNameOrAll), JSON.stringify(buildEmptyProfile())); if (normKey(getActiveProfileName()) === normKey(targetUserNameOrAll)) state.profile = buildEmptyProfile(); notify('Dados de ' + targetUserNameOrAll + ' zerados!'); }
+                            else { localStorage.setItem('zyon_prof_' + normKey(targetUserNameOrAll), JSON.stringify(buildEmptyProfile())); if (normKey(getActiveProfileName()) === normKey(targetUserNameOrAll)) state.profile = buildEmptyProfile(); notify('Dados zerados!'); }
                             closeModal(); renderAll();
                         });
                     }
                 );
             }
 
+            // ==================== MODAL + NOVO LANÇAMENTO (COM SUGESTÃO DE CATEGORIA) ====================
             function openNewEntryModal(defaultTab) {
                 if (!canDoAction('canCreate')) { notify('Cadastro bloqueado pelo Administrador.'); return; }
                 var tab = defaultTab || 'expense', todayIso = new Date().toISOString().slice(0, 10);
                 var defaultPayDate = state.selectedCycleYm === REAL_CURRENT_YM ? todayIso : (state.selectedCycleYm + '-10'), defaultRefMonth = state.selectedCycleYm;
                 var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return '<option value="' + escapeHtml(c.name) + '">' + getCategoryIcon(c.name) + ' ' + escapeHtml(c.name) + '</option>'; }).join('');
+                var saleCatOpts = SALE_CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '">' + getCategoryIcon(c) + ' ' + escapeHtml(c) + '</option>'; }).join('');
+                var recSrcOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
                 var cardOpts = (state.profile.cards || []).map(function (c) { return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>'; }).join('');
 
                 openModal('+ Novo Lançamento — ' + getActiveProfileName(),
@@ -1861,16 +1789,18 @@
                     + '<button type="button" id="btnModSaveExp" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Despesa</button></div>'
 
                     + '<div id="ntabBodyReceipt" class="hidden space-y-2.5">'
-                    + '<select id="modRecSrcPreset" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><option value="Salário">💼 Salário</option><option value="Sodexo">🍽️ Sodexo</option><option value="Vendas">🏷️ Vendas</option><option value="Freela / Extra">✨ Freela / Extra</option><option value="Outros">📦 Outros</option></select>'
-                    + '<input id="modRecDesc" placeholder="Descrição (ex: Salário Mensal)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="modRecDesc" placeholder="Descrição (ex: Salário Mensal, Freela design...)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<select id="modRecSrcPreset" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + recSrcOpts + '</select>'
                     + '<input id="modRecAmt" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
                     + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold text-slate-400 mb-0.5">Data de Pagamento</label><input id="modRecDate" type="date" value="' + defaultPayDate + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Mês de Referência</label><input id="modRecRef" type="month" value="' + defaultRefMonth + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div>'
                     + '<input id="modRecNote" placeholder="Observação" class="w-full bg-[#030806] border border-white/15 rounded-xl px-3 py-2 text-white">'
                     + '<button type="button" id="btnModSaveRec" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Recebimento</button></div>'
 
                     + '<div id="ntabBodySale" class="hidden space-y-2.5">'
-                    + '<input id="modSaleProd" placeholder="Produto vendido" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
-                    + '<input id="modSaleClient" placeholder="Nome do cliente (para histórico)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="modSaleProd" placeholder="Produto vendido (ex: iPhone, Perfume, Camisa)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2">'
+                    + '<select id="modSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white">' + saleCatOpts + '</select>'
+                    + '<input id="modSaleClient" placeholder="Cliente (para histórico)" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
                     + '<div class="grid grid-cols-2 gap-2 bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><div><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Valor da Entrada (R$)</label><input id="modSaleDown" type="number" step="0.01" value="0" class="w-full bg-[#08140f] border border-emerald-500/35 rounded-lg px-2 py-1.5 text-white"></div><div><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Data da Entrada</label><input id="modSaleDownDate" type="date" value="' + defaultPayDate + '" class="w-full bg-[#08140f] border border-emerald-500/35 rounded-lg px-2 py-1.5 text-white"></div></div>'
                     + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Parcelas do restante</label><input id="modSaleInstQty" type="number" min="1" max="36" value="1" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Valor de cada parcela (R$)</label><input id="modSaleInstVal" type="number" step="0.01" placeholder="0,00" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div>'
                     + '<div class="bg-[#030806] border border-amber-400/30 rounded-xl px-3 py-2 flex justify-between text-[11px]"><span class="text-slate-300">Total calculado da venda:</span><strong id="modSaleTotalPreview" class="text-amber-300">R$ 0,00</strong></div>'
@@ -1889,6 +1819,22 @@
                         }
                         setTab(tab);
                         document.querySelectorAll('.ntab-btn').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-ntab')); }); });
+
+                        // Sugestão automática de categoria (o usuário pode alterar livremente depois)
+                        var expCatTouched = false, recSrcTouched = false, saleCatTouched = false;
+                        document.getElementById('modExpCat').addEventListener('change', function () { expCatTouched = true; });
+                        document.getElementById('modExpDesc').addEventListener('input', function (e) {
+                            if (!expCatTouched) document.getElementById('modExpCat').value = guessCategoryFromText(e.target.value);
+                        });
+                        document.getElementById('modRecSrcPreset').addEventListener('change', function () { recSrcTouched = true; });
+                        document.getElementById('modRecDesc').addEventListener('input', function (e) {
+                            if (!recSrcTouched) document.getElementById('modRecSrcPreset').value = guessReceiptSourceFromText(e.target.value);
+                        });
+                        document.getElementById('modSaleCat').addEventListener('change', function () { saleCatTouched = true; });
+                        document.getElementById('modSaleProd').addEventListener('input', function (e) {
+                            if (!saleCatTouched) document.getElementById('modSaleCat').value = guessSaleCategoryFromText(e.target.value);
+                        });
+
                         document.getElementById('modExpIsParcel').addEventListener('change', function (e) { document.getElementById('modExpParcelWrap').classList.toggle('hidden', e.target.value !== 'yes'); });
                         document.getElementById('modExpIsCard').addEventListener('change', function (e) { document.getElementById('modExpCardSelWrap').classList.toggle('hidden', e.target.value !== 'yes'); });
                         function updateSalePreview() {
@@ -1922,33 +1868,39 @@
                         });
 
                         document.getElementById('btnModSaveSale').addEventListener('click', function () {
-                            var prod = document.getElementById('modSaleProd').value.trim() || 'Venda', cli = document.getElementById('modSaleClient').value.trim();
+                            var prod = document.getElementById('modSaleProd').value.trim() || 'Venda', cli = document.getElementById('modSaleClient').value.trim(), sCat = document.getElementById('modSaleCat').value || 'Outros';
                             var dp = Math.max(0, parseMoney(document.getElementById('modSaleDown').value)), dpDate = document.getElementById('modSaleDownDate').value || defaultPayDate, dpRef = dpDate.slice(0, 7);
                             var iq = Math.max(1, parseInt(document.getElementById('modSaleInstQty').value, 10) || 1), iv = Math.max(0, parseMoney(document.getElementById('modSaleInstVal').value));
                             var total = fromCents(toCents(dp) + toCents(iv) * iq); if (total <= 0) { notify('Informe a entrada ou parcelas.'); return; }
                             var isCard = document.getElementById('modSaleMethod').value === 'card', cObj = isCard ? ((state.profile.cards || []).find(function (c) { return c.id === document.getElementById('modSaleCardId').value; }) || state.profile.cards[0]) : null, sid = 'sale_' + Date.now();
-                            state.profile.sales.unshift({ id: sid, product: prod, client: cli, category: 'Vendas', price: total, cost: 0, isCard: isCard, cardId: cObj ? cObj.id : '', cardName: cObj ? cObj.name : 'Dinheiro/Pix', downPayment: dp, downPaymentDate: dpDate, referenceMonth: dpRef, downPaymentStatus: 'received', installmentValue: iv, installmentsCount: iq, date: dpDate });
-                            if (dp > 0) state.profile.receipts.unshift({ id: 'rec_sale_' + Date.now(), source: 'Vendas', description: 'Entrada Venda: ' + prod + (cli ? (' (' + cli + ')') : ''), amount: dp, date: dpDate, referenceMonth: dpRef, note: 'Entrada registrada automaticamente' });
+                            state.profile.sales.unshift({ id: sid, product: prod, client: cli, category: sCat, price: total, cost: 0, isCard: isCard, cardId: cObj ? cObj.id : '', cardName: cObj ? cObj.name : 'Dinheiro/Pix', downPayment: dp, downPaymentDate: dpDate, referenceMonth: dpRef, downPaymentStatus: 'received', installmentValue: iv, installmentsCount: iq, date: dpDate });
+                            if (dp > 0) state.profile.receipts.unshift({ id: 'rec_sale_' + Date.now(), source: 'Vendas', description: 'Entrada Venda: ' + prod + (cli ? (' (' + cli + ')') : ''), amount: dp, date: dpDate, referenceMonth: dpRef, note: 'Categoria: ' + sCat });
                             if (iv > 0) {
                                 for (var i = 0; i < iq; i++) {
                                     var pDate = addMonthsIso(dpDate, i + (dp > 0 ? 1 : 0)), pRef = pDate.slice(0, 7), pDesc = 'Venda: ' + prod + (cli ? (' (' + cli + ')') : '') + ' - ' + (i + 1) + '/' + iq;
-                                    if (isCard && cObj) state.profile.cardPurchases.unshift({ id: 'cp_' + Date.now() + '_' + i, saleId: sid, cardId: cObj.id, cardName: cObj.name, description: pDesc, category: 'Vendas', amount: iv, date: pDate, referenceMonth: pRef, paid: false, originType: 'sale_card' });
-                                    else state.profile.expenses.unshift({ id: 'exp_sale_' + Date.now() + '_' + i, saleId: sid, payee: cli, description: '[Receber] ' + pDesc, amount: iv, category: 'Vendas', date: pDate, referenceMonth: pRef, status: 'pending', method: 'sales', note: 'Parcela de venda a receber' });
+                                    if (isCard && cObj) state.profile.cardPurchases.unshift({ id: 'cp_' + Date.now() + '_' + i, saleId: sid, cardId: cObj.id, cardName: cObj.name, description: pDesc, category: sCat, amount: iv, date: pDate, referenceMonth: pRef, paid: false, originType: 'sale_card' });
+                                    else state.profile.expenses.unshift({ id: 'exp_sale_' + Date.now() + '_' + i, saleId: sid, payee: cli, description: '[Receber] ' + pDesc, amount: iv, category: 'Vendas', date: pDate, referenceMonth: pRef, status: 'pending', method: 'sales', note: 'Categoria: ' + sCat });
                                 }
                             }
-                            saveActiveProfile(); closeModal(); renderAll(); notify('Venda de ' + formatBRL(total) + ' registrada!');
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Venda registrada em ' + sCat + '!');
                         });
                     }
                 );
             }
 
+            // Modais de Edição (com troca de categoria/origem)
             function openEditReceiptModal(recId) {
                 var r = (state.profile.receipts || []).find(function (x) { return x.id === recId; }); if (!r) return;
+                var srcOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '"' + (s === r.source ? ' selected' : '') + '>' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
                 openModal('✏️ Editar Recebimento',
-                    '<div class="space-y-2.5"><input id="edRecSrc" value="' + escapeHtml(r.source) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="edRecDesc" value="' + escapeHtml(r.description) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="edRecAmt" type="number" step="0.01" value="' + r.amount + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold text-slate-400 mb-0.5">Data Pagamento</label><input id="edRecDate" type="date" value="' + escapeHtml(r.date) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Mês Referência</label><input id="edRecRef" type="month" value="' + escapeHtml(getItemRefMonth(r)) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div><button type="button" id="btnSaveEdRec" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar</button></div>',
+                    '<div class="space-y-2.5"><div><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Categoria / Origem</label><select id="edRecSrc" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + srcOpts + '</select></div>'
+                    + '<input id="edRecDesc" value="' + escapeHtml(r.description) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="edRecAmt" type="number" step="0.01" value="' + r.amount + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold text-slate-400 mb-0.5">Data Pagamento</label><input id="edRecDate" type="date" value="' + escapeHtml(r.date) + '" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Mês Referência</label><input id="edRecRef" type="month" value="' + escapeHtml(getItemRefMonth(r)) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div>'
+                    + '<button type="button" id="btnSaveEdRec" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar</button></div>',
                     function () {
                         document.getElementById('btnSaveEdRec').addEventListener('click', function () {
-                            r.source = document.getElementById('edRecSrc').value.trim() || 'Outros'; r.description = document.getElementById('edRecDesc').value.trim() || r.source; r.amount = parseMoney(document.getElementById('edRecAmt').value); r.date = document.getElementById('edRecDate').value || r.date; r.referenceMonth = document.getElementById('edRecRef').value || r.date.slice(0, 7);
+                            r.source = document.getElementById('edRecSrc').value || 'Outros'; r.description = document.getElementById('edRecDesc').value.trim() || r.source; r.amount = parseMoney(document.getElementById('edRecAmt').value); r.date = document.getElementById('edRecDate').value || r.date; r.referenceMonth = document.getElementById('edRecRef').value || r.date.slice(0, 7);
                             saveActiveProfile(); closeModal(); renderAll(); notify('Recebimento atualizado!');
                         });
                     }
@@ -1984,11 +1936,19 @@
 
             function openEditSaleModal(saleId) {
                 var s = (state.profile.sales || []).find(function (x) { return x.id === saleId; }); if (!s) return;
+                var saleCatOpts = SALE_CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '"' + (c === (s.category || 'Outros') ? ' selected' : '') + '>' + getCategoryIcon(c) + ' ' + escapeHtml(c) + '</option>'; }).join('');
                 openModal('✏️ Editar Venda',
-                    '<div class="space-y-2.5"><input id="edSaleProd" value="' + escapeHtml(s.product) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><input id="edSaleCli" value="' + escapeHtml(s.client || '') + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><div class="grid grid-cols-2 gap-2"><input id="edSaleCost" type="number" step="0.01" value="' + (s.cost || 0) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"><input id="edSalePrice" type="number" step="0.01" value="' + s.price + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div><button type="button" id="btnSaveEdSale" class="w-full btn-press bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar</button></div>',
+                    '<div class="space-y-2.5"><input id="edSaleProd" value="' + escapeHtml(s.product) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><select id="edSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white">' + saleCatOpts + '</select><input id="edSaleCli" value="' + escapeHtml(s.client || '') + '" placeholder="Cliente" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                    + '<div class="grid grid-cols-2 gap-2"><input id="edSaleCost" type="number" step="0.01" value="' + (s.cost || 0) + '" placeholder="Custo" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"><input id="edSalePrice" type="number" step="0.01" value="' + s.price + '" placeholder="Preço" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div>'
+                    + '<button type="button" id="btnSaveEdSale" class="w-full btn-press bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar</button></div>',
                     function () {
                         document.getElementById('btnSaveEdSale').addEventListener('click', function () {
-                            s.product = document.getElementById('edSaleProd').value.trim() || s.product; s.client = document.getElementById('edSaleCli').value.trim(); s.cost = parseMoney(document.getElementById('edSaleCost').value); s.price = parseMoney(document.getElementById('edSalePrice').value);
+                            s.product = document.getElementById('edSaleProd').value.trim() || s.product;
+                            s.category = document.getElementById('edSaleCat').value || 'Outros';
+                            s.client = document.getElementById('edSaleCli').value.trim();
+                            s.cost = parseMoney(document.getElementById('edSaleCost').value);
+                            s.price = parseMoney(document.getElementById('edSalePrice').value);
                             saveActiveProfile(); closeModal(); renderAll(); notify('Venda atualizada!');
                         });
                     }
@@ -2030,8 +1990,7 @@
                 document.getElementById('importSpreadsheetFileInput').click();
             });
             document.getElementById('importSpreadsheetFileInput').addEventListener('change', function (e) {
-                var f = e.target.files && e.target.files[0];
-                if (f) handleSpreadsheetFileUpload(f);
+                var f = e.target.files && e.target.files[0]; if (f) handleSpreadsheetFileUpload(f);
             });
 
             document.getElementById('loginPasswordForm').addEventListener('submit', function (e) {
@@ -2139,6 +2098,7 @@
                 if (el.getAttribute('data-m1-view')) { state.m1ViewMode = el.getAttribute('data-m1-view'); renderAll(); return; }
                 if (el.getAttribute('data-m2-view')) { state.m2ViewMode = el.getAttribute('data-m2-view'); renderAll(); return; }
                 if (el.getAttribute('data-m3-view')) { state.m3ViewMode = el.getAttribute('data-m3-view'); renderAll(); return; }
+                if (el.getAttribute('data-m5-view')) { state.m5ViewMode = el.getAttribute('data-m5-view'); renderAll(); return; }
                 var swBtn = el.closest('[data-quick-switch-user]'); if (swBtn) { switchActiveProfileData(swBtn.getAttribute('data-quick-switch-user'), false); return; }
                 if (el.closest('[data-open-new-modal]')) { openNewEntryModal(el.closest('[data-open-new-modal]').getAttribute('data-open-new-modal')); return; }
                 if (el.closest('[data-goto-menu]')) { switchToMenu(el.closest('[data-goto-menu]').getAttribute('data-goto-menu')); return; }
