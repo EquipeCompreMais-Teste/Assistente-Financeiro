@@ -1072,7 +1072,43 @@
                 };
             }
 
-            // ==================== IMPORTADOR INTELIGENTE DE PLANILHA ====================
+            // ==================== IMPORTADOR INTELIGENTE DE PLANILHA (COM SELETOR DE ABA) ====================
+            function parseExpensesFromWorksheet(worksheet) {
+                var rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                var headerRowIdx = -1, colMap = { payee: -1, desc: -1, val: -1, payForm: -1, status: -1, obs: -1 };
+                for (var r = 0; r < Math.min(rows.length, 20); r++) {
+                    var rowStr = rows[r].map(function (cell) { return normKey(cell); });
+                    var descIdx = rowStr.findIndex(function (c) { return c.indexOf('descri') > -1 || c.indexOf('conta') > -1; });
+                    var valIdx = rowStr.findIndex(function (c) { return c.indexOf('valor') > -1 || c.indexOf('gasto') > -1; });
+                    if (descIdx > -1 && valIdx > -1) {
+                        headerRowIdx = r; colMap.desc = descIdx; colMap.val = valIdx;
+                        colMap.payee = rowStr.findIndex(function (c) { return c.indexOf('quem') > -1 || c.indexOf('receb') > -1 || c.indexOf('fornec') > -1; });
+                        colMap.payForm = rowStr.findIndex(function (c) { return c.indexOf('forma') > -1; });
+                        colMap.status = rowStr.findIndex(function (c) { return c.indexOf('status') > -1; });
+                        colMap.obs = rowStr.findIndex(function (c) { return c.indexOf('observ') > -1 || c.indexOf('nota') > -1; });
+                        break;
+                    }
+                }
+                var parsedItems = [], startIdx = headerRowIdx > -1 ? headerRowIdx + 1 : 0;
+                for (var i = startIdx; i < rows.length; i++) {
+                    var row = rows[i]; if (!row || !row.length) continue;
+                    var rawDesc = colMap.desc > -1 ? String(row[colMap.desc] || '').trim() : String(row[1] || row[0] || '').trim();
+                    var rawPayee = colMap.payee > -1 ? String(row[colMap.payee] || '').trim() : '';
+                    var val = parseMoney(colMap.val > -1 ? row[colMap.val] : row[2]);
+                    var combinedNorm = normKey(rawPayee + ' ' + rawDesc);
+                    if (!rawDesc || val <= 0 || combinedNorm.indexOf('total_de_gasto') > -1 || combinedNorm === 'total' || combinedNorm.indexOf('salario') > -1 || combinedNorm === 'resta') continue;
+                    var rawStatus = colMap.status > -1 ? normKey(row[colMap.status]) : '';
+                    var isPaid = rawStatus === 'ok' || rawStatus.indexOf('pago') > -1;
+                    var rawForm = colMap.payForm > -1 ? String(row[colMap.payForm] || '').trim() : '';
+                    var rawObs = colMap.obs > -1 ? String(row[colMap.obs] || '').trim() : '';
+                    var cat = guessCategoryFromText(rawPayee + ' ' + rawDesc + ' ' + rawObs);
+                    var obsAndPayee = normKey(rawPayee + ' ' + rawObs);
+                    var isCardHint = obsAndPayee.indexOf('nubank') > -1 || obsAndPayee.indexOf('renner') > -1 || obsAndPayee.indexOf('inter') > -1 || obsAndPayee.indexOf('cartao') > -1;
+                    parsedItems.push({ payee: rawPayee, description: rawDesc, amount: val, category: cat, payForm: rawForm, status: isPaid ? 'paid' : 'pending', note: rawObs, isCardHint: isCardHint });
+                }
+                return parsedItems;
+            }
+
             function handleSpreadsheetFileUpload(file) {
                 if (!file) return;
                 if (typeof XLSX === 'undefined') { notify('Biblioteca Excel ainda carregando. Tente novamente.'); return; }
@@ -1081,79 +1117,101 @@
                     try {
                         var data = new Uint8Array(ev.target.result);
                         var workbook = XLSX.read(data, { type: 'array' });
-                        var firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                        var rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                        var sheetNames = workbook.SheetNames || [];
+                        if (!sheetNames.length) { notify('Planilha sem abas válidas.'); return; }
 
-                        var headerRowIdx = -1, colMap = { payee: -1, desc: -1, val: -1, payForm: -1, status: -1, obs: -1 };
-                        for (var r = 0; r < Math.min(rows.length, 15); r++) {
-                            var rowStr = rows[r].map(function (cell) { return normKey(cell); });
-                            var descIdx = rowStr.findIndex(function (c) { return c.indexOf('descri') > -1 || c.indexOf('conta') > -1; });
-                            var valIdx = rowStr.findIndex(function (c) { return c.indexOf('valor') > -1 || c.indexOf('gasto') > -1; });
-                            if (descIdx > -1 && valIdx > -1) {
-                                headerRowIdx = r; colMap.desc = descIdx; colMap.val = valIdx;
-                                colMap.payee = rowStr.findIndex(function (c) { return c.indexOf('quem') > -1 || c.indexOf('receb') > -1 || c.indexOf('fornec') > -1; });
-                                colMap.payForm = rowStr.findIndex(function (c) { return c.indexOf('forma') > -1; });
-                                colMap.status = rowStr.findIndex(function (c) { return c.indexOf('status') > -1; });
-                                colMap.obs = rowStr.findIndex(function (c) { return c.indexOf('observ') > -1 || c.indexOf('nota') > -1; });
-                                break;
-                            }
-                        }
+                        // Tenta escolher automaticamente a última aba (geralmente a mais atual) ou a que bate com o ano
+                        var defaultSheet = sheetNames[sheetNames.length - 1];
+                        var curYear = state.selectedCycleYm.slice(0, 4);
+                        var matched = sheetNames.find(function (sn) { return normKey(sn).indexOf(curYear) > -1; });
+                        if (matched) defaultSheet = matched;
 
-                        var parsedItems = [], startIdx = headerRowIdx > -1 ? headerRowIdx + 1 : 0;
-                        for (var i = startIdx; i < rows.length; i++) {
-                            var row = rows[i]; if (!row || !row.length) continue;
-                            var rawDesc = colMap.desc > -1 ? String(row[colMap.desc] || '').trim() : String(row[1] || row[0] || '').trim();
-                            var rawPayee = colMap.payee > -1 ? String(row[colMap.payee] || '').trim() : '';
-                            var val = parseMoney(colMap.val > -1 ? row[colMap.val] : row[2]);
-                            var combinedNorm = normKey(rawPayee + ' ' + rawDesc);
-                            if (!rawDesc || val <= 0 || combinedNorm.indexOf('total_de_gasto') > -1 || combinedNorm === 'total' || combinedNorm.indexOf('salario') > -1 || combinedNorm === 'resta') continue;
-                            var rawStatus = colMap.status > -1 ? normKey(row[colMap.status]) : '';
-                            var isPaid = rawStatus === 'ok' || rawStatus.indexOf('pago') > -1;
-                            var rawForm = colMap.payForm > -1 ? String(row[colMap.payForm] || '').trim() : '';
-                            var rawObs = colMap.obs > -1 ? String(row[colMap.obs] || '').trim() : '';
-                            var cat = guessCategoryFromText(rawPayee + ' ' + rawDesc + ' ' + rawObs);
-                            var obsAndPayee = normKey(rawPayee + ' ' + rawObs);
-                            var isCardHint = obsAndPayee.indexOf('nubank') > -1 || obsAndPayee.indexOf('renner') > -1 || obsAndPayee.indexOf('inter') > -1 || obsAndPayee.indexOf('cartao') > -1;
-                            parsedItems.push({ payee: rawPayee, description: rawDesc, amount: val, category: cat, payForm: rawForm, status: isPaid ? 'paid' : 'pending', note: rawObs, isCardHint: isCardHint });
-                        }
-                        if (!parsedItems.length) { notify('Nenhuma despesa válida encontrada na planilha.'); return; }
-                        openImportPreviewModal(parsedItems, file.name);
+                        openImportPreviewModal(workbook, defaultSheet, file.name);
                     } catch (err) { notify('Erro ao ler a planilha.'); }
                 };
                 reader.readAsArrayBuffer(file);
             }
 
-            function openImportPreviewModal(items, fileName) {
-                var listHtml = items.map(function (it, idx) {
-                    return '<label class="flex items-start gap-2 bg-[#030806] border border-emerald-500/25 rounded-xl p-2.5 cursor-pointer hover:border-emerald-400/60">'
-                        + '<input type="checkbox" class="imp-row-chk mt-1 accent-emerald-500" data-idx="' + idx + '" checked>'
-                        + '<div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><span class="font-bold text-white truncate">' + (it.payee ? ('[' + escapeHtml(it.payee) + '] ') : '') + escapeHtml(it.description) + '</span><span class="font-extrabold text-rose-400 flex-shrink-0">' + formatBRL(it.amount) + '</span></div>'
-                        + '<p class="text-[10px] text-slate-400">' + getCategoryIcon(it.category) + ' ' + escapeHtml(it.category) + (it.isCardHint ? ' • <span class="text-sky-300 font-bold">💳 Cartão</span>' : '') + (it.note ? (' • ' + escapeHtml(it.note)) : '') + '</p></div></label>';
+            function openImportPreviewModal(workbook, activeSheetName, fileName) {
+                var sheetNames = workbook.SheetNames || [];
+                var items = parseExpensesFromWorksheet(workbook.Sheets[activeSheetName]);
+
+                var sheetOpts = sheetNames.map(function (sn) {
+                    return '<option value="' + escapeHtml(sn) + '"' + (sn === activeSheetName ? ' selected' : '') + '>' + escapeHtml(sn) + '</option>';
                 }).join('');
 
+                function buildListHtml(arr) {
+                    if (!arr.length) return '<p class="text-slate-400 text-center py-4">Nenhuma despesa válida encontrada nesta aba. Tente trocar a aba acima.</p>';
+                    return arr.map(function (it, idx) {
+                        return '<label class="flex items-start gap-2 bg-[#030806] border border-emerald-500/25 rounded-xl p-2.5 cursor-pointer hover:border-emerald-400/60">'
+                            + '<input type="checkbox" class="imp-row-chk mt-1 accent-emerald-500" data-idx="' + idx + '" checked>'
+                            + '<div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><span class="font-bold text-white truncate">' + (it.payee ? ('[' + escapeHtml(it.payee) + '] ') : '') + escapeHtml(it.description) + '</span><span class="font-extrabold text-rose-400 flex-shrink-0">' + formatBRL(it.amount) + '</span></div>'
+                            + '<p class="text-[10px] text-slate-400">' + getCategoryIcon(it.category) + ' ' + escapeHtml(it.category) + (it.isCardHint ? ' • <span class="text-sky-300 font-bold">💳 Cartão</span>' : '') + (it.note ? (' • ' + escapeHtml(it.note)) : '') + '</p></div></label>';
+                    }).join('');
+                }
+
                 openModal('📥 Importar Planilha — ' + items.length + ' contas',
-                    '<div class="space-y-3"><p class="text-slate-300 text-[11px]">Arquivo: <strong class="text-sky-300">' + escapeHtml(fileName) + '</strong>. Desmarque o que não quiser importar:</p>'
+                    '<div class="space-y-3"><p class="text-slate-300 text-[11px]">Arquivo: <strong class="text-sky-300">' + escapeHtml(fileName) + '</strong></p>'
+                    + '<div class="bg-[#030806] border border-sky-400/40 rounded-xl p-2.5">'
+                    + '<label class="block text-[10px] font-bold text-sky-300 mb-1">📑 Qual aba da planilha importar:</label>'
+                    + '<select id="impSheetSelect" class="w-full bg-[#08140f] border border-sky-400/45 rounded-lg px-2.5 py-1.5 text-white text-xs font-bold cursor-pointer">' + sheetOpts + '</select></div>'
                     + '<div class="grid grid-cols-2 gap-2 bg-[#030806] border border-amber-400/35 rounded-xl p-2.5">'
                     + '<div><label class="block text-[10px] font-bold text-amber-300 mb-1">Mês de Referência:</label><input type="month" id="impTargetMonth" value="' + state.selectedCycleYm + '" class="w-full bg-[#08140f] border border-amber-400/40 rounded-lg px-2 py-1.5 text-white text-xs"></div>'
                     + '<div><label class="block text-[10px] font-bold text-emerald-300 mb-1">Status inicial:</label><select id="impDefaultStatus" class="w-full bg-[#08140f] border border-emerald-500/40 rounded-lg px-2 py-1.5 text-white text-xs"><option value="pending">⏳ A Pagar</option><option value="keep">Manter da planilha</option></select></div></div>'
                     + '<div class="flex items-center justify-between text-[11px]"><button type="button" id="btnImpToggleAll" class="text-emerald-300 font-bold underline cursor-pointer">Marcar / Desmarcar Todas</button><span id="impSelectedSummary" class="text-slate-300 font-bold">' + items.length + ' selecionadas</span></div>'
-                    + '<div class="space-y-1.5 max-h-64 overflow-y-auto custom-scroll pr-1">' + listHtml + '</div>'
-                    + '<button type="button" id="btnConfirmImportItems" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">✅ Importar Selecionadas</button></div>',
+                    + '<div id="impItemsListContainer" class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll pr-1">' + buildListHtml(items) + '</div>'
+                    + '<button type="button" id="btnConfirmImportItems" class="w-full btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">✅ Importar Selecionadas</button></div>',
                     function () {
+                        var currentItems = items;
                         var allChecked = true;
-                        function upd() { var n = document.querySelectorAll('.imp-row-chk:checked').length; document.getElementById('impSelectedSummary').textContent = n + ' selecionada' + (n === 1 ? '' : 's'); }
-                        document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.addEventListener('change', upd); });
-                        document.getElementById('btnImpToggleAll').addEventListener('click', function () { allChecked = !allChecked; document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.checked = allChecked; }); upd(); });
+                        function upd() {
+                            var n = document.querySelectorAll('.imp-row-chk:checked').length;
+                            document.getElementById('impSelectedSummary').textContent = n + ' selecionada' + (n === 1 ? '' : 's');
+                        }
+                        function bindCheckboxes() {
+                            document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.addEventListener('change', upd); });
+                        }
+                        bindCheckboxes();
+                        document.getElementById('impSheetSelect').addEventListener('change', function (e) {
+                            var newSheet = e.target.value;
+                            currentItems = parseExpensesFromWorksheet(workbook.Sheets[newSheet]);
+                            document.getElementById('universalModalTitle').textContent = '📥 Importar Planilha — ' + currentItems.length + ' contas';
+                            document.getElementById('impItemsListContainer').innerHTML = buildListHtml(currentItems);
+                            allChecked = true;
+                            bindCheckboxes();
+                            upd();
+                        });
+                        document.getElementById('btnImpToggleAll').addEventListener('click', function () {
+                            allChecked = !allChecked;
+                            document.querySelectorAll('.imp-row-chk').forEach(function (c) { c.checked = allChecked; });
+                            upd();
+                        });
                         document.getElementById('btnConfirmImportItems').addEventListener('click', function () {
                             var refYm = document.getElementById('impTargetMonth').value || state.selectedCycleYm, stMode = document.getElementById('impDefaultStatus').value;
-                            var chks = document.querySelectorAll('.imp-row-chk:checked'); if (!chks.length) { notify('Selecione ao menos 1 conta.'); return; }
+                            var chks = document.querySelectorAll('.imp-row-chk:checked');
+                            if (!chks.length) { notify('Marque pelo menos 1 conta para importar.'); return; }
                             var cnt = 0;
                             chks.forEach(function (chk) {
-                                var it = items[parseInt(chk.getAttribute('data-idx'), 10)]; if (!it) return;
-                                state.profile.expenses.unshift({ id: 'exp_imp_' + Date.now() + '_' + cnt, payee: it.payee || '', description: it.description, amount: it.amount, category: it.category, date: refYm + '-10', referenceMonth: refYm, status: stMode === 'keep' ? it.status : 'pending', method: 'principal', note: (it.payForm ? it.payForm + (it.note ? ' • ' : '') : '') + (it.note || '') });
+                                var it = currentItems[parseInt(chk.getAttribute('data-idx'), 10)]; if (!it) return;
+                                state.profile.expenses.unshift({
+                                    id: 'exp_imp_' + Date.now() + '_' + cnt,
+                                    payee: it.payee || '',
+                                    description: it.description,
+                                    amount: it.amount,
+                                    category: it.category,
+                                    date: refYm + '-10',
+                                    referenceMonth: refYm,
+                                    status: stMode === 'keep' ? it.status : 'pending',
+                                    method: 'principal',
+                                    note: (it.payForm ? it.payForm + (it.note ? ' • ' : '') : '') + (it.note || '')
+                                });
                                 cnt++;
                             });
-                            state.selectedCycleYm = refYm; saveActiveProfile(); closeModal(); switchToMenu('3'); notify(cnt + ' contas importadas!');
+                            state.selectedCycleYm = refYm;
+                            saveActiveProfile();
+                            closeModal();
+                            switchToMenu('3');
+                            notify(cnt + ' contas importadas para ' + formatMonthName(refYm) + '!');
                         });
                     }
                 );
@@ -1202,7 +1260,7 @@
                 area.innerHTML = header + body; setTimeout(function () { window.print(); }, 100);
             }
 
-            // ==================== AGRUPAMENTO POR CATEGORIA COM ITENS DENTRO ====================
+            // ==================== AGRUPAMENTO POR CATEGORIA ====================
             function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
                 if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
                 var groups = {}, totalCents = 0;
@@ -1350,13 +1408,11 @@
                 document.getElementById('impersonationBanner').classList.toggle('hidden', !state.impersonatedUser);
                 if (state.impersonatedUser) document.getElementById('impersonationBannerText').textContent = '🎭 Personificando: ' + state.impersonatedUser.name;
 
-                // Botões Detalhe vs Categoria
                 document.querySelectorAll('.m1-view-btn').forEach(function (b) { var on = b.getAttribute('data-m1-view') === state.m1ViewMode; b.className = 'm1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m2-view-btn').forEach(function (b) { var on = b.getAttribute('data-m2-view') === state.m2ViewMode; b.className = 'm2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m3-view-btn').forEach(function (b) { var on = b.getAttribute('data-m3-view') === state.m3ViewMode; b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m5-view-btn').forEach(function (b) { var on = b.getAttribute('data-m5-view') === state.m5ViewMode; b.className = 'm5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300'); });
 
-                // Rodapé Admin
                 document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
                 var adminBar = document.getElementById('adminTargetUserBar');
                 adminBar.classList.toggle('hidden', !isAdminMode());
@@ -1428,7 +1484,6 @@
                 document.getElementById('m1SalesPending').textContent = formatBRL(t.salesPendingTotal);
                 document.getElementById('m1SalesLeft').textContent = formatBRL(t.salesLeft);
 
-                // Menu 1: DIVISÃO CLARA ENTRADAS vs SAÍDAS
                 var recsM1 = (state.profile.receipts || []).filter(matchesCycle);
                 var expsM1 = (state.profile.expenses || []).filter(matchesCycle);
                 document.getElementById('m1SplitInTotal').textContent = formatBRL(t.entradas);
@@ -1475,7 +1530,6 @@
                 document.getElementById('m1AlertsList').innerHTML = openExps.length === 0 ? '<p class="text-slate-400">Nenhuma conta em aberto para ' + mName + '. 🎉</p>'
                     : openExps.map(function (a) { return '<div class="flex justify-between bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-2"><span>' + getCategoryIcon(a.category) + ' <strong>' + escapeHtml(a.description) + '</strong>' + (a.payee ? (' (' + escapeHtml(a.payee) + ')') : '') + ' • Venc.: ' + formatDateBR(a.date) + '</span><span class="font-bold text-amber-300">' + formatBRL(a.amount) + '</span></div>'; }).join('');
 
-                // Menu 2: Recebimentos
                 var recs = (state.profile.receipts || []).filter(function (r) { return matchesCycle(r) && matchesSearch([r.description, r.source, r.note]); });
                 document.getElementById('m2RecCount').textContent = String(recs.length);
                 if (state.m2ViewMode === 'category') {
@@ -1499,7 +1553,6 @@
                         }).join('');
                 }
 
-                // Menu 3: Contas & Gastos
                 document.getElementById('m3PeriodModeSelect').value = state.m3PeriodMode;
                 document.getElementById('m3DateRangeWrap').classList.toggle('hidden', state.m3PeriodMode !== 'range');
                 var exps = (state.profile.expenses || []).filter(function (e) {
@@ -1540,7 +1593,6 @@
                         }).join('');
                 }
 
-                // Menu 4: Cartões
                 var cards = state.profile.cards || [], activeCard = cards.find(function (c) { return c.id === state.selectedCardId; }) || cards[0];
                 if (activeCard) state.selectedCardId = activeCard.id;
                 document.getElementById('m4FilterModeSelect').value = state.m4FilterMode;
@@ -1571,7 +1623,6 @@
                             + '<button type="button" data-edit-cp="' + cp.id + '" class="btn-press bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button></div></div>';
                     }).join('');
 
-                // Menu 5: Vendas (Detalhe vs Categoria)
                 document.getElementById('m5SalesReceived').textContent = formatBRL(t.salesRec);
                 document.getElementById('m5SalesSpent').textContent = formatBRL(t.salesOpenPeriod);
                 document.getElementById('m5SalesPending').textContent = formatBRL(t.salesPendingTotal);
@@ -1597,7 +1648,6 @@
                         }).join('');
                 }
 
-                // Menu 6: Metas
                 var goals = state.profile.goals || [];
                 document.getElementById('m6GoalsList').innerHTML = goals.length === 0 ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhuma meta criada.</div>'
                     : goals.map(function (g) {
@@ -1609,7 +1659,6 @@
                             + '<button type="button" data-del-goal="' + g.id + '" class="text-rose-400 font-bold text-[10px] cursor-pointer">Excluir</button></div></div>';
                     }).join('');
 
-                // Menu 7: Histórico
                 var hist = state.profile.history || [];
                 document.getElementById('m7HistoryCount').textContent = String(hist.length);
                 document.getElementById('m7HistoryList').innerHTML = hist.length === 0 ? '<p class="text-slate-400">Nenhum mês arquivado ainda.</p>'
@@ -1761,7 +1810,6 @@
                 );
             }
 
-            // ==================== MODAL + NOVO LANÇAMENTO (COM SUGESTÃO DE CATEGORIA) ====================
             function openNewEntryModal(defaultTab) {
                 if (!canDoAction('canCreate')) { notify('Cadastro bloqueado pelo Administrador.'); return; }
                 var tab = defaultTab || 'expense', todayIso = new Date().toISOString().slice(0, 10);
@@ -1798,9 +1846,7 @@
 
                     + '<div id="ntabBodySale" class="hidden space-y-2.5">'
                     + '<input id="modSaleProd" placeholder="Produto vendido (ex: iPhone, Perfume, Camisa)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
-                    + '<div class="grid grid-cols-2 gap-2">'
-                    + '<select id="modSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white">' + saleCatOpts + '</select>'
-                    + '<input id="modSaleClient" placeholder="Cliente (para histórico)" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                    + '<div class="grid grid-cols-2 gap-2"><select id="modSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white">' + saleCatOpts + '</select><input id="modSaleClient" placeholder="Cliente (para histórico)" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
                     + '<div class="grid grid-cols-2 gap-2 bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><div><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Valor da Entrada (R$)</label><input id="modSaleDown" type="number" step="0.01" value="0" class="w-full bg-[#08140f] border border-emerald-500/35 rounded-lg px-2 py-1.5 text-white"></div><div><label class="block text-[10px] font-bold text-emerald-300 mb-0.5">Data da Entrada</label><input id="modSaleDownDate" type="date" value="' + defaultPayDate + '" class="w-full bg-[#08140f] border border-emerald-500/35 rounded-lg px-2 py-1.5 text-white"></div></div>'
                     + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Parcelas do restante</label><input id="modSaleInstQty" type="number" min="1" max="36" value="1" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[10px] font-bold text-amber-300 mb-0.5">Valor de cada parcela (R$)</label><input id="modSaleInstVal" type="number" step="0.01" placeholder="0,00" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div>'
                     + '<div class="bg-[#030806] border border-amber-400/30 rounded-xl px-3 py-2 flex justify-between text-[11px]"><span class="text-slate-300">Total calculado da venda:</span><strong id="modSaleTotalPreview" class="text-amber-300">R$ 0,00</strong></div>'
@@ -1820,20 +1866,13 @@
                         setTab(tab);
                         document.querySelectorAll('.ntab-btn').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-ntab')); }); });
 
-                        // Sugestão automática de categoria (o usuário pode alterar livremente depois)
                         var expCatTouched = false, recSrcTouched = false, saleCatTouched = false;
                         document.getElementById('modExpCat').addEventListener('change', function () { expCatTouched = true; });
-                        document.getElementById('modExpDesc').addEventListener('input', function (e) {
-                            if (!expCatTouched) document.getElementById('modExpCat').value = guessCategoryFromText(e.target.value);
-                        });
+                        document.getElementById('modExpDesc').addEventListener('input', function (e) { if (!expCatTouched) document.getElementById('modExpCat').value = guessCategoryFromText(e.target.value); });
                         document.getElementById('modRecSrcPreset').addEventListener('change', function () { recSrcTouched = true; });
-                        document.getElementById('modRecDesc').addEventListener('input', function (e) {
-                            if (!recSrcTouched) document.getElementById('modRecSrcPreset').value = guessReceiptSourceFromText(e.target.value);
-                        });
+                        document.getElementById('modRecDesc').addEventListener('input', function (e) { if (!recSrcTouched) document.getElementById('modRecSrcPreset').value = guessReceiptSourceFromText(e.target.value); });
                         document.getElementById('modSaleCat').addEventListener('change', function () { saleCatTouched = true; });
-                        document.getElementById('modSaleProd').addEventListener('input', function (e) {
-                            if (!saleCatTouched) document.getElementById('modSaleCat').value = guessSaleCategoryFromText(e.target.value);
-                        });
+                        document.getElementById('modSaleProd').addEventListener('input', function (e) { if (!saleCatTouched) document.getElementById('modSaleCat').value = guessSaleCategoryFromText(e.target.value); });
 
                         document.getElementById('modExpIsParcel').addEventListener('change', function (e) { document.getElementById('modExpParcelWrap').classList.toggle('hidden', e.target.value !== 'yes'); });
                         document.getElementById('modExpIsCard').addEventListener('change', function (e) { document.getElementById('modExpCardSelWrap').classList.toggle('hidden', e.target.value !== 'yes'); });
@@ -1888,7 +1927,6 @@
                 );
             }
 
-            // Modais de Edição (com troca de categoria/origem)
             function openEditReceiptModal(recId) {
                 var r = (state.profile.receipts || []).find(function (x) { return x.id === recId; }); if (!r) return;
                 var srcOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '"' + (s === r.source ? ' selected' : '') + '>' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
