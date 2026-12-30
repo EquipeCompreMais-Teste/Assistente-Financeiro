@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#030806">
+    <title>Zyon Finance — Assistente Financeiro Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            background-color: #030806;
+            color: #f1f5f9;
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+        }
+        .login-bg {
+            position: relative;
+            background:
+                radial-gradient(circle at 50% 14%, rgba(16, 185, 129, 0.22) 0%, rgba(6, 78, 59, 0.16) 36%, transparent 68%),
+                radial-gradient(circle at 15% 85%, rgba(14, 165, 233, 0.1) 0%, transparent 52%),
+                linear-gradient(180deg, #030806 0%, #051810 50%, #030806 100%);
+            overflow: hidden;
+        }
+        .login-bg::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(16, 185, 129, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+        }
+        .matrix-panel-bg {
+            background-color: #030806;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 52%),
+                radial-gradient(at 100% 0%, rgba(5, 150, 105, 0.07) 0px, transparent 50%),
+                linear-gradient(rgba(16, 185, 129, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.035) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+        }
+        .matrix-card {
+            background: rgba(8, 20, 15, 0.95);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+        }
+        .btn-press { transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease; }
+        .btn-press:active { transform: scale(0.96); }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.75; }
+            70% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1.28); opacity: 0; }
+        }
+        .orb-listening-ring { animation: pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
+        @keyframes speakingWave { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+        .orb-speaking { animation: speakingWave 0.85s ease-in-out infinite; }
+        @keyframes botIdleFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+        @keyframes botHappyBounce { 0%, 100% { transform: translateY(0px) scale(1); } 45% { transform: translateY(-8px) scale(1.05); } }
+        .bot-anim-idle { animation: botIdleFloat 3.2s ease-in-out infinite; }
+        .bot-anim-happy { animation: botHappyBounce 0.75s ease-in-out infinite; }
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #10b981; border-radius: 999px; }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #printReportArea, #printReportArea * { visibility: visible !important; }
+            #printReportArea { display: block !important; position: fixed; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 20px; z-index: 99999; }
+        }
+    </style>
+</head>
+<body class="matrix-panel-bg text-slate-100 select-none overflow-x-hidden">
+
+    <!-- Toast de Notificação -->
+    <div id="zyonToastBanner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[120] w-[92vw] max-w-md bg-[#04160e] border border-emerald-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
+        <span class="text-emerald-400 text-base flex-shrink-0">●</span>
+        <span id="zyonToastMessage" class="min-w-0 flex-1 break-words leading-snug">Operação concluída</span>
+    </div>
+
+    <div id="printReportArea" class="hidden"></div>
+
+    <!-- ==================== TELA 1: LOGIN MATRIX ==================== -->
+    <div id="screenLogin" class="min-h-dvh w-full login-bg text-white flex flex-col justify-between p-4 sm:p-5">
+        <canvas id="matrixRainCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-35"></canvas>
+        <div class="relative z-10 max-w-md w-full mx-auto pt-6 space-y-5">
+            <div class="text-center space-y-1.5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-[#03120b] flex items-center justify-center shadow-lg border border-emerald-500/65">
+                    <span class="text-3xl font-extrabold text-emerald-400">$</span>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-white">ZYON FINANCE</h1>
+                <p class="text-xs font-semibold text-emerald-400 tracking-widest uppercase">Assistente Financeiro Inteligente</p>
+                <p class="text-xs text-slate-300">Controle por voz, cartões de crédito, vendas parceladas e ciclos mensais</p>
+            </div>
+
+            <div class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
+                <p class="text-[11px] font-bold tracking-wider uppercase text-center text-sky-300">Acesso Rápido por Biometria</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="btnBiometricLogin" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] hover:from-[#0a2f47] hover:to-[#061b2c] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center mb-1.5">
+                            <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+                        </div>
+                        <span class="text-xs font-bold text-white leading-tight">Entrar com Biometria</span>
+                        <span class="text-[10px] text-sky-200/80 mt-0.5">Toque para entrar</span>
+                    </button>
+                    <button type="button" id="btnBiometricRegister" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] hover:from-[#0a2f47] hover:to-[#061b2c] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center mb-1.5">
+                            <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </div>
+                        <span class="text-xs font-bold text-white leading-tight">Cadastrar Biometria</span>
+                        <span class="text-[10px] text-sky-200/80 mt-0.5">Vincular dispositivo</span>
+                    </button>
+                </div>
+            </div>
+
+            <form id="loginPasswordForm" class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
+                <p class="text-[11px] font-bold tracking-wider uppercase text-center text-emerald-400">Acesso Privado por Senha</p>
+                <div class="flex gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha pessoal" autocomplete="current-password"
+                            class="w-full bg-[#030806] border border-emerald-500/40 rounded-2xl pl-4 pr-10 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+                        <button type="button" id="btnToggleLoginPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white p-1 cursor-pointer">👁️</button>
+                    </div>
+                    <button type="submit" id="btnPasswordLogin" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 rounded-2xl shadow-lg cursor-pointer flex-shrink-0">Entrar</button>
+                </div>
+                <p id="loginErrorMsg" class="hidden text-xs text-rose-400 font-semibold text-center"></p>
+            </form>
+        </div>
+        <p class="relative z-10 text-[11px] text-slate-400 text-center pt-4">Zyon Finance • Sincronização Bilateral Firebase</p>
+    </div>
+
+            <!-- Biometria -->
+            <div class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
+                <div class="text-center">
+                    <p class="text-[11px] font-bold tracking-wider uppercase text-sky-300">Acesso por Biometria (Simulação)</p>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Em produção, integra com WebAuthn (Face ID / Touch ID / Digital)</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="btnBiometricLogin" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] hover:from-[#0a2f47] hover:to-[#061b2c] rounded-2xl p-3 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
+                        <span class="text-xl mb-1">🧬</span>
+                        <span class="text-xs font-bold text-white leading-tight">Entrar c/ Biometria</span>
+                        <span id="bioLinkedHint" class="text-[10px] text-sky-200/80 mt-0.5">Verificar vínculo</span>
+                    </button>
+                    <button type="button" id="btnBiometricRegister" class="btn-press bg-gradient-to-b from-[#072336] to-[#041421] hover:from-[#0a2f47] hover:to-[#061b2c] rounded-2xl p-3 flex flex-col items-center justify-center text-center shadow-lg border border-sky-400/45 cursor-pointer">
+                        <span class="text-xl mb-1">🛡️</span>
+                        <span class="text-xs font-bold text-white leading-tight">Vincular / Remover</span>
+                        <span class="text-[10px] text-sky-200/80 mt-0.5">Gerenciar dispositivo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login por Senha Exata -->
+            <form id="loginPasswordForm" class="bg-[#08140f]/95 border border-emerald-500/35 rounded-3xl p-4 space-y-3 backdrop-blur-md shadow-xl">
+                <p class="text-[11px] font-bold tracking-wider uppercase text-center text-emerald-400">Acesso Privado por Senha Exata</p>
+                <div class="flex gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <input type="password" id="loginPasswordInput" placeholder="Digite sua senha pessoal" autocomplete="current-password"
+                            class="w-full bg-[#030806] border border-emerald-500/40 rounded-2xl pl-4 pr-10 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+                        <button type="button" id="btnToggleLoginPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white p-1 cursor-pointer">👁️</button>
+                    </div>
+                    <button type="submit" id="btnPasswordLogin" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 rounded-2xl shadow-lg cursor-pointer flex-shrink-0">Entrar</button>
+                </div>
+                <p id="loginErrorMsg" class="hidden text-xs text-rose-400 font-semibold text-center"></p>
+                <div class="pt-1 border-t border-white/10 text-[10px] text-slate-400 text-center space-y-1">
+                    <p class="font-semibold text-slate-300">Acesso rápido para teste neste preview:</p>
+                    <div class="flex flex-wrap justify-center gap-1.5">
+                        <button type="button" data-quick-login="Xy453200*" class="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 font-bold cursor-pointer">👑 Joabe (Admin)</button>
+                        <button type="button" data-quick-login="1234" class="px-2 py-1 rounded-lg bg-pink-500/15 border border-pink-400/40 text-pink-300 font-bold cursor-pointer">👤 Anúbia</button>
+                        <button type="button" data-quick-login="12345" class="px-2 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-300 font-bold cursor-pointer">👤 Gabriel</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <p class="relative z-10 text-[11px] text-slate-400 text-center pt-4">Zyon Finance • Preview Local Interativo (localStorage)</p>
+    </div>
+
+    <!-- ==================== SHELL GLOBAL LOGADO ==================== -->
+    <div id="loggedAppShell" class="hidden min-h-dvh w-full matrix-panel-bg flex flex-col">
+        <!-- Banner de Personificação -->
+        <div id="impersonationBanner" class="hidden w-full bg-amber-500 text-slate-950 px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold shadow-md z-50">
+            <span id="impersonationBannerText">🎭 Personificando: Usuário</span>
+            <button type="button" id="btnExitImpersonation" class="btn-press bg-slate-950 text-amber-300 px-3 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer">🔙 Voltar p/ Joabe (Admin)</button>
+        </div>
+
+        <!-- Cabeçalho Fixo + Barra ÚNICA de Período Global -->
+        <header class="w-full bg-gradient-to-r from-[#030806] via-[#071f15] to-[#030806] border-b border-emerald-500/25 text-white px-3 sm:px-4 py-2.5 shadow-md sticky top-0 z-30 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-[#041810] border border-emerald-500/50 flex items-center justify-center flex-shrink-0">
+                        <span class="text-lg font-extrabold text-emerald-400">$</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-extrabold text-white tracking-tight leading-tight">Zyon Finance</h2>
+                        <span id="headerUserBadge" class="inline-block text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 rounded-full truncate max-w-[160px]">👤 Usuário</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" id="btnOpenAvatarModal" class="btn-press bg-[#072417] hover:bg-[#0b3523] border border-emerald-500/40 text-emerald-300 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">🤖 Avatar</button>
+                    <button type="button" id="btnSwitchMode" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">📊 Painel</button>
+                    <button type="button" id="btnLogout" class="btn-press bg-rose-950/90 hover:bg-rose-900 border border-rose-500/50 text-rose-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">Sair</button>
+                </div>
+            </div>
+
+            <!-- ÚNICA BARRA GLOBAL DE PERÍODO (Sincroniza Voz + Todos os Menus) -->
+            <div class="flex items-center justify-between gap-2 bg-[#030806]/90 border border-emerald-500/30 rounded-xl px-2 py-1.5 max-w-4xl mx-auto">
+                <button type="button" id="btnGlobalPrevMonth" class="btn-press px-2.5 py-1 rounded-lg bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/35 text-emerald-300 text-xs font-extrabold cursor-pointer">◀</button>
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase hidden sm:inline">Período:</span>
+                    <input type="month" id="globalCycleMonthInput" class="bg-transparent text-xs sm:text-sm font-extrabold text-emerald-300 focus:outline-none cursor-pointer">
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="btnGlobalTodayMonth" class="btn-press px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-[10px] font-extrabold cursor-pointer">Hoje</button>
+                    <button type="button" id="btnGlobalNextMonth" class="btn-press px-2.5 py-1 rounded-lg bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/35 text-emerald-300 text-xs font-extrabold cursor-pointer">▶</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== TELA INICIAL: VOZ & RESUMO ==================== -->
+        <main id="screenVoice" class="flex-1 max-w-xl sm:max-w-2xl w-full mx-auto px-3.5 py-4 flex flex-col gap-3 pb-28">
+            <div class="matrix-card rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">💰 Resumo — <span id="voiceCycleLabel">Dezembro/2026</span></span>
+                    <button type="button" data-open-new-modal="expense" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">+ Lançar</button>
+                </div>
+
+                <!-- Resultado Geral -->
+                <div class="bg-[#030806] border border-emerald-500/35 rounded-2xl p-3 space-y-1.5">
+                    <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Resultado Geral do Período</span>
+                    <div class="grid grid-cols-3 gap-2 text-center sm:text-left">
+                        <div class="min-w-0">
+                            <span class="block text-[9px] font-bold uppercase text-slate-400">Entradas</span>
+                            <span id="voiceTotalHasDisplay" class="block text-xs sm:text-sm font-extrabold text-emerald-400 mt-0.5 truncate">R$ 0,00</span>
+                        </div>
+                        <div class="min-w-0 border-x border-white/10 px-1.5">
+                            <span class="block text-[9px] font-bold uppercase text-slate-400">Gastos</span>
+                            <span id="voiceTotalSpentDisplay" class="block text-xs sm:text-sm font-extrabold text-rose-400 mt-0.5 truncate">R$ 0,00</span>
+                        </div>
+                        <div id="voiceBalBox" class="min-w-0 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-1.5 py-1">
+                            <span id="voiceTotalLeftLabel" class="block text-[9px] font-extrabold uppercase text-emerald-300">SOBROU</span>
+                            <span id="voiceTotalBalanceDisplay" class="block text-sm sm:text-base font-black text-emerald-300 mt-0.5 truncate">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Salário / Sodexo / Contas / Sobrou Pessoal -->
+                <div id="homeWidgetDynamicSources" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+
+                <!-- Resumo de Vendas -->
+                <div class="bg-[#04140e] border border-amber-400/35 rounded-2xl p-3 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase text-amber-300">🏷️ Vendas no Período</span>
+                        <button type="button" data-goto-menu="5" class="text-[10px] font-bold text-amber-200/80 hover:text-white underline cursor-pointer">Abrir Vendas &rarr;</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center sm:text-left">
+                        <div><span class="block text-[9px] font-bold uppercase text-slate-400">Recebido</span><span id="voiceSalesReceivedDisplay" class="block text-xs sm:text-sm font-extrabold text-amber-300">R$ 0,00</span></div>
+                        <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-rose-400">Em Aberto</span><span id="voiceSalesSpentDisplay" class="block text-xs sm:text-sm font-extrabold text-rose-400">R$ 0,00</span></div>
+                        <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-slate-400">Falta Receber</span><span id="voiceSalesPendingDisplay" class="block text-xs sm:text-sm font-extrabold text-sky-300">R$ 0,00</span></div>
+                        <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-emerald-300">Sobrou</span><span id="voiceSalesLeftDisplay" class="block text-xs sm:text-sm font-extrabold text-emerald-400">R$ 0,00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Central de Voz -->
+            <div class="matrix-card rounded-3xl p-4 flex flex-col items-center text-center space-y-3">
+                <div class="relative flex items-center justify-center my-1">
+                    <span id="voiceOrbRing" class="hidden absolute w-24 h-24 rounded-full bg-emerald-400/35 orb-listening-ring pointer-events-none"></span>
+                    <button type="button" id="btnVoiceOrb" class="relative z-10 w-20 h-20 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 shadow-xl border-2 border-emerald-200 flex items-center justify-center cursor-pointer btn-press">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+                    </button>
+                </div>
+                <p id="voiceStatusTitle" class="text-[11px] font-extrabold tracking-widest uppercase text-emerald-400">APERTE PARA FALAR</p>
+
+                <div class="w-full bg-[#030806] border border-emerald-500/25 rounded-2xl p-3 text-left text-xs text-slate-200 min-h-[54px]">
+                    <div id="voiceTranscriptContent" class="leading-relaxed">Olá! Pergunte "Qual meu saldo?", "Que horas são?" ou "Abrir vendas".</div>
+                    <div class="flex flex-wrap gap-1.5 pt-2">
+                        <button type="button" data-prompt="Qual meu saldo?" class="btn-press bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Qual meu saldo?</button>
+                        <button type="button" data-prompt="Abrir vendas" class="btn-press bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Abrir vendas</button>
+                        <button type="button" data-prompt="Abrir cartões" class="btn-press bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Abrir cartões</button>
+                        <button type="button" data-prompt="Que horas são?" class="btn-press bg-purple-500/15 border border-purple-400/40 text-purple-200 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer">Que horas são?</button>
+                    </div>
+                </div>
+
+                <div class="w-full flex gap-1.5">
+                    <input type="text" id="voiceTextInput" placeholder="Digite um comando (ex: Qual meu saldo?)" class="flex-1 min-w-0 bg-[#030806] border border-emerald-500/35 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+                    <button type="button" id="btnSendTextPrompt" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 rounded-2xl cursor-pointer flex-shrink-0">Enviar</button>
+                </div>
+
+                <div class="w-full flex items-center justify-center gap-2 pt-0.5">
+                    <button type="button" id="btnReplaySpeech" class="btn-press bg-[#072417] border border-emerald-500/35 text-emerald-300 text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">🔊 Repetir</button>
+                    <button type="button" id="btnStopSpeech" class="btn-press bg-rose-950/80 border border-rose-500/40 text-rose-200 text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">⏹️ Parar</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== PAINEL DE GESTÃO (MENUS 1 A 8) ==================== -->
+        <main id="screenDashboard" class="hidden flex-1 max-w-4xl w-full mx-auto px-3.5 py-4 space-y-3.5 pb-28">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" id="btnBackToVoiceHome" class="btn-press bg-[#072417] hover:bg-[#0c3623] border border-emerald-500/45 text-emerald-300 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">&larr; Voltar à Tela de Voz</button>
+                <span id="dashboardBreadcrumbLabel" class="text-[11px] font-semibold text-slate-400">Painel de Gestão</span>
+            </div>
+
+            <!-- Navegação dos Menus 1 a 8 -->
+            <div id="dashboardMenuTabsRow" class="flex flex-wrap items-center gap-1.5 pb-1">
+                <button type="button" data-menu="1" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
+                <button type="button" data-menu="2" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">2. Recebimentos</button>
+                <button type="button" data-menu="3" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">3. Contas &amp; Gastos</button>
+                <button type="button" data-menu="4" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">4. Cartões Crédito</button>
+                <button type="button" data-menu="5" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">5. Vendas &amp; Lucros</button>
+                <button type="button" data-menu="6" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">6. Metas &amp; Reserva</button>
+                <button type="button" data-menu="7" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card text-slate-300 cursor-pointer">7. Nuvem &amp; Exportar</button>
+                <button type="button" data-menu="8" id="tabMenuAdmin8" class="hidden menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold matrix-card border-amber-400/50 text-amber-300 cursor-pointer">8. Perfis &amp; Permissões</button>
+            </div>
+
+            <!-- Seletor de Perfil Exclusivo Admin -->
+            <div id="adminTargetUserBar" class="hidden matrix-card border-amber-400/45 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold text-amber-300">👑 Admin — Visualizando:</span>
+                    <select id="adminTargetUserSelect" class="bg-[#030806] border border-amber-400/50 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"></select>
+                </div>
+                <span class="text-[10px] text-amber-200/80">Todos os dados abaixo refletem este perfil</span>
+            </div>
+
+            <!-- Busca Rápida -->
+            <div class="matrix-card rounded-2xl px-3 py-2 flex items-center gap-2">
+                <span class="text-emerald-400 text-xs flex-shrink-0">🔍</span>
+                <input type="text" id="globalMenuSearchInput" placeholder="Buscar neste menu por nome, categoria, valor ou cliente..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                <button type="button" id="btnClearMenuSearch" class="hidden text-xs font-bold text-slate-400 hover:text-white px-1.5 py-0.5 rounded-lg bg-white/5 cursor-pointer">✕</button>
+            </div>
+
+            <!-- MENU 1: VISÃO GERAL -->
+            <section id="menuPanel1" class="menu-panel space-y-3">
+                <div class="matrix-card rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-white">1. Visão Geral <span id="m1ProfileTag" class="text-emerald-400"></span></span>
+                        <div class="flex gap-1.5">
+                            <button type="button" data-export-excel="1" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">📊 Excel</button>
+                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">📄 PDF</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 bg-[#030806] border border-emerald-500/35 rounded-2xl p-3 text-center sm:text-left">
+                        <div><span class="block text-[9px] font-bold uppercase text-slate-400">Entradas</span><p id="m1TotalHas" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-0.5">R$ 0,00</p></div>
+                        <div class="border-x border-white/10 px-2"><span class="block text-[9px] font-bold uppercase text-slate-400">Gastos</span><p id="m1TotalSpent" class="text-sm sm:text-base font-extrabold text-rose-400 mt-0.5">R$ 0,00</p></div>
+                        <div id="m1BalBox" class="pl-1 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-2 py-1"><span id="m1TotalLeftLabel" class="block text-[9px] font-extrabold uppercase text-emerald-300">SOBROU</span><p id="m1CashBalance" class="text-base sm:text-lg font-black text-emerald-300 mt-0.5">R$ 0,00</p></div>
+                    </div>
+
+                    <div id="m1DynamicIncomeSourcesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+
+                    <div class="bg-[#04140e] border border-amber-400/35 rounded-2xl p-2.5 space-y-1.5">
+                        <span class="block text-[10px] font-extrabold uppercase text-amber-300">🏷️ Resumo de Vendas</span>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center sm:text-left">
+                            <div><span class="block text-[9px] font-bold uppercase text-slate-400">Recebido</span><p id="m1SalesReceived" class="text-xs sm:text-sm font-extrabold text-amber-300">R$ 0,00</p></div>
+                            <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-rose-400">Em Aberto</span><p id="m1SalesSpent" class="text-xs sm:text-sm font-extrabold text-rose-400">R$ 0,00</p></div>
+                            <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-slate-400">Falta Receber</span><p id="m1SalesPending" class="text-xs sm:text-sm font-extrabold text-sky-300">R$ 0,00</p></div>
+                            <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-emerald-300">Sobrou</span><p id="m1SalesLeft" class="text-xs sm:text-sm font-extrabold text-emerald-400">R$ 0,00</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regra 50-30-20 -->
+                <div class="matrix-card rounded-2xl p-3.5 space-y-2">
+                    <span class="text-xs font-extrabold text-emerald-400 uppercase">💡 Regra 50-30-20 &amp; Dicas de Economia</span>
+                    <div id="m1EconomyTipsContent" class="space-y-2 text-xs"></div>
+                </div>
+
+                <!-- Contas a Pagar -->
+                <div class="matrix-card rounded-2xl p-3.5 space-y-2">
+                    <span class="text-xs font-extrabold text-amber-300 uppercase">🔔 Contas A Pagar no Período (<span id="m1AlertsCount">0</span>)</span>
+                    <div id="m1AlertsList" class="space-y-1.5 text-xs"></div>
+                </div>
+
+                <!-- Extrato -->
+                <div class="matrix-card rounded-2xl p-3.5 space-y-2">
+                    <span class="text-xs font-extrabold text-emerald-400 uppercase">📜 Extrato de Movimentações (<span id="m1AuditCount">0</span>)</span>
+                    <div id="m1AuditList" class="space-y-1.5 text-xs max-h-60 overflow-y-auto custom-scroll"></div>
+                </div>
+            </section>
+
+            <!-- MENU 2: RECEBIMENTOS (LIMPO, APENAS RECEBIMENTOS) -->
+            <section id="menuPanel2" class="menu-panel hidden space-y-3">
+                <div class="matrix-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white">2. Recebimentos do Período (<span id="m2RecCount">0</span>)</h3>
+                        <p class="text-[11px] text-slate-400">Salário, Sodexo, freelas e entradas pessoais (Vendas ficam no Menu 5)</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Recebimento</button>
+                        <button type="button" data-export-excel="2" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
+                    </div>
+                </div>
+                <div id="m2ReceiptsList" class="space-y-2"></div>
+            </section>
+
+            <!-- MENU 3: CONTAS & GASTOS -->
+            <section id="menuPanel3" class="menu-panel hidden space-y-3">
+                <div class="matrix-card rounded-2xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-extrabold text-white">3. Contas &amp; Gastos</h3>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-modal="expense" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Nova Conta</button>
+                            <button type="button" data-export-excel="3" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-2.5"><span class="text-[10px] font-bold uppercase text-emerald-400">Pago no Período</span><p id="m3PaidCycle" class="text-sm font-extrabold text-emerald-300 mt-0.5">R$ 0,00</p></div>
+                        <div class="bg-[#030806] border border-amber-400/35 rounded-2xl p-2.5"><span class="text-[10px] font-bold uppercase text-amber-300">A Pagar no Período</span><p id="m3PendingCycle" class="text-sm font-extrabold text-amber-300 mt-0.5">R$ 0,00</p></div>
+                    </div>
+                </div>
+
+                <div class="matrix-card rounded-2xl p-3.5 space-y-2.5">
+                    <div id="m3DuplicateWarningBanner" class="hidden bg-rose-950/80 border border-rose-500/50 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                        <span id="m3DuplicateWarningText" class="text-rose-200 font-semibold">⚠️ Duplicidades detectadas.</span>
+                        <button type="button" id="btnFilterOnlyDuplicates" class="btn-press bg-rose-500 text-white font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">🔍 Ver</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5 bg-[#030806] p-1 rounded-xl border border-emerald-500/25">
+                        <button type="button" id="btnSwitchViewCategory" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 text-center cursor-pointer">📂 Por Categoria</button>
+                        <button type="button" id="btnSwitchViewList" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 text-center cursor-pointer">📋 Lista Detalhada</button>
+                    </div>
+
+                    <div id="m3CategoryGridView" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+                    <div id="m3DetailedListView" class="hidden space-y-2">
+                        <div id="m3ActiveCatHeaderBar" class="hidden bg-[#041810] border border-emerald-500/35 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <span id="m3ActiveCatHeaderLabel" class="text-xs font-extrabold text-emerald-300">Categoria</span>
+                            <button type="button" id="btnBackToCategoriesGrid" class="text-[11px] font-extrabold text-sky-300 underline cursor-pointer">&larr; Todas as Categorias</button>
+                        </div>
+                        <div id="m3ExpensesList" class="space-y-2"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MENU 4: CARTÕES DE CRÉDITO -->
+            <section id="menuPanel4" class="menu-panel hidden space-y-3">
+                <div class="matrix-card rounded-2xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-extrabold text-white">4. Cartões de Crédito</h3>
+                        <div class="flex gap-1.5">
+                            <button type="button" id="btnOpenCardDetailsModal" class="btn-press bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">🔍 Limite &amp; Editar</button>
+                            <button type="button" id="btnPayCardInvoice" class="btn-press bg-emerald-500 text-slate-950 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">✅ Fechar Fatura</button>
+                        </div>
+                    </div>
+
+                    <div id="m4CardsTabsRow" class="flex gap-1.5 overflow-x-auto custom-scroll pb-1"></div>
+
+                    <div class="grid grid-cols-3 gap-1.5 text-center bg-[#030806] border border-sky-400/30 rounded-2xl p-2.5">
+                        <div><span class="block text-[9px] font-bold text-sky-300 uppercase">🏠 Pessoal</span><strong id="m4CardPersonalTotal" class="text-xs text-white">R$ 0,00</strong></div>
+                        <div class="border-x border-white/10"><span class="block text-[9px] font-bold text-amber-300 uppercase">🏷️ Vendas</span><strong id="m4CardSalesTotal" class="text-xs text-amber-300">R$ 0,00</strong></div>
+                        <div><span class="block text-[9px] font-bold text-emerald-300 uppercase">Total</span><strong id="m4FilteredInvoiceTotal" class="text-xs text-emerald-300">R$ 0,00</strong></div>
+                    </div>
+
+                    <div id="m4CardEntriesList" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- MENU 5: VENDAS & LUCROS (LIMPO, ÚNICO LUGAR DE VENDAS) -->
+            <section id="menuPanel5" class="menu-panel hidden space-y-3">
+                <div class="matrix-card rounded-2xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-white">5. Vendas &amp; Lucros (<span id="m5SalesCountBadge">0</span>)</h3>
+                            <p class="text-[11px] text-slate-400">Gerencie vendas à vista e parceladas no cartão</p>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" data-open-new-modal="sale" class="btn-press bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ Nova Venda</button>
+                            <button type="button" data-export-excel="5" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#030806] border border-amber-400/35 rounded-xl p-2.5 text-center sm:text-left">
+                        <div><span class="block text-[9px] font-bold uppercase text-slate-400">Recebido</span><p id="m5SalesReceived" class="text-xs sm:text-sm font-extrabold text-amber-300">R$ 0,00</p></div>
+                        <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-rose-400">Em Aberto</span><p id="m5SalesSpent" class="text-xs sm:text-sm font-extrabold text-rose-400">R$ 0,00</p></div>
+                        <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-slate-400">Falta Receber</span><p id="m5SalesPending" class="text-xs sm:text-sm font-extrabold text-sky-300">R$ 0,00</p></div>
+                        <div class="sm:border-l border-white/10 sm:pl-1.5"><span class="block text-[9px] font-bold uppercase text-emerald-300">Sobrou</span><p id="m5SalesLeft" class="text-xs sm:text-sm font-extrabold text-emerald-400">R$ 0,00</p></div>
+                    </div>
+                </div>
+                <div id="m5SalesList" class="space-y-2"></div>
+            </section>
+
+            <!-- MENU 6: METAS & RESERVA -->
+            <section id="menuPanel6" class="menu-panel hidden space-y-3">
+                <div class="matrix-card rounded-2xl p-3.5 space-y-3">
+                    <h3 class="text-sm font-extrabold text-white">6. Metas &amp; Reserva de Emergência</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" id="goalTitleInput" placeholder="Nome da Meta (ex: Reserva)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                        <input type="number" step="0.01" id="goalTargetInput" placeholder="Objetivo (R$)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                        <button type="button" id="btnAddGoalForm" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl cursor-pointer">+ Criar Meta</button>
+                    </div>
+                </div>
+                <div id="m6GoalsList" class="space-y-2"></div>
+            </section>
+
+            <!-- MENU 7: NUVEM & EXPORTAR -->
+            <section id="menuPanel7" class="menu-panel hidden space-y-3">
+                <div class="matrix-card rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-extrabold text-white">7. Backup, Exportação &amp; Relatórios</h3>
+                    <p class="text-xs text-emerald-300">● Armazenamento local ativo (localStorage) — sem sobrescrever dados automaticamente.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btnBackupJson" class="btn-press bg-[#041810] border border-emerald-500/40 text-emerald-300 font-bold text-xs py-2.5 rounded-xl cursor-pointer">💾 Baixar Backup JSON</button>
+                        <button type="button" id="btnImportBackupJson" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 font-bold text-xs py-2.5 rounded-xl cursor-pointer">📂 Restaurar JSON</button>
+                        <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden">
+                        <button type="button" data-export-excel="1" class="btn-press bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-xs py-2.5 rounded-xl cursor-pointer">📊 Excel Geral (CSV)</button>
+                        <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-xs py-2.5 rounded-xl cursor-pointer">📄 Imprimir / PDF</button>
+                        <button type="button" id="btnResetDemoData" class="col-span-2 btn-press bg-rose-950/80 border border-rose-500/40 text-rose-200 font-bold text-xs py-2.5 rounded-xl cursor-pointer">🔄 Restaurar Dados de Exemplo do Perfil</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MENU 8: PERFIS & PERMISSÕES (EXCLUSIVO ADMIN JOABE) -->
+            <section id="menuPanel8" class="menu-panel hidden space-y-3">
+                <div class="matrix-card border-amber-400/45 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-extrabold text-amber-300">8. Perfis, Senhas, Biometria &amp; Permissões (Admin)</h3>
+                    <div class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2">
+                        <p class="text-[11px] font-bold text-emerald-400 uppercase">+ Criar Novo Perfil</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="newProfileNameInput" placeholder="Nome do usuário" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                            <input type="text" id="newProfilePassInput" placeholder="Senha exclusiva" class="bg-[#08140f] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                            <button type="button" id="btnCreateManagedProfile" class="btn-press bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 rounded-xl cursor-pointer">+ Cadastrar</button>
+                        </div>
+                    </div>
+                    <div id="adminProfilesListContainer" class="space-y-2.5"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- BOTÃO FLUTUANTE CENTRALIZADO: + NOVO LANÇAMENTO -->
+        <button type="button" id="btnFabNewEntry" data-open-new-modal="expense" class="fixed bottom-5 right-5 z-40 btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-3.5 rounded-full shadow-2xl border-2 border-emerald-200 flex items-center gap-1.5 cursor-pointer">
+            <span class="text-lg leading-none">+</span>
+            <span>Novo Lançamento</span>
+        </button>
+    </div>
+
+    <!-- MASCOTE FLUTUANTE -->
+    <div id="zyonFloatingCompanion" style="left: 12px; bottom: 14px;" class="hidden fixed z-30 flex flex-col items-start gap-1">
+        <div id="companionSpeechBubble" class="hidden max-w-[210px] bg-[#08140f]/95 border border-emerald-500/50 text-slate-100 rounded-2xl px-3 py-2 shadow-2xl text-[11px] leading-snug">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span id="companionNameTag" class="font-extrabold text-pink-300 text-[10px]">🎀 Millynha</span>
+                <button type="button" id="btnCloseCompanionBubble" class="text-slate-400 hover:text-white text-xs cursor-pointer">×</button>
+            </div>
+            <p id="companionBubbleText">Tô por aqui!</p>
+        </div>
+        <div id="mascotSvgContainer" class="w-16 h-20 cursor-pointer bot-anim-idle"></div>
+    </div>
+
+    <!-- MODAL UNIVERSAL -->
+    <div id="universalModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-[#08140f] border border-emerald-500/45 rounded-3xl p-4 space-y-3 shadow-2xl max-h-[88dvh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <h3 id="universalModalTitle" class="text-sm font-extrabold text-white truncate">Modal</h3>
+                <button type="button" id="btnCloseModal" class="btn-press bg-slate-900 hover:bg-rose-950 border border-white/15 text-slate-200 text-xs font-extrabold px-2.5 py-1 rounded-xl cursor-pointer">Fechar ✕</button>
+            </div>
+            <div id="universalModalBody" class="space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var now = new Date();
+            var currentYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            var DEFAULT_CATEGORIES = [
+                { id: 'fixas', name: 'Contas Fixas', icon: '🏠' },
+                { id: 'alimentacao', name: 'Alimentação / Mercado', icon: '🛒' },
+                { id: 'farmacia', name: 'Farmácia', icon: '💊' },
+                { id: 'educacao', name: 'Educação', icon: '🎓' },
+                { id: 'transporte', name: 'Transporte', icon: '⛽' },
+                { id: 'lazer', name: 'Lazer', icon: '🛍️' },
+                { id: 'outros', name: 'Outros', icon: '📦' }
+            ];
+
+            function defaultPerms(isAdmin) {
+                return {
+                    screens: { voice: true, menu1: true, menu2: true, menu3: true, menu4: true, menu5: true, menu6: true, menu7: true },
+                    actions: { canCreate: true, canPay: true, canDelete: true, canExport: true },
+                    isAdmin: !!isAdmin
+                };
+            }
+
+            var DEFAULT_USERS = [
+                { id: 'joabe', name: 'Joabe', password: 'Xy453200*', role: 'admin', permissions: defaultPerms(true) },
+                { id: 'anubia', name: 'Anúbia', password: '1234', role: 'user', permissions: defaultPerms(false) },
+                { id: 'gabriel', name: 'Gabriel', password: '12345', role: 'user', permissions: defaultPerms(false) }
+            ];
+
+            var state = {
+                currentUser: null,
+                impersonatedUser: null,
+                adminTargetName: 'Joabe',
+                activeView: 'voice',
+                activeMenu: '1',
+                selectedCycleYm: '2026-12',
+                searchQuery: '',
+                menu3SubView: 'category',
+                selectedCategoryFilter: 'all',
+                selectedCardId: 'card_nubank',
+                showOnlyDups: false,
+                mascotPersona: 'millynha',
+                profile: null
+            };
+
+            // ==================== HELPERS ====================
+            function normKey(s) {
+                return String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+            }
+            function toCents(v) { return Math.round((Number(v) || 0) * 100); }
+            function fromCents(c) { return Math.round(Number(c) || 0) / 100; }
+            function formatBRL(v) { return fromCents(toCents(v)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+            function parseMoney(raw) {
+                if (typeof raw === 'number') return isNaN(raw) ? 0 : fromCents(toCents(raw));
+                var s = String(raw || '').replace(/[R$\s]/g, '');
+                if (!s) return 0;
+                if (s.indexOf(',') > -1 && s.indexOf('.') > -1) s = s.replace(/\./g, '').replace(',', '.');
+                else if (s.indexOf(',') > -1) s = s.replace(',', '.');
+                var n = parseFloat(s);
+                return isNaN(n) ? 0 : fromCents(toCents(n));
+            }
+            function formatDateBR(iso) {
+                var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(iso || '');
+            }
+            function escapeHtml(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+            function formatMonthName(ym) {
+                var names = { '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril', '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto', '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro' };
+                var p = String(ym || currentYm).split('-');
+                return p.length === 2 ? ((names[p[1]] || p[1]) + '/' + p[0]) : ym;
+            }
+            function shiftMonth(ym, delta) {
+                var p = String(ym || currentYm).split('-');
+                var y = parseInt(p[0], 10) || 2026;
+                var m = (parseInt(p[1], 10) || 12) + delta;
+                while (m < 1) { m += 12; y--; }
+                while (m > 12) { m -= 12; y++; }
+                return y + '-' + String(m).padStart(2, '0');
+            }
+            function addMonthsIso(isoDate, monthsToAdd) {
+                var parts = String(isoDate || '2026-12-10').split('-');
+                var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1 + monthsToAdd, Math.min(28, parseInt(parts[2], 10) || 10));
+                return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+            }
+            function matchesCycle(iso) { return String(iso || '').slice(0, 7) === state.selectedCycleYm; }
+            function matchesSearch(fields) {
+                var q = normKey(state.searchQuery);
+                if (!q) return true;
+                return normKey((fields || []).join(' ')).indexOf(q) > -1;
+            }
+            function notify(msg) {
+                var b = document.getElementById('zyonToastBanner');
+                var l = document.getElementById('zyonToastMessage');
+                l.textContent = String(msg || '');
+                b.classList.remove('hidden');
+                clearTimeout(window.__toastTimer);
+                window.__toastTimer = setTimeout(function () { b.classList.add('hidden'); }, 3200);
+            }
+
+            // ==================== PERSISTÊNCIA ====================
+            function getUsersRegistry() {
+                try {
+                    var raw = localStorage.getItem('zyon_v2_users');
+                    if (raw) {
+                        var arr = JSON.parse(raw);
+                        if (Array.isArray(arr) && arr.length > 0) return arr;
+                    }
+                } catch (e) {}
+                return JSON.parse(JSON.stringify(DEFAULT_USERS));
+            }
+            function saveUsersRegistry(arr) {
+                localStorage.setItem('zyon_v2_users', JSON.stringify(arr));
+            }
+            function buildDemoProfile(userName) {
+                var ym = '2026-12';
+                return {
+                    receipts: [
+                        { id: 'rec_1', source: 'Salário', description: 'Salário Mensal', amount: 3300.00, date: ym + '-05', note: 'Pagamento principal' },
+                        { id: 'rec_2', source: 'Sodexo', description: 'Benefício Sodexo', amount: 777.00, date: ym + '-05', note: 'Vale alimentação' }
+                    ],
+                    expenses: [
+                        { id: 'exp_1', description: 'Internet Casa', amount: 80.00, category: 'Contas Fixas', date: ym + '-10', status: 'paid', method: 'principal', note: '' },
+                        { id: 'exp_2', description: 'Supermercado do Mês', amount: 450.00, category: 'Alimentação / Mercado', date: ym + '-12', status: 'paid', method: 'principal', note: '' },
+                        { id: 'exp_3', description: 'Colégio', amount: 906.84, category: 'Educação', date: ym + '-15', status: 'pending', method: 'principal', note: 'Vencimento dia 15' },
+                        { id: 'exp_4', description: 'Farmácia', amount: 142.00, category: 'Farmácia', date: ym + '-09', status: 'paid', method: 'principal', note: '' }
+                    ],
+                    cards: [
+                        { id: 'card_nubank', name: 'Nubank', limit: 3500, closingDay: 5, bestBuyDay: 28, paidCycles: [] },
+                        { id: 'card_renner', name: 'Renner', limit: 2500, closingDay: 10, bestBuyDay: 3, paidCycles: [] },
+                        { id: 'card_inter', name: 'Inter', limit: 2000, closingDay: 8, bestBuyDay: 1, paidCycles: [] }
+                    ],
+                    cardPurchases: [
+                        { id: 'cp_1', cardId: 'card_nubank', cardName: 'Nubank', description: 'Compra Online', category: 'Lazer', amount: 120.00, date: ym + '-10', paid: false, originType: 'expense' },
+                        { id: 'cp_s1', saleId: 'sale_demo_1', cardId: 'card_renner', cardName: 'Renner', description: 'iPhone 15 (Cliente Demo) - 1/3', category: 'Vendas', amount: 400.00, date: ym + '-10', paid: false, originType: 'sale_card', installmentIndex: 1, installments: 3 },
+                        { id: 'cp_s2', saleId: 'sale_demo_1', cardId: 'card_renner', cardName: 'Renner', description: 'iPhone 15 (Cliente Demo) - 2/3', category: 'Vendas', amount: 400.00, date: '2027-01-10', paid: false, originType: 'sale_card', installmentIndex: 2, installments: 3 },
+                        { id: 'cp_s3', saleId: 'sale_demo_1', cardId: 'card_renner', cardName: 'Renner', description: 'iPhone 15 (Cliente Demo) - 3/3', category: 'Vendas', amount: 400.00, date: '2027-02-10', paid: false, originType: 'sale_card', installmentIndex: 3, installments: 3 }
+                    ],
+                    sales: [
+                        { id: 'sale_demo_1', product: 'iPhone 15', client: 'Cliente Demo', category: 'Celulares', cost: 1400.00, price: 2200.00, isCard: true, cardId: 'card_renner', cardName: 'Renner', downPayment: 1000.00, downPaymentDate: ym + '-08', downPaymentStatus: 'received', installmentValue: 400.00, installmentsCount: 3, firstInstallmentDate: ym + '-10', date: ym + '-08', note: 'Entrada recebida + 3x no Renner' }
+                    ],
+                    goals: [
+                        { id: 'g_1', title: 'Reserva de Emergência', target: 5000.00, saved: 500.00 }
+                    ],
+                    categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+                    owner: userName
+                };
+            }
+            function loadProfile(userName) {
+                var key = 'zyon_v2_prof_' + normKey(userName);
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw) return JSON.parse(raw);
+                } catch (e) {}
+                var demo = buildDemoProfile(userName);
+                localStorage.setItem(key, JSON.stringify(demo));
+                return demo;
+            }
+            function getActiveProfileName() {
+                if (state.impersonatedUser) return state.impersonatedUser.name;
+                if (isAdminMode() && state.activeView === 'dashboard') return state.adminTargetName || state.currentUser.name;
+                return state.currentUser ? state.currentUser.name : 'Joabe';
+            }
+            function saveActiveProfile() {
+                var key = 'zyon_v2_prof_' + normKey(getActiveProfileName());
+                localStorage.setItem(key, JSON.stringify(state.profile));
+            }
+            function getEffectiveUser() { return state.impersonatedUser || state.currentUser; }
+            function isRealAdmin() { return state.currentUser && (normKey(state.currentUser.name) === 'joabe' || state.currentUser.role === 'admin'); }
+            function isAdminMode() { return isRealAdmin() && !state.impersonatedUser; }
+            function canAccessScreen(k) {
+                if (isAdminMode()) return true;
+                if (k === 'menu8') return false;
+                var u = getEffectiveUser();
+                return !(u && u.permissions && u.permissions.screens && u.permissions.screens[k] === false);
+            }
+            function canDoAction(k) {
+                if (isAdminMode()) return true;
+                var u = getEffectiveUser();
+                return !(u && u.permissions && u.permissions.actions && u.permissions.actions[k] === false);
+            }
+
+            // ==================== CÁLCULOS DO PERÍODO ====================
+            function computeTotals(p) {
+                var salCents = 0, sodCents = 0, otherRecCents = 0;
+                (p.receipts || []).forEach(function (r) {
+                    if (!matchesCycle(r.date)) return;
+                    var amt = toCents(r.amount);
+                    var sk = normKey(r.source);
+                    if (sk.indexOf('salari') > -1) salCents += amt;
+                    else if (sk.indexOf('sodex') > -1) sodCents += amt;
+                    else otherRecCents += amt;
+                });
+
+                var expPaidCents = 0, expPendCents = 0, salesPaidCents = 0;
+                (p.expenses || []).forEach(function (e) {
+                    if (!matchesCycle(e.date)) return;
+                    var amt = toCents(e.amount);
+                    if (e.status === 'paid') {
+                        expPaidCents += amt;
+                        if (e.method === 'sales') salesPaidCents += amt;
+                    } else {
+                        expPendCents += amt;
+                    }
+                });
+
+                var cardPersonalCents = 0, salesRecCents = 0, salesOpenPeriodCents = 0, salesPendingTotalCents = 0;
+                (p.sales || []).forEach(function (s) {
+                    var dp = toCents(s.downPayment || 0);
+                    if (!s.isCard) {
+                        if (matchesCycle(s.date)) {
+                            if (s.downPaymentStatus === 'pending') salesPendingTotalCents += toCents(s.price);
+                            else salesRecCents += toCents(s.price);
+                        }
+                    } else {
+                        if (s.downPaymentStatus !== 'pending' && matchesCycle(s.downPaymentDate)) salesRecCents += dp;
+                        if (s.downPaymentStatus === 'pending') salesPendingTotalCents += dp;
+                    }
+                });
+
+                (p.cardPurchases || []).forEach(function (cp) {
+                    var amt = toCents(cp.amount);
+                    if (cp.originType === 'sale_card') {
+                        if (cp.paid && matchesCycle(cp.paidDate || cp.date)) salesRecCents += amt;
+                        if (!cp.paid) {
+                            salesPendingTotalCents += amt;
+                            if (matchesCycle(cp.date)) salesOpenPeriodCents += amt;
+                        }
+                    } else {
+                        if (matchesCycle(cp.date)) {
+                            cardPersonalCents += amt;
+                            if (cp.paid) {
+                                expPaidCents += amt;
+                                if (cp.paySource === 'sales') salesPaidCents += amt;
+                            } else {
+                                expPendCents += amt;
+                            }
+                        }
+                    }
+                });
+
+                var entradasCents = salCents + sodCents + otherRecCents + salesRecCents;
+                var gastosCents = expPaidCents + expPendCents;
+                var sobrouCents = entradasCents - gastosCents;
+                var personalBillsCents = (expPaidCents + expPendCents) - salesPaidCents;
+                var sobrouSalCents = (salCents + otherRecCents) - personalBillsCents;
+
+                return {
+                    entradas: fromCents(entradasCents),
+                    gastos: fromCents(gastosCents),
+                    sobrou: fromCents(sobrouCents),
+                    salario: fromCents(salCents),
+                    sodexo: fromCents(sodCents),
+                    outrosRec: fromCents(otherRecCents),
+                    personalBills: fromCents(personalBillsCents),
+                    sobrouSalario: fromCents(sobrouSalCents),
+                    expPaid: fromCents(expPaidCents),
+                    expPending: fromCents(expPendCents),
+                    salesRec: fromCents(salesRecCents),
+                    salesOpenPeriod: fromCents(salesOpenPeriodCents),
+                    salesPendingTotal: fromCents(salesPendingTotalCents),
+                    salesLeft: fromCents(salesRecCents - salesPaidCents)
+                };
+            }
+
+            // ==================== MASCOTE & VOZ ====================
+            function renderMascot() {
+                var box = document.getElementById('zyonFloatingCompanion');
+                var wrap = document.getElementById('mascotSvgContainer');
+                if (!state.currentUser || state.mascotPersona === 'off') {
+                    box.classList.add('hidden');
+                    return;
+                }
+                box.classList.remove('hidden');
+                var isBiel = state.mascotPersona === 'biel';
+                var acc = isBiel ? '#38bdf8' : '#f472b6';
+                var eye = isBiel ? '#7dd3fc' : '#fbcfe8';
+                wrap.innerHTML = '<svg viewBox="0 0 112 124" width="100%" height="100%"><rect x="24" y="24" width="64" height="54" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><rect x="30" y="34" width="52" height="36" rx="15" fill="#0f172a"/><path d="M37 51 Q43 44 49 51" stroke="' + eye + '" stroke-width="3" fill="none"/><path d="M63 51 Q69 44 75 51" stroke="' + eye + '" stroke-width="3" fill="none"/><path d="M48 58 Q56 66 64 58" stroke="' + eye + '" stroke-width="2.8" fill="none"/><rect x="33" y="81" width="46" height="31" rx="15" fill="#f8fafc" stroke="' + acc + '" stroke-width="2"/></svg>';
+            }
+
+            var lastSpoken = '';
+            function speak(text) {
+                lastSpoken = String(text || '');
+                document.getElementById('voiceTranscriptContent').innerHTML = '<strong>' + (state.mascotPersona === 'biel' ? '🤖 Biel:' : '🎀 Millynha:') + '</strong> ' + escapeHtml(lastSpoken);
+                document.getElementById('companionNameTag').textContent = state.mascotPersona === 'biel' ? '🤖 Biel' : '🎀 Millynha';
+                document.getElementById('companionBubbleText').textContent = lastSpoken;
+                document.getElementById('companionSpeechBubble').classList.remove('hidden');
+                try {
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        var u = new SpeechSynthesisUtterance(lastSpoken);
+                        u.lang = 'pt-BR';
+                        window.speechSynthesis.speak(u);
+                    }
+                } catch (e) {}
+            }
+
+            function handleVoicePrompt(raw) {
+                var nk = normKey(raw);
+                if (!nk) return;
+                var t = computeTotals(state.profile);
+                if (nk.indexOf('saldo') > -1 || nk.indexOf('sobrou') > -1) {
+                    speak('Em ' + formatMonthName(state.selectedCycleYm) + ', entraram ' + formatBRL(t.entradas) + ', gastou ' + formatBRL(t.gastos) + ' e sobrou ' + formatBRL(t.sobrou) + '.');
+                } else if (nk.indexOf('hora') > -1) {
+                    var d = new Date();
+                    speak('Agora são ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0') + '.');
+                } else if (nk.indexOf('venda') > -1) {
+                    switchToMenu('5');
+                    speak('Abrindo o menu de Vendas.');
+                } else if (nk.indexOf('cartao') > -1 || nk.indexOf('cartoes') > -1) {
+                    switchToMenu('4');
+                    speak('Abrindo o menu de Cartões de Crédito.');
+                } else if (nk.indexOf('conta') > -1) {
+                    switchToMenu('3');
+                    speak('Abrindo Contas e Gastos.');
+                } else {
+                    speak('Entendi "' + raw + '". Posso dizer seu saldo, as horas ou abrir Vendas, Cartões e Contas.');
+                }
+            }
+
+            // ==================== RENDERIZAÇÃO ====================
+            function renderAll() {
+                if (!state.currentUser) return;
+                var eff = getEffectiveUser();
+                var t = computeTotals(state.profile);
+                var mName = formatMonthName(state.selectedCycleYm);
+
+                document.getElementById('globalCycleMonthInput').value = state.selectedCycleYm;
+                document.getElementById('voiceCycleLabel').textContent = mName;
+                document.getElementById('headerUserBadge').textContent = (isAdminMode() ? '👑 ' : '👤 ') + eff.name;
+                document.getElementById('impersonationBanner').classList.toggle('hidden', !state.impersonatedUser);
+                if (state.impersonatedUser) document.getElementById('impersonationBannerText').textContent = '🎭 Personificando: ' + state.impersonatedUser.name;
+
+                document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
+                var adminBar = document.getElementById('adminTargetUserBar');
+                adminBar.classList.toggle('hidden', !isAdminMode() || state.activeMenu === '8');
+                if (isAdminMode()) {
+                    var reg = getUsersRegistry();
+                    document.getElementById('adminTargetUserSelect').innerHTML = reg.map(function (u) {
+                        return '<option value="' + escapeHtml(u.name) + '"' + (u.name === state.adminTargetName ? ' selected' : '') + '>' + escapeHtml(u.name) + (u.role === 'admin' ? ' (Admin)' : '') + '</option>';
+                    }).join('');
+                }
+
+                for (var mi = 1; mi <= 7; mi++) {
+                    var tabBtn = document.querySelector('.menu-tab-btn[data-menu="' + mi + '"]');
+                    if (tabBtn) tabBtn.classList.toggle('hidden', !canAccessScreen('menu' + mi));
+                }
+
+                // Resumos Gerais
+                document.getElementById('voiceTotalHasDisplay').textContent = formatBRL(t.entradas);
+                document.getElementById('voiceTotalSpentDisplay').textContent = formatBRL(t.gastos);
+                document.getElementById('voiceTotalBalanceDisplay').textContent = formatBRL(t.sobrou);
+                document.getElementById('voiceTotalLeftLabel').textContent = t.sobrou < 0 ? '🚨 NEGATIVO' : '✅ SOBROU';
+                document.getElementById('voiceBalBox').className = t.sobrou < 0
+                    ? 'min-w-0 bg-rose-500/15 border border-rose-400/45 rounded-xl px-1.5 py-1'
+                    : 'min-w-0 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-1.5 py-1';
+
+                var sourcesHtml =
+                    '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💼 Salário</span><p class="text-xs font-extrabold text-white mt-0.5">' + formatBRL(t.salario) + '</p></div>'
+                    + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">🍽️ Sodexo</span><p class="text-xs font-extrabold text-white mt-0.5">' + formatBRL(t.sodexo) + '</p></div>'
+                    + '<div class="bg-[#030806] border border-rose-400/35 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-rose-400">🧾 Contas</span><p class="text-xs font-extrabold text-rose-400 mt-0.5">' + formatBRL(t.personalBills) + '</p></div>'
+                    + '<div class="bg-[#030806] border ' + (t.sobrouSalario < 0 ? 'border-rose-500/50' : 'border-emerald-400/45') + ' rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💰 Sobrou Pessoal</span><p class="text-xs font-extrabold ' + (t.sobrouSalario < 0 ? 'text-rose-400' : 'text-emerald-400') + ' mt-0.5">' + formatBRL(t.sobrouSalario) + '</p></div>';
+                document.getElementById('homeWidgetDynamicSources').innerHTML = sourcesHtml;
+                document.getElementById('m1DynamicIncomeSourcesGrid').innerHTML = sourcesHtml;
+
+                document.getElementById('voiceSalesReceivedDisplay').textContent = formatBRL(t.salesRec);
+                document.getElementById('voiceSalesSpentDisplay').textContent = formatBRL(t.salesOpenPeriod);
+                document.getElementById('voiceSalesPendingDisplay').textContent = formatBRL(t.salesPendingTotal);
+                document.getElementById('voiceSalesLeftDisplay').textContent = formatBRL(t.salesLeft);
+
+                // Menu 1
+                document.getElementById('m1ProfileTag').textContent = '• ' + getActiveProfileName() + ' (' + mName + ')';
+                document.getElementById('m1TotalHas').textContent = formatBRL(t.entradas);
+                document.getElementById('m1TotalSpent').textContent = formatBRL(t.gastos);
+                document.getElementById('m1CashBalance').textContent = formatBRL(t.sobrou);
+                document.getElementById('m1TotalLeftLabel').textContent = t.sobrou < 0 ? '🚨 NEGATIVO' : '✅ SOBROU';
+                document.getElementById('m1BalBox').className = t.sobrou < 0
+                    ? 'pl-1 bg-rose-500/15 border border-rose-400/45 rounded-xl px-2 py-1'
+                    : 'pl-1 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-2 py-1';
+                document.getElementById('m1SalesReceived').textContent = formatBRL(t.salesRec);
+                document.getElementById('m1SalesSpent').textContent = formatBRL(t.salesOpenPeriod);
+                document.getElementById('m1SalesPending').textContent = formatBRL(t.salesPendingTotal);
+                document.getElementById('m1SalesLeft').textContent = formatBRL(t.salesLeft);
+
+                var n50 = t.entradas * 0.5, n30 = t.entradas * 0.3, n20 = t.entradas * 0.2;
+                document.getElementById('m1EconomyTipsContent').innerHTML =
+                    '<div class="grid grid-cols-3 gap-1.5 text-center">'
+                    + '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><span class="block text-[9px] text-emerald-300 font-bold">50% Essenciais</span><strong>' + formatBRL(n50) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] text-sky-300 font-bold">30% Estilo</span><strong>' + formatBRL(n30) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-amber-400/30 rounded-xl p-2"><span class="block text-[9px] text-amber-300 font-bold">20% Metas</span><strong>' + formatBRL(n20) + '</strong></div>'
+                    + '</div>';
+
+                var openExps = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e.date); });
+                document.getElementById('m1AlertsCount').textContent = String(openExps.length);
+                document.getElementById('m1AlertsList').innerHTML = openExps.length === 0
+                    ? '<p class="text-slate-400">Tudo pago neste período! 🎉</p>'
+                    : openExps.map(function (a) {
+                        return '<div class="flex justify-between bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-2"><span><strong>' + escapeHtml(a.description) + '</strong> • ' + formatDateBR(a.date) + '</span><span class="font-bold text-amber-300">' + formatBRL(a.amount) + '</span></div>';
+                    }).join('');
+
+                var audit = [];
+                (state.profile.receipts || []).filter(function (r) { return matchesCycle(r.date); }).forEach(function (r) { audit.push({ d: r.date, t: '+ ' + r.description + ' (' + r.source + ')', v: r.amount, c: 'text-emerald-400' }); });
+                (state.profile.expenses || []).filter(function (e) { return matchesCycle(e.date); }).forEach(function (e) { audit.push({ d: e.date, t: '- ' + e.description + ' [' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + ']', v: e.amount, c: 'text-rose-400' }); });
+                audit.sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); });
+                document.getElementById('m1AuditCount').textContent = String(audit.length);
+                document.getElementById('m1AuditList').innerHTML = audit.length === 0
+                    ? '<p class="text-slate-400">Sem movimentações em ' + mName + '.</p>'
+                    : audit.map(function (x) {
+                        return '<div class="flex justify-between bg-[#030806] border border-white/10 rounded-xl px-3 py-2"><span class="truncate pr-2">' + escapeHtml(x.t) + '</span><span class="font-bold ' + x.c + '">' + formatBRL(x.v) + '</span></div>';
+                    }).join('');
+
+                // Menu 2: Recebimentos
+                var recs = (state.profile.receipts || []).filter(function (r) { return matchesCycle(r.date) && matchesSearch([r.description, r.source, r.note]); });
+                document.getElementById('m2RecCount').textContent = String(recs.length);
+                document.getElementById('m2ReceiptsList').innerHTML = recs.length === 0
+                    ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhum recebimento em ' + mName + '.</div>'
+                    : recs.map(function (r) {
+                        return '<div class="matrix-card rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">'
+                            + '<div><p class="font-bold text-white">💵 ' + escapeHtml(r.description) + '</p><p class="text-[11px] text-emerald-400">' + escapeHtml(r.source) + ' • ' + formatDateBR(r.date) + '</p></div>'
+                            + '<div class="flex items-center gap-2"><span class="font-extrabold text-emerald-400">' + formatBRL(r.amount) + '</span><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold cursor-pointer">🗑️</button></div>'
+                            + '</div>';
+                    }).join('');
+
+                // Menu 3: Contas & Gastos
+                document.getElementById('m3PaidCycle').textContent = formatBRL(t.expPaid);
+                document.getElementById('m3PendingCycle').textContent = formatBRL(t.expPending);
+                var exps = (state.profile.expenses || []).filter(function (e) { return matchesCycle(e.date) && matchesSearch([e.description, e.category, e.note]); });
+                var sigCounts = {};
+                exps.forEach(function (e) { var s = normKey(e.description) + '|' + toCents(e.amount) + '|' + e.date; sigCounts[s] = (sigCounts[s] || 0) + 1; });
+                var dupIds = new Set(exps.filter(function (e) { return sigCounts[normKey(e.description) + '|' + toCents(e.amount) + '|' + e.date] > 1; }).map(function (e) { return e.id; }));
+                document.getElementById('m3DuplicateWarningBanner').classList.toggle('hidden', dupIds.size === 0);
+                document.getElementById('m3DuplicateWarningText').textContent = '⚠️ ' + dupIds.size + ' lançamentos duplicados detectados!';
+
+                var isCatView = state.menu3SubView === 'category' && !state.searchQuery && !state.showOnlyDups;
+                document.getElementById('m3CategoryGridView').classList.toggle('hidden', !isCatView);
+                document.getElementById('m3DetailedListView').classList.toggle('hidden', isCatView);
+                document.getElementById('btnSwitchViewCategory').className = isCatView ? 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 cursor-pointer' : 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 cursor-pointer';
+                document.getElementById('btnSwitchViewList').className = !isCatView ? 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 cursor-pointer' : 'py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-slate-300 cursor-pointer';
+
+                var catTotals = {};
+                exps.forEach(function (e) {
+                    var ck = e.category || 'Outros';
+                    if (!catTotals[ck]) catTotals[ck] = { sum: 0, cnt: 0 };
+                    catTotals[ck].sum += toCents(e.amount);
+                    catTotals[ck].cnt++;
+                });
+                document.getElementById('m3CategoryGridView').innerHTML = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) {
+                    var inf = catTotals[c.name] || { sum: 0, cnt: 0 };
+                    return '<button type="button" data-open-cat="' + escapeHtml(c.name) + '" class="btn-press text-left p-2.5 rounded-2xl border border-emerald-500/30 bg-[#030806] hover:bg-[#072417] cursor-pointer">'
+                        + '<div class="flex justify-between"><span>' + c.icon + '</span><span class="text-[10px] text-slate-400">' + inf.cnt + ' itens</span></div>'
+                        + '<p class="text-[11px] font-extrabold text-white truncate mt-1">' + escapeHtml(c.name) + '</p>'
+                        + '<p class="text-xs font-extrabold text-emerald-400">' + formatBRL(fromCents(inf.sum)) + '</p></button>';
+                }).join('');
+
+                var visibleExps = exps.filter(function (e) {
+                    if (state.showOnlyDups && !dupIds.has(e.id)) return false;
+                    if (state.selectedCategoryFilter !== 'all' && e.category !== state.selectedCategoryFilter) return false;
+                    return true;
+                });
+                document.getElementById('m3ActiveCatHeaderBar').classList.toggle('hidden', state.selectedCategoryFilter === 'all');
+                document.getElementById('m3ActiveCatHeaderLabel').textContent = state.selectedCategoryFilter;
+                document.getElementById('m3ExpensesList').innerHTML = visibleExps.length === 0
+                    ? '<p class="text-xs text-slate-400 text-center py-3">Nenhuma conta encontrada.</p>'
+                    : visibleExps.map(function (e) {
+                        var paid = e.status === 'paid';
+                        return '<div class="bg-[#030806] border ' + (dupIds.has(e.id) ? 'border-rose-500/60' : 'border-emerald-500/25') + ' rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">'
+                            + '<div><p class="font-bold text-white">' + escapeHtml(e.description) + ' <span class="text-rose-400">' + formatBRL(e.amount) + '</span></p>'
+                            + '<p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + (e.method === 'sales' ? ' • 🏷️ Vendas' : '') + (paid ? ' • ✅ Pago' : ' • ⏳ A Pagar') + '</p></div>'
+                            + '<div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300 border border-emerald-500/35' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button>'
+                            + '<button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button></div></div>';
+                    }).join('');
+
+                // Menu 4: Cartões
+                var cards = state.profile.cards || [];
+                var activeCard = cards.find(function (c) { return c.id === state.selectedCardId; }) || cards[0];
+                if (activeCard) state.selectedCardId = activeCard.id;
+                document.getElementById('m4CardsTabsRow').innerHTML = cards.map(function (c) {
+                    var sel = activeCard && c.id === activeCard.id;
+                    return '<button type="button" data-sel-card="' + c.id + '" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer flex-shrink-0 ' + (sel ? 'bg-sky-400 text-slate-950' : 'bg-[#030806] border border-sky-400/35 text-sky-200') + '">💳 ' + escapeHtml(c.name) + '</button>';
+                }).join('');
+
+                var cps = (state.profile.cardPurchases || []).filter(function (cp) { return activeCard && cp.cardId === activeCard.id && matchesCycle(cp.date); });
+                var pCents = 0, sCents = 0;
+                cps.forEach(function (cp) { if (cp.originType === 'sale_card') sCents += toCents(cp.amount); else pCents += toCents(cp.amount); });
+                document.getElementById('m4CardPersonalTotal').textContent = formatBRL(fromCents(pCents));
+                document.getElementById('m4CardSalesTotal').textContent = formatBRL(fromCents(sCents));
+                document.getElementById('m4FilteredInvoiceTotal').textContent = formatBRL(fromCents(pCents + sCents));
+                document.getElementById('m4CardEntriesList').innerHTML = cps.length === 0
+                    ? '<p class="text-xs text-slate-400 text-center py-3">Sem lançamentos neste cartão em ' + mName + '.</p>'
+                    : cps.map(function (cp) {
+                        var isSale = cp.originType === 'sale_card';
+                        return '<div class="bg-[#030806] border ' + (isSale ? 'border-amber-400/35' : 'border-sky-400/30') + ' rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">'
+                            + '<div><p class="font-bold text-white">' + escapeHtml(cp.description) + '</p><p class="text-[10px] text-slate-400">' + (isSale ? '🏷️ Venda' : '🏠 Pessoal') + ' • ' + formatDateBR(cp.date) + (cp.paid ? ' • ✅ OK' : ' • ⏳ Aberto') + '</p></div>'
+                            + '<div class="flex items-center gap-1.5"><span class="font-extrabold ' + (isSale ? 'text-amber-300' : 'text-sky-300') + '">' + formatBRL(cp.amount) + '</span>'
+                            + '<button type="button" data-toggle-cp="' + cp.id + '" class="' + (cp.paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">' + (cp.paid ? 'Estornar' : 'OK') + '</button></div></div>';
+                    }).join('');
+
+                // Menu 5: Vendas
+                document.getElementById('m5SalesReceived').textContent = formatBRL(t.salesRec);
+                document.getElementById('m5SalesSpent').textContent = formatBRL(t.salesOpenPeriod);
+                document.getElementById('m5SalesPending').textContent = formatBRL(t.salesPendingTotal);
+                document.getElementById('m5SalesLeft').textContent = formatBRL(t.salesLeft);
+                var sales = (state.profile.sales || []).filter(function (s) { return matchesSearch([s.product, s.client, s.category]); });
+                document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
+                document.getElementById('m5SalesList').innerHTML = sales.length === 0
+                    ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhuma venda registrada.</div>'
+                    : sales.map(function (s) {
+                        var lucro = fromCents(toCents(s.price) - toCents(s.cost || 0));
+                        return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">'
+                            + '<div><p class="font-bold text-white">' + escapeHtml(s.product) + (s.client ? (' (' + escapeHtml(s.client) + ')') : '') + ' — <span class="text-amber-300">' + formatBRL(s.price) + '</span></p>'
+                            + '<p class="text-[11px] text-slate-400">Lucro: <strong class="text-emerald-400">' + formatBRL(lucro) + '</strong> • ' + (s.isCard ? ('💳 ' + escapeHtml(s.cardName) + ' (' + s.installmentsCount + 'x de ' + formatBRL(s.installmentValue) + ')') : '💵 Dinheiro / Pix') + '</p></div>'
+                            + '<div class="flex gap-1.5"><button type="button" data-sale-detail="' + s.id + '" class="bg-amber-400/20 border border-amber-400/45 text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">Detalhes</button>'
+                            + '<button type="button" data-del-sale="' + s.id + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button></div></div>';
+                    }).join('');
+
+                // Menu 6: Metas
+                var goals = state.profile.goals || [];
+                document.getElementById('m6GoalsList').innerHTML = goals.length === 0
+                    ? '<div class="matrix-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhuma meta criada.</div>'
+                    : goals.map(function (g) {
+                        var pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+                        return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs">'
+                            + '<div class="flex justify-between"><span class="font-bold text-white">🎯 ' + escapeHtml(g.title) + '</span><span class="text-emerald-400 font-bold">' + formatBRL(g.saved) + ' / ' + formatBRL(g.target) + ' (' + pct + '%)</span></div>'
+                            + '<div class="w-full h-2 bg-[#030806] rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:' + pct + '%"></div></div>'
+                            + '<div class="flex justify-end gap-2"><button type="button" data-fund-goal="' + g.id + '" class="bg-emerald-500 text-slate-950 font-bold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">+ Aportar R$ 100</button>'
+                            + '<button type="button" data-del-goal="' + g.id + '" class="text-rose-400 font-bold text-[10px] cursor-pointer">Excluir</button></div></div>';
+                    }).join('');
+
+                // Menu 8: Admin
+                renderAdminPanel();
+                renderMascot();
+            }
+
+            function renderAdminPanel() {
+                if (!isAdminMode()) return;
+                var bioUser = localStorage.getItem('zyon_v2_bio_user') || '';
+                var users = getUsersRegistry();
+                document.getElementById('adminProfilesListContainer').innerHTML = users.map(function (u) {
+                    var isAdminU = normKey(u.name) === 'joabe';
+                    var hasBio = normKey(bioUser) === normKey(u.name);
+                    var bioBadge = hasBio
+                        ? '<span class="text-[10px] bg-sky-500/20 border border-sky-400/40 text-sky-300 px-2 py-0.5 rounded-full">🧬 Biometria ativa</span>'
+                        : '<span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full">Sem biometria</span>';
+
+                    return '<div class="bg-[#030806] border ' + (isAdminU ? 'border-amber-400/45' : 'border-emerald-500/35') + ' rounded-2xl p-3 space-y-2 text-xs">'
+                        + '<div class="flex flex-wrap items-center justify-between gap-2">'
+                        + '<div><p class="font-extrabold text-white">' + (isAdminU ? '👑 ' : '👤 ') + escapeHtml(u.name) + ' ' + bioBadge + '</p>'
+                        + '<p class="text-[11px] text-slate-400">Senha atual: <strong class="text-amber-300">' + escapeHtml(u.password) + '</strong></p></div>'
+                        + '<div class="flex flex-wrap gap-1.5">'
+                        + '<button type="button" data-adm-pass="' + escapeHtml(u.name) + '" class="bg-[#072417] border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">🔑 Editar Senha</button>'
+                        + (hasBio ? '<button type="button" data-adm-rmbio="' + escapeHtml(u.name) + '" class="bg-rose-950 border border-rose-500/45 text-rose-200 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">🧹 Remover Biometria</button>' : '')
+                        + (!isAdminU ? '<button type="button" data-adm-imp="' + escapeHtml(u.name) + '" class="bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">🎭 Personificar</button>' : '')
+                        + (!isAdminU ? '<button type="button" data-adm-del="' + escapeHtml(u.name) + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button>' : '')
+                        + '</div></div></div>';
+                }).join('');
+            }
+
+            // ==================== MODAIS ====================
+            function openModal(title, html, onReady) {
+                document.getElementById('universalModalTitle').textContent = title;
+                document.getElementById('universalModalBody').innerHTML = html;
+                document.getElementById('universalModal').classList.remove('hidden');
+                if (onReady) onReady();
+            }
+            function closeModal() { document.getElementById('universalModal').classList.add('hidden'); }
+
+            function openNewEntryModal(defaultTab) {
+                if (!canDoAction('canCreate')) { notify('Cadastro bloqueado pelo Administrador.'); return; }
+                var tab = defaultTab || 'expense';
+                var todayIso = state.selectedCycleYm + '-10';
+                var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return '<option value="' + escapeHtml(c.name) + '">' + c.icon + ' ' + escapeHtml(c.name) + '</option>'; }).join('');
+                var cardOpts = (state.profile.cards || []).map(function (c) { return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>'; }).join('');
+
+                openModal('+ Novo Lançamento',
+                    '<div class="grid grid-cols-3 gap-1.5 bg-[#030806] p-1 rounded-xl border border-emerald-500/30">'
+                    + '<button type="button" data-ntab="expense" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">💸 Despesa</button>'
+                    + '<button type="button" data-ntab="receipt" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">💵 Recebimento</button>'
+                    + '<button type="button" data-ntab="sale" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">🏷️ Venda</button>'
+                    + '</div>'
+                    + '<div id="ntabBodyExpense" class="space-y-2">'
+                    + '<input id="modExpDesc" placeholder="Descrição (ex: Luz, Mercado)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><input id="modExpAmt" type="number" step="0.01" placeholder="Valor (R$)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modExpDate" type="date" value="' + todayIso + '" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"></div>'
+                    + '<select id="modExpCat" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + catOpts + '</select>'
+                    + '<select id="modExpSt" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><option value="pending">⏳ A Pagar</option><option value="paid">✅ Pago</option></select>'
+                    + '<button type="button" id="btnModSaveExp" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Despesa</button>'
+                    + '</div>'
+                    + '<div id="ntabBodyReceipt" class="hidden space-y-2">'
+                    + '<input id="modRecSrc" placeholder="Natureza (ex: Salário, Sodexo, Freela)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="modRecDesc" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><input id="modRecAmt" type="number" step="0.01" placeholder="Valor (R$)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecDate" type="date" value="' + todayIso + '" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"></div>'
+                    + '<button type="button" id="btnModSaveRec" class="w-full btn-press bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Recebimento</button>'
+                    + '</div>'
+                    + '<div id="ntabBodySale" class="hidden space-y-2">'
+                    + '<input id="modSaleProd" placeholder="Produto (ex: iPhone, Smart TV)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="modSaleClient" placeholder="Cliente (opcional)" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<select id="modSaleMethod" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><option value="money">💵 Dinheiro / Pix</option><option value="card">💳 Cartão Parcelado</option></select>'
+                    + '<div id="modSaleMoneyRow" class="grid grid-cols-2 gap-2"><input id="modSalePrice" type="number" step="0.01" placeholder="Valor Total (R$)" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><input id="modSaleDate" type="date" value="' + todayIso + '" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
+                    + '<div id="modSaleCardRow" class="hidden space-y-2">'
+                    + '<select id="modSaleCardId" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white">' + cardOpts + '</select>'
+                    + '<div class="grid grid-cols-3 gap-1.5"><input id="modSaleDown" type="number" step="0.01" placeholder="Entrada" value="0" class="bg-[#030806] border border-sky-400/40 rounded-xl px-2 py-2 text-white"><input id="modSaleInstVal" type="number" step="0.01" placeholder="Parcela" class="bg-[#030806] border border-sky-400/40 rounded-xl px-2 py-2 text-white"><input id="modSaleInstQty" type="number" min="1" max="24" value="3" class="bg-[#030806] border border-sky-400/40 rounded-xl px-2 py-2 text-white"></div>'
+                    + '</div>'
+                    + '<button type="button" id="btnModSaveSale" class="w-full btn-press bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Registrar Venda</button>'
+                    + '</div>',
+                    function () {
+                        function setTab(active) {
+                            document.querySelectorAll('.ntab-btn').forEach(function (b) {
+                                var isA = b.getAttribute('data-ntab') === active;
+                                b.className = 'ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer ' + (isA ? (active === 'sale' ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'text-slate-300');
+                            });
+                            document.getElementById('ntabBodyExpense').classList.toggle('hidden', active !== 'expense');
+                            document.getElementById('ntabBodyReceipt').classList.toggle('hidden', active !== 'receipt');
+                            document.getElementById('ntabBodySale').classList.toggle('hidden', active !== 'sale');
+                        }
+                        setTab(tab);
+                        document.querySelectorAll('.ntab-btn').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-ntab')); }); });
+                        document.getElementById('modSaleMethod').addEventListener('change', function (e) {
+                            var isC = e.target.value === 'card';
+                            document.getElementById('modSaleMoneyRow').classList.toggle('hidden', isC);
+                            document.getElementById('modSaleCardRow').classList.toggle('hidden', !isC);
+                        });
+                        document.getElementById('btnModSaveExp').addEventListener('click', function () {
+                            var amt = parseMoney(document.getElementById('modExpAmt').value);
+                            if (amt <= 0) { notify('Informe um valor válido.'); return; }
+                            state.profile.expenses.unshift({ id: 'exp_' + Date.now(), description: document.getElementById('modExpDesc').value.trim() || 'Conta', amount: amt, category: document.getElementById('modExpCat').value, date: document.getElementById('modExpDate').value || todayIso, status: document.getElementById('modExpSt').value, method: 'principal' });
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Despesa salva!');
+                        });
+                        document.getElementById('btnModSaveRec').addEventListener('click', function () {
+                            var amt = parseMoney(document.getElementById('modRecAmt').value);
+                            if (amt <= 0) { notify('Informe um valor válido.'); return; }
+                            var src = document.getElementById('modRecSrc').value.trim() || 'Outros';
+                            state.profile.receipts.unshift({ id: 'rec_' + Date.now(), source: src, description: document.getElementById('modRecDesc').value.trim() || src, amount: amt, date: document.getElementById('modRecDate').value || todayIso });
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Recebimento salvo!');
+                        });
+                        document.getElementById('btnModSaveSale').addEventListener('click', function () {
+                            var prod = document.getElementById('modSaleProd').value.trim() || 'Venda';
+                            var cli = document.getElementById('modSaleClient').value.trim();
+                            var isC = document.getElementById('modSaleMethod').value === 'card';
+                            if (!isC) {
+                                var pr = parseMoney(document.getElementById('modSalePrice').value);
+                                if (pr <= 0) { notify('Informe o valor da venda.'); return; }
+                                state.profile.sales.unshift({ id: 'sale_' + Date.now(), product: prod, client: cli, category: 'Vendas', price: pr, cost: 0, isCard: false, downPayment: pr, downPaymentStatus: 'received', date: document.getElementById('modSaleDate').value || todayIso });
+                            } else {
+                                var iv = parseMoney(document.getElementById('modSaleInstVal').value);
+                                var iq = Math.max(1, parseInt(document.getElementById('modSaleInstQty').value, 10) || 1);
+                                var dp = Math.max(0, parseMoney(document.getElementById('modSaleDown').value));
+                                if (iv <= 0) { notify('Informe o valor da parcela.'); return; }
+                                var cObj = (state.profile.cards || []).find(function (c) { return c.id === document.getElementById('modSaleCardId').value; }) || state.profile.cards[0];
+                                var sid = 'sale_' + Date.now();
+                                state.profile.sales.unshift({ id: sid, product: prod, client: cli, category: 'Vendas', price: fromCents(toCents(dp) + toCents(iv) * iq), cost: 0, isCard: true, cardId: cObj.id, cardName: cObj.name, downPayment: dp, downPaymentDate: todayIso, downPaymentStatus: 'received', installmentValue: iv, installmentsCount: iq, firstInstallmentDate: todayIso, date: todayIso });
+                                for (var i = 0; i < iq; i++) {
+                                    state.profile.cardPurchases.unshift({ id: 'cp_' + Date.now() + '_' + i, saleId: sid, cardId: cObj.id, cardName: cObj.name, description: prod + (cli ? (' (' + cli + ')') : '') + ' - ' + (i + 1) + '/' + iq, category: 'Vendas', amount: iv, date: addMonthsIso(todayIso, i), paid: false, originType: 'sale_card', installmentIndex: i + 1, installments: iq });
+                                }
+                            }
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Venda registrada!');
+                        });
+                    }
+                );
+            }
+
+            // ==================== NAVEGAÇÃO ====================
+            function switchToMenu(m) {
+                var target = String(m);
+                if (target === '8' && !isAdminMode()) { notify('Acesso restrito ao Admin Joabe.'); return; }
+                if (target !== '8' && !canAccessScreen('menu' + target)) { notify('Tela bloqueada pelo Admin.'); return; }
+                state.activeView = 'dashboard';
+                state.activeMenu = target;
+                document.getElementById('screenVoice').classList.add('hidden');
+                document.getElementById('screenDashboard').classList.remove('hidden');
+                document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
+                document.querySelectorAll('.menu-tab-btn').forEach(function (b) {
+                    var isT = b.getAttribute('data-menu') === target;
+                    var isAdm = b.getAttribute('data-menu') === '8';
+                    b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ' + (isT ? (isAdm ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'matrix-card ' + (isAdm ? 'border-amber-400/50 text-amber-300' : 'text-slate-300'));
+                });
+                document.querySelectorAll('.menu-panel').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'menuPanel' + target); });
+                renderAll();
+            }
+
+            function unlockApp(userObj) {
+                state.currentUser = userObj;
+                state.impersonatedUser = null;
+                state.adminTargetName = userObj.name;
+                state.profile = loadProfile(userObj.name);
+                document.getElementById('loginPasswordInput').value = '';
+                document.getElementById('loginErrorMsg').classList.add('hidden');
+                document.getElementById('screenLogin').classList.add('hidden');
+                document.getElementById('loggedAppShell').classList.remove('hidden');
+                renderAll();
+                notify('Bem-vindo(a), ' + userObj.name + '!');
+            }
+
+            // ==================== EVENTOS ====================
+            function refreshBioHint() {
+                var hint = document.getElementById('bioLinkedHint');
+                if (!hint) return;
+                var b = localStorage.getItem('zyon_v2_bio_user');
+                hint.textContent = b ? ('Vinculado: ' + b) : 'Nenhuma biometria';
+            }
+            refreshBioHint();
+
+            document.getElementById('loginPasswordForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var pw = String(document.getElementById('loginPasswordInput').value || '').trim();
+                var err = document.getElementById('loginErrorMsg');
+                if (!pw) { err.textContent = 'Digite sua senha.'; err.classList.remove('hidden'); return; }
+                var found = getUsersRegistry().find(function (u) { return String(u.password) === pw; });
+                if (!found) { err.textContent = 'Senha incorreta. O login exige a senha exata.'; err.classList.remove('hidden'); return; }
+                unlockApp(found);
+            });
+            document.getElementById('btnToggleLoginPassword').addEventListener('click', function () {
+                var i = document.getElementById('loginPasswordInput');
+                i.type = i.type === 'password' ? 'text' : 'password';
+            });
+            document.getElementById('btnBiometricLogin').addEventListener('click', function () {
+                var b = localStorage.getItem('zyon_v2_bio_user');
+                if (!b) { notify('Nenhuma biometria vinculada neste dispositivo. Toque em "Cadastrar Biometria".'); return; }
+                var u = getUsersRegistry().find(function (x) { return normKey(x.name) === normKey(b); });
+                if (!u) { notify('Perfil biométrico não encontrado ou removido pelo Administrador.'); return; }
+                unlockApp(u);
+            });
+            document.getElementById('btnBiometricRegister').addEventListener('click', function () {
+                var curBio = localStorage.getItem('zyon_v2_bio_user');
+                openModal('🔐 Vincular Biometria ao Dispositivo',
+                    '<div class="space-y-3">'
+                    + '<p class="text-slate-300">Digite sua senha pessoal para vincular a biometria deste dispositivo à sua conta:</p>'
+                    + '<input type="password" id="bioPwInp" placeholder="Digite sua senha de acesso" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2.5 text-white">'
+                    + '<div class="flex gap-2">'
+                    + '<button type="button" id="btnBioSave" class="flex-1 btn-press bg-sky-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Confirmar Vínculo Biométrico</button>'
+                    + (curBio ? '<button type="button" id="btnBioClear" class="btn-press bg-rose-950 border border-rose-500/40 text-rose-200 font-bold px-3 py-2.5 rounded-xl cursor-pointer">Remover</button>' : '')
+                    + '</div></div>',
+                    function () {
+                        document.getElementById('btnBioSave').addEventListener('click', function () {
+                            var pw = document.getElementById('bioPwInp').value.trim();
+                            var u = getUsersRegistry().find(function (x) { return String(x.password) === pw; });
+                            if (!u) { notify('Senha inválida. Não foi possível vincular a biometria.'); return; }
+                            localStorage.setItem('zyon_v2_bio_user', u.name);
+                            refreshBioHint(); closeModal(); notify('Biometria vinculada com sucesso a este dispositivo!');
+                        });
+                        var clr = document.getElementById('btnBioClear');
+                        if (clr) clr.addEventListener('click', function () {
+                            localStorage.removeItem('zyon_v2_bio_user');
+                            refreshBioHint(); closeModal(); notify('Biometria removida deste dispositivo!');
+                        });
+                    }
+                );
+            });
+
+            // Barra única de período
+            document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1); renderAll(); });
+            document.getElementById('btnGlobalNextMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1); renderAll(); });
+            document.getElementById('btnGlobalTodayMonth').addEventListener('click', function () { state.selectedCycleYm = currentYm; renderAll(); });
+            document.getElementById('globalCycleMonthInput').addEventListener('change', function (e) { if (e.target.value) { state.selectedCycleYm = e.target.value; renderAll(); } });
+
+            document.getElementById('btnSwitchMode').addEventListener('click', function () {
+                if (state.activeView === 'voice') switchToMenu(state.activeMenu || '1');
+                else {
+                    state.activeView = 'voice';
+                    document.getElementById('screenDashboard').classList.add('hidden');
+                    document.getElementById('screenVoice').classList.remove('hidden');
+                    document.getElementById('btnSwitchMode').textContent = '📊 Painel';
+                    renderAll();
+                }
+            });
+            document.getElementById('btnBackToVoiceHome').addEventListener('click', function () {
+                state.activeView = 'voice';
+                document.getElementById('screenDashboard').classList.add('hidden');
+                document.getElementById('screenVoice').classList.remove('hidden');
+                document.getElementById('btnSwitchMode').textContent = '📊 Painel';
+                renderAll();
+            });
+            document.querySelectorAll('.menu-tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchToMenu(b.getAttribute('data-menu')); }); });
+            document.getElementById('adminTargetUserSelect').addEventListener('change', function (e) {
+                state.adminTargetName = e.target.value;
+                state.profile = loadProfile(state.adminTargetName);
+                renderAll();
+            });
+            document.getElementById('btnExitImpersonation').addEventListener('click', function () {
+                state.impersonatedUser = null;
+                state.adminTargetName = state.currentUser.name;
+                state.profile = loadProfile(state.currentUser.name);
+                renderAll();
+                notify('Retornou ao Admin Joabe.');
+            });
+
+            document.getElementById('globalMenuSearchInput').addEventListener('input', function (e) {
+                state.searchQuery = e.target.value || '';
+                document.getElementById('btnClearMenuSearch').classList.toggle('hidden', !state.searchQuery);
+                renderAll();
+            });
+            document.getElementById('btnClearMenuSearch').addEventListener('click', function () {
+                state.searchQuery = '';
+                document.getElementById('globalMenuSearchInput').value = '';
+                this.classList.add('hidden');
+                renderAll();
+            });
+            document.getElementById('btnSwitchViewCategory').addEventListener('click', function () { state.menu3SubView = 'category'; state.selectedCategoryFilter = 'all'; state.showOnlyDups = false; renderAll(); });
+            document.getElementById('btnSwitchViewList').addEventListener('click', function () { state.menu3SubView = 'list'; state.selectedCategoryFilter = 'all'; renderAll(); });
+            document.getElementById('btnBackToCategoriesGrid').addEventListener('click', function () { state.menu3SubView = 'category'; state.selectedCategoryFilter = 'all'; renderAll(); });
+            document.getElementById('btnFilterOnlyDuplicates').addEventListener('click', function () { state.showOnlyDups = !state.showOnlyDups; state.menu3SubView = 'list'; renderAll(); });
+
+            // Voz & Texto
+            document.getElementById('btnSendTextPrompt').addEventListener('click', function () {
+                var i = document.getElementById('voiceTextInput');
+                handleVoicePrompt(i.value); i.value = '';
+            });
+            document.getElementById('voiceTextInput').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); handleVoicePrompt(e.target.value); e.target.value = ''; }
+            });
+            document.getElementById('btnReplaySpeech').addEventListener('click', function () { if (lastSpoken) speak(lastSpoken); });
+            document.getElementById('btnStopSpeech').addEventListener('click', function () { try { window.speechSynthesis.cancel(); } catch (e) {} });
+            document.getElementById('btnVoiceOrb').addEventListener('click', function () {
+                var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) { notify('Seu navegador não suporta microfone. Use o campo de texto abaixo.'); return; }
+                var rec = new SR(); rec.lang = 'pt-BR';
+                document.getElementById('voiceOrbRing').classList.remove('hidden');
+                document.getElementById('voiceStatusTitle').textContent = 'OUVINDO...';
+                rec.onresult = function (e) { handleVoicePrompt(e.results[0][0].transcript); };
+                rec.onend = function () { document.getElementById('voiceOrbRing').classList.add('hidden'); document.getElementById('voiceStatusTitle').textContent = 'APERTE PARA FALAR'; };
+                try { rec.start(); } catch (e) {}
+            });
+
+            // Metas, Backup, Avatar, Admin
+            document.getElementById('btnAddGoalForm').addEventListener('click', function () {
+                var title = document.getElementById('goalTitleInput').value.trim() || 'Meta';
+                var target = parseMoney(document.getElementById('goalTargetInput').value);
+                if (target <= 0) { notify('Informe o valor objetivo.'); return; }
+                state.profile.goals.unshift({ id: 'g_' + Date.now(), title: title, target: target, saved: 0 });
+                document.getElementById('goalTitleInput').value = '';
+                document.getElementById('goalTargetInput').value = '';
+                saveActiveProfile(); renderAll(); notify('Meta criada!');
+            });
+            document.getElementById('btnBackupJson').addEventListener('click', function () {
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([JSON.stringify(state.profile, null, 2)], { type: 'application/json' }));
+                a.download = 'ZyonFinance_' + getActiveProfileName() + '.json';
+                a.click();
+                notify('Backup JSON baixado!');
+            });
+            document.getElementById('btnImportBackupJson').addEventListener('click', function () { document.getElementById('importJsonFileInput').click(); });
+            document.getElementById('importJsonFileInput').addEventListener('change', function (e) {
+                var f = e.target.files && e.target.files[0]; if (!f) return;
+                var r = new FileReader();
+                r.onload = function (ev) {
+                    try { state.profile = JSON.parse(String(ev.target.result)); saveActiveProfile(); renderAll(); notify('Backup restaurado!'); } catch (err) { notify('JSON inválido.'); }
+                };
+                r.readAsText(f);
+            });
+            document.getElementById('btnResetDemoData').addEventListener('click', function () {
+                state.profile = buildDemoProfile(getActiveProfileName());
+                saveActiveProfile(); renderAll(); notify('Dados de exemplo restaurados!');
+            });
+            document.getElementById('btnOpenAvatarModal').addEventListener('click', function () {
+                openModal('🤖 Escolher Mascote',
+                    '<div class="grid grid-cols-3 gap-2">'
+                    + '<button type="button" data-set-mascot="millynha" class="bg-pink-500/20 border border-pink-400/40 text-pink-200 font-bold py-2.5 rounded-xl cursor-pointer">🎀 Millynha</button>'
+                    + '<button type="button" data-set-mascot="biel" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold py-2.5 rounded-xl cursor-pointer">🤖 Biel</button>'
+                    + '<button type="button" data-set-mascot="off" class="bg-slate-800 border border-white/15 text-slate-300 font-bold py-2.5 rounded-xl cursor-pointer">Ocultar</button>'
+                    + '</div>'
+                );
+            });
+            document.getElementById('btnCreateManagedProfile').addEventListener('click', function () {
+                var nm = document.getElementById('newProfileNameInput').value.trim();
+                var pw = document.getElementById('newProfilePassInput').value.trim();
+                if (!nm || !pw) { notify('Preencha nome e senha.'); return; }
+                var arr = getUsersRegistry();
+                arr.push({ id: normKey(nm), name: nm, password: pw, role: 'user', permissions: defaultPerms(false) });
+                saveUsersRegistry(arr);
+                document.getElementById('newProfileNameInput').value = '';
+                document.getElementById('newProfilePassInput').value = '';
+                renderAll(); notify('Perfil "' + nm + '" criado!');
+            });
+            document.getElementById('btnOpenCardDetailsModal').addEventListener('click', function () {
+                var card = (state.profile.cards || []).find(function (c) { return c.id === state.selectedCardId; });
+                if (!card) return;
+                openModal('💳 Editar Cartão — ' + card.name,
+                    '<input id="edCLim" type="number" value="' + card.limit + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<input id="edCClose" type="number" value="' + card.closingDay + '" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<button type="button" id="btnSaveCEdit" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar</button>',
+                    function () {
+                        document.getElementById('btnSaveCEdit').addEventListener('click', function () {
+                            card.limit = parseMoney(document.getElementById('edCLim').value);
+                            card.closingDay = parseInt(document.getElementById('edCClose').value, 10) || 10;
+                            saveActiveProfile(); closeModal(); renderAll(); notify('Cartão atualizado!');
+                        });
+                    }
+                );
+            });
+            document.getElementById('btnPayCardInvoice').addEventListener('click', function () {
+                var card = (state.profile.cards || []).find(function (c) { return c.id === state.selectedCardId; });
+                if (!card) return;
+                (state.profile.cardPurchases || []).forEach(function (cp) {
+                    if (cp.cardId === card.id && matchesCycle(cp.date) && cp.originType !== 'sale_card') {
+                        cp.paid = true; cp.paidDate = new Date().toISOString().slice(0, 10); cp.paySource = 'principal';
+                    }
+                });
+                saveActiveProfile(); renderAll(); notify('Fatura de ' + card.name + ' marcada como paga!');
+            });
+
+            // Eventos delegados globais
+            document.addEventListener('click', function (e) {
+                var el = e.target;
+                if (el.closest('[data-open-new-modal]')) { openNewEntryModal(el.closest('[data-open-new-modal]').getAttribute('data-open-new-modal')); return; }
+                if (el.closest('[data-goto-menu]')) { switchToMenu(el.closest('[data-goto-menu]').getAttribute('data-goto-menu')); return; }
+                if (el.getAttribute('data-prompt')) { handleVoicePrompt(el.getAttribute('data-prompt')); return; }
+                if (el.getAttribute('data-set-mascot')) { state.mascotPersona = el.getAttribute('data-set-mascot'); closeModal(); renderMascot(); return; }
+                if (el.getAttribute('data-open-cat')) { state.selectedCategoryFilter = el.getAttribute('data-open-cat'); state.menu3SubView = 'list'; renderAll(); return; }
+                if (el.getAttribute('data-sel-card')) { state.selectedCardId = el.getAttribute('data-sel-card'); renderAll(); return; }
+                if (el.getAttribute('data-del-rec')) { state.profile.receipts = state.profile.receipts.filter(function (x) { return x.id !== el.getAttribute('data-del-rec'); }); saveActiveProfile(); renderAll(); return; }
+                if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); return; }
+                if (el.getAttribute('data-del-sale')) { var sid = el.getAttribute('data-del-sale'); state.profile.sales = state.profile.sales.filter(function (x) { return x.id !== sid; }); state.profile.cardPurchases = state.profile.cardPurchases.filter(function (c) { return c.saleId !== sid; }); saveActiveProfile(); renderAll(); return; }
+                if (el.getAttribute('data-fund-goal')) { var g = state.profile.goals.find(function (x) { return x.id === el.getAttribute('data-fund-goal'); }); if (g) { g.saved = fromCents(toCents(g.saved) + 10000); saveActiveProfile(); renderAll(); } return; }
+                if (el.getAttribute('data-del-goal')) { state.profile.goals = state.profile.goals.filter(function (x) { return x.id !== el.getAttribute('data-del-goal'); }); saveActiveProfile(); renderAll(); return; }
+                if (el.getAttribute('data-toggle-cp')) {
+                    var cp = state.profile.cardPurchases.find(function (x) { return x.id === el.getAttribute('data-toggle-cp'); });
+                    if (cp) { cp.paid = !cp.paid; cp.paidDate = cp.paid ? new Date().toISOString().slice(0, 10) : ''; saveActiveProfile(); renderAll(); }
+                    return;
+                }
+                if (el.getAttribute('data-pay-exp')) {
+                    var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); });
+                    if (!exp) return;
+                    if (exp.status === 'paid') { exp.status = 'pending'; saveActiveProfile(); renderAll(); return; }
+                    openModal('💰 Pagar: ' + exp.description,
+                        '<p class="text-slate-300">Escolha de qual saldo pagar <strong>' + formatBRL(exp.amount) + '</strong>:</p>'
+                        + '<div class="grid grid-cols-2 gap-2">'
+                        + '<button type="button" id="payViaPrin" class="bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">💵 Principal</button>'
+                        + '<button type="button" id="payViaSales" class="bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">🏷️ Vendas</button>'
+                        + '</div>',
+                        function () {
+                            document.getElementById('payViaPrin').addEventListener('click', function () { exp.status = 'paid'; exp.method = 'principal'; saveActiveProfile(); closeModal(); renderAll(); notify('Pago com Saldo Principal!'); });
+                            document.getElementById('payViaSales').addEventListener('click', function () { exp.status = 'paid'; exp.method = 'sales'; saveActiveProfile(); closeModal(); renderAll(); notify('Pago com Saldo de Vendas!'); });
+                        }
+                    );
+                    return;
+                }
+                if (el.getAttribute('data-sale-detail')) {
+                    var s = state.profile.sales.find(function (x) { return x.id === el.getAttribute('data-sale-detail'); });
+                    if (!s) return;
+                    var insts = state.profile.cardPurchases.filter(function (c) { return c.saleId === s.id; });
+                    openModal('Detalhes da Venda — ' + s.product,
+                        '<p class="text-slate-300">Cliente: <strong class="text-white">' + escapeHtml(s.client || 'Não informado') + '</strong> • Total: <strong class="text-amber-300">' + formatBRL(s.price) + '</strong></p>'
+                        + '<div class="space-y-1.5">' + insts.map(function (cp) {
+                            return '<div class="flex justify-between items-center bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-2"><span>' + escapeHtml(cp.description) + ' (' + formatDateBR(cp.date) + ')</span><button type="button" data-toggle-cp="' + cp.id + '" class="' + (cp.paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2 py-1 rounded-lg cursor-pointer">' + (cp.paid ? 'Estornar' : 'OK') + '</button></div>';
+                        }).join('') + '</div>'
+                    );
+                    return;
+                }
+                if (el.getAttribute('data-adm-pass')) {
+                    var uN = el.getAttribute('data-adm-pass');
+                    openModal('🔑 Editar Senha de ' + uN,
+                        '<input id="admNewPw" placeholder="Nova senha" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white">'
+                        + '<button type="button" id="btnAdmSavePw" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Senha</button>',
+                        function () {
+                            document.getElementById('btnAdmSavePw').addEventListener('click', function () {
+                                var np = document.getElementById('admNewPw').value.trim();
+                                if (!np) return;
+                                var arr = getUsersRegistry();
+                                var target = arr.find(function (x) { return x.name === uN; });
+                                if (target) { target.password = np; saveUsersRegistry(arr); }
+                                closeModal(); renderAll(); notify('Senha de ' + uN + ' atualizada!');
+                            });
+                        }
+                    );
+                    return;
+                }
+                if (el.getAttribute('data-adm-rmbio')) {
+                    localStorage.removeItem('zyon_v2_bio_user');
+                    refreshBioHint(); renderAll(); notify('Biometria removida pelo Administrador!');
+                    return;
+                }
+                if (el.getAttribute('data-adm-imp')) {
+                    var target = getUsersRegistry().find(function (x) { return x.name === el.getAttribute('data-adm-imp'); });
+                    if (target) { state.impersonatedUser = target; state.profile = loadProfile(target.name); switchToMenu('1'); notify('Personificando ' + target.name); }
+                    return;
+                }
+                if (el.getAttribute('data-adm-del')) {
+                    var dName = el.getAttribute('data-adm-del');
+                    var arr = getUsersRegistry().filter(function (x) { return x.name !== dName; });
+                    saveUsersRegistry(arr); renderAll(); notify('Perfil removido.');
+                    return;
+                }
+                if (el.getAttribute('data-export-excel')) {
+                    var csv = '\uFEFF"Data";"Descricao";"Valor"\n';
+                    (state.profile.receipts || []).filter(function (r) { return matchesCycle(r.date); }).forEach(function (r) { csv += '"' + r.date + '";"+ ' + r.description + '";"' + formatBRL(r.amount) + '"\n'; });
+                    (state.profile.expenses || []).filter(function (ex) { return matchesCycle(ex.date); }).forEach(function (ex) { csv += '"' + ex.date + '";"- ' + ex.description + '";"' + formatBRL(ex.amount) + '"\n'; });
+                    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'ZyonFinance_' + state.selectedCycleYm + '.csv'; a.click();
+                    notify('Excel/CSV baixado!'); return;
+                }
+                if (el.getAttribute('data-export-pdf')) {
+                    var area = document.getElementById('printReportArea');
+                    var t = computeTotals(state.profile);
+                    area.innerHTML = '<h2>Zyon Finance — ' + formatMonthName(state.selectedCycleYm) + '</h2><p>Perfil: ' + getActiveProfileName() + '</p><p>Entradas: ' + formatBRL(t.entradas) + ' | Gastos: ' + formatBRL(t.gastos) + ' | Sobrou: ' + formatBRL(t.sobrou) + '</p>';
+                    setTimeout(function () { window.print(); }, 100);
+                    return;
+                }
+            });
+
+            document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+            document.getElementById('btnCloseCompanionBubble').addEventListener('click', function () { document.getElementById('companionSpeechBubble').classList.add('hidden'); });
+            document.getElementById('btnLogout').addEventListener('click', function () {
+                state.currentUser = null; state.impersonatedUser = null;
+                document.getElementById('loggedAppShell').classList.add('hidden');
+                document.getElementById('zyonFloatingCompanion').classList.add('hidden');
+                document.getElementById('screenLogin').classList.remove('hidden');
+                refreshBioHint();
+            });
+
+            // Chuva Matrix no Login
+            (function initMatrixRain() {
+                var c = document.getElementById('matrixRainCanvas');
+                var ctx = c.getContext('2d');
+                var chars = '01$R$ZYONFINANCE+-=';
+                var drops = [];
+                function resize() {
+                    c.width = window.innerWidth; c.height = window.innerHeight;
+                    drops = Array(Math.floor(c.width / 14)).fill(0);
+                }
+                resize(); window.addEventListener('resize', resize);
+                setInterval(function () {
+                    if (document.getElementById('screenLogin').classList.contains('hidden')) return;
+                    ctx.fillStyle = 'rgba(3, 8, 6, 0.16)'; ctx.fillRect(0, 0, c.width, c.height);
+                    ctx.font = '600 13px Inter, sans-serif';
+                    for (var i = 0; i < drops.length; i++) {
+                        ctx.fillStyle = Math.random() > 0.85 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(16, 185, 129, 0.25)';
+                        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 14, drops[i] * 14);
+                        if (drops[i] * 14 > c.height && Math.random() > 0.975) drops[i] = 0;
+                        drops[i]++;
+                    }
+                }, 65);
+            })();
+        })();
+    </script>
+</body>
+</html>
