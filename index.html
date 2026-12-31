@@ -312,8 +312,8 @@
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
                             <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
-                                <button type="button" data-m1-view="detail" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                                <button type="button" data-m1-view="category" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                                <button type="button" data-m1-view="detail" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer bg-emerald-500 text-slate-950">📋 Por Detalhe</button>
+                                <button type="button" data-m1-view="category" class="m1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer text-slate-300">🏷️ Por Categoria</button>
                             </div>
                         </div>
                     </div>
@@ -355,8 +355,8 @@
                         <div class="flex items-center gap-1.5">
                             <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
                             <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
-                                <button type="button" data-m2-view="detail" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                                <button type="button" data-m2-view="category" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                                <button type="button" data-m2-view="detail" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer bg-emerald-500 text-slate-950">📋 Por Detalhe</button>
+                                <button type="button" data-m2-view="category" class="m2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer text-slate-300">🏷️ Por Categoria</button>
                             </div>
                         </div>
                     </div>
@@ -385,8 +385,8 @@
                         <div class="flex items-center gap-1.5">
                             <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
                             <div class="flex bg-[#08140f] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
-                                <button type="button" data-m3-view="detail" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                                <button type="button" data-m3-view="category" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                                <button type="button" data-m3-view="detail" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer bg-emerald-500 text-slate-950">📋 Por Detalhe</button>
+                                <button type="button" data-m3-view="category" class="m3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer text-slate-300">🏷️ Por Categoria</button>
                             </div>
                         </div>
                     </div>
@@ -443,8 +443,8 @@
                         <div class="flex items-center gap-1.5">
                             <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
                             <div class="flex bg-[#030806] border border-amber-400/35 rounded-xl p-0.5 text-[10px]">
-                                <button type="button" data-m5-view="detail" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
-                                <button type="button" data-m5-view="category" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                                <button type="button" data-m5-view="detail" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer bg-amber-400 text-slate-950">📋 Por Detalhe</button>
+                                <button type="button" data-m5-view="category" class="m5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer text-slate-300">🏷️ Por Categoria</button>
                             </div>
                         </div>
                     </div>
@@ -724,6 +724,34 @@
                 return parts.join(' • ');
             }
 
+            // ==================== AGRUPAMENTO POR CATEGORIA ====================
+            function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
+                if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
+                var groups = {}, totalCents = 0;
+                items.forEach(function (it) {
+                    var cName = getCatFn(it) || 'Outros', v = toCents(getValFn(it));
+                    if (!groups[cName]) groups[cName] = { name: cName, totalCents: 0, count: 0, entries: [] };
+                    groups[cName].totalCents += v; groups[cName].count += 1;
+                    groups[cName].entries.push({ label: getLabelFn(it), sub: getSubFn(it), val: fromCents(v) });
+                    totalCents += v;
+                });
+                var arr = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.totalCents - a.totalCents; });
+                return arr.map(function (g) {
+                    var pct = totalCents > 0 ? Math.round((g.totalCents / totalCents) * 100) : 0;
+                    var entriesHtml = g.entries.map(function (en) {
+                        return '<div class="flex items-center justify-between gap-2 text-[11px] bg-[#08140f]/90 border border-white/5 rounded-lg px-2.5 py-1.5">'
+                            + '<div class="min-w-0 truncate"><span class="text-slate-200 font-semibold">' + escapeHtml(en.label) + '</span>'
+                            + (en.sub ? ' <span class="text-[10px] text-slate-400">• ' + escapeHtml(en.sub) + '</span>' : '') + '</div>'
+                            + '<span class="font-bold flex-shrink-0 money-num ' + toneColorClass + '">' + formatBRL(en.val) + '</span></div>';
+                    }).join('');
+                    return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs">'
+                        + '<div class="flex items-center justify-between gap-2"><span class="font-bold text-white">' + getCategoryIcon(g.name) + ' ' + escapeHtml(g.name) + ' <span class="text-[10px] text-slate-400">(' + g.count + ' ' + (g.count > 1 ? 'itens' : 'item') + ')</span></span>'
+                        + '<span class="font-extrabold money-num ' + toneColorClass + '">' + formatBRL(fromCents(g.totalCents)) + ' (' + pct + '%)</span></div>'
+                        + '<div class="w-full h-1.5 bg-[#030806] rounded-full overflow-hidden"><div class="h-full ' + barColorClass + ' rounded-full" style="width:' + pct + '%"></div></div>'
+                        + '<div class="space-y-1 pt-1">' + entriesHtml + '</div></div>';
+                }).join('');
+            }
+
             function normalizeProfileObject(obj) {
                 if (!obj || typeof obj !== 'object') obj = {};
                 if (!Array.isArray(obj.receipts)) obj.receipts = obj.receipts ? Object.values(obj.receipts) : [];
@@ -904,14 +932,12 @@
                     return;
                 }
 
-                // Saudação / Chamado pelo nome: Ei Millynha, Biel, Olá...
                 if (nk === 'ola' || nk === 'oi' || nk === 'millynha' || nk === 'biel' || nk === 'ei_millynha' || nk === 'ei_biel' || nk === 'oi_millynha' || nk === 'oi_biel' || nk === 'ola_millynha' || nk === 'ola_biel') {
                     var nameP = state.mascotPersona === 'biel' ? 'Biel' : 'Millynha';
                     speak('Oi, ' + getActiveProfileName() + '! Eu sou ' + nameP + '. O que você deseja fazer agora? Posso cadastrar despesas, recebimentos, vendas, marcar pagamentos ou mostrar seu saldo.');
                     return;
                 }
 
-                // Fluxo guiado quando falta informação
                 if (state.conversationStep === 'await_expense') {
                     var mExp = text.match(/^(.+?)\s+(\d+(?:[.,]\d{1,2})?)$/);
                     if (mExp) {
@@ -1024,7 +1050,7 @@
                 });
             }
 
-            // ==================== MODAL + NOVO LANÇAMENTO (VENDA COMPLETA) ====================
+            // ==================== MODAL + NOVO LANÇAMENTO ====================
             function openNewEntryModal(defaultTab) {
                 var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return '<option value="' + escapeHtml(c.name) + '">' + getCategoryIcon(c.name) + ' ' + escapeHtml(c.name) + '</option>'; }).join('');
                 var recOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
@@ -1048,23 +1074,19 @@
 
                     + '<div id="ntabBodyReceipt" class="hidden space-y-2"><select id="modRecSrc" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + recOpts + '</select><input id="modRecDesc" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecAmt" type="text" inputmode="decimal" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecRef" type="month" value="' + state.selectedCycleYm + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveRec" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Recebimento</button></div>'
 
-                    // ABA VENDA COMPLETA
                     + '<div id="ntabBodySale" class="hidden space-y-2.5">'
                     + '<input id="modSaleProd" placeholder="Produto vendido" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
                     + '<div class="grid grid-cols-2 gap-2"><input id="modSaleCli" placeholder="Cliente (opcional)" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><select id="modSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select></div>'
                     + '<div class="grid grid-cols-2 gap-2"><input id="modSaleCost" type="text" inputmode="decimal" placeholder="Custo (opcional)" class="bg-[#030806] border border-white/15 rounded-xl px-3 py-2 text-white"><input id="modSaleDate" type="date" value="' + todayIso + '" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div>'
-                    // Pergunta se teve entrada
                     + '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2.5 space-y-2">'
                     + '<label class="flex items-center gap-2 text-emerald-300 font-bold text-[11px] cursor-pointer"><input type="checkbox" id="modSaleHasDown" class="accent-emerald-500"><span>💵 Teve entrada?</span></label>'
                     + '<div id="modSaleDownWrap" class="hidden grid grid-cols-2 gap-2">'
                     + '<input id="modSaleDownVal" type="text" inputmode="decimal" placeholder="Valor entrada (R$)" class="bg-[#08140f] border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-white">'
                     + '<input id="modSaleDownDate" type="date" value="' + todayIso + '" class="bg-[#08140f] border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-white"></div></div>'
-                    // Parcelamento com frequência
                     + '<div class="grid grid-cols-3 gap-2">'
                     + '<div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Parcelas</label><input id="modSaleQty" type="number" min="1" max="48" value="1" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2 py-1.5 text-white"></div>'
                     + '<div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Valor Parcela</label><input id="modSaleInstVal" type="text" inputmode="decimal" placeholder="0,00" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2 py-1.5 text-white"></div>'
                     + '<div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Frequência</label><select id="modSaleFreq" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-1.5 py-1.5 text-white text-[11px]"><option value="monthly">Mensal</option><option value="weekly">Semanal</option><option value="biweekly">Quinzenal</option></select></div></div>'
-                    // Pergunta se foi no cartão
                     + '<div class="bg-[#030806] border border-sky-400/35 rounded-xl p-2.5 space-y-2">'
                     + '<label class="flex items-center gap-2 text-sky-300 font-bold text-[11px] cursor-pointer"><input type="checkbox" id="modSaleIsCard" class="accent-sky-400"><span>💳 Foi no cartão de crédito?</span></label>'
                     + '<div id="modSaleCardWrap" class="hidden"><select id="modSaleCardId" class="w-full bg-[#08140f] border border-sky-400/40 rounded-lg px-2.5 py-1.5 text-white">' + cardOpts + '</select></div></div>'
@@ -1133,7 +1155,6 @@
                                 cardName: cardObj ? cardObj.name : (cardVal === 'later' ? 'A definir' : 'Dinheiro/Pix')
                             });
 
-                            // Lança a entrada em Recebimentos
                             if (dp > 0) {
                                 state.profile.receipts.unshift({
                                     id: 'rec_sale_' + Date.now(), source: 'Vendas',
@@ -1142,7 +1163,6 @@
                                 });
                             }
 
-                            // Gera as parcelas conforme frequência (mensal, semanal ou quinzenal)
                             if (iv > 0) {
                                 for (var i = 0; i < qty; i++) {
                                     var pDate = sDate;
@@ -1169,7 +1189,7 @@
                 );
             }
 
-            // ==================== RENDERIZAÇÃO GERAL ====================
+            // ==================== RENDERIZAÇÃO GERAL (DETALHE + CATEGORIA EM TODOS OS MENUS) ====================
             function renderAll() {
                 if (!state.currentUser || !state.profile) return;
                 var t = computeTotals(state.profile), mName = formatMonthName(state.selectedCycleYm), activeName = getActiveProfileName();
@@ -1185,6 +1205,24 @@
                 document.getElementById('btnGlobalBackToCurrent').classList.toggle('hidden', isRealCurrent);
                 document.getElementById('headerUserBadge').textContent = (state.impersonatedUser ? '🎭 ' : (isAdminMode() ? '👑 ' : '👤 ')) + activeName;
                 document.getElementById('impersonationBanner').classList.toggle('hidden', !state.impersonatedUser);
+
+                // Atualiza estilo ativo dos botões Por Detalhe / Por Categoria
+                document.querySelectorAll('.m1-view-btn').forEach(function (b) {
+                    var on = b.getAttribute('data-m1-view') === state.m1ViewMode;
+                    b.className = 'm1-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
+                });
+                document.querySelectorAll('.m2-view-btn').forEach(function (b) {
+                    var on = b.getAttribute('data-m2-view') === state.m2ViewMode;
+                    b.className = 'm2-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
+                });
+                document.querySelectorAll('.m3-view-btn').forEach(function (b) {
+                    var on = b.getAttribute('data-m3-view') === state.m3ViewMode;
+                    b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
+                });
+                document.querySelectorAll('.m5-view-btn').forEach(function (b) {
+                    var on = b.getAttribute('data-m5-view') === state.m5ViewMode;
+                    b.className = 'm5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300');
+                });
 
                 document.getElementById('voiceBalBox').className = isNeg ? 'bg-rose-500/15 border border-rose-400/50 rounded-xl px-2 py-1.5' : 'bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-2 py-1.5';
                 document.getElementById('voiceTotalBalLabel').className = isNeg ? 'block text-[10px] font-extrabold uppercase text-rose-300' : 'block text-[10px] font-extrabold uppercase text-emerald-300';
@@ -1212,32 +1250,86 @@
                 document.getElementById('m1SplitOutTotal').textContent = formatBRL(t.gastos);
                 document.getElementById('m1EconomyTipsContent').innerHTML = buildFinancialDiagnosisHtml(t);
 
-                var sales = (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category]); });
-                document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
-                document.getElementById('m5SalesList').innerHTML = sales.map(function (s) {
-                    var freqLbl = s.frequency === 'weekly' ? 'Semanal' : (s.frequency === 'biweekly' ? 'Quinzenal' : 'Mensal');
-                    return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs">'
-                        + '<div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '')
-                        + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + ' • ' + escapeHtml(s.cardName || 'Dinheiro/Pix') + ' • ' + (s.installmentsCount || 1) + 'x (' + freqLbl + ')</p></div>'
-                        + '<div class="flex items-center gap-1.5"><strong class="text-amber-300 money-num">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer px-1">🗑️</button></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda registrada.</p>';
-
+                var recsAll = (state.profile.receipts || []).filter(matchesCycle);
                 var expsAll = (state.profile.expenses || []).filter(function (e) { return state.m3PeriodMode === 'all' || matchesCycle(e); });
+                var recsFiltered = recsAll.filter(function (r) { return matchesText(state.m2Search, [r.source, r.description, r.amount]); });
                 var expsFiltered = expsAll.filter(function (e) { return matchesText(state.m3Search, [e.description, e.payee, e.category, e.amount]); });
+
+                // MENU 1: VISÃO GERAL (Detalhe vs Categoria)
+                if (state.m1ViewMode === 'category') {
+                    document.getElementById('m1AuditInList').innerHTML = renderGroupedCategoriesHtml(
+                        recsAll, function (r) { return r.source; }, function (r) { return r.amount; },
+                        function (r) { return r.description; }, function (r) { return formatDateBR(r.date); },
+                        'text-emerald-400', 'bg-emerald-500', 'Sem entradas neste mês.'
+                    );
+                    document.getElementById('m1AuditOutList').innerHTML = renderGroupedCategoriesHtml(
+                        expsAll, function (e) { return e.category; }, function (e) { return e.amount; },
+                        function (e) { return (e.payee ? '[' + e.payee + '] ' : '') + e.description; },
+                        function (e) { return formatDateBR(e.date) + (e.status === 'paid' ? ' • Pago' : ' • A Pagar'); },
+                        'text-rose-400', 'bg-rose-500', 'Sem gastos neste mês.'
+                    );
+                } else {
+                    document.getElementById('m1AuditInList').innerHTML = recsAll.map(function (r) {
+                        return '<div class="flex justify-between gap-2 bg-[#08140f] border border-emerald-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate"><strong>' + escapeHtml(r.source) + ':</strong> ' + escapeHtml(r.description) + '</span><strong class="text-emerald-400 money-num flex-shrink-0">' + formatBRL(r.amount) + '</strong></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-2">Sem entradas neste mês.</p>';
+                    document.getElementById('m1AuditOutList').innerHTML = expsAll.map(function (e) {
+                        return '<div class="flex justify-between gap-2 bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400 money-num flex-shrink-0">' + formatBRL(e.amount) + '</strong></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-2">Sem gastos neste mês.</p>';
+                }
+
+                // MENU 2: RECEBIMENTOS (Detalhe vs Categoria)
+                document.getElementById('m2RecCount').textContent = String(recsFiltered.length);
+                if (state.m2ViewMode === 'category') {
+                    document.getElementById('m2ReceiptsList').innerHTML = renderGroupedCategoriesHtml(
+                        recsFiltered, function (r) { return r.source; }, function (r) { return r.amount; },
+                        function (r) { return r.description; }, function (r) { return formatDateBR(r.date); },
+                        'text-emerald-400', 'bg-emerald-500', 'Nenhum recebimento neste filtro.'
+                    );
+                } else {
+                    document.getElementById('m2ReceiptsList').innerHTML = recsFiltered.map(function (r) {
+                        return '<div class="matrix-card rounded-2xl p-3 flex justify-between items-center text-xs"><div><strong>💵 ' + escapeHtml(r.description) + '</strong> (' + escapeHtml(r.source) + ')<p class="text-[10px] text-slate-400">' + formatDateBR(r.date) + '</p></div><strong class="text-emerald-400 money-num">' + formatBRL(r.amount) + '</strong></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhum recebimento.</p>';
+                }
+
+                // MENU 3: CONTAS & GASTOS (Detalhe vs Categoria)
                 document.getElementById('m3PaidCycle').textContent = formatBRL(t.expPaid);
                 document.getElementById('m3PendingCycle').textContent = formatBRL(t.expPending);
-                document.getElementById('m3ExpensesList').innerHTML = expsFiltered.map(function (e) {
-                    var paid = e.status === 'paid';
-                    var loanBadge = e.loan ? ('<p class="text-[10px] mt-1 font-semibold ' + (e.loan.status === 'paid' ? 'text-emerald-400' : 'text-amber-300') + '">' + escapeHtml(formatLoanObsText(e.loan)) + '</p>') : '';
-                    return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong> <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta encontrada.</p>';
+                if (state.m3ViewMode === 'category') {
+                    document.getElementById('m3ExpensesList').innerHTML = renderGroupedCategoriesHtml(
+                        expsFiltered, function (e) { return e.category; }, function (e) { return e.amount; },
+                        function (e) { return (e.payee ? '[' + e.payee + '] ' : '') + e.description; },
+                        function (e) { return formatDateBR(e.date) + (e.status === 'paid' ? ' • Pago' : ' • A Pagar'); },
+                        'text-rose-400', 'bg-rose-500', 'Nenhuma conta encontrada neste filtro.'
+                    );
+                } else {
+                    document.getElementById('m3ExpensesList').innerHTML = expsFiltered.map(function (e) {
+                        var paid = e.status === 'paid';
+                        var loanBadge = e.loan ? ('<p class="text-[10px] mt-1 font-semibold ' + (e.loan.status === 'paid' ? 'text-emerald-400' : 'text-amber-300') + '">' + escapeHtml(formatLoanObsText(e.loan)) + '</p>') : '';
+                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong> <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta encontrada.</p>';
+                }
 
-                var recsAll = (state.profile.receipts || []).filter(matchesCycle);
-                document.getElementById('m2RecCount').textContent = String(recsAll.length);
-                document.getElementById('m2ReceiptsList').innerHTML = recsAll.map(function (r) {
-                    return '<div class="matrix-card rounded-2xl p-3 flex justify-between items-center text-xs"><div><strong>💵 ' + escapeHtml(r.description) + '</strong> (' + escapeHtml(r.source) + ')<p class="text-[10px] text-slate-400">' + formatDateBR(r.date) + '</p></div><strong class="text-emerald-400 money-num">' + formatBRL(r.amount) + '</strong></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhum recebimento.</p>';
+                // MENU 5: VENDAS & LUCROS (Detalhe vs Categoria)
+                var sales = (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category]); });
+                document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
+                if (state.m5ViewMode === 'category') {
+                    document.getElementById('m5SalesList').innerHTML = renderGroupedCategoriesHtml(
+                        sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; },
+                        function (s) { return s.product + (s.client ? ' (' + s.client + ')' : ''); },
+                        function (s) { return formatDateBR(s.date) + ' • ' + (s.cardName || 'Dinheiro/Pix'); },
+                        'text-amber-300', 'bg-amber-400', 'Nenhuma venda registrada.'
+                    );
+                } else {
+                    document.getElementById('m5SalesList').innerHTML = sales.map(function (s) {
+                        var freqLbl = s.frequency === 'weekly' ? 'Semanal' : (s.frequency === 'biweekly' ? 'Quinzenal' : 'Mensal');
+                        return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs">'
+                            + '<div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '')
+                            + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + ' • ' + escapeHtml(s.cardName || 'Dinheiro/Pix') + ' • ' + (s.installmentsCount || 1) + 'x (' + freqLbl + ')</p></div>'
+                            + '<div class="flex items-center gap-1.5"><strong class="text-amber-300 money-num">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer px-1">🗑️</button></div></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda registrada.</p>';
+                }
 
+                // MENU 4: CARTÕES
                 var cps = (state.profile.cardPurchases || []);
                 document.getElementById('m4CardEntriesList').innerHTML = cps.map(function (cp) {
                     return '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 flex justify-between text-xs"><span>' + escapeHtml(cp.description) + ' (' + formatDateBR(cp.date) + ')</span><strong class="text-sky-300 money-num">' + formatBRL(cp.amount) + '</strong></div>';
@@ -1272,6 +1364,10 @@
                 document.getElementById('screenVoice').classList.add('hidden');
                 document.getElementById('screenDashboard').classList.remove('hidden');
                 document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
+                document.querySelectorAll('.menu-tab-btn').forEach(function (b) {
+                    var isT = b.getAttribute('data-menu') === state.activeMenu, isAdm = b.getAttribute('data-menu') === '8';
+                    b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ' + (isT ? (isAdm ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'matrix-card ' + (isAdm ? 'border-amber-400/50 text-amber-300' : 'text-slate-300'));
+                });
                 document.querySelectorAll('.menu-panel').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'menuPanel' + state.activeMenu); });
                 renderAll();
             }
@@ -1292,6 +1388,11 @@
             document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1); renderAll(); syncAvatarBubbleWithCycle(); });
             document.getElementById('btnGlobalNextMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1); renderAll(); syncAvatarBubbleWithCycle(); });
             document.getElementById('btnGlobalBackToCurrent').addEventListener('click', function () { state.selectedCycleYm = getRealCurrentYm(); renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('m2SearchInput').addEventListener('input', function (e) { state.m2Search = e.target.value || ''; renderAll(); });
+            document.getElementById('m3SearchInput').addEventListener('input', function (e) { state.m3Search = e.target.value || ''; renderAll(); });
+            document.getElementById('m5SearchInput').addEventListener('input', function (e) { state.m5Search = e.target.value || ''; renderAll(); });
+            document.getElementById('m3PeriodModeSelect').addEventListener('change', function (e) { state.m3PeriodMode = e.target.value; renderAll(); });
+
             document.getElementById('btnToggleLoginPassword').addEventListener('click', function () { var i = document.getElementById('loginPasswordInput'); i.type = i.type === 'password' ? 'text' : 'password'; });
             document.getElementById('loginPasswordForm').addEventListener('submit', function (e) {
                 e.preventDefault();
@@ -1318,14 +1419,49 @@
                 try { rec.start(); } catch (e) {}
             });
             document.querySelectorAll('.menu-tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchToMenu(b.getAttribute('data-menu')); }); });
+
+            // Delegação global de cliques (incluindo os botões Por Detalhe / Por Categoria)
             document.addEventListener('click', function (e) {
                 var el = e.target;
+                if (el.getAttribute('data-m1-view')) { state.m1ViewMode = el.getAttribute('data-m1-view'); renderAll(); return; }
+                if (el.getAttribute('data-m2-view')) { state.m2ViewMode = el.getAttribute('data-m2-view'); renderAll(); return; }
+                if (el.getAttribute('data-m3-view')) { state.m3ViewMode = el.getAttribute('data-m3-view'); renderAll(); return; }
+                if (el.getAttribute('data-m5-view')) { state.m5ViewMode = el.getAttribute('data-m5-view'); renderAll(); return; }
                 if (el.closest('[data-open-new-modal]')) { openNewEntryModal(el.closest('[data-open-new-modal]').getAttribute('data-open-new-modal')); return; }
                 if (el.getAttribute('data-prompt')) { handleVoicePrompt(el.getAttribute('data-prompt')); return; }
                 if (el.getAttribute('data-pay-exp')) { var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (exp) { exp.status = exp.status === 'paid' ? 'pending' : 'paid'; if (exp.loan) exp.loan.status = exp.status; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); } return; }
                 if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
                 if (el.getAttribute('data-del-sale')) { var sid = el.getAttribute('data-del-sale'); state.profile.sales = state.profile.sales.filter(function (x) { return x.id !== sid; }); state.profile.cardPurchases = state.profile.cardPurchases.filter(function (c) { return c.saleId !== sid; }); saveActiveProfile(); renderAll(); return; }
+                if (el.getAttribute('data-quick-switch-user')) { switchActiveProfileData(el.getAttribute('data-quick-switch-user'), false); return; }
             });
+
+            // ==================== CHUVA MATRIX (TELA DE LOGIN) ====================
+            (function initMatrixRain() {
+                var c = document.getElementById('matrixRainCanvas');
+                if (!c) return;
+                var ctx = c.getContext('2d');
+                var chars = '01$R$ZYON+-=';
+                var drops = [];
+                function resize() {
+                    c.width = window.innerWidth;
+                    c.height = window.innerHeight;
+                    drops = Array(Math.floor(c.width / 14)).fill(0);
+                }
+                resize();
+                window.addEventListener('resize', resize);
+                setInterval(function () {
+                    if (document.getElementById('screenLogin').classList.contains('hidden')) return;
+                    ctx.fillStyle = 'rgba(3, 8, 6, 0.16)';
+                    ctx.fillRect(0, 0, c.width, c.height);
+                    ctx.font = '600 13px Inter, sans-serif';
+                    for (var i = 0; i < drops.length; i++) {
+                        ctx.fillStyle = Math.random() > 0.85 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(16, 185, 129, 0.25)';
+                        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 14, drops[i] * 14);
+                        if (drops[i] * 14 > c.height && Math.random() > 0.975) drops[i] = 0;
+                        drops[i]++;
+                    }
+                }, 65);
+            })();
         })();
     </script>
 </body>
