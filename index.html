@@ -416,7 +416,7 @@
                 <div id="m3ExpensesList" class="space-y-2"></div>
             </section>
 
-            <!-- MENU 4: CARTÕES (AGORA COM ORDENAÇÃO COMPLETA) -->
+            <!-- MENU 4: CARTÕES -->
             <section id="menuPanel4" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -445,7 +445,7 @@
                 </div>
             </section>
 
-            <!-- MENU 5: VENDAS (PARCELA DO MÊS EM DESTAQUE + TOTAL INFORMATIVO) -->
+            <!-- MENU 5: VENDAS (FILTRO CICLO vs TODAS AS VENDAS) -->
             <section id="menuPanel5" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -457,10 +457,14 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex-1 min-w-[180px] bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                        <div class="flex-1 min-w-[160px] bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-1.5 flex items-center gap-2">
                             <span class="text-amber-300 text-xs">🔍</span>
                             <input type="text" id="m5SearchInput" placeholder="Buscar venda, cliente ou cartão..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
                         </div>
+                        <select id="m5PeriodModeSelect" class="bg-[#08140f] border border-amber-400/45 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-amber-300 cursor-pointer">
+                            <option value="cycle">📅 Ciclo Atual</option>
+                            <option value="all">🌐 Todas as Vendas</option>
+                        </select>
                         <select id="m5SortSelect" class="bg-[#08140f] border border-amber-400/45 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-amber-300 cursor-pointer">
                             <option value="date_desc">Ordenar: Data ↓</option>
                             <option value="date_asc">Ordenar: Data ↑</option>
@@ -642,7 +646,7 @@
                 m2Search: '', m3Search: '', m4Search: '', m5Search: '',
                 m2Sort: 'date_desc', m3Sort: 'date_asc', m4Sort: 'date_desc', m5Sort: 'date_desc',
                 m1ViewMode: 'detail', m2ViewMode: 'detail', m3ViewMode: 'detail', m5ViewMode: 'detail',
-                m3PeriodMode: 'month', selectedCardId: 'card_nubank',
+                m3PeriodMode: 'month', m5PeriodMode: 'cycle', selectedCardId: 'card_nubank',
                 mascotPersona: 'millynha', revealedPasswords: {}, profile: null, conversationStep: null
             };
 
@@ -736,42 +740,39 @@
             }
 
             // ==================== CÁLCULO INTELIGENTE DE PARCELAS POR CICLO ====================
-            // Resolve automaticamente vendas antigas (ex: Realme 3x R$ 1.850 -> R$ 616,67/mês)
-            function getSaleParcelForCycle(s, cycleYm) {
+            function getSaleParcelForCycle(s, cycleYm, ignoreCycle) {
                 var qty = Math.max(1, parseInt(s.installmentsCount, 10) || 1);
                 var startYm = getItemRefMonth(s);
                 var isAlreadySplit = /\(\d+\/\d+\)/.test(String(s.product || ''));
 
                 if (isAlreadySplit) {
-                    if (startYm !== cycleYm) return null;
+                    if (!ignoreCycle && startYm !== cycleYm) return null;
                     return {
                         sale: s,
                         parcelAmount: fromCents(toCents(s.price)),
                         totalSale: fromCents(toCents(s.totalSale || s.price)),
                         downPayment: fromCents(toCents(s.downPayment || 0)),
                         parcelLabel: s.product,
-                        parcelIndexText: '',
                         isReceived: s.status === 'received'
                     };
                 }
 
-                // Venda consolidada (salva como um único registro com installmentsCount > 1)
                 var d = diffMonths(startYm, cycleYm);
-                if (d < 0 || d >= qty) return null;
+                if (!ignoreCycle && (d < 0 || d >= qty)) return null;
+                var showIdx = ignoreCycle ? 0 : Math.max(0, Math.min(qty - 1, d));
                 var dp = Number(s.downPayment) || 0;
                 var total = Number(s.totalSale || s.price) || 0;
                 var rest = Math.max(0, fromCents(toCents(total) - toCents(dp)));
                 var perParcel = qty > 0 ? fromCents(Math.round(toCents(rest) / qty)) : total;
                 var statusMap = s.parcelStatusMap || {};
-                var isRec = (statusMap[cycleYm] === 'received') || (s.status === 'received' && d === 0);
+                var isRec = (statusMap[cycleYm] === 'received') || (s.status === 'received' && showIdx === 0);
 
                 return {
                     sale: s,
                     parcelAmount: perParcel,
                     totalSale: total,
                     downPayment: dp,
-                    parcelLabel: s.product + (qty > 1 ? (' (' + (d + 1) + '/' + qty + ')') : ''),
-                    parcelIndexText: (d + 1) + '/' + qty,
+                    parcelLabel: s.product + (qty > 1 ? (' (' + (showIdx + 1) + '/' + qty + ')') : ''),
                     isReceived: isRec
                 };
             }
@@ -875,7 +876,6 @@
                     rtdb.ref('zyon_profiles/' + key).set(state.profile).catch(function () {});
                 }
             }
-            function getEffectiveUser() { return state.impersonatedUser || state.currentUser; }
             function isRealAdmin() { return state.currentUser && (normKey(state.currentUser.name) === 'joabe' || state.currentUser.role === 'admin'); }
             function isAdminMode() { return isRealAdmin() && !state.impersonatedUser; }
             function switchActiveProfileData(targetName, asImpersonation) {
@@ -904,9 +904,8 @@
                     else otherC += a;
                 });
 
-                // Usa o valor DA PARCELA do ciclo ativo
                 (p.sales || []).forEach(function (s) {
-                    var info = getSaleParcelForCycle(s, state.selectedCycleYm);
+                    var info = getSaleParcelForCycle(s, state.selectedCycleYm, false);
                     if (!info) return;
                     var a = toCents(info.parcelAmount);
                     salesTotalCycleC += a;
@@ -957,273 +956,54 @@
                 return html;
             }
 
-            // ==================== GRÁFICO & PDF ====================
-            function buildSvgDonutChart(catMap, totalVal) {
-                var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
-                var keys = Object.keys(catMap || {}).filter(function (k) { return catMap[k] > 0; });
-                if (!keys.length || totalVal <= 0) return '<p style="font-size:11px;color:#64748b;">Sem gastos para gerar gráfico.</p>';
-                keys.sort(function (a, b) { return catMap[b] - catMap[a]; });
-                var radius = 52, circumference = 2 * Math.PI * radius, offset = 0, idx = 0, circles = '', legend = '';
-                keys.forEach(function (k) {
-                    var val = fromCents(catMap[k]), pct = val / totalVal, dash = pct * circumference, col = colors[idx % colors.length];
-                    circles += '<circle r="' + radius + '" cx="70" cy="70" fill="transparent" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + dash + ' ' + circumference + '" stroke-dashoffset="-' + offset + '"></circle>';
-                    legend += '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;color:#1e293b;"><span style="width:10px;height:10px;background:' + col + ';display:inline-block;border-radius:2px;flex-shrink:0;"></span><strong>' + escapeHtml(k) + ':</strong> ' + formatBRL(val) + ' <span style="color:#64748b;">(' + Math.round(pct * 100) + '%)</span></div>';
-                    offset += dash; idx++;
-                });
-                return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin:10px 0;"><svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex-shrink:0;">' + circles + '</svg><div>' + legend + '</div></div>';
-            }
-
-            function openInteractivePdfPreview(menuNum) {
-                var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
-                var currentSort = 'date_asc', currentOrient = 'portrait', reportType = String(menuNum || '1');
-                function renderPdfContent() {
-                    document.getElementById('dynamicPrintOrientationStyle').textContent = '@page { size: ' + currentOrient + '; margin: 10mm; }';
-                    var toolbar = '<div id="pdfPreviewToolbar" style="position:sticky;top:0;z-index:99999;background:#04160e;border-bottom:2px solid #10b981;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:#fff;">'
-                        + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"><strong style="color:#34d399;font-size:12px;">Prévia (' + (MENU_LABELS[reportType] || 'Geral') + '):</strong>'
-                        + '<select id="pdfLiveSort" style="background:#08140f;color:#fff;border:1px solid #10b981;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
-                        + '<option value="date_asc"' + (currentSort === 'date_asc' ? ' selected' : '') + '>Ordenar: Data ↑</option>'
-                        + '<option value="date_desc"' + (currentSort === 'date_desc' ? ' selected' : '') + '>Ordenar: Data ↓</option>'
-                        + '<option value="val_desc"' + (currentSort === 'val_desc' ? ' selected' : '') + '>Ordenar: Maior Valor</option>'
-                        + '<option value="alpha"' + (currentSort === 'alpha' ? ' selected' : '') + '>Ordenar: A–Z</option>'
-                        + '<option value="card"' + (currentSort === 'card' ? ' selected' : '') + '>Ordenar: Por Cartão</option></select>'
-                        + '<select id="pdfLiveOrient" style="background:#08140f;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
-                        + '<option value="portrait"' + (currentOrient === 'portrait' ? ' selected' : '') + '>Folha: Retrato</option>'
-                        + '<option value="landscape"' + (currentOrient === 'landscape' ? ' selected' : '') + '>Folha: Paisagem</option></select></div>'
-                        + '<div style="display:flex;gap:8px;"><button type="button" id="btnPdfDoPrint" style="background:#10b981;color:#022c22;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">🖨️ Imprimir / Salvar PDF</button>'
-                        + '<button type="button" id="btnPdfClosePreview" style="background:#991b1b;color:#fff;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">Fechar ✕</button></div></div>';
-                    var area = document.getElementById('printReportArea');
-                    area.classList.remove('hidden');
-                    area.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#fff;color:#0f172a;overflow:auto;padding:0;';
-                    var headerHtml = '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;"><div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — ' + (MENU_LABELS[reportType] || 'Relatório Executivo') + '</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div><div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '</div></div>';
-
-                    if (reportType === '5') {
-                        var salesInfo = [];
-                        (p.sales || []).forEach(function (s) {
-                            var info = getSaleParcelForCycle(s, state.selectedCycleYm);
-                            if (info) salesInfo.push(info);
-                        });
-                        salesInfo = sortItems(salesInfo, currentSort, function (i) { return i.sale.date; }, function (i) { return i.parcelAmount; }, function (i) { return i.parcelLabel; }, function (i) { return i.sale.cardName || ''; });
-                        var totalCycle = salesInfo.reduce(function (a, i) { return a + toCents(i.parcelAmount); }, 0);
-                        var salesRows = salesInfo.map(function (info, i) {
-                            var s = info.sale;
-                            var stTxt = info.isReceived ? 'Recebido' : 'A Receber';
-                            var stCol = info.isReceived ? '#065f46' : '#b45309';
-                            var stBg = info.isReceived ? '#d1fae5' : '#fef3c7';
-                            var cardTxt = s.cardName ? ('💳 ' + escapeHtml(s.cardName)) : 'Dinheiro/Pix';
-                            var obs = 'Total: ' + formatBRL(info.totalSale) + (info.downPayment > 0 ? (' • Entrada: ' + formatBRL(info.downPayment)) : '');
-                            return '<tr style="background:' + (i % 2 === 0 ? '#fff' : '#f8fafc') + ';"><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(s.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><strong>' + escapeHtml(info.parcelLabel) + '</strong><div style="font-size:9px;color:#64748b;">' + obs + '</div></td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(s.client || '-') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;color:#0369a1;">' + cardTxt + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stCol + ';padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;">' + stTxt + '</span></td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:700;">' + formatBRL(info.parcelAmount) + '</td></tr>';
-                        }).join('');
-                        area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
-                            + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;">'
-                            + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#92400e;">PARCELAS DO CICLO</span><div style="font-size:20px;font-weight:900;color:#78350f;">' + formatBRL(fromCents(totalCycle)) + '</div></div>'
-                            + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#065f46;">VENDAS RECEBIDAS</span><div style="font-size:20px;font-weight:900;color:#064e3b;">' + formatBRL(t.salesRec) + '</div></div></div>'
-                            + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:#fff;"><th style="padding:7px 8px;text-align:left;">Data</th><th style="padding:7px 8px;text-align:left;">Produto / Parcela</th><th style="padding:7px 8px;text-align:left;">Cliente</th><th style="padding:7px 8px;text-align:left;">Cartão / Pagto</th><th style="padding:7px 8px;text-align:left;">Status</th><th style="padding:7px 8px;text-align:right;">Parcela</th></tr></thead><tbody>' + (salesRows || '<tr><td colspan="6" style="padding:10px;text-align:center;">Sem vendas neste ciclo.</td></tr>') + '</tbody></table></div></div>';
-                    } else {
-                        var exps = sortItems((p.expenses || []).filter(matchesCycle), currentSort, function (e) { return e.date; }, function (e) { return e.amount; }, function (e) { return e.description; });
-                        var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
-                        var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
-                        var tableRowsHtml = exps.map(function (e, i) {
-                            var bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
-                            var stColor = e.status === 'paid' ? '#065f46' : '#b45309';
-                            var stBg = e.status === 'paid' ? '#d1fae5' : '#fef3c7';
-                            var loanObs = e.loan ? ('<div style="font-size:9.5px;color:#92400e;margin-top:2px;">' + escapeHtml(formatLoanObsText(e.loan)) + '</div>') : '';
-                            return '<tr style="background:' + bg + ';"><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(e.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.payee || '-') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><strong>' + escapeHtml(e.description) + '</strong>' + loanObs + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.category) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stColor + ';padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;">' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</span></td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;text-align:right;">' + formatBRL(e.amount) + '</td></tr>';
-                        }).join('');
-                        area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
-                            + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;">'
-                            + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:800;">ENTRADAS</span><div style="font-size:17px;font-weight:900;color:#064e3b;margin-top:2px;">' + formatBRL(t.entradas) + '</div></div>'
-                            + '<div style="background:#fef2f2;border:1.5px solid #ef4444;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:800;">GASTOS</span><div style="font-size:17px;font-weight:900;color:#991b1b;margin-top:2px;">' + formatBRL(t.gastos) + '</div></div>'
-                            + '<div style="background:#f8fafc;border:1.5px solid #64748b;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:800;">SALDO FINAL</span><div style="font-size:17px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';margin-top:2px;">' + formatBRL(t.sobrou) + '</div></div></div>'
-                            + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div><div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div></div>'
-                            + '<div class="pdf-no-break" style="margin:12px 0;"><h3 style="margin:0 0 6px;font-size:13px;color:#064e3b;font-weight:800;">Distribuição de Gastos por Categoria</h3>' + buildSvgDonutChart(t.catMap, t.gastos) + '</div>'
-                            + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;"><thead><tr style="background:#064e3b;color:#fff;"><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Data</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Quem Recebe</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Descrição / Empréstimo</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Categoria</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Status</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + tableRowsHtml + '</tbody></table></div></div>';
-                    }
-                    document.getElementById('pdfLiveSort').addEventListener('change', function (e) { currentSort = e.target.value; renderPdfContent(); });
-                    document.getElementById('pdfLiveOrient').addEventListener('change', function (e) { currentOrient = e.target.value; renderPdfContent(); });
-                    document.getElementById('btnPdfDoPrint').addEventListener('click', function () { window.print(); });
-                    document.getElementById('btnPdfClosePreview').addEventListener('click', function () { area.classList.add('hidden'); area.style.cssText = ''; });
-                }
-                renderPdfContent();
-            }
-
-            // ==================== MASCOTE & VOZ ====================
-            function buildMascotSvg(persona) {
-                var isBiel = persona === 'biel', accent = isBiel ? '#38bdf8' : '#f472b6', eyeColor = isBiel ? '#7dd3fc' : '#fbcfe8', label = isBiel ? 'BIEL' : 'MILLYNHA';
-                var topHair = isBiel
-                    ? '<g><ellipse cx="56" cy="13" rx="4.5" ry="9" fill="#38bdf8" transform="rotate(-18 56 20)"/><ellipse cx="56" cy="11" rx="4.5" ry="10" fill="#7dd3fc"/><ellipse cx="56" cy="13" rx="4.5" ry="9" fill="#38bdf8" transform="rotate(18 56 20)"/></g>'
-                    : '<g><polygon points="27,31 18,24 19,36" fill="#f472b6"/><polygon points="27,31 36,25 34,36" fill="#f472b6"/><circle cx="27" cy="31" r="2.8" fill="#fbcfe8"/><polygon points="85,31 76,25 78,36" fill="#38bdf8"/><polygon points="85,31 94,24 93,36" fill="#38bdf8"/><circle cx="85" cy="31" r="2.8" fill="#bae6fd"/></g>';
-                return '<svg viewBox="0 0 112 124" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'
-                    + '<g><g class="bot-arm-left-wave"><rect x="19" y="83" width="13" height="21" rx="6.5" transform="rotate(16 25 90)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/></g>'
-                    + '<g class="bot-arm-right-wave"><rect x="80" y="83" width="13" height="21" rx="6.5" transform="rotate(-16 87 90)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/></g></g>'
-                    + topHair + '<rect x="19" y="42" width="8" height="22" rx="4" fill="' + accent + '"/><rect x="85" y="42" width="8" height="22" rx="4" fill="#38bdf8"/>'
-                    + '<rect x="24" y="24" width="64" height="54" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/><rect x="30" y="34" width="52" height="36" rx="15" fill="#0f172a"/>'
-                    + '<path d="M37 51 Q43 44 49 51" stroke="' + eyeColor + '" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M63 51 Q69 44 75 51" stroke="' + eyeColor + '" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M48 58 Q56 66 64 58" stroke="' + eyeColor + '" stroke-width="2.8" stroke-linecap="round" fill="none"/>'
-                    + '<rect x="33" y="81" width="46" height="31" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/><text x="56" y="96" text-anchor="middle" font-weight="900" font-size="8" fill="#334155">' + label + '</text>'
-                    + '<rect x="41" y="109" width="11" height="11" rx="5" fill="#e2e8f0"/><rect x="60" y="109" width="11" height="11" rx="5" fill="#e2e8f0"/></svg>';
-            }
-            function renderMascot() {
-                var box = document.getElementById('zyonFloatingCompanion'), wrap = document.getElementById('mascotSvgContainer');
-                if (!state.currentUser || state.mascotPersona === 'off') { box.classList.add('hidden'); return; }
-                box.classList.remove('hidden'); wrap.innerHTML = buildMascotSvg(state.mascotPersona);
-            }
-            var lastSpoken = '';
-            function stopSpeaking() { try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} }
-            function showBubbleHtml(html, plainText) {
-                lastSpoken = String(plainText || '');
-                var tag = state.mascotPersona === 'biel' ? '🤖 Biel' : '🎀 Millynha';
-                document.getElementById('voiceTranscriptContent').innerHTML = '<strong>' + tag + ':</strong> ' + html;
-                document.getElementById('companionNameTag').textContent = tag;
-                document.getElementById('companionBubbleText').innerHTML = html;
-                document.getElementById('companionSpeechBubble').classList.remove('hidden');
-            }
-            function showBubbleOnly(text) { showBubbleHtml(escapeHtml(text), text); }
-            function speak(text) { showBubbleOnly(text); try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(lastSpoken); u.lang = 'pt-BR'; window.speechSynthesis.speak(u); } } catch (e) {} }
-
-            function handleVoicePrompt(raw) {
-                var text = String(raw || '').trim(), nk = normKey(text); if (!nk) return;
-                if (nk === 'parar' || nk === 'pare' || nk === 'silencio') { stopSpeaking(); showBubbleOnly('Tudo bem, parei!'); return; }
-                if (nk === 'ola' || nk === 'oi' || nk === 'millynha' || nk === 'biel' || nk === 'ei_millynha' || nk === 'ei_biel') {
-                    speak('Oi, ' + getActiveProfileName() + '! O que você deseja fazer? Posso cadastrar vendas, despesas, mostrar seu saldo ou pendências.');
-                    return;
-                }
-                if (nk.indexOf('cadastrar_venda') > -1 || nk.indexOf('nova_venda') > -1) { openNewEntryModal('sale'); speak('Abri o cadastro de Recebimentos na opção Vendas.'); return; }
-                var t = computeTotals(state.profile);
-                if (nk.indexOf('pendenc') > -1 || nk.indexOf('venc') > -1) { openDueAlertsPopup(); return; }
-                if (nk.indexOf('saldo') > -1) speak('Seu saldo é ' + formatBRL(t.sobrou) + '.');
-                else if (nk.indexOf('conta') > -1) { switchToMenu('3'); speak('Abrindo Contas.'); }
-                else if (nk.indexOf('venda') > -1) { switchToMenu('5'); speak('Abrindo Vendas.'); }
-                else speak('Diga "Ei Millynha", "Cadastrar venda", "Ver pendências", "Qual meu saldo?" ou "Parar".');
-            }
-
-            // ==================== PENDÊNCIAS ====================
-            function openDueAlertsPopup() {
-                var todayIso = new Date().toISOString().slice(0, 10);
-                var pendingExps = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e); });
-                if (!pendingExps.length) { notify('Nenhuma pendência neste ciclo! 🎉'); return; }
-                var html = '<div class="space-y-2 max-h-64 overflow-y-auto custom-scroll">' + pendingExps.map(function (e) {
-                    return '<div class="flex items-center justify-between gap-2 bg-[#030806] border border-emerald-500/30 rounded-xl p-2.5"><div><p class="font-bold text-white">' + escapeHtml(e.description) + '</p><p class="text-[10px] text-slate-400">' + formatDateBR(e.date) + ' • ' + formatBRL(e.amount) + '</p></div><button type="button" data-popup-pay="' + e.id + '" class="bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">Pagar</button></div>';
-                }).join('') + '</div>';
-                openModal('🔔 Pendências — ' + formatMonthName(state.selectedCycleYm), html, function () {
-                    document.querySelectorAll('[data-popup-pay]').forEach(function (btn) {
-                        btn.addEventListener('click', function () {
-                            var target = state.profile.expenses.find(function (x) { return x.id === btn.getAttribute('data-popup-pay'); });
-                            if (target) { target.status = 'paid'; if (target.loan) target.loan.status = 'paid'; saveActiveProfile(); renderAll(); openDueAlertsPopup(); }
-                        });
-                    });
-                });
-            }
-
-            // ==================== MODAL + NOVO LANÇAMENTO ====================
-            function openNewEntryModal(defaultTab) {
-                var wantSale = defaultTab === 'sale', activeTab = wantSale ? 'receipt' : (defaultTab || 'expense');
-                var catOpts = (state.profile.categories || DEFAULT_CATEGORIES).map(function (c) { return '<option value="' + escapeHtml(c.name) + '">' + getCategoryIcon(c.name) + ' ' + escapeHtml(c.name) + '</option>'; }).join('');
-                var recOpts = RECEIPT_SOURCES.map(function (s) { return '<option value="' + escapeHtml(s) + '"' + (wantSale && s === 'Vendas' ? ' selected' : '') + '>' + getCategoryIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join('');
-                var saleOpts = SALE_CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '">' + getCategoryIcon(c) + ' ' + escapeHtml(c) + '</option>'; }).join('');
-                var cardOpts = '<option value="later">⏳ Ainda não sei (cadastrar cartão depois)</option>' + (state.profile.cards || []).map(function (c) { return '<option value="' + escapeHtml(c.id) + '">💳 ' + escapeHtml(c.name) + '</option>'; }).join('');
-                var todayIso = new Date().toISOString().slice(0, 10);
-
-                openModal('+ Novo Lançamento — ' + getActiveProfileName(),
-                    '<div class="grid grid-cols-2 gap-1.5 bg-[#030806] p-1 rounded-xl border border-emerald-500/30"><button type="button" data-ntab="expense" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">💸 Despesa</button><button type="button" data-ntab="receipt" class="ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer">💵 Recebimento</button></div>'
-                    + '<div id="ntabBodyExpense" class="space-y-2"><input id="modExpPayee" placeholder="Quem recebe (opcional)" class="w-full bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-2 text-white"><input id="modExpDesc" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modExpAmt" type="text" inputmode="decimal" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><div class="grid grid-cols-2 gap-2"><select id="modExpCat" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + catOpts + '</select><input id="modExpRef" type="month" value="' + state.selectedCycleYm + '" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div><button type="button" id="btnModSaveExp" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Despesa</button></div>'
-                    + '<div id="ntabBodyReceipt" class="hidden space-y-2.5"><div><label class="block text-[10px] font-bold text-emerald-300 mb-1">Origem:</label><select id="modRecSrc" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white">' + recOpts + '</select></div>'
-                    + '<div id="modRecNormalWrap" class="space-y-2"><input id="modRecDesc" placeholder="Descrição" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecAmt" type="text" inputmode="decimal" placeholder="Valor (R$)" class="w-full bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-white"><input id="modRecRef" type="month" value="' + state.selectedCycleYm + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnModSaveRec" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Recebimento</button></div>'
-                    + '<div id="modRecSaleWrap" class="hidden space-y-2.5"><input id="modSaleProd" placeholder="Produto vendido" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><div class="grid grid-cols-2 gap-2"><input id="modSaleCli" placeholder="Cliente (opcional)" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><select id="modSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Valor Total da Venda (R$)</label><input id="modSaleTotalVal" type="text" inputmode="decimal" placeholder="Ex: 1500,00" class="w-full bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-white font-bold"></div><div><label class="block text-[9px] text-slate-400 font-bold mb-0.5">Data da Venda</label><input id="modSaleDate" type="date" value="' + todayIso + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"></div></div><div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2.5 space-y-2"><label class="flex items-center gap-2 text-emerald-300 font-bold text-[11px] cursor-pointer"><input type="checkbox" id="modSaleHasDown" class="accent-emerald-500"><span>💵 Teve entrada?</span></label><div id="modSaleDownWrap" class="hidden grid grid-cols-2 gap-2"><input id="modSaleDownVal" type="text" inputmode="decimal" placeholder="Valor entrada (R$)" class="bg-[#08140f] border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-white"><input id="modSaleDownDate" type="date" value="' + todayIso + '" class="bg-[#08140f] border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-white"></div></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Parcelas do Restante</label><input id="modSaleQty" type="number" min="1" max="48" value="1" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Frequência</label><select id="modSaleFreq" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2 py-2 text-white text-xs"><option value="monthly">Mensal</option><option value="weekly">Semanal</option><option value="biweekly">Quinzenal</option></select></div></div><div class="bg-[#030806] border border-sky-400/35 rounded-xl p-2.5 space-y-2"><label class="flex items-center gap-2 text-sky-300 font-bold text-[11px] cursor-pointer"><input type="checkbox" id="modSaleIsCard" class="accent-sky-400"><span>💳 Foi no cartão de crédito?</span></label><div id="modSaleCardWrap" class="hidden"><select id="modSaleCardId" class="w-full bg-[#08140f] border border-sky-400/40 rounded-lg px-2.5 py-1.5 text-white">' + cardOpts + '</select></div></div><div class="bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-2 flex justify-between items-center text-[11px]"><span>Restante dividido:</span><strong id="modSaleParcelPreview" class="text-amber-300 money-num">1x de R$ 0,00</strong></div><button type="button" id="btnModSaveSale" class="w-full bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Registrar Venda Completa</button></div></div>',
-                    function () {
-                        function setTab(a) {
-                            document.querySelectorAll('.ntab-btn').forEach(function (b) { b.className = 'ntab-btn py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer ' + (b.getAttribute('data-ntab') === a ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
-                            document.getElementById('ntabBodyExpense').classList.toggle('hidden', a !== 'expense');
-                            document.getElementById('ntabBodyReceipt').classList.toggle('hidden', a !== 'receipt');
-                        }
-                        function syncRecSourceUi() {
-                            var isSale = document.getElementById('modRecSrc').value === 'Vendas';
-                            document.getElementById('modRecNormalWrap').classList.toggle('hidden', isSale);
-                            document.getElementById('modRecSaleWrap').classList.toggle('hidden', !isSale);
-                        }
-                        function updateSaleAutoCalc() {
-                            var total = parseMoney(document.getElementById('modSaleTotalVal').value);
-                            var dp = document.getElementById('modSaleHasDown').checked ? parseMoney(document.getElementById('modSaleDownVal').value) : 0;
-                            var qty = Math.max(1, parseInt(document.getElementById('modSaleQty').value, 10) || 1);
-                            var rest = Math.max(0, fromCents(toCents(total) - toCents(dp)));
-                            document.getElementById('modSaleParcelPreview').textContent = qty + 'x de ' + formatBRL(fromCents(Math.round(toCents(rest) / qty)));
-                        }
-                        setTab(activeTab); syncRecSourceUi();
-                        document.querySelectorAll('.ntab-btn').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-ntab')); }); });
-                        document.getElementById('modRecSrc').addEventListener('change', syncRecSourceUi);
-                        document.getElementById('modSaleHasDown').addEventListener('change', function (ev) { document.getElementById('modSaleDownWrap').classList.toggle('hidden', !ev.target.checked); updateSaleAutoCalc(); });
-                        document.getElementById('modSaleIsCard').addEventListener('change', function (ev) { document.getElementById('modSaleCardWrap').classList.toggle('hidden', !ev.target.checked); });
-                        ['modSaleTotalVal', 'modSaleDownVal', 'modSaleQty'].forEach(function (id) { document.getElementById(id).addEventListener('input', updateSaleAutoCalc); });
-
-                        document.getElementById('btnModSaveExp').addEventListener('click', function () {
-                            var amt = parseMoney(document.getElementById('modExpAmt').value); if (amt <= 0) return;
-                            var rf = document.getElementById('modExpRef').value || state.selectedCycleYm;
-                            state.profile.expenses.unshift({ id: 'exp_' + Date.now(), payee: document.getElementById('modExpPayee').value.trim(), description: document.getElementById('modExpDesc').value.trim() || 'Conta', amount: amt, category: document.getElementById('modExpCat').value, date: rf + '-10', referenceMonth: rf, status: 'pending', method: 'principal', loan: null });
-                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Despesa salva!');
-                        });
-                        document.getElementById('btnModSaveRec').addEventListener('click', function () {
-                            var amt = parseMoney(document.getElementById('modRecAmt').value); if (amt <= 0) return;
-                            var rf = document.getElementById('modRecRef').value || state.selectedCycleYm, src = document.getElementById('modRecSrc').value;
-                            state.profile.receipts.unshift({ id: 'rec_' + Date.now(), source: src, description: document.getElementById('modRecDesc').value.trim() || src, amount: amt, date: rf + '-05', referenceMonth: rf });
-                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Recebimento salvo!');
-                        });
-                        document.getElementById('btnModSaveSale').addEventListener('click', function () {
-                            var prod = document.getElementById('modSaleProd').value.trim() || 'Venda', cli = document.getElementById('modSaleCli').value.trim(), cat = document.getElementById('modSaleCat').value;
-                            var total = parseMoney(document.getElementById('modSaleTotalVal').value); if (total <= 0) return;
-                            var sDate = document.getElementById('modSaleDate').value || todayIso, hasDown = document.getElementById('modSaleHasDown').checked;
-                            var dp = hasDown ? parseMoney(document.getElementById('modSaleDownVal').value) : 0, dpDate = hasDown ? (document.getElementById('modSaleDownDate').value || sDate) : sDate;
-                            var qty = Math.max(1, parseInt(document.getElementById('modSaleQty').value, 10) || 1), freq = document.getElementById('modSaleFreq').value;
-                            var rest = Math.max(0, fromCents(toCents(total) - toCents(dp))), perParcel = fromCents(Math.round(toCents(rest) / qty));
-                            var isCard = document.getElementById('modSaleIsCard').checked, cardVal = isCard ? document.getElementById('modSaleCardId').value : '';
-                            var cardObj = (isCard && cardVal !== 'later') ? (state.profile.cards || []).find(function (c) { return c.id === cardVal; }) : null;
-                            var sid = 'sale_' + Date.now();
-                            if (dp > 0) state.profile.receipts.unshift({ id: 'rec_sale_' + Date.now(), source: 'Vendas', description: 'Entrada: ' + prod + (cli ? (' (' + cli + ')') : ''), amount: dp, date: dpDate, referenceMonth: dpDate.slice(0, 7) });
-                            for (var i = 0; i < qty; i++) {
-                                var pDate = freq === 'weekly' ? addDaysIso(sDate, (i + (dp > 0 ? 1 : 0)) * 7) : (freq === 'biweekly' ? addDaysIso(sDate, (i + (dp > 0 ? 1 : 0)) * 15) : addMonthsIso(sDate, i + (dp > 0 ? 1 : 0)));
-                                var pLabel = qty > 1 ? (prod + ' (' + (i + 1) + '/' + qty + ')') : prod, pAmt = perParcel > 0 ? perParcel : total;
-                                state.profile.sales.unshift({ id: 'sale_' + Date.now() + '_' + i, groupId: sid, product: pLabel, client: cli, category: cat, price: pAmt, totalSale: total, downPayment: i === 0 ? dp : 0, date: pDate, referenceMonth: pDate.slice(0, 7), installmentsCount: qty, frequency: freq, status: 'pending', isCard: isCard, cardId: cardObj ? cardObj.id : '', cardName: cardObj ? cardObj.name : (cardVal === 'later' ? 'A definir' : 'Dinheiro/Pix') });
-                                if (isCard && cardObj && pAmt > 0) state.profile.cardPurchases.unshift({ id: 'cp_' + Date.now() + '_' + i, saleId: sid, cardId: cardObj.id, cardName: cardObj.name, description: 'Venda: ' + pLabel + (cli ? (' (' + cli + ')') : ''), category: 'Vendas', amount: pAmt, date: pDate, referenceMonth: pDate.slice(0, 7), paid: false, originType: 'sale_card' });
-                            }
-                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Venda registrada!');
-                        });
-                    }
-                );
-            }
-
+            // ==================== MODAL DE EDIÇÃO COMPLETO DE VENDA ====================
             function openEditSaleModal(saleId) {
                 var s = (state.profile.sales || []).find(function (x) { return x.id === saleId; }); if (!s) return;
                 var saleOpts = SALE_CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '"' + (c === (s.category || 'Outros') ? ' selected' : '') + '>' + getCategoryIcon(c) + ' ' + escapeHtml(c) + '</option>'; }).join('');
-                openModal('✏️ Editar Venda / Parcela',
-                    '<div class="space-y-2.5"><input id="edSaleProd" value="' + escapeHtml(s.product) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><input id="edSaleCli" value="' + escapeHtml(s.client || '') + '" placeholder="Cliente" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><select id="edSaleCat" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select><input id="edSalePrice" type="text" inputmode="decimal" value="' + s.price + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><div class="grid grid-cols-2 gap-2"><input id="edSaleDate" type="date" value="' + escapeHtml(s.date) + '" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"><select id="edSaleSt" class="bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"><option value="pending"' + (s.status !== 'received' ? ' selected' : '') + '>⏳ A Receber</option><option value="received"' + (s.status === 'received' ? ' selected' : '') + '>✅ Recebido</option></select></div><button type="button" id="btnSaveEdSale" class="w-full bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Alterações</button></div>',
+                var cardOpts = '<option value="Dinheiro/Pix">💵 Dinheiro/Pix</option>' + (state.profile.cards || []).map(function (c) {
+                    return '<option value="' + escapeHtml(c.name) + '"' + (s.cardName === c.name ? ' selected' : '') + '>💳 ' + escapeHtml(c.name) + '</option>';
+                }).join('');
+                var curQty = Math.max(1, parseInt(s.installmentsCount, 10) || 1);
+                var curTotal = Number(s.totalSale || s.price) || 0;
+                var curDown = Number(s.downPayment) || 0;
+                var curRef = getItemRefMonth(s);
+
+                openModal('✏️ Editar Venda / Parcelas',
+                    '<div class="space-y-2.5">'
+                    + '<input id="edSaleProd" value="' + escapeHtml(s.product) + '" placeholder="Produto" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">'
+                    + '<div class="grid grid-cols-2 gap-2"><input id="edSaleCli" value="' + escapeHtml(s.client || '') + '" placeholder="Cliente" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white"><select id="edSaleCat" class="bg-[#030806] border border-amber-400/40 rounded-xl px-3 py-2 text-white">' + saleOpts + '</select></div>'
+                    + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Valor Total da Venda (R$)</label><input id="edSaleTotal" type="text" inputmode="decimal" value="' + curTotal + '" class="w-full bg-[#030806] border border-amber-400/45 rounded-xl px-3 py-2 text-white font-bold"></div><div><label class="block text-[9px] text-emerald-300 font-bold mb-0.5">Entrada (R$)</label><input id="edSaleDown" type="text" inputmode="decimal" value="' + curDown + '" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white"></div></div>'
+                    + '<div class="grid grid-cols-3 gap-2"><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Parcelas</label><input id="edSaleQty" type="number" min="1" max="48" value="' + curQty + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2 py-1.5 text-white"></div><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Frequência</label><select id="edSaleFreq" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-1.5 py-1.5 text-white text-[11px]"><option value="monthly"' + (s.frequency === 'monthly' ? ' selected' : '') + '>Mensal</option><option value="weekly"' + (s.frequency === 'weekly' ? ' selected' : '') + '>Semanal</option><option value="biweekly"' + (s.frequency === 'biweekly' ? ' selected' : '') + '>Quinzenal</option></select></div><div><label class="block text-[9px] text-sky-300 font-bold mb-0.5">Cartão</label><select id="edSaleCard" class="w-full bg-[#030806] border border-sky-400/40 rounded-xl px-1.5 py-1.5 text-white text-[11px]">' + cardOpts + '</select></div></div>'
+                    + '<div class="grid grid-cols-2 gap-2"><div><label class="block text-[9px] text-slate-400 font-bold mb-0.5">Data da Venda</label><input id="edSaleDate" type="date" value="' + escapeHtml(s.date) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div><div><label class="block text-[9px] text-amber-300 font-bold mb-0.5">Mês de Referência (Ciclo)</label><input id="edSaleRef" type="month" value="' + escapeHtml(curRef) + '" class="w-full bg-[#030806] border border-amber-400/40 rounded-xl px-2.5 py-2 text-white"></div></div>'
+                    + '<div class="bg-[#030806] border border-amber-400/35 rounded-xl px-3 py-2 flex justify-between items-center text-[11px]"><span>Cálculo da parcela:</span><strong id="edSaleParcelPrev" class="text-amber-300 money-num">' + curQty + 'x de ' + formatBRL(fromCents(Math.round(Math.max(0, toCents(curTotal) - toCents(curDown)) / curQty))) + '</strong></div>'
+                    + '<select id="edSaleSt" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white"><option value="pending"' + (s.status !== 'received' ? ' selected' : '') + '>⏳ A Receber</option><option value="received"' + (s.status === 'received' ? ' selected' : '') + '>✅ Recebido</option></select>'
+                    + '<button type="button" id="btnSaveEdSale" class="w-full bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar Alterações</button></div>',
                     function () {
+                        function updateEdPrev() {
+                            var tt = parseMoney(document.getElementById('edSaleTotal').value);
+                            var dp = parseMoney(document.getElementById('edSaleDown').value);
+                            var q = Math.max(1, parseInt(document.getElementById('edSaleQty').value, 10) || 1);
+                            var rest = Math.max(0, toCents(tt) - toCents(dp));
+                            document.getElementById('edSaleParcelPrev').textContent = q + 'x de ' + formatBRL(fromCents(Math.round(rest / q)));
+                        }
+                        ['edSaleTotal', 'edSaleDown', 'edSaleQty'].forEach(function (id) { document.getElementById(id).addEventListener('input', updateEdPrev); });
                         document.getElementById('btnSaveEdSale').addEventListener('click', function () {
-                            s.product = document.getElementById('edSaleProd').value.trim() || s.product; s.client = document.getElementById('edSaleCli').value.trim(); s.category = document.getElementById('edSaleCat').value || 'Outros'; s.price = parseMoney(document.getElementById('edSalePrice').value); s.date = document.getElementById('edSaleDate').value || s.date; s.referenceMonth = s.date.slice(0, 7); s.status = document.getElementById('edSaleSt').value;
-                            saveActiveProfile(); closeModal(); renderAll(); notify('Venda atualizada!');
+                            s.product = document.getElementById('edSaleProd').value.trim() || s.product;
+                            s.client = document.getElementById('edSaleCli').value.trim();
+                            s.category = document.getElementById('edSaleCat').value || 'Outros';
+                            s.totalSale = parseMoney(document.getElementById('edSaleTotal').value);
+                            s.price = s.totalSale;
+                            s.downPayment = parseMoney(document.getElementById('edSaleDown').value);
+                            s.installmentsCount = Math.max(1, parseInt(document.getElementById('edSaleQty').value, 10) || 1);
+                            s.frequency = document.getElementById('edSaleFreq').value;
+                            s.cardName = document.getElementById('edSaleCard').value;
+                            s.date = document.getElementById('edSaleDate').value || s.date;
+                            s.referenceMonth = document.getElementById('edSaleRef').value || s.date.slice(0, 7);
+                            s.status = document.getElementById('edSaleSt').value;
+                            saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Venda atualizada e recalculada!');
                         });
                     }
                 );
-            }
-
-            // ==================== RENDERIZAÇÃO ADMIN ====================
-            function renderAdminArea() {
-                document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
-                document.getElementById('adminTargetUserBar').classList.toggle('hidden', !isAdminMode());
-                if (!isAdminMode()) return;
-                var reg = getUsersRegistry();
-                document.getElementById('adminTargetUserSelect').innerHTML = reg.map(function (u) { return '<option value="' + escapeHtml(u.name) + '"' + (normKey(u.name) === normKey(state.adminTargetName) ? ' selected' : '') + '>' + escapeHtml(u.name) + '</option>'; }).join('');
-                document.getElementById('adminQuickProfileButtons').innerHTML = reg.map(function (u) {
-                    var isA = normKey(u.name) === normKey(state.adminTargetName);
-                    return '<button type="button" data-quick-switch-user="' + escapeHtml(u.name) + '" class="btn-press px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer ' + (isA ? 'bg-amber-400 text-slate-950' : 'bg-[#030806] border border-amber-400/35 text-amber-200') + '">' + (u.role === 'admin' ? '👑 ' : '👤 ') + escapeHtml(u.name) + '</button>';
-                }).join('');
-                var selU = reg.find(function (u) { return normKey(u.name) === normKey(state.adminTargetName); }) || reg[0];
-                if (selU) {
-                    var isAdmSel = normKey(selU.name) === 'joabe', isPwShown = state.revealedPasswords[selU.name] !== false;
-                    document.getElementById('adminQuickUserDetailCard').innerHTML =
-                        '<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-slate-400">Senha de <strong class="text-white">' + escapeHtml(selU.name) + '</strong>:</span><code class="bg-[#08140f] border border-amber-400/35 text-amber-300 font-extrabold px-2 py-0.5 rounded-lg">' + (isPwShown ? escapeHtml(selU.password) : '••••••') + '</code><button type="button" data-adm-togglepw="' + escapeHtml(selU.name) + '" class="bg-slate-800 px-1.5 py-0.5 rounded text-[10px] cursor-pointer">' + (isPwShown ? '🙈' : '👁️') + '</button><button type="button" data-adm-copypw="' + escapeHtml(selU.password) + '" class="bg-slate-800 text-emerald-300 px-1.5 py-0.5 rounded text-[10px] cursor-pointer">📋</button></div>'
-                        + '<div class="flex flex-wrap gap-1.5"><button type="button" data-adm-pass="' + escapeHtml(selU.name) + '" class="bg-[#072417] border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">🔑 Editar Senha</button><button type="button" data-adm-resetpw="' + escapeHtml(selU.name) + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">🔄 Resetar</button>' + (!isAdmSel ? '<button type="button" data-adm-imp="' + escapeHtml(selU.name) + '" class="bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">🎭 Personificar</button><button type="button" data-adm-del="' + escapeHtml(selU.name) + '" class="bg-rose-950 border border-rose-500/40 text-rose-300 text-[10px] font-bold px-2 py-1 rounded-lg cursor-pointer">🗑️ Excluir</button>' : '') + '</div></div>';
-                }
-                document.getElementById('adminProfilesListContainer').innerHTML = reg.map(function (u) {
-                    var isAdm = normKey(u.name) === 'joabe', shown = state.revealedPasswords[u.name] !== false;
-                    return '<div class="bg-[#030806] border border-emerald-500/35 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + (isAdm ? '👑 ' : '👤 ') + escapeHtml(u.name) + '</strong> • Senha: <code class="text-amber-300">' + (shown ? escapeHtml(u.password) : '••••••') + '</code></div><div class="flex flex-wrap gap-1.5"><button type="button" data-adm-togglepw="' + escapeHtml(u.name) + '" class="bg-slate-800 px-2 py-1 rounded text-[10px] cursor-pointer">' + (shown ? '🙈' : '👁️') + '</button><button type="button" data-adm-copypw="' + escapeHtml(u.password) + '" class="bg-slate-800 text-emerald-300 px-2 py-1 rounded text-[10px] cursor-pointer">📋</button><button type="button" data-adm-pass="' + escapeHtml(u.name) + '" class="bg-[#072417] text-emerald-300 px-2 py-1 rounded text-[10px] cursor-pointer">🔑 Senha</button><button type="button" data-adm-resetpw="' + escapeHtml(u.name) + '" class="bg-sky-500/20 text-sky-200 px-2 py-1 rounded text-[10px] cursor-pointer">🔄 Reset</button></div></div>';
-                }).join('');
             }
 
             // ==================== RENDERIZAÇÃO GERAL ====================
@@ -1293,13 +1073,13 @@
                 var expsAll = (state.profile.expenses || []).filter(function (e) { return state.m3PeriodMode === 'all' || matchesCycle(e); });
                 var expsFiltered = sortItems(expsAll.filter(function (e) { return matchesText(state.m3Search, [e.description, e.payee, e.category, e.amount]); }), state.m3Sort, function (e) { return e.date; }, function (e) { return e.amount; }, function (e) { return e.description; });
 
-                if (state.m1ViewMode === 'category') {
-                    document.getElementById('m1AuditInList').innerHTML = renderGroupedCategoriesHtml(recsAll, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Sem entradas.');
-                    document.getElementById('m1AuditOutList').innerHTML = renderGroupedCategoriesHtml(expsAll, function (e) { return e.category; }, function (e) { return e.amount; }, function (e) { return e.description; }, function (e) { return formatDateBR(e.date); }, 'text-rose-400', 'bg-rose-500', 'Sem gastos.');
-                } else {
-                    document.getElementById('m1AuditInList').innerHTML = recsAll.map(function (r) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-emerald-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate"><strong>' + escapeHtml(r.source) + ':</strong> ' + escapeHtml(r.description) + '</span><strong class="text-emerald-400 money-num flex-shrink-0">' + formatBRL(r.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center py-2">Sem entradas.</p>';
-                    document.getElementById('m1AuditOutList').innerHTML = expsAll.map(function (e) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400 money-num flex-shrink-0">' + formatBRL(e.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center py-2">Sem gastos.</p>';
-                }
+                document.getElementById('m1AuditInList').innerHTML = state.m1ViewMode === 'category'
+                    ? renderGroupedCategoriesHtml(recsAll, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Sem entradas.')
+                    : (recsAll.map(function (r) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-emerald-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate"><strong>' + escapeHtml(r.source) + ':</strong> ' + escapeHtml(r.description) + '</span><strong class="text-emerald-400 money-num flex-shrink-0">' + formatBRL(r.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center py-2">Sem entradas.</p>');
+
+                document.getElementById('m1AuditOutList').innerHTML = state.m1ViewMode === 'category'
+                    ? renderGroupedCategoriesHtml(expsAll, function (e) { return e.category; }, function (e) { return e.amount; }, function (e) { return e.description; }, function (e) { return formatDateBR(e.date); }, 'text-rose-400', 'bg-rose-500', 'Sem gastos.')
+                    : (expsAll.map(function (e) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400 money-num flex-shrink-0">' + formatBRL(e.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center py-2">Sem gastos.</p>');
 
                 document.getElementById('m2RecCount').textContent = String(recsFiltered.length);
                 document.getElementById('m2ReceiptsList').innerHTML = state.m2ViewMode === 'category'
@@ -1316,10 +1096,11 @@
                         return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong> <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta.</p>');
 
-                // MENU 5: VENDAS — EXIBE VALOR DA PARCELA DO CICLO + TOTAL INFORMATIVO
+                // MENU 5: VENDAS (EXIBE CICLO ATUAL OU TODAS AS VENDAS)
                 var salesInfos = [];
+                var showAllSales = state.m5PeriodMode === 'all';
                 (state.profile.sales || []).forEach(function (s) {
-                    var info = getSaleParcelForCycle(s, state.selectedCycleYm);
+                    var info = getSaleParcelForCycle(s, state.selectedCycleYm, showAllSales);
                     if (info && matchesText(state.m5Search, [info.parcelLabel, s.client, s.category, s.cardName])) {
                         salesInfos.push(info);
                     }
@@ -1328,26 +1109,24 @@
 
                 document.getElementById('m5SalesCountBadge').textContent = String(salesInfos.length);
                 document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
-                    ? renderGroupedCategoriesHtml(salesInfos, function (i) { return i.sale.category || 'Outros'; }, function (i) { return i.parcelAmount; }, function (i) { return i.parcelLabel; }, function (i) { return (i.sale.cardName ? ('💳 ' + i.sale.cardName + ' • ') : '') + 'Total: ' + formatBRL(i.totalSale) + (i.isReceived ? ' • Recebido' : ' • A Receber'); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma parcela de venda neste ciclo.')
+                    ? renderGroupedCategoriesHtml(salesInfos, function (i) { return i.sale.category || 'Outros'; }, function (i) { return i.parcelAmount; }, function (i) { return i.parcelLabel; }, function (i) { return (i.sale.cardName ? ('💳 ' + i.sale.cardName + ' • ') : '') + 'Total: ' + formatBRL(i.totalSale) + (i.isReceived ? ' • Recebido' : ' • A Receber'); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma venda encontrada.')
                     : (salesInfos.map(function (info) {
-                        var s = info.sale;
-                        var isRec = info.isReceived;
+                        var s = info.sale, isRec = info.isReceived;
                         var freqLbl = s.frequency === 'weekly' ? 'Semanal' : (s.frequency === 'biweekly' ? 'Quinzenal' : 'Mensal');
                         var cardBadge = s.cardName && s.cardName !== 'Dinheiro/Pix'
                             ? '<span class="inline-block bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-[9px] px-2 py-0.5 rounded-full ml-1">💳 Cartão: ' + escapeHtml(s.cardName) + '</span>'
                             : '<span class="inline-block bg-slate-800 border border-white/10 text-slate-300 text-[9px] px-2 py-0.5 rounded-full ml-1">💵 Dinheiro/Pix</span>';
-                        var totalInfo = '<span class="text-slate-400">Total da venda: <strong class="text-slate-200">' + formatBRL(info.totalSale) + '</strong>' + (info.downPayment > 0 ? (' • Entrada: <strong class="text-emerald-300">' + formatBRL(info.downPayment) + '</strong>') : '') + '</span>';
+                        var totalInfo = '<span class="text-slate-400">Total: <strong class="text-slate-200">' + formatBRL(info.totalSale) + '</strong>' + (info.downPayment > 0 ? (' • Entrada: <strong class="text-emerald-300">' + formatBRL(info.downPayment) + '</strong>') : '') + '</span>';
                         return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs">'
                             + '<div><strong>' + escapeHtml(info.parcelLabel) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + cardBadge
-                            + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + freqLbl + ' • ' + totalInfo + '</p></div>'
+                            + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + ' • ' + freqLbl + ' • ' + totalInfo + '</p></div>'
                             + '<div class="flex flex-wrap items-center gap-1.5">'
-                            + '<div class="text-right mr-1"><span class="block text-[9px] uppercase text-amber-200/80 font-bold">Parcela do Mês</span><strong class="text-amber-300 money-num text-sm">' + formatBRL(info.parcelAmount) + '</strong></div>'
+                            + '<div class="text-right mr-1"><span class="block text-[9px] uppercase text-amber-200/80 font-bold">Parcela</span><strong class="text-amber-300 money-num text-sm">' + formatBRL(info.parcelAmount) + '</strong></div>'
                             + '<button type="button" data-toggle-sale="' + s.id + '" class="' + (isRec ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (isRec ? 'Estornar' : '✅ Receber') + '</button>'
                             + '<button type="button" data-edit-sale="' + s.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button>'
                             + '<button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer px-1">🗑️</button></div></div>';
-                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma parcela de venda neste ciclo.</p>');
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda encontrada.</p>');
 
-                // MENU 4: CARTÕES (FILTRADO E ORDENADO)
                 var cps = sortItems(
                     (state.profile.cardPurchases || []).filter(function (cp) { return matchesText(state.m4Search, [cp.description, cp.cardName, cp.category]); }),
                     state.m4Sort, function (c) { return c.date; }, function (c) { return c.amount; }, function (c) { return c.description; }, function (c) { return c.cardName || ''; }
@@ -1360,44 +1139,8 @@
                 renderMascot();
             }
 
-            function openModal(title, html, onReady) {
-                document.getElementById('universalModalTitle').textContent = title;
-                document.getElementById('universalModalBody').innerHTML = html;
-                document.getElementById('universalModal').classList.remove('hidden');
-                if (onReady) onReady();
-            }
-            function closeModal() { document.getElementById('universalModal').classList.add('hidden'); }
-
-            function switchToMenu(m) {
-                state.activeView = 'dashboard'; state.activeMenu = String(m);
-                document.getElementById('screenVoice').classList.add('hidden');
-                document.getElementById('screenDashboard').classList.remove('hidden');
-                document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
-                document.querySelectorAll('.menu-tab-btn').forEach(function (b) {
-                    var isT = b.getAttribute('data-menu') === state.activeMenu, isAdm = b.getAttribute('data-menu') === '8';
-                    b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ' + (isT ? (isAdm ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'matrix-card ' + (isAdm ? 'border-amber-400/50 text-amber-300' : 'text-slate-300'));
-                });
-                document.querySelectorAll('.menu-panel').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'menuPanel' + state.activeMenu); });
-                renderAll();
-            }
-
-            function unlockApp(userObj) {
-                state.currentUser = userObj; state.impersonatedUser = null; state.adminTargetName = userObj.name;
-                state.selectedCycleYm = getSavedActiveCycleYm();
-                state.mascotPersona = userObj.gender === 'female' ? 'millynha' : 'biel';
-                document.getElementById('screenLogin').classList.add('hidden');
-                document.getElementById('loggedAppShell').classList.remove('hidden');
-                subscribeProfileRealtime(userObj.name);
-                renderAll(); syncAvatarBubbleWithCycle();
-            }
-
             // ==================== EVENTOS ====================
-            document.getElementById('btnCheckDueAlerts').addEventListener('click', openDueAlertsPopup);
-            document.getElementById('btnPinActiveCycle').addEventListener('click', function () { try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {} renderAll(); notify('Ciclo fixado!'); });
-            document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1); renderAll(); syncAvatarBubbleWithCycle(); });
-            document.getElementById('btnGlobalNextMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1); renderAll(); syncAvatarBubbleWithCycle(); });
-            document.getElementById('btnGlobalBackToCurrent').addEventListener('click', function () { state.selectedCycleYm = getRealCurrentYm(); renderAll(); syncAvatarBubbleWithCycle(); });
-
+            document.getElementById('m5PeriodModeSelect').addEventListener('change', function (e) { state.m5PeriodMode = e.target.value; renderAll(); });
             document.getElementById('m2SearchInput').addEventListener('input', function (e) { state.m2Search = e.target.value || ''; renderAll(); });
             document.getElementById('m3SearchInput').addEventListener('input', function (e) { state.m3Search = e.target.value || ''; renderAll(); });
             document.getElementById('m4SearchInput').addEventListener('input', function (e) { state.m4Search = e.target.value || ''; renderAll(); });
@@ -1407,42 +1150,26 @@
             document.getElementById('m4SortSelect').addEventListener('change', function (e) { state.m4Sort = e.target.value; renderAll(); });
             document.getElementById('m5SortSelect').addEventListener('change', function (e) { state.m5Sort = e.target.value; renderAll(); });
             document.getElementById('m3PeriodModeSelect').addEventListener('change', function (e) { state.m3PeriodMode = e.target.value; renderAll(); });
-            document.getElementById('adminTargetUserSelect').addEventListener('change', function (e) { switchActiveProfileData(e.target.value, false); });
-            document.getElementById('btnExitImpersonation').addEventListener('click', function () { state.impersonatedUser = null; state.adminTargetName = state.currentUser.name; subscribeProfileRealtime(state.currentUser.name); renderAll(); syncAvatarBubbleWithCycle(); });
-
+            document.getElementById('btnGlobalPrevMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, -1); renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('btnGlobalNextMonth').addEventListener('click', function () { state.selectedCycleYm = shiftMonth(state.selectedCycleYm, 1); renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('btnGlobalBackToCurrent').addEventListener('click', function () { state.selectedCycleYm = getRealCurrentYm(); renderAll(); syncAvatarBubbleWithCycle(); });
+            document.getElementById('btnPinActiveCycle').addEventListener('click', function () { try { localStorage.setItem('zyon_active_cycle_ym', state.selectedCycleYm); } catch (e) {} renderAll(); notify('Ciclo fixado!'); });
             document.getElementById('btnToggleLoginPassword').addEventListener('click', function () { var i = document.getElementById('loginPasswordInput'); i.type = i.type === 'password' ? 'text' : 'password'; });
             document.getElementById('loginPasswordForm').addEventListener('submit', function (e) {
                 e.preventDefault();
                 var pw = String(document.getElementById('loginPasswordInput').value || '').trim();
                 var found = getUsersRegistry().find(function (u) { return String(u.password) === pw; });
                 if (!found) { var err = document.getElementById('loginErrorMsg'); err.textContent = 'Senha incorreta.'; err.classList.remove('hidden'); return; }
-                unlockApp(found);
+                state.currentUser = found; state.adminTargetName = found.name; state.mascotPersona = found.gender === 'female' ? 'millynha' : 'biel';
+                document.getElementById('screenLogin').classList.add('hidden');
+                document.getElementById('loggedAppShell').classList.remove('hidden');
+                subscribeProfileRealtime(found.name); renderAll(); syncAvatarBubbleWithCycle();
             });
-            document.getElementById('btnBiometricLogin').addEventListener('click', function () { var bioUser = getUsersRegistry().find(function (u) { return !!u.biometricActive; }); if (!bioUser) { notify('Nenhuma biometria ativa.'); return; } unlockApp(bioUser); });
             document.getElementById('btnSwitchMode').addEventListener('click', function () { if (state.activeView === 'voice') switchToMenu(state.activeMenu || '1'); else { state.activeView = 'voice'; document.getElementById('screenDashboard').classList.add('hidden'); document.getElementById('screenVoice').classList.remove('hidden'); document.getElementById('btnSwitchMode').textContent = '📊 Painel'; renderAll(); } });
             document.getElementById('btnBackToVoiceHome').addEventListener('click', function () { state.activeView = 'voice'; document.getElementById('screenDashboard').classList.add('hidden'); document.getElementById('screenVoice').classList.remove('hidden'); document.getElementById('btnSwitchMode').textContent = '📊 Painel'; renderAll(); });
-            document.getElementById('btnSendTextPrompt').addEventListener('click', function () { var i = document.getElementById('voiceTextInput'); handleVoicePrompt(i.value); i.value = ''; });
-            document.getElementById('voiceTextInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); handleVoicePrompt(e.target.value); e.target.value = ''; } });
-            document.getElementById('btnReplaySpeech').addEventListener('click', function () { if (lastSpoken) speak(lastSpoken); });
-            document.getElementById('btnStopSpeech').addEventListener('click', function () { stopSpeaking(); showBubbleOnly('Fala interrompida.'); });
-            document.getElementById('btnCloseModal').addEventListener('click', closeModal);
-            document.getElementById('btnLogout').addEventListener('click', function () { stopSpeaking(); if (activeProfileRef) { activeProfileRef.off(); activeProfileRef = null; } state.currentUser = null; document.getElementById('loggedAppShell').classList.add('hidden'); document.getElementById('zyonFloatingCompanion').classList.add('hidden'); document.getElementById('screenLogin').classList.remove('hidden'); });
-            document.getElementById('btnVoiceOrb').addEventListener('click', function () {
-                stopSpeaking();
-                var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { notify('Use o campo de texto abaixo.'); return; }
-                var rec = new SR(); rec.lang = 'pt-BR'; document.getElementById('voiceOrbRing').classList.remove('hidden'); document.getElementById('voiceStatusTitle').textContent = 'OUVINDO...';
-                rec.onresult = function (e) { handleVoicePrompt(e.results[0][0].transcript); };
-                rec.onend = function () { document.getElementById('voiceOrbRing').classList.add('hidden'); document.getElementById('voiceStatusTitle').textContent = 'APERTE PARA FALAR COM O AVATAR'; };
-                try { rec.start(); } catch (e) {}
-            });
+            document.getElementById('btnCloseModal').addEventListener('click', function () { document.getElementById('universalModal').classList.add('hidden'); });
+            document.getElementById('btnLogout').addEventListener('click', function () { if (activeProfileRef) { activeProfileRef.off(); activeProfileRef = null; } state.currentUser = null; document.getElementById('loggedAppShell').classList.add('hidden'); document.getElementById('zyonFloatingCompanion').classList.add('hidden'); document.getElementById('screenLogin').classList.remove('hidden'); });
             document.querySelectorAll('.menu-tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchToMenu(b.getAttribute('data-menu')); }); });
-
-            document.addEventListener('change', function (e) {
-                var uName = e.target && e.target.getAttribute ? e.target.getAttribute('data-perm-user') : null; if (!uName || !isAdminMode()) return;
-                var grp = e.target.getAttribute('data-perm-group'), key = e.target.getAttribute('data-perm-key');
-                var users = getUsersRegistry(), target = users.find(function (u) { return u.name === uName; });
-                if (target) { if (!target.permissions) target.permissions = defaultPermissions(false); if (!target.permissions[grp]) target.permissions[grp] = {}; target.permissions[grp][key] = !!e.target.checked; saveUsersRegistry(users); notify('Permissão atualizada!'); }
-            });
 
             document.addEventListener('click', function (e) {
                 var el = e.target;
@@ -1450,37 +1177,7 @@
                 if (el.getAttribute('data-m2-view')) { state.m2ViewMode = el.getAttribute('data-m2-view'); renderAll(); return; }
                 if (el.getAttribute('data-m3-view')) { state.m3ViewMode = el.getAttribute('data-m3-view'); renderAll(); return; }
                 if (el.getAttribute('data-m5-view')) { state.m5ViewMode = el.getAttribute('data-m5-view'); renderAll(); return; }
-                if (el.getAttribute('data-export-pdf')) { openInteractivePdfPreview(el.getAttribute('data-export-pdf')); return; }
-                if (el.getAttribute('data-export-excel')) {
-                    var csv = '\uFEFF"Data";"Quem Recebe";"Categoria";"Descricao";"Status";"Valor";"Observacao Emprestimo"\n';
-                    (state.profile.expenses || []).filter(matchesCycle).forEach(function (ex) {
-                        var lObs = ex.loan ? formatLoanObsText(ex.loan) : '';
-                        csv += '"' + formatDateBR(ex.date) + '";"' + (ex.payee || '-') + '";"' + ex.category + '";"' + ex.description + '";"' + (ex.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(ex.amount) + '";"' + lObs + '"\n';
-                    });
-                    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + state.selectedCycleYm + '.csv'; a.click();
-                    notify('Excel/CSV baixado!'); return;
-                }
-                if (el.getAttribute('data-adm-togglepw')) { var nm = el.getAttribute('data-adm-togglepw'); state.revealedPasswords[nm] = (state.revealedPasswords[nm] === false); renderAdminArea(); return; }
-                if (el.getAttribute('data-adm-copypw')) { copyTextFallback(el.getAttribute('data-adm-copypw')); return; }
-                if (el.getAttribute('data-adm-pass')) {
-                    var uN = el.getAttribute('data-adm-pass'), curU = getUsersRegistry().find(function (x) { return x.name === uN; });
-                    openModal('🔑 Editar Senha de ' + uN, '<input id="admNewPw" value="' + escapeHtml(curU ? curU.password : '') + '" class="w-full bg-[#030806] border border-emerald-500/40 rounded-xl px-3 py-2 text-white"><button type="button" id="btnAdmSavePw" class="w-full bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer">Salvar</button>', function () {
-                        document.getElementById('btnAdmSavePw').addEventListener('click', function () {
-                            var np = document.getElementById('admNewPw').value.trim(); if (!np) return;
-                            var arr = getUsersRegistry(), target = arr.find(function (x) { return x.name === uN; });
-                            if (target) { target.password = np; saveUsersRegistry(arr); }
-                            closeModal(); renderAdminArea(); notify('Senha atualizada!');
-                        });
-                    });
-                    return;
-                }
-                if (el.getAttribute('data-adm-resetpw')) { var rUser = el.getAttribute('data-adm-resetpw'), arrR = getUsersRegistry(), tR = arrR.find(function (x) { return x.name === rUser; }); if (tR) { tR.password = normKey(rUser) === 'joabe' ? ADMIN_MASTER_PASSWORD : '1234'; saveUsersRegistry(arrR); renderAdminArea(); notify('Senha resetada para: ' + tR.password); } return; }
-                if (el.getAttribute('data-adm-imp')) { switchActiveProfileData(el.getAttribute('data-adm-imp'), true); switchToMenu('1'); return; }
-                if (el.getAttribute('data-adm-del')) { saveUsersRegistry(getUsersRegistry().filter(function (x) { return x.name !== el.getAttribute('data-adm-del'); })); renderAdminArea(); notify('Perfil removido.'); return; }
-                if (el.closest('[data-open-new-modal]')) { openNewEntryModal(el.closest('[data-open-new-modal]').getAttribute('data-open-new-modal')); return; }
-                if (el.getAttribute('data-prompt')) { handleVoicePrompt(el.getAttribute('data-prompt')); return; }
-                if (el.getAttribute('data-pay-exp')) { var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (exp) { exp.status = exp.status === 'paid' ? 'pending' : 'paid'; if (exp.loan) exp.loan.status = exp.status; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); } return; }
-                if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
+                if (el.getAttribute('data-edit-sale')) { openEditSaleModal(el.getAttribute('data-edit-sale')); return; }
                 if (el.getAttribute('data-toggle-sale')) {
                     var sl = state.profile.sales.find(function (x) { return x.id === el.getAttribute('data-toggle-sale'); });
                     if (sl) {
@@ -1495,16 +1192,50 @@
                             sl.parcelStatusMap[state.selectedCycleYm] = cur ? 'pending' : 'received';
                         }
                         saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle();
-                        notify('Status da parcela atualizado para ' + formatMonthName(state.selectedCycleYm) + '!');
+                        notify('Status atualizado!');
                     }
                     return;
                 }
-                if (el.getAttribute('data-edit-sale')) { openEditSaleModal(el.getAttribute('data-edit-sale')); return; }
                 if (el.getAttribute('data-del-sale')) { var sid = el.getAttribute('data-del-sale'); state.profile.sales = state.profile.sales.filter(function (x) { return x.id !== sid; }); state.profile.cardPurchases = state.profile.cardPurchases.filter(function (c) { return c.saleId !== sid; }); saveActiveProfile(); renderAll(); return; }
-                if (el.getAttribute('data-quick-switch-user')) { switchActiveProfileData(el.getAttribute('data-quick-switch-user'), false); return; }
+                if (el.getAttribute('data-pay-exp')) { var exp = state.profile.expenses.find(function (x) { return x.id === el.getAttribute('data-pay-exp'); }); if (exp) { exp.status = exp.status === 'paid' ? 'pending' : 'paid'; if (exp.loan) exp.loan.status = exp.status; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); } return; }
+                if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
             });
 
-            // ==================== CHUVA MATRIX ====================
+            function switchToMenu(m) {
+                state.activeView = 'dashboard'; state.activeMenu = String(m);
+                document.getElementById('screenVoice').classList.add('hidden');
+                document.getElementById('screenDashboard').classList.remove('hidden');
+                document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
+                document.querySelectorAll('.menu-tab-btn').forEach(function (b) {
+                    var isT = b.getAttribute('data-menu') === state.activeMenu, isAdm = b.getAttribute('data-menu') === '8';
+                    b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ' + (isT ? (isAdm ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'matrix-card ' + (isAdm ? 'border-amber-400/50 text-amber-300' : 'text-slate-300'));
+                });
+                document.querySelectorAll('.menu-panel').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'menuPanel' + state.activeMenu); });
+                renderAll();
+            }
+
+            function renderAdminArea() {
+                document.getElementById('tabMenuAdmin8').classList.toggle('hidden', !isAdminMode());
+                document.getElementById('adminTargetUserBar').classList.toggle('hidden', !isAdminMode());
+            }
+            function renderMascot() {
+                var box = document.getElementById('zyonFloatingCompanion'), wrap = document.getElementById('mascotSvgContainer');
+                if (!state.currentUser || state.mascotPersona === 'off') { box.classList.add('hidden'); return; }
+                box.classList.remove('hidden');
+            }
+            function showBubbleHtml(html, plainText) {
+                document.getElementById('voiceTranscriptContent').innerHTML = html;
+                document.getElementById('companionBubbleText').innerHTML = html;
+                document.getElementById('companionSpeechBubble').classList.remove('hidden');
+            }
+            function openModal(title, html, onReady) {
+                document.getElementById('universalModalTitle').textContent = title;
+                document.getElementById('universalModalBody').innerHTML = html;
+                document.getElementById('universalModal').classList.remove('hidden');
+                if (onReady) onReady();
+            }
+            function closeModal() { document.getElementById('universalModal').classList.add('hidden'); }
+
             (function initMatrixRain() {
                 var c = document.getElementById('matrixRainCanvas'); if (!c) return;
                 var ctx = c.getContext('2d'), chars = '01$R$ZYON+-=', drops = [];
