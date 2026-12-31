@@ -224,7 +224,6 @@
                     <div class="border-x border-white/10 px-2"><span class="block text-[10px] font-bold uppercase text-slate-400">Gastos</span><span id="voiceTotalSpentDisplay" class="block text-xs sm:text-lg font-extrabold text-rose-400 mt-0.5 money-num">R$ 0,00</span></div>
                     <div id="voiceBalBox" class="bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-2 py-1.5"><span id="voiceTotalBalLabel" class="block text-[10px] font-extrabold uppercase text-emerald-300">Saldo</span><span id="voiceTotalBalanceDisplay" class="block text-xs sm:text-lg font-black text-emerald-300 mt-0.5 money-num">R$ 0,00</span></div>
                 </div>
-                <!-- NOVO GRID DE 3 CONTADORES: Rotina / Vendas Recebidas / Total Vendas Geral (Cartão+Pix+Dinheiro) -->
                 <div id="voiceRoutineVsSalesGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]"></div>
                 <div id="voiceSalaryThermometer" class="bg-[#030806] border border-emerald-500/30 rounded-2xl p-3 space-y-2"></div>
             </div>
@@ -436,7 +435,7 @@
                 </div>
             </section>
 
-            <!-- MENU 5: VENDAS (COM ORDENAÇÃO COMPLETA + VÍNCULO DE CARTÃO) -->
+            <!-- MENU 5: VENDAS (FILTRADO PELO CICLO ATIVO + ORDENAÇÃO COMPLETA) -->
             <section id="menuPanel5" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -721,7 +720,6 @@
                 return parts.join(' • ');
             }
 
-            // Função genérica de ordenação para listas
             function sortItems(arr, sortMode, getDate, getVal, getAlpha, getCard) {
                 return arr.slice().sort(function (a, b) {
                     if (sortMode === 'date_asc') return String(getDate(a) || '').localeCompare(String(getDate(b) || ''));
@@ -734,7 +732,6 @@
                 });
             }
 
-            // ==================== AGRUPAMENTO POR CATEGORIA ====================
             function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
                 if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
                 var groups = {}, totalCents = 0;
@@ -834,10 +831,10 @@
                 renderAll(); syncAvatarBubbleWithCycle();
             }
 
-            // ==================== CÁLCULOS (COM VENDAS RECEBIDAS + TOTAL VENDAS GERAL) ====================
+            // ==================== CÁLCULOS (ESTRITAMENTE POR CICLO ATIVO) ====================
             function computeTotals(p) {
                 var salC = 0, sodC = 0, feriasC = 0, bonifC = 0, salesRecC = 0, otherC = 0;
-                var salesTotalAllC = 0, salesReceivedFromSalesC = 0;
+                var salesTotalCycleC = 0, salesReceivedFromSalesC = 0;
                 var paidC = 0, pendC = 0, essentialC = 0, variableC = 0, loansPendC = 0, catMap = {}, cuttableItems = [];
                 var routineExpC = 0, salesExpC = 0;
 
@@ -851,11 +848,10 @@
                     else otherC += a;
                 });
 
-                // Soma TODAS as vendas cadastradas (independente de cartão) no novo contador salesTotalAll
-                (p.sales || []).forEach(function (s) {
+                (p.sales || []).filter(matchesCycle).forEach(function (s) {
                     var a = toCents(s.price);
-                    salesTotalAllC += a;
-                    if (s.status === 'received' && matchesCycle(s)) {
+                    salesTotalCycleC += a;
+                    if (s.status === 'received') {
                         salesReceivedFromSalesC += a;
                     }
                 });
@@ -880,7 +876,7 @@
                     entradas: fromCents(entradasC), gastos: fromCents(gastosC), sobrou: fromCents(entradasC - gastosC),
                     routineIn: fromCents(routineInC), routineExp: fromCents(routineExpC), salesExp: fromCents(salesExpC),
                     salario: fromCents(salC), sodexo: fromCents(sodC), ferias: fromCents(feriasC),
-                    bonificacao: fromCents(bonifC), salesRec: fromCents(totalSalesReceivedC), salesTotalAll: fromCents(salesTotalAllC),
+                    bonificacao: fromCents(bonifC), salesRec: fromCents(totalSalesReceivedC), salesTotalAll: fromCents(salesTotalCycleC),
                     outros: fromCents(otherC), expPaid: fromCents(paidC), expPending: fromCents(pendC),
                     loansPending: fromCents(loansPendC), essential: fromCents(essentialC), variable: fromCents(variableC),
                     cuttableItems: cuttableItems, catMap: catMap
@@ -904,7 +900,7 @@
                 return html;
             }
 
-            // ==================== GRÁFICO & PDF (COM CARTÃO VINCULADO E ORDENAÇÃO) ====================
+            // ==================== GRÁFICO & PDF ====================
             function buildSvgDonutChart(catMap, totalVal) {
                 var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
                 var keys = Object.keys(catMap || {}).filter(function (k) { return catMap[k] > 0; });
@@ -944,7 +940,7 @@
                     var headerHtml = '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;"><div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — ' + (MENU_LABELS[reportType] || 'Relatório Executivo') + '</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div><div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '</div></div>';
 
                     if (reportType === '5') {
-                        var sales = sortItems(p.sales || [], currentSort, function (s) { return s.date; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return s.cardName || ''; });
+                        var sales = sortItems((p.sales || []).filter(matchesCycle), currentSort, function (s) { return s.date; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return s.cardName || ''; });
                         var totalSales = sales.reduce(function (a, s) { return a + toCents(s.price); }, 0);
                         var salesRows = sales.map(function (s, i) {
                             var stTxt = s.status === 'received' ? 'Recebido' : 'A Receber';
@@ -955,9 +951,9 @@
                         }).join('');
                         area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
                             + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;">'
-                            + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#92400e;">TOTAL DE VENDAS (GERAL / CARTÃO)</span><div style="font-size:20px;font-weight:900;color:#78350f;">' + formatBRL(fromCents(totalSales)) + '</div></div>'
+                            + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#92400e;">TOTAL DE VENDAS NO CICLO</span><div style="font-size:20px;font-weight:900;color:#78350f;">' + formatBRL(fromCents(totalSales)) + '</div></div>'
                             + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#065f46;">VENDAS RECEBIDAS</span><div style="font-size:20px;font-weight:900;color:#064e3b;">' + formatBRL(t.salesRec) + '</div></div></div>'
-                            + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:#fff;"><th style="padding:7px 8px;text-align:left;">Data</th><th style="padding:7px 8px;text-align:left;">Produto / Parcela</th><th style="padding:7px 8px;text-align:left;">Cliente</th><th style="padding:7px 8px;text-align:left;">Cartão / Pagto</th><th style="padding:7px 8px;text-align:left;">Status</th><th style="padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + (salesRows || '<tr><td colspan="6" style="padding:10px;text-align:center;">Sem vendas registradas.</td></tr>') + '</tbody></table></div></div>';
+                            + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:#fff;"><th style="padding:7px 8px;text-align:left;">Data</th><th style="padding:7px 8px;text-align:left;">Produto / Parcela</th><th style="padding:7px 8px;text-align:left;">Cliente</th><th style="padding:7px 8px;text-align:left;">Cartão / Pagto</th><th style="padding:7px 8px;text-align:left;">Status</th><th style="padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + (salesRows || '<tr><td colspan="6" style="padding:10px;text-align:center;">Sem vendas neste ciclo.</td></tr>') + '</tbody></table></div></div>';
                     } else {
                         var exps = sortItems((p.expenses || []).filter(matchesCycle), currentSort, function (e) { return e.date; }, function (e) { return e.amount; }, function (e) { return e.description; });
                         var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
@@ -1189,18 +1185,17 @@
                 document.querySelectorAll('.m3-view-btn').forEach(function (b) { var on = b.getAttribute('data-m3-view') === state.m3ViewMode; b.className = 'm3-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
                 document.querySelectorAll('.m5-view-btn').forEach(function (b) { var on = b.getAttribute('data-m5-view') === state.m5ViewMode; b.className = 'm5-view-btn px-2.5 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300'); });
 
-                // OS 3 CONTADORES NA TELA DE VOZ: Rotina / Vendas Recebidas / Total de Vendas (Geral / Cartão)
                 document.getElementById('voiceRoutineVsSalesGrid').innerHTML =
                     '<div class="bg-[#030806] border border-emerald-500/25 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💼 Rotina (Sal/Sod/Fér.)</span><strong class="text-xs text-white money-num">' + formatBRL(t.routineIn) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">✅ Vendas Recebidas</span><strong class="text-xs text-sky-300 money-num">' + formatBRL(t.salesRec) + '</strong></div>'
-                    + '<div class="bg-[#030806] border border-amber-400/35 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Total Vendas (Geral)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>';
+                    + '<div class="bg-[#030806] border border-amber-400/35 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Total Vendas (Ciclo)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>';
 
                 document.getElementById('m1ReceiptBreakdownGrid').innerHTML =
                     '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💼 Salário</span><strong class="text-xs text-white money-num">' + formatBRL(t.salario) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">🍽️ Sodexo</span><strong class="text-xs text-white money-num">' + formatBRL(t.sodexo) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-purple-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-purple-300">🏖️ Férias / Bonif.</span><strong class="text-xs text-white money-num">' + formatBRL(fromCents(toCents(t.ferias) + toCents(t.bonificacao))) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">✅ Vendas Recebidas</span><strong class="text-xs text-sky-300 money-num">' + formatBRL(t.salesRec) + '</strong></div>'
-                    + '<div class="bg-[#030806] border border-amber-400/40 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Total Vendas (Geral)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-amber-400/40 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Total Vendas (Ciclo)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-slate-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-slate-300">📦 Outros</span><strong class="text-xs text-white money-num">' + formatBRL(t.outros) + '</strong></div>';
 
                 document.getElementById('voiceBalBox').className = isNeg ? 'bg-rose-500/15 border border-rose-400/50 rounded-xl px-2 py-1.5' : 'bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-2 py-1.5';
@@ -1229,11 +1224,9 @@
                 document.getElementById('m1SplitOutTotal').textContent = formatBRL(t.gastos);
                 document.getElementById('m1EconomyTipsContent').innerHTML = buildFinancialDiagnosisHtml(t);
 
-                // Ordenação aplicada em Recebimentos (Menu 2)
                 var recsAll = (state.profile.receipts || []).filter(matchesCycle);
                 var recsFiltered = sortItems(recsAll.filter(function (r) { return matchesText(state.m2Search, [r.source, r.description, r.amount]); }), state.m2Sort, function (r) { return r.date; }, function (r) { return r.amount; }, function (r) { return r.description; });
 
-                // Ordenação aplicada em Contas (Menu 3)
                 var expsAll = (state.profile.expenses || []).filter(function (e) { return state.m3PeriodMode === 'all' || matchesCycle(e); });
                 var expsFiltered = sortItems(expsAll.filter(function (e) { return matchesText(state.m3Search, [e.description, e.payee, e.category, e.amount]); }), state.m3Sort, function (e) { return e.date; }, function (e) { return e.amount; }, function (e) { return e.description; });
 
@@ -1260,14 +1253,16 @@
                         return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong> <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta.</p>');
 
-                // MENU 5: VENDAS (COM ORDENAÇÃO E BADGE DO CARTÃO BEM VISÍVEL)
+                // MENU 5: VENDAS (FILTRADO PELO CICLO ATIVO + ORDENAÇÃO)
                 var sales = sortItems(
-                    (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category, s.cardName]); }),
+                    (state.profile.sales || []).filter(function (s) {
+                        return matchesCycle(s) && matchesText(state.m5Search, [s.product, s.client, s.category, s.cardName]);
+                    }),
                     state.m5Sort, function (s) { return s.date; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return s.cardName || ''; }
                 );
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
                 document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
-                    ? renderGroupedCategoriesHtml(sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return (s.cardName ? ('💳 ' + s.cardName + ' • ') : '') + formatDateBR(s.date) + (s.status === 'received' ? ' • Recebido' : ' • A Receber'); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma venda.')
+                    ? renderGroupedCategoriesHtml(sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return (s.cardName ? ('💳 ' + s.cardName + ' • ') : '') + formatDateBR(s.date) + (s.status === 'received' ? ' • Recebido' : ' • A Receber'); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma venda neste ciclo.')
                     : (sales.map(function (s) {
                         var isRec = s.status === 'received';
                         var freqLbl = s.frequency === 'weekly' ? 'Semanal' : (s.frequency === 'biweekly' ? 'Quinzenal' : 'Mensal');
@@ -1282,7 +1277,7 @@
                             + '<button type="button" data-toggle-sale="' + s.id + '" class="' + (isRec ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (isRec ? 'Estornar' : '✅ Receber') + '</button>'
                             + '<button type="button" data-edit-sale="' + s.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button>'
                             + '<button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer px-1">🗑️</button></div></div>';
-                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda.</p>');
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda neste ciclo.</p>');
 
                 var cps = (state.profile.cardPurchases || []);
                 document.getElementById('m4CardEntriesList').innerHTML = cps.map(function (cp) {
@@ -1368,6 +1363,13 @@
             });
             document.querySelectorAll('.menu-tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchToMenu(b.getAttribute('data-menu')); }); });
 
+            document.addEventListener('change', function (e) {
+                var uName = e.target && e.target.getAttribute ? e.target.getAttribute('data-perm-user') : null; if (!uName || !isAdminMode()) return;
+                var grp = e.target.getAttribute('data-perm-group'), key = e.target.getAttribute('data-perm-key');
+                var users = getUsersRegistry(), target = users.find(function (u) { return u.name === uName; });
+                if (target) { if (!target.permissions) target.permissions = defaultPermissions(false); if (!target.permissions[grp]) target.permissions[grp] = {}; target.permissions[grp][key] = !!e.target.checked; saveUsersRegistry(users); notify('Permissão atualizada!'); }
+            });
+
             document.addEventListener('click', function (e) {
                 var el = e.target;
                 if (el.getAttribute('data-m1-view')) { state.m1ViewMode = el.getAttribute('data-m1-view'); renderAll(); return; }
@@ -1407,7 +1409,13 @@
                 if (el.getAttribute('data-del-exp')) { state.profile.expenses = state.profile.expenses.filter(function (x) { return x.id !== el.getAttribute('data-del-exp'); }); saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); return; }
                 if (el.getAttribute('data-toggle-sale')) {
                     var sl = state.profile.sales.find(function (x) { return x.id === el.getAttribute('data-toggle-sale'); });
-                    if (sl) { sl.status = sl.status === 'received' ? 'pending' : 'received'; saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle(); notify(sl.status === 'received' ? 'Parcela recebida!' : 'Recebimento estornado!'); }
+                    if (sl) {
+                        var markingReceived = sl.status !== 'received';
+                        sl.status = markingReceived ? 'received' : 'pending';
+                        if (markingReceived) { sl.referenceMonth = state.selectedCycleYm; }
+                        saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle();
+                        notify(sl.status === 'received' ? ('Parcela recebida em ' + formatMonthName(state.selectedCycleYm) + '!') : 'Recebimento estornado!');
+                    }
                     return;
                 }
                 if (el.getAttribute('data-edit-sale')) { openEditSaleModal(el.getAttribute('data-edit-sale')); return; }
