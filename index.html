@@ -416,7 +416,7 @@
                 <div id="m3ExpensesList" class="space-y-2"></div>
             </section>
 
-            <!-- MENU 4: CARTÕES -->
+            <!-- MENU 4: CARTÕES (AGORA COM ORDENAÇÃO COMPLETA) -->
             <section id="menuPanel4" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -426,16 +426,26 @@
                             <button type="button" data-export-pdf="4" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
                         </div>
                     </div>
-                    <div class="bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
-                        <span class="text-sky-300 text-xs">🔍</span>
-                        <input type="text" id="m4SearchInput" placeholder="Buscar lançamento no cartão..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex-1 min-w-[180px] bg-[#030806] border border-sky-400/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                            <span class="text-sky-300 text-xs">🔍</span>
+                            <input type="text" id="m4SearchInput" placeholder="Buscar lançamento no cartão..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                        </div>
+                        <select id="m4SortSelect" class="bg-[#08140f] border border-sky-400/40 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-sky-300 cursor-pointer">
+                            <option value="date_desc">Ordenar: Data ↓</option>
+                            <option value="date_asc">Ordenar: Data ↑</option>
+                            <option value="val_desc">Ordenar: Maior Valor</option>
+                            <option value="val_asc">Ordenar: Menor Valor</option>
+                            <option value="alpha">Ordenar: A–Z</option>
+                            <option value="card">Ordenar: Por Cartão</option>
+                        </select>
                     </div>
                     <div id="m4CardsTabsRow" class="flex gap-1.5 overflow-x-auto custom-scroll pb-1"></div>
                     <div id="m4CardEntriesList" class="space-y-2"></div>
                 </div>
             </section>
 
-            <!-- MENU 5: VENDAS (FILTRADO PELO CICLO ATIVO + ORDENAÇÃO COMPLETA) -->
+            <!-- MENU 5: VENDAS (PARCELA DO MÊS EM DESTAQUE + TOTAL INFORMATIVO) -->
             <section id="menuPanel5" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -630,7 +640,7 @@
                 currentUser: null, impersonatedUser: null, adminTargetName: 'Joabe',
                 activeView: 'voice', activeMenu: '1', selectedCycleYm: getSavedActiveCycleYm(),
                 m2Search: '', m3Search: '', m4Search: '', m5Search: '',
-                m2Sort: 'date_desc', m3Sort: 'date_asc', m5Sort: 'date_desc',
+                m2Sort: 'date_desc', m3Sort: 'date_asc', m4Sort: 'date_desc', m5Sort: 'date_desc',
                 m1ViewMode: 'detail', m2ViewMode: 'detail', m3ViewMode: 'detail', m5ViewMode: 'detail',
                 m3PeriodMode: 'month', selectedCardId: 'card_nubank',
                 mascotPersona: 'millynha', revealedPasswords: {}, profile: null, conversationStep: null
@@ -662,6 +672,11 @@
                 while (m < 1) { m += 12; y--; }
                 while (m > 12) { m -= 12; y++; }
                 return y + '-' + String(m).padStart(2, '0');
+            }
+            function diffMonths(ymStart, ymEnd) {
+                var a = String(ymStart || '').split('-'), b = String(ymEnd || '').split('-');
+                if (a.length !== 2 || b.length !== 2) return 0;
+                return (parseInt(b[0], 10) - parseInt(a[0], 10)) * 12 + (parseInt(b[1], 10) - parseInt(a[1], 10));
             }
             function addDaysIso(isoDate, daysToAdd) {
                 var p = String(isoDate || new Date().toISOString().slice(0, 10)).split('-');
@@ -718,6 +733,47 @@
                 if (loan.dueDate) parts.push('Devolver até: ' + formatDateBR(loan.dueDate));
                 parts.push(loan.status === 'paid' ? '(Devolvido)' : '(Pendente)');
                 return parts.join(' • ');
+            }
+
+            // ==================== CÁLCULO INTELIGENTE DE PARCELAS POR CICLO ====================
+            // Resolve automaticamente vendas antigas (ex: Realme 3x R$ 1.850 -> R$ 616,67/mês)
+            function getSaleParcelForCycle(s, cycleYm) {
+                var qty = Math.max(1, parseInt(s.installmentsCount, 10) || 1);
+                var startYm = getItemRefMonth(s);
+                var isAlreadySplit = /\(\d+\/\d+\)/.test(String(s.product || ''));
+
+                if (isAlreadySplit) {
+                    if (startYm !== cycleYm) return null;
+                    return {
+                        sale: s,
+                        parcelAmount: fromCents(toCents(s.price)),
+                        totalSale: fromCents(toCents(s.totalSale || s.price)),
+                        downPayment: fromCents(toCents(s.downPayment || 0)),
+                        parcelLabel: s.product,
+                        parcelIndexText: '',
+                        isReceived: s.status === 'received'
+                    };
+                }
+
+                // Venda consolidada (salva como um único registro com installmentsCount > 1)
+                var d = diffMonths(startYm, cycleYm);
+                if (d < 0 || d >= qty) return null;
+                var dp = Number(s.downPayment) || 0;
+                var total = Number(s.totalSale || s.price) || 0;
+                var rest = Math.max(0, fromCents(toCents(total) - toCents(dp)));
+                var perParcel = qty > 0 ? fromCents(Math.round(toCents(rest) / qty)) : total;
+                var statusMap = s.parcelStatusMap || {};
+                var isRec = (statusMap[cycleYm] === 'received') || (s.status === 'received' && d === 0);
+
+                return {
+                    sale: s,
+                    parcelAmount: perParcel,
+                    totalSale: total,
+                    downPayment: dp,
+                    parcelLabel: s.product + (qty > 1 ? (' (' + (d + 1) + '/' + qty + ')') : ''),
+                    parcelIndexText: (d + 1) + '/' + qty,
+                    isReceived: isRec
+                };
             }
 
             function sortItems(arr, sortMode, getDate, getVal, getAlpha, getCard) {
@@ -831,7 +887,7 @@
                 renderAll(); syncAvatarBubbleWithCycle();
             }
 
-            // ==================== CÁLCULOS (ESTRITAMENTE POR CICLO ATIVO) ====================
+            // ==================== CÁLCULOS POR CICLO ====================
             function computeTotals(p) {
                 var salC = 0, sodC = 0, feriasC = 0, bonifC = 0, salesRecC = 0, otherC = 0;
                 var salesTotalCycleC = 0, salesReceivedFromSalesC = 0;
@@ -848,12 +904,13 @@
                     else otherC += a;
                 });
 
-                (p.sales || []).filter(matchesCycle).forEach(function (s) {
-                    var a = toCents(s.price);
+                // Usa o valor DA PARCELA do ciclo ativo
+                (p.sales || []).forEach(function (s) {
+                    var info = getSaleParcelForCycle(s, state.selectedCycleYm);
+                    if (!info) return;
+                    var a = toCents(info.parcelAmount);
                     salesTotalCycleC += a;
-                    if (s.status === 'received') {
-                        salesReceivedFromSalesC += a;
-                    }
+                    if (info.isReceived) salesReceivedFromSalesC += a;
                 });
 
                 (p.expenses || []).filter(matchesCycle).forEach(function (e) {
@@ -940,20 +997,27 @@
                     var headerHtml = '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;"><div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — ' + (MENU_LABELS[reportType] || 'Relatório Executivo') + '</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div><div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '</div></div>';
 
                     if (reportType === '5') {
-                        var sales = sortItems((p.sales || []).filter(matchesCycle), currentSort, function (s) { return s.date; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return s.cardName || ''; });
-                        var totalSales = sales.reduce(function (a, s) { return a + toCents(s.price); }, 0);
-                        var salesRows = sales.map(function (s, i) {
-                            var stTxt = s.status === 'received' ? 'Recebido' : 'A Receber';
-                            var stCol = s.status === 'received' ? '#065f46' : '#b45309';
-                            var stBg = s.status === 'received' ? '#d1fae5' : '#fef3c7';
+                        var salesInfo = [];
+                        (p.sales || []).forEach(function (s) {
+                            var info = getSaleParcelForCycle(s, state.selectedCycleYm);
+                            if (info) salesInfo.push(info);
+                        });
+                        salesInfo = sortItems(salesInfo, currentSort, function (i) { return i.sale.date; }, function (i) { return i.parcelAmount; }, function (i) { return i.parcelLabel; }, function (i) { return i.sale.cardName || ''; });
+                        var totalCycle = salesInfo.reduce(function (a, i) { return a + toCents(i.parcelAmount); }, 0);
+                        var salesRows = salesInfo.map(function (info, i) {
+                            var s = info.sale;
+                            var stTxt = info.isReceived ? 'Recebido' : 'A Receber';
+                            var stCol = info.isReceived ? '#065f46' : '#b45309';
+                            var stBg = info.isReceived ? '#d1fae5' : '#fef3c7';
                             var cardTxt = s.cardName ? ('💳 ' + escapeHtml(s.cardName)) : 'Dinheiro/Pix';
-                            return '<tr style="background:' + (i % 2 === 0 ? '#fff' : '#f8fafc') + ';"><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(s.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">' + escapeHtml(s.product) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(s.client || '-') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;color:#0369a1;">' + cardTxt + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stCol + ';padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;">' + stTxt + '</span></td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:700;">' + formatBRL(s.price) + '</td></tr>';
+                            var obs = 'Total: ' + formatBRL(info.totalSale) + (info.downPayment > 0 ? (' • Entrada: ' + formatBRL(info.downPayment)) : '');
+                            return '<tr style="background:' + (i % 2 === 0 ? '#fff' : '#f8fafc') + ';"><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(s.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><strong>' + escapeHtml(info.parcelLabel) + '</strong><div style="font-size:9px;color:#64748b;">' + obs + '</div></td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(s.client || '-') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;color:#0369a1;">' + cardTxt + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stCol + ';padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;">' + stTxt + '</span></td><td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:700;">' + formatBRL(info.parcelAmount) + '</td></tr>';
                         }).join('');
                         area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
                             + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;">'
-                            + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#92400e;">TOTAL DE VENDAS NO CICLO</span><div style="font-size:20px;font-weight:900;color:#78350f;">' + formatBRL(fromCents(totalSales)) + '</div></div>'
+                            + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#92400e;">PARCELAS DO CICLO</span><div style="font-size:20px;font-weight:900;color:#78350f;">' + formatBRL(fromCents(totalCycle)) + '</div></div>'
                             + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:12px;"><span style="font-size:10px;font-weight:800;color:#065f46;">VENDAS RECEBIDAS</span><div style="font-size:20px;font-weight:900;color:#064e3b;">' + formatBRL(t.salesRec) + '</div></div></div>'
-                            + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:#fff;"><th style="padding:7px 8px;text-align:left;">Data</th><th style="padding:7px 8px;text-align:left;">Produto / Parcela</th><th style="padding:7px 8px;text-align:left;">Cliente</th><th style="padding:7px 8px;text-align:left;">Cartão / Pagto</th><th style="padding:7px 8px;text-align:left;">Status</th><th style="padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + (salesRows || '<tr><td colspan="6" style="padding:10px;text-align:center;">Sem vendas neste ciclo.</td></tr>') + '</tbody></table></div></div>';
+                            + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:#fff;"><th style="padding:7px 8px;text-align:left;">Data</th><th style="padding:7px 8px;text-align:left;">Produto / Parcela</th><th style="padding:7px 8px;text-align:left;">Cliente</th><th style="padding:7px 8px;text-align:left;">Cartão / Pagto</th><th style="padding:7px 8px;text-align:left;">Status</th><th style="padding:7px 8px;text-align:right;">Parcela</th></tr></thead><tbody>' + (salesRows || '<tr><td colspan="6" style="padding:10px;text-align:center;">Sem vendas neste ciclo.</td></tr>') + '</tbody></table></div></div>';
                     } else {
                         var exps = sortItems((p.expenses || []).filter(matchesCycle), currentSort, function (e) { return e.date; }, function (e) { return e.amount; }, function (e) { return e.description; });
                         var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
@@ -1035,8 +1099,7 @@
             function openDueAlertsPopup() {
                 var todayIso = new Date().toISOString().slice(0, 10);
                 var pendingExps = (state.profile.expenses || []).filter(function (e) { return e.status !== 'paid' && matchesCycle(e); });
-                var overdueLoans = (state.profile.expenses || []).filter(function (e) { return e.loan && e.loan.status !== 'paid' && e.loan.dueDate && e.loan.dueDate <= todayIso; });
-                if (!pendingExps.length && !overdueLoans.length) { notify('Nenhuma pendência neste ciclo! 🎉'); return; }
+                if (!pendingExps.length) { notify('Nenhuma pendência neste ciclo! 🎉'); return; }
                 var html = '<div class="space-y-2 max-h-64 overflow-y-auto custom-scroll">' + pendingExps.map(function (e) {
                     return '<div class="flex items-center justify-between gap-2 bg-[#030806] border border-emerald-500/30 rounded-xl p-2.5"><div><p class="font-bold text-white">' + escapeHtml(e.description) + '</p><p class="text-[10px] text-slate-400">' + formatDateBR(e.date) + ' • ' + formatBRL(e.amount) + '</p></div><button type="button" data-popup-pay="' + e.id + '" class="bg-emerald-500 text-slate-950 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg cursor-pointer">Pagar</button></div>';
                 }).join('') + '</div>';
@@ -1116,7 +1179,7 @@
                             for (var i = 0; i < qty; i++) {
                                 var pDate = freq === 'weekly' ? addDaysIso(sDate, (i + (dp > 0 ? 1 : 0)) * 7) : (freq === 'biweekly' ? addDaysIso(sDate, (i + (dp > 0 ? 1 : 0)) * 15) : addMonthsIso(sDate, i + (dp > 0 ? 1 : 0)));
                                 var pLabel = qty > 1 ? (prod + ' (' + (i + 1) + '/' + qty + ')') : prod, pAmt = perParcel > 0 ? perParcel : total;
-                                state.profile.sales.unshift({ id: 'sale_' + Date.now() + '_' + i, groupId: sid, product: pLabel, client: cli, category: cat, price: pAmt, totalSale: total, date: pDate, referenceMonth: pDate.slice(0, 7), installmentsCount: qty, frequency: freq, status: 'pending', isCard: isCard, cardId: cardObj ? cardObj.id : '', cardName: cardObj ? cardObj.name : (cardVal === 'later' ? 'A definir' : 'Dinheiro/Pix') });
+                                state.profile.sales.unshift({ id: 'sale_' + Date.now() + '_' + i, groupId: sid, product: pLabel, client: cli, category: cat, price: pAmt, totalSale: total, downPayment: i === 0 ? dp : 0, date: pDate, referenceMonth: pDate.slice(0, 7), installmentsCount: qty, frequency: freq, status: 'pending', isCard: isCard, cardId: cardObj ? cardObj.id : '', cardName: cardObj ? cardObj.name : (cardVal === 'later' ? 'A definir' : 'Dinheiro/Pix') });
                                 if (isCard && cardObj && pAmt > 0) state.profile.cardPurchases.unshift({ id: 'cp_' + Date.now() + '_' + i, saleId: sid, cardId: cardObj.id, cardName: cardObj.name, description: 'Venda: ' + pLabel + (cli ? (' (' + cli + ')') : ''), category: 'Vendas', amount: pAmt, date: pDate, referenceMonth: pDate.slice(0, 7), paid: false, originType: 'sale_card' });
                             }
                             saveActiveProfile(); closeModal(); renderAll(); syncAvatarBubbleWithCycle(); notify('Venda registrada!');
@@ -1188,14 +1251,14 @@
                 document.getElementById('voiceRoutineVsSalesGrid').innerHTML =
                     '<div class="bg-[#030806] border border-emerald-500/25 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💼 Rotina (Sal/Sod/Fér.)</span><strong class="text-xs text-white money-num">' + formatBRL(t.routineIn) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">✅ Vendas Recebidas</span><strong class="text-xs text-sky-300 money-num">' + formatBRL(t.salesRec) + '</strong></div>'
-                    + '<div class="bg-[#030806] border border-amber-400/35 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Total Vendas (Ciclo)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>';
+                    + '<div class="bg-[#030806] border border-amber-400/35 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Parcelas Vendas (Ciclo)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>';
 
                 document.getElementById('m1ReceiptBreakdownGrid').innerHTML =
                     '<div class="bg-[#030806] border border-emerald-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-emerald-300">💼 Salário</span><strong class="text-xs text-white money-num">' + formatBRL(t.salario) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">🍽️ Sodexo</span><strong class="text-xs text-white money-num">' + formatBRL(t.sodexo) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-purple-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-purple-300">🏖️ Férias / Bonif.</span><strong class="text-xs text-white money-num">' + formatBRL(fromCents(toCents(t.ferias) + toCents(t.bonificacao))) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-sky-300">✅ Vendas Recebidas</span><strong class="text-xs text-sky-300 money-num">' + formatBRL(t.salesRec) + '</strong></div>'
-                    + '<div class="bg-[#030806] border border-amber-400/40 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Total Vendas (Ciclo)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>'
+                    + '<div class="bg-[#030806] border border-amber-400/40 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-amber-300">🏷️ Parcelas Vendas (Ciclo)</span><strong class="text-xs text-amber-300 money-num">' + formatBRL(t.salesTotalAll) + '</strong></div>'
                     + '<div class="bg-[#030806] border border-slate-500/30 rounded-xl p-2"><span class="block text-[9px] font-bold uppercase text-slate-300">📦 Outros</span><strong class="text-xs text-white money-num">' + formatBRL(t.outros) + '</strong></div>';
 
                 document.getElementById('voiceBalBox').className = isNeg ? 'bg-rose-500/15 border border-rose-400/50 rounded-xl px-2 py-1.5' : 'bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-2 py-1.5';
@@ -1253,35 +1316,44 @@
                         return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong> <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1.5"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1.5 cursor-pointer">🗑️</button></div></div>';
                     }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta.</p>');
 
-                // MENU 5: VENDAS (FILTRADO PELO CICLO ATIVO + ORDENAÇÃO)
-                var sales = sortItems(
-                    (state.profile.sales || []).filter(function (s) {
-                        return matchesCycle(s) && matchesText(state.m5Search, [s.product, s.client, s.category, s.cardName]);
-                    }),
-                    state.m5Sort, function (s) { return s.date; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return s.cardName || ''; }
-                );
-                document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
+                // MENU 5: VENDAS — EXIBE VALOR DA PARCELA DO CICLO + TOTAL INFORMATIVO
+                var salesInfos = [];
+                (state.profile.sales || []).forEach(function (s) {
+                    var info = getSaleParcelForCycle(s, state.selectedCycleYm);
+                    if (info && matchesText(state.m5Search, [info.parcelLabel, s.client, s.category, s.cardName])) {
+                        salesInfos.push(info);
+                    }
+                });
+                salesInfos = sortItems(salesInfos, state.m5Sort, function (i) { return i.sale.date; }, function (i) { return i.parcelAmount; }, function (i) { return i.parcelLabel; }, function (i) { return i.sale.cardName || ''; });
+
+                document.getElementById('m5SalesCountBadge').textContent = String(salesInfos.length);
                 document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
-                    ? renderGroupedCategoriesHtml(sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return (s.cardName ? ('💳 ' + s.cardName + ' • ') : '') + formatDateBR(s.date) + (s.status === 'received' ? ' • Recebido' : ' • A Receber'); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma venda neste ciclo.')
-                    : (sales.map(function (s) {
-                        var isRec = s.status === 'received';
+                    ? renderGroupedCategoriesHtml(salesInfos, function (i) { return i.sale.category || 'Outros'; }, function (i) { return i.parcelAmount; }, function (i) { return i.parcelLabel; }, function (i) { return (i.sale.cardName ? ('💳 ' + i.sale.cardName + ' • ') : '') + 'Total: ' + formatBRL(i.totalSale) + (i.isReceived ? ' • Recebido' : ' • A Receber'); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma parcela de venda neste ciclo.')
+                    : (salesInfos.map(function (info) {
+                        var s = info.sale;
+                        var isRec = info.isReceived;
                         var freqLbl = s.frequency === 'weekly' ? 'Semanal' : (s.frequency === 'biweekly' ? 'Quinzenal' : 'Mensal');
                         var cardBadge = s.cardName && s.cardName !== 'Dinheiro/Pix'
                             ? '<span class="inline-block bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-[9px] px-2 py-0.5 rounded-full ml-1">💳 Cartão: ' + escapeHtml(s.cardName) + '</span>'
                             : '<span class="inline-block bg-slate-800 border border-white/10 text-slate-300 text-[9px] px-2 py-0.5 rounded-full ml-1">💵 Dinheiro/Pix</span>';
+                        var totalInfo = '<span class="text-slate-400">Total da venda: <strong class="text-slate-200">' + formatBRL(info.totalSale) + '</strong>' + (info.downPayment > 0 ? (' • Entrada: <strong class="text-emerald-300">' + formatBRL(info.downPayment) + '</strong>') : '') + '</span>';
                         return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs">'
-                            + '<div><strong>' + escapeHtml(s.product) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + cardBadge
-                            + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + formatDateBR(s.date) + ' • ' + (s.installmentsCount || 1) + 'x (' + freqLbl + ')</p></div>'
+                            + '<div><strong>' + escapeHtml(info.parcelLabel) + '</strong>' + (s.client ? ' (' + escapeHtml(s.client) + ')' : '') + cardBadge
+                            + '<p class="text-[10px] text-slate-400">' + escapeHtml(s.category || 'Outros') + ' • ' + freqLbl + ' • ' + totalInfo + '</p></div>'
                             + '<div class="flex flex-wrap items-center gap-1.5">'
-                            + '<strong class="text-amber-300 money-num mr-1">' + formatBRL(s.price) + '</strong>'
+                            + '<div class="text-right mr-1"><span class="block text-[9px] uppercase text-amber-200/80 font-bold">Parcela do Mês</span><strong class="text-amber-300 money-num text-sm">' + formatBRL(info.parcelAmount) + '</strong></div>'
                             + '<button type="button" data-toggle-sale="' + s.id + '" class="' + (isRec ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer">' + (isRec ? 'Estornar' : '✅ Receber') + '</button>'
                             + '<button type="button" data-edit-sale="' + s.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️ Editar</button>'
                             + '<button type="button" data-del-sale="' + s.id + '" class="text-rose-400 cursor-pointer px-1">🗑️</button></div></div>';
-                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda neste ciclo.</p>');
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma parcela de venda neste ciclo.</p>');
 
-                var cps = (state.profile.cardPurchases || []);
+                // MENU 4: CARTÕES (FILTRADO E ORDENADO)
+                var cps = sortItems(
+                    (state.profile.cardPurchases || []).filter(function (cp) { return matchesText(state.m4Search, [cp.description, cp.cardName, cp.category]); }),
+                    state.m4Sort, function (c) { return c.date; }, function (c) { return c.amount; }, function (c) { return c.description; }, function (c) { return c.cardName || ''; }
+                );
                 document.getElementById('m4CardEntriesList').innerHTML = cps.map(function (cp) {
-                    return '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 flex justify-between text-xs"><span>' + escapeHtml(cp.description) + ' (' + formatDateBR(cp.date) + ')</span><strong class="text-sky-300 money-num">' + formatBRL(cp.amount) + '</strong></div>';
+                    return '<div class="bg-[#030806] border border-sky-400/30 rounded-xl p-2.5 flex justify-between items-center text-xs"><div><span>' + escapeHtml(cp.description) + '</span><p class="text-[10px] text-slate-400">' + (cp.cardName ? ('💳 ' + escapeHtml(cp.cardName) + ' • ') : '') + formatDateBR(cp.date) + '</p></div><strong class="text-sky-300 money-num">' + formatBRL(cp.amount) + '</strong></div>';
                 }).join('') || '<p class="text-slate-400 text-center py-3">Sem compras no cartão.</p>';
 
                 renderAdminArea();
@@ -1328,9 +1400,11 @@
 
             document.getElementById('m2SearchInput').addEventListener('input', function (e) { state.m2Search = e.target.value || ''; renderAll(); });
             document.getElementById('m3SearchInput').addEventListener('input', function (e) { state.m3Search = e.target.value || ''; renderAll(); });
+            document.getElementById('m4SearchInput').addEventListener('input', function (e) { state.m4Search = e.target.value || ''; renderAll(); });
             document.getElementById('m5SearchInput').addEventListener('input', function (e) { state.m5Search = e.target.value || ''; renderAll(); });
             document.getElementById('m2SortSelect').addEventListener('change', function (e) { state.m2Sort = e.target.value; renderAll(); });
             document.getElementById('m3SortSelect').addEventListener('change', function (e) { state.m3Sort = e.target.value; renderAll(); });
+            document.getElementById('m4SortSelect').addEventListener('change', function (e) { state.m4Sort = e.target.value; renderAll(); });
             document.getElementById('m5SortSelect').addEventListener('change', function (e) { state.m5Sort = e.target.value; renderAll(); });
             document.getElementById('m3PeriodModeSelect').addEventListener('change', function (e) { state.m3PeriodMode = e.target.value; renderAll(); });
             document.getElementById('adminTargetUserSelect').addEventListener('change', function (e) { switchActiveProfileData(e.target.value, false); });
@@ -1410,11 +1484,18 @@
                 if (el.getAttribute('data-toggle-sale')) {
                     var sl = state.profile.sales.find(function (x) { return x.id === el.getAttribute('data-toggle-sale'); });
                     if (sl) {
-                        var markingReceived = sl.status !== 'received';
-                        sl.status = markingReceived ? 'received' : 'pending';
-                        if (markingReceived) { sl.referenceMonth = state.selectedCycleYm; }
+                        var isAlreadySplit = /\(\d+\/\d+\)/.test(String(sl.product || ''));
+                        if (isAlreadySplit) {
+                            var markingRec = sl.status !== 'received';
+                            sl.status = markingRec ? 'received' : 'pending';
+                            if (markingRec) sl.referenceMonth = state.selectedCycleYm;
+                        } else {
+                            if (!sl.parcelStatusMap) sl.parcelStatusMap = {};
+                            var cur = sl.parcelStatusMap[state.selectedCycleYm] === 'received';
+                            sl.parcelStatusMap[state.selectedCycleYm] = cur ? 'pending' : 'received';
+                        }
                         saveActiveProfile(); renderAll(); syncAvatarBubbleWithCycle();
-                        notify(sl.status === 'received' ? ('Parcela recebida em ' + formatMonthName(state.selectedCycleYm) + '!') : 'Recebimento estornado!');
+                        notify('Status da parcela atualizado para ' + formatMonthName(state.selectedCycleYm) + '!');
                     }
                     return;
                 }
