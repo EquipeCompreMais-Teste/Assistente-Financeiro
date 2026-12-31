@@ -78,9 +78,18 @@
 
         .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #10b981; border-radius: 999px; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .money-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        /* No celular, posiciona o avatar em área livre acima do FAB sem cobrir o botão Enviar */
+        @media (max-width: 639px) {
+            #zyonFloatingCompanion {
+                right: 10px !important;
+                bottom: 68px !important;
+            }
+            #companionSpeechBubble {
+                display: none !important;
+            }
+        }
 
         @media print {
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -261,15 +270,16 @@
                 <span id="dashboardBreadcrumbLabel" class="text-[10px] sm:text-[11px] font-semibold text-slate-400 truncate">Painel / 1. Visão Geral</span>
             </div>
 
-            <div id="dashboardMenuTabsRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 whitespace-nowrap">
-                <button type="button" data-menu="1" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
-                <button type="button" data-menu="2" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">2. Recebimentos</button>
-                <button type="button" data-menu="3" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">3. Contas &amp; Gastos</button>
-                <button type="button" data-menu="4" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">4. Cartões Crédito</button>
-                <button type="button" data-menu="5" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">5. Vendas &amp; Lucros</button>
-                <button type="button" data-menu="6" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">6. Metas &amp; Reserva</button>
-                <button type="button" data-menu="7" class="menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">7. Backup &amp; Firebase</button>
-                <button type="button" data-menu="8" id="tabMenuAdmin8" class="hidden menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card border-amber-400/50 text-amber-300 cursor-pointer">8. Perfis &amp; Permissões</button>
+            <!-- flex-wrap garante que a aba 8 nunca fique cortada -->
+            <div id="dashboardMenuTabsRow" class="flex flex-wrap items-center gap-1.5 pb-1">
+                <button type="button" data-menu="1" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">1. Visão Geral</button>
+                <button type="button" data-menu="2" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">2. Recebimentos</button>
+                <button type="button" data-menu="3" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">3. Contas &amp; Gastos</button>
+                <button type="button" data-menu="4" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">4. Cartões Crédito</button>
+                <button type="button" data-menu="5" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">5. Vendas &amp; Lucros</button>
+                <button type="button" data-menu="6" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">6. Metas &amp; Reserva</button>
+                <button type="button" data-menu="7" class="menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card text-slate-300 cursor-pointer">7. Backup &amp; Firebase</button>
+                <button type="button" data-menu="8" id="tabMenuAdmin8" class="hidden menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold matrix-card border-amber-400/50 text-amber-300 cursor-pointer">8. Perfis &amp; Permissões</button>
             </div>
 
             <!-- MENU 1: VISÃO GERAL -->
@@ -279,7 +289,7 @@
                         <span class="text-xs sm:text-sm font-extrabold text-white">1. Visão Geral <span id="m1ProfileTag" class="text-emerald-400"></span></span>
                         <div class="flex gap-1.5">
                             <button type="button" data-export-excel="1" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📊 Excel</button>
-                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF</button>
+                            <button type="button" data-export-pdf="1" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF Geral</button>
                         </div>
                     </div>
 
@@ -295,7 +305,7 @@
 
                 <div class="matrix-card border-sky-400/35 rounded-2xl p-3 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[11px] sm:text-xs font-extrabold text-sky-300 uppercase">🧠 Diagnóstico Financeiro</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-sky-300 uppercase">🧠 Diagnóstico Financeiro — O Que Cortar p/ o Próximo Mês</span>
                         <button type="button" id="btnListenEconomyTips" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">🔊 Ouvir</button>
                     </div>
                     <div id="m1EconomyTipsContent" class="space-y-2 text-xs"></div>
@@ -304,7 +314,13 @@
                 <div class="matrix-card rounded-2xl p-3 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
                         <span class="text-[11px] sm:text-xs font-extrabold text-emerald-400 uppercase">📊 Entradas &amp; Gastos</span>
-                        <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">+ Categoria</button>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
+                            <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m1-view="detail" class="m1-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                                <button type="button" data-m1-view="category" class="m1-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         <div class="bg-[#030806]/80 border border-emerald-500/35 rounded-2xl p-2.5 space-y-2">
@@ -330,11 +346,24 @@
                 <div class="matrix-card rounded-2xl p-3 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-xs sm:text-sm font-extrabold text-white">2. Recebimentos (<span id="m2RecCount">0</span>)</h3>
-                        <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Recebimento</button>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-open-new-modal="receipt" class="btn-press bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Recebimento</button>
+                            <button type="button" data-export-excel="2" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
+                            <button type="button" data-export-pdf="2" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📄 PDF</button>
+                        </div>
                     </div>
-                    <div class="bg-[#030806] border border-emerald-500/30 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
-                        <span class="text-emerald-400 text-xs">🔍</span>
-                        <input type="text" id="m2SearchInput" placeholder="Buscar recebimento..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex-1 min-w-[160px] bg-[#030806] border border-emerald-500/30 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+                            <span class="text-emerald-400 text-xs">🔍</span>
+                            <input type="text" id="m2SearchInput" placeholder="Buscar recebimento..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">+ Categoria</button>
+                            <div class="flex bg-[#030806] border border-emerald-500/30 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m2-view="detail" class="m2-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">📋 Detalhe</button>
+                                <button type="button" data-m2-view="category" class="m2-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Categoria</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div id="m2ReceiptsList" class="space-y-2"></div>
@@ -345,9 +374,24 @@
                 <div class="matrix-card rounded-2xl p-3 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-xs sm:text-sm font-extrabold text-white">3. Contas &amp; Gastos</h3>
-                        <div class="flex gap-1.5">
-                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1.5 rounded-xl cursor-pointer">+ Cat.</button>
-                            <button type="button" data-open-new-modal="expense" class="btn-press bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Conta</button>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1.5 rounded-xl cursor-pointer">+ Categoria</button>
+                            <button type="button" data-open-new-modal="expense" class="btn-press bg-emerald-500 text-slate-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Nova Conta</button>
+                            <button type="button" data-export-excel="3" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
+                            <button type="button" data-export-pdf="3" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">📄 PDF Gastos</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#030806] border border-emerald-500/25 rounded-xl px-2 py-1.5 text-[10px]">
+                        <select id="m3PeriodModeSelect" class="bg-[#08140f] border border-emerald-500/35 rounded-lg px-2 py-1 text-emerald-300 font-bold cursor-pointer">
+                            <option value="month">📅 Mês de Referência</option>
+                            <option value="all">🌐 Todo o Período</option>
+                        </select>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">+ Nova Categoria</button>
+                            <div class="flex bg-[#08140f] border border-emerald-500/30 rounded-xl p-0.5">
+                                <button type="button" data-m3-view="detail" class="m3-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">📋 Por Detalhe</button>
+                                <button type="button" data-m3-view="category" class="m3-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Por Categoria</button>
+                            </div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
@@ -355,19 +399,31 @@
                         <div class="bg-[#030806] border border-amber-400/35 rounded-xl p-2"><span class="text-[9px] font-bold uppercase text-amber-300">A Pagar</span><p id="m3PendingCycle" class="text-xs sm:text-sm font-extrabold text-amber-300 money-num">R$ 0,00</p></div>
                     </div>
                 </div>
+
                 <div class="matrix-card rounded-2xl px-3 py-2 flex items-center gap-2 border-emerald-500/45">
                     <span class="text-emerald-400 text-xs">🔍</span>
-                    <input type="text" id="m3SearchInput" placeholder="Buscar conta rápido..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                    <input type="text" id="m3SearchInput" placeholder="Buscar conta rápido por nome, quem recebe, categoria ou valor..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
                     <button type="button" id="btnClearM3Search" class="hidden text-xs text-slate-400 hover:text-white cursor-pointer">✕</button>
                 </div>
+
                 <div id="m3ExpensesList" class="space-y-2"></div>
             </section>
 
             <!-- MENU 4: CARTÕES -->
             <section id="menuPanel4" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3 space-y-3">
-                    <h3 class="text-xs sm:text-sm font-extrabold text-white">4. Cartões de Crédito</h3>
-                    <div id="m4CardsTabsRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-white">4. Cartões de Crédito</h3>
+                        <div class="flex gap-1.5">
+                            <button type="button" data-export-excel="4" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📊 Excel</button>
+                            <button type="button" data-export-pdf="4" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">📄 PDF</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#030806] border border-sky-400/30 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+                        <span class="text-sky-300 text-xs">🔍</span>
+                        <input type="text" id="m4SearchInput" placeholder="Buscar lançamento no cartão..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                    </div>
+                    <div id="m4CardsTabsRow" class="flex flex-wrap gap-1.5 pb-1"></div>
                     <div id="m4CardEntriesList" class="space-y-2"></div>
                 </div>
             </section>
@@ -376,8 +432,25 @@
             <section id="menuPanel5" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-xs sm:text-sm font-extrabold text-white">5. Vendas (<span id="m5SalesCountBadge">0</span>)</h3>
-                        <button type="button" data-open-new-modal="sale" class="btn-press bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Venda</button>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-white">5. Vendas &amp; Lucros (<span id="m5SalesCountBadge">0</span>)</h3>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-open-new-modal="sale" class="btn-press bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-pointer">+ Nova Venda</button>
+                            <button type="button" data-export-excel="5" class="btn-press bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📊 Excel</button>
+                            <button type="button" data-export-pdf="5" class="btn-press bg-sky-500/20 border border-sky-400/45 text-sky-300 text-[10px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">📄 PDF Vendas</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex-1 min-w-[160px] bg-[#030806] border border-amber-400/35 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+                            <span class="text-amber-300 text-xs">🔍</span>
+                            <input type="text" id="m5SearchInput" placeholder="Buscar venda..." class="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-open-new-cat="1" class="btn-press bg-purple-500/20 border border-purple-400/45 text-purple-200 text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-pointer">+ Categoria</button>
+                            <div class="flex bg-[#030806] border border-amber-400/35 rounded-xl p-0.5 text-[10px]">
+                                <button type="button" data-m5-view="detail" class="m5-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">📋 Detalhe</button>
+                                <button type="button" data-m5-view="category" class="m5-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer">🏷️ Categoria</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div id="m5SalesList" class="space-y-2"></div>
@@ -387,8 +460,13 @@
             <section id="menuPanel6" class="menu-panel hidden space-y-3">
                 <div class="matrix-card rounded-2xl p-3 space-y-2.5">
                     <h3 class="text-xs sm:text-sm font-extrabold text-white">6. Metas &amp; Reserva</h3>
-                    <div id="m6GoalsList" class="space-y-2"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" id="goalTitleInput" placeholder="Nome da Meta" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                        <input type="number" step="0.01" id="goalTargetInput" placeholder="Objetivo (R$)" class="bg-[#030806] border border-emerald-500/35 rounded-xl px-3 py-2 text-xs text-white">
+                        <button type="button" id="btnAddGoalForm" class="btn-press bg-emerald-500 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl cursor-pointer">+ Criar Meta</button>
+                    </div>
                 </div>
+                <div id="m6GoalsList" class="space-y-2"></div>
             </section>
 
             <!-- MENU 7: BACKUP & FIREBASE -->
@@ -440,7 +518,7 @@
         </button>
     </div>
 
-    <!-- MASCOTE FLUTUANTE CHIBI (Balão com cor dinâmica para saldo negativo) -->
+    <!-- MASCOTE FLUTUANTE CHIBI -->
     <div id="zyonFloatingCompanion" style="right: 12px; bottom: 72px; touch-action: none;" class="hidden fixed z-30 flex flex-col items-end gap-1">
         <div id="companionSpeechBubble" class="hidden w-[235px] sm:w-[265px] bg-[#08140f]/95 border border-emerald-500/55 text-slate-100 rounded-2xl px-3 py-2 shadow-2xl text-[11px] leading-snug">
             <div class="flex items-center justify-between gap-2 mb-0.5">
@@ -469,7 +547,6 @@
 
             // =========================================================================
             // ☁️ COLE AQUI AS SUAS CREDENCIAIS DO FIREBASE (Firestore)
-            // Console do Firebase > Configurações do Projeto > Seus apps > Configuração
             // =========================================================================
             var FIREBASE_CONFIG = {
                 apiKey: "",
@@ -491,7 +568,7 @@
                         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
                         db = firebase.firestore();
                         firebaseReady = true;
-                        if (menuText) menuText.innerHTML = '✅ Conectado ao projeto <strong class="text-emerald-300">' + escapeHtml(FIREBASE_CONFIG.projectId) + '</strong>. Sincronização em tempo real ativa entre computador e celular.';
+                        if (menuText) menuText.innerHTML = '✅ Conectado ao projeto <strong class="text-emerald-300">' + escapeHtml(FIREBASE_CONFIG.projectId) + '</strong>. Sincronização em tempo real ativa.';
                     } catch (err) {
                         firebaseReady = false;
                         if (menuText) menuText.textContent = 'Erro ao iniciar Firebase: ' + err.message;
@@ -542,12 +619,15 @@
             ];
 
             var RECEIPT_SOURCES = ['Salário', 'Sodexo', 'Férias', 'Bonificação', 'Vendas', 'Freela / Extra', 'Saldo Anterior', 'Outros'];
+            var SALE_CATEGORIES = ['Celulares', 'Eletrônicos', 'Roupas', 'Perfumes', 'Serviços', 'Outros'];
             var MENU_LABELS = { '1': '1. Visão Geral', '2': '2. Recebimentos', '3': '3. Contas & Gastos', '4': '4. Cartões', '5': '5. Vendas', '6': '6. Metas', '7': '7. Backup & Firebase', '8': '8. Admin' };
 
             var state = {
                 currentUser: null, impersonatedUser: null, adminTargetName: 'Joabe',
                 activeView: 'voice', activeMenu: '1', selectedCycleYm: getSavedActiveCycleYm(),
-                m2Search: '', m3Search: '',
+                m2Search: '', m3Search: '', m4Search: '', m5Search: '',
+                m1ViewMode: 'detail', m2ViewMode: 'detail', m3ViewMode: 'detail', m5ViewMode: 'detail',
+                m3PeriodMode: 'month', selectedCardId: 'card_nubank',
                 mascotPersona: 'biel', revealedPasswords: {}, profile: null
             };
 
@@ -618,6 +698,8 @@
                 if (nk.indexOf('fixa') > -1 || nk.indexOf('internet') > -1 || nk.indexOf('casa') > -1) return '🏠';
                 if (nk.indexOf('educa') > -1 || nk.indexOf('colegi') > -1) return '🎓';
                 if (nk.indexOf('lazer') > -1) return '🎉';
+                if (nk.indexOf('feria') > -1) return '🏖️';
+                if (nk.indexOf('bonif') > -1) return '🎁';
                 if (nk.indexOf('venda') > -1) return '🏷️';
                 if (nk.indexOf('salari') > -1) return '💼';
                 if (nk.indexOf('sodex') > -1) return '🍽️';
@@ -633,7 +715,7 @@
                 return parts.join(' • ');
             }
 
-            // ==================== PERSISTÊNCIA EM TEMPO REAL (FIREBASE + LOCALSTORAGE) ====================
+            // ==================== PERSISTÊNCIA ====================
             function getUsersRegistry() {
                 try { var raw = localStorage.getItem('zyon_users_registry_v3'); if (raw) { var p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; } } catch (e) {}
                 localStorage.setItem('zyon_users_registry_v3', JSON.stringify(DEFAULT_USERS_REGISTRY));
@@ -664,7 +746,6 @@
                 } catch (e) {}
                 return buildEmptyProfile();
             }
-
             function subscribeProfileRealtime(userName) {
                 if (activeProfileUnsubscribe) { activeProfileUnsubscribe(); activeProfileUnsubscribe = null; }
                 var nameKey = normKey(userName);
@@ -685,7 +766,6 @@
                     }, function () {});
                 }
             }
-
             function getActiveProfileName() {
                 if (state.impersonatedUser) return state.impersonatedUser.name;
                 if (isAdminMode() && state.activeView === 'dashboard') return state.adminTargetName || state.currentUser.name;
@@ -748,15 +828,12 @@
                 };
             }
 
-            // BALÃO DO AVATAR: NUNCA QUEBRA O SINAL NEGATIVO E FICA VERMELHO SE NEGATIVO
             function syncAvatarBubbleWithCycle() {
                 if (!state.currentUser || !state.profile) return;
-                var t = computeTotals(state.profile);
-                var isNeg = t.sobrou < 0;
+                var t = computeTotals(state.profile), isNeg = t.sobrou < 0;
                 var valColor = isNeg ? 'text-rose-400' : 'text-emerald-400';
                 var labelText = isNeg ? 'Negativo' : 'Saldo';
-                var html = 'Ciclo: <strong>' + formatMonthName(state.selectedCycleYm) + '</strong><br>'
-                    + labelText + ': <strong class="money-num ' + valColor + '">' + formatBRL(t.sobrou) + '</strong>';
+                var html = 'Ciclo: <strong>' + formatMonthName(state.selectedCycleYm) + '</strong><br>' + labelText + ': <strong class="money-num ' + valColor + '">' + formatBRL(t.sobrou) + '</strong>';
                 showBubbleHtml(html, 'Ciclo: ' + formatMonthName(state.selectedCycleYm) + ' • ' + labelText + ': ' + formatBRL(t.sobrou));
             }
 
@@ -769,6 +846,120 @@
                         + t.cuttableItems.slice(0, 4).map(function (it) { return '<div class="flex justify-between gap-2 bg-[#030806]/75 rounded-lg px-2 py-1"><span class="truncate">' + escapeHtml(it.description) + '</span><strong class="text-amber-300 money-num flex-shrink-0">-' + formatBRL(it.amount) + '</strong></div>'; }).join('') + '</div>';
                 }
                 return html;
+            }
+
+            // ==================== GRÁFICO DE ROSCA SVG & PDF EXECUTIVO COLORIDO ====================
+            function buildSvgDonutChart(catMap, totalVal) {
+                var colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
+                var keys = Object.keys(catMap || {}).filter(function (k) { return catMap[k] > 0; });
+                if (!keys.length || totalVal <= 0) return '<p style="font-size:11px;color:#64748b;">Sem gastos para gerar gráfico.</p>';
+                keys.sort(function (a, b) { return catMap[b] - catMap[a]; });
+                var radius = 52, circumference = 2 * Math.PI * radius, offset = 0, idx = 0, circles = '', legend = '';
+                keys.forEach(function (k) {
+                    var val = fromCents(catMap[k]), pct = val / totalVal, dash = pct * circumference, col = colors[idx % colors.length];
+                    circles += '<circle r="' + radius + '" cx="70" cy="70" fill="transparent" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + dash + ' ' + circumference + '" stroke-dashoffset="-' + offset + '"></circle>';
+                    legend += '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;color:#1e293b;"><span style="width:10px;height:10px;background:' + col + ';display:inline-block;border-radius:2px;flex-shrink:0;"></span><strong>' + escapeHtml(k) + ':</strong> ' + formatBRL(val) + ' <span style="color:#64748b;">(' + Math.round(pct * 100) + '%)</span></div>';
+                    offset += dash; idx++;
+                });
+                return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin:10px 0;"><svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex-shrink:0;">' + circles + '</svg><div>' + legend + '</div></div>';
+            }
+
+            function openInteractivePdfPreview(menuNum) {
+                var p = state.profile, t = computeTotals(p), mName = formatMonthName(state.selectedCycleYm);
+                var currentSort = 'date_asc', currentOrient = 'portrait', reportType = String(menuNum || '1');
+
+                function renderPdfContent() {
+                    document.getElementById('dynamicPrintOrientationStyle').textContent = '@page { size: ' + currentOrient + '; margin: 10mm; }';
+                    var toolbar = '<div id="pdfPreviewToolbar" style="position:sticky;top:0;z-index:99999;background:#04160e;border-bottom:2px solid #10b981;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:#fff;">'
+                        + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"><strong style="color:#34d399;font-size:12px;">Prévia (' + (MENU_LABELS[reportType] || 'Geral') + '):</strong>'
+                        + '<select id="pdfLiveSort" style="background:#08140f;color:#fff;border:1px solid #10b981;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
+                        + '<option value="date_asc"' + (currentSort === 'date_asc' ? ' selected' : '') + '>Ordenar: Data ↑</option>'
+                        + '<option value="date_desc"' + (currentSort === 'date_desc' ? ' selected' : '') + '>Ordenar: Data ↓</option>'
+                        + '<option value="payee_asc"' + (currentSort === 'payee_asc' ? ' selected' : '') + '>Ordenar: Quem Recebe</option>'
+                        + '<option value="cat_asc"' + (currentSort === 'cat_asc' ? ' selected' : '') + '>Ordenar: Categoria</option>'
+                        + '<option value="val_desc"' + (currentSort === 'val_desc' ? ' selected' : '') + '>Ordenar: Maior Valor</option></select>'
+                        + '<select id="pdfLiveOrient" style="background:#08140f;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">'
+                        + '<option value="portrait"' + (currentOrient === 'portrait' ? ' selected' : '') + '>Folha: Retrato</option>'
+                        + '<option value="landscape"' + (currentOrient === 'landscape' ? ' selected' : '') + '>Folha: Paisagem</option></select></div>'
+                        + '<div style="display:flex;gap:8px;"><button type="button" id="btnPdfDoPrint" style="background:#10b981;color:#022c22;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">🖨️ Imprimir / Salvar PDF</button>'
+                        + '<button type="button" id="btnPdfClosePreview" style="background:#991b1b;color:#fff;font-weight:800;border:none;border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer;">Fechar ✕</button></div></div>';
+
+                    var area = document.getElementById('printReportArea');
+                    area.classList.remove('hidden');
+                    area.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#fff;color:#0f172a;overflow:auto;padding:0;';
+
+                    var headerHtml = '<div class="pdf-no-break" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #064e3b;padding-bottom:10px;"><div><h1 style="margin:0;color:#064e3b;font-size:20px;font-weight:900;">ZYON FINANCE — ' + (MENU_LABELS[reportType] || 'Relatório Executivo') + '</h1><p style="margin:2px 0 0;font-size:12px;color:#475569;">Perfil: <strong>' + escapeHtml(getActiveProfileName()) + '</strong> • Período: <strong>' + mName + '</strong></p></div><div style="text-align:right;font-size:11px;color:#475569;">Emitido em: ' + formatDateBR(new Date().toISOString().slice(0, 10)) + '<br>Orientação: <strong>' + (currentOrient === 'landscape' ? 'Paisagem' : 'Retrato') + '</strong></div></div>';
+
+                    var recBreakdownHtml = '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0;">'
+                        + '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#166534;font-weight:800;">SALÁRIO</span><div style="font-size:12px;font-weight:900;color:#14532d;">' + formatBRL(t.salario) + '</div></div>'
+                        + '<div style="background:#f0f9ff;border:1px solid #7dd3fc;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#075985;font-weight:800;">SODEXO</span><div style="font-size:12px;font-weight:900;color:#0c4a6e;">' + formatBRL(t.sodexo) + '</div></div>'
+                        + '<div style="background:#faf5ff;border:1px solid #d8b4fe;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#6b21a8;font-weight:800;">FÉRIAS / BONIF.</span><div style="font-size:12px;font-weight:900;color:#581c87;">' + formatBRL(fromCents(toCents(t.ferias) + toCents(t.bonificacao))) + '</div></div>'
+                        + '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#92400e;font-weight:800;">VENDAS</span><div style="font-size:12px;font-weight:900;color:#78350f;">' + formatBRL(t.salesRec) + '</div></div>'
+                        + '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px;"><span style="font-size:9px;color:#475569;font-weight:800;">OUTROS</span><div style="font-size:12px;font-weight:900;color:#334155;">' + formatBRL(t.outros) + '</div></div></div>';
+
+                    var exps = (p.expenses || []).filter(matchesCycle).slice();
+                    exps.sort(function (a, b) {
+                        if (currentSort === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
+                        if (currentSort === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
+                        if (currentSort === 'payee_asc') return String(a.payee || '').localeCompare(String(b.payee || ''));
+                        if (currentSort === 'cat_asc') return String(a.category || '').localeCompare(String(b.category || ''));
+                        if (currentSort === 'val_desc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+                        return 0;
+                    });
+                    var pctSpent = t.entradas > 0 ? Math.min(100, Math.round((t.gastos / t.entradas) * 100)) : 0;
+                    var barColor = t.sobrou < 0 ? '#ef4444' : '#10b981';
+                    var cutsHtml = (t.cuttableItems && t.cuttableItems.length > 0)
+                        ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#78350f;">' + t.cuttableItems.slice(0, 5).map(function (it) { return '<li style="margin-bottom:3px;"><strong>' + escapeHtml(it.description) + '</strong> (' + escapeHtml(it.category) + '): <strong>' + formatBRL(it.amount) + '</strong></li>'; }).join('') + '</ul>'
+                        : '<p style="margin:6px 0 0;font-size:11px;color:#78350f;">Sem gastos variáveis para cortar.</p>';
+
+                    var tableRowsHtml = exps.map(function (e, i) {
+                        var bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+                        var stColor = e.status === 'paid' ? '#065f46' : '#b45309';
+                        var stBg = e.status === 'paid' ? '#d1fae5' : '#fef3c7';
+                        var loanObs = e.loan ? ('<div style="font-size:9.5px;color:#92400e;margin-top:2px;">' + escapeHtml(formatLoanObsText(e.loan)) + '</div>') : '';
+                        return '<tr style="background:' + bg + ';"><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + formatDateBR(e.date) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.payee || '-') + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><strong>' + escapeHtml(e.description) + '</strong>' + loanObs + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">' + escapeHtml(e.category) + '</td><td style="border:1px solid #cbd5e1;padding:6px 8px;"><span style="background:' + stBg + ';color:' + stColor + ';padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;">' + (e.status === 'paid' ? 'Pago' : 'A Pagar') + '</span></td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;text-align:right;">' + formatBRL(e.amount) + '</td></tr>';
+                    }).join('');
+
+                    area.innerHTML = toolbar + '<div style="padding:18px 22px;max-width:1100px;margin:0 auto;">' + headerHtml
+                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;">'
+                        + '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#065f46;font-weight:800;">ENTRADAS</span><div style="font-size:17px;font-weight:900;color:#064e3b;margin-top:2px;">' + formatBRL(t.entradas) + '</div></div>'
+                        + '<div style="background:#fef2f2;border:1.5px solid #ef4444;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#991b1b;font-weight:800;">GASTOS</span><div style="font-size:17px;font-weight:900;color:#991b1b;margin-top:2px;">' + formatBRL(t.gastos) + '</div></div>'
+                        + '<div style="background:#f8fafc;border:1.5px solid #64748b;border-radius:10px;padding:10px;"><span style="font-size:10px;color:#334155;font-weight:800;">SALDO FINAL</span><div style="font-size:17px;font-weight:900;color:' + (t.sobrou < 0 ? '#b91c1c' : '#065f46') + ';margin-top:2px;">' + formatBRL(t.sobrou) + '</div></div></div>'
+                        + recBreakdownHtml
+                        + '<div class="pdf-no-break" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;color:#0f172a;"><span>Linha do Tempo Financeira</span><span>' + pctSpent + '% da renda comprometida</span></div><div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="width:' + pctSpent + '%;height:100%;background:' + barColor + ';"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;margin-top:6px;color:#334155;"><span><strong>Recebido:</strong> ' + formatBRL(t.entradas) + '</span><span><strong>Gasto:</strong> ' + formatBRL(t.gastos) + '</span><span><strong>Sobrou:</strong> ' + formatBRL(t.sobrou) + '</span></div></div>'
+                        + '<div class="pdf-no-break" style="margin:12px 0;"><h3 style="margin:0 0 6px;font-size:13px;color:#064e3b;font-weight:800;">Distribuição de Gastos por Categoria</h3>' + buildSvgDonutChart(t.catMap, t.gastos) + '</div>'
+                        + '<div class="pdf-no-break" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;">'
+                        + '<div style="background:#f0f9ff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#0369a1;">🛡️ Diagnóstico (Preservando Essenciais)</strong><ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:#0c4a6e;"><li><strong>Essenciais:</strong> ' + formatBRL(t.essential) + '</li><li><strong>Variáveis:</strong> ' + formatBRL(t.variable) + '</li><li><strong>Empréstimos pendentes:</strong> ' + formatBRL(t.loansPending) + '</li></ul></div>'
+                        + '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px;"><strong style="font-size:12px;color:#92400e;">✂️ O que cortar no próximo mês:</strong>' + cutsHtml + '</div></div>'
+                        + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;"><thead><tr style="background:#064e3b;color:#fff;"><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Data</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Quem Recebe</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Descrição / Empréstimo</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Categoria</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:left;">Status</th><th style="border:1px solid #064e3b;padding:7px 8px;text-align:right;">Valor</th></tr></thead><tbody>' + tableRowsHtml + '</tbody></table></div></div>';
+
+                    document.getElementById('pdfLiveSort').addEventListener('change', function (e) { currentSort = e.target.value; renderPdfContent(); });
+                    document.getElementById('pdfLiveOrient').addEventListener('change', function (e) { currentOrient = e.target.value; renderPdfContent(); });
+                    document.getElementById('btnPdfDoPrint').addEventListener('click', function () { window.print(); });
+                    document.getElementById('btnPdfClosePreview').addEventListener('click', function () { area.classList.add('hidden'); area.style.cssText = ''; });
+                }
+                renderPdfContent();
+            }
+
+            // ==================== AGRUPAMENTO POR CATEGORIA ====================
+            function renderGroupedCategoriesHtml(items, getCatFn, getValFn, getLabelFn, getSubFn, toneColorClass, barColorClass, emptyMsg) {
+                if (!items.length) return '<div class="bg-[#030806]/60 border border-white/10 rounded-xl p-3 text-xs text-slate-400 text-center">' + emptyMsg + '</div>';
+                var groups = {}, totalCents = 0;
+                items.forEach(function (it) {
+                    var cName = getCatFn(it) || 'Outros', v = toCents(getValFn(it));
+                    if (!groups[cName]) groups[cName] = { name: cName, totalCents: 0, count: 0, entries: [] };
+                    groups[cName].totalCents += v; groups[cName].count += 1;
+                    groups[cName].entries.push({ label: getLabelFn(it), sub: getSubFn(it), val: fromCents(v) });
+                    totalCents += v;
+                });
+                var arr = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.totalCents - a.totalCents; });
+                return arr.map(function (g) {
+                    var pct = totalCents > 0 ? Math.round((g.totalCents / totalCents) * 100) : 0;
+                    var entriesHtml = g.entries.map(function (en) {
+                        return '<div class="flex items-center justify-between gap-2 text-[11px] bg-[#08140f]/90 border border-white/5 rounded-lg px-2.5 py-1.5"><div class="min-w-0 truncate"><span class="text-slate-200 font-semibold">' + escapeHtml(en.label) + '</span>' + (en.sub ? ' <span class="text-[10px] text-slate-400">• ' + escapeHtml(en.sub) + '</span>' : '') + '</div><span class="font-bold flex-shrink-0 money-num ' + toneColorClass + '">' + formatBRL(en.val) + '</span></div>';
+                    }).join('');
+                    return '<div class="matrix-card rounded-2xl p-3 space-y-2 text-xs"><div class="flex items-center justify-between gap-2"><span class="font-bold text-white">' + getCategoryIcon(g.name) + ' ' + escapeHtml(g.name) + ' <span class="text-[10px] text-slate-400">(' + g.count + ')</span></span><span class="font-extrabold money-num ' + toneColorClass + '">' + formatBRL(fromCents(g.totalCents)) + ' (' + pct + '%)</span></div><div class="w-full h-1.5 bg-[#030806] rounded-full overflow-hidden"><div class="h-full ' + barColorClass + ' rounded-full" style="width:' + pct + '%"></div></div><div class="space-y-1 pt-1">' + entriesHtml + '</div></div>';
+                }).join('');
             }
 
             // ==================== MASCOTE ====================
@@ -865,7 +1056,11 @@
                 var pinnedYm = ''; try { pinnedYm = localStorage.getItem('zyon_active_cycle_ym') || ''; } catch (e) {}
                 document.getElementById('btnPinActiveCycle').textContent = (pinnedYm === state.selectedCycleYm) ? '📌 Fixado' : '📌 Fixar';
 
-                // Cores dinâmicas do card Saldo (vermelho se negativo, verde se positivo)
+                document.querySelectorAll('.m1-view-btn').forEach(function (b) { var on = b.getAttribute('data-m1-view') === state.m1ViewMode; b.className = 'm1-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                document.querySelectorAll('.m2-view-btn').forEach(function (b) { var on = b.getAttribute('data-m2-view') === state.m2ViewMode; b.className = 'm2-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                document.querySelectorAll('.m3-view-btn').forEach(function (b) { var on = b.getAttribute('data-m3-view') === state.m3ViewMode; b.className = 'm3-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'); });
+                document.querySelectorAll('.m5-view-btn').forEach(function (b) { var on = b.getAttribute('data-m5-view') === state.m5ViewMode; b.className = 'm5-view-btn px-2 py-1 rounded-lg font-extrabold cursor-pointer ' + (on ? 'bg-amber-400 text-slate-950' : 'text-slate-300'); });
+
                 document.getElementById('voiceBalBox').className = isNeg ? 'min-w-0 bg-rose-500/15 border border-rose-400/50 rounded-xl px-1 py-1' : 'min-w-0 bg-emerald-500/10 border border-emerald-400/40 rounded-xl px-1 py-1';
                 document.getElementById('voiceTotalBalLabel').className = isNeg ? 'block text-[9px] sm:text-[10px] font-extrabold uppercase text-rose-300' : 'block text-[9px] sm:text-[10px] font-extrabold uppercase text-emerald-300';
                 document.getElementById('voiceTotalBalLabel').textContent = isNeg ? 'Negativo' : 'Saldo';
@@ -902,31 +1097,42 @@
                 document.getElementById('m1EconomyTipsContent').innerHTML = buildFinancialDiagnosisHtml(t);
 
                 var recsAll = (state.profile.receipts || []).filter(matchesCycle);
-                var expsAll = (state.profile.expenses || []).filter(matchesCycle);
+                var expsAll = (state.profile.expenses || []).filter(function (e) { return state.m3PeriodMode === 'all' || matchesCycle(e); });
                 var recsFiltered = recsAll.filter(function (r) { return matchesText(state.m2Search, [r.source, r.description, r.amount]); });
                 var expsFiltered = expsAll.filter(function (e) { return matchesText(state.m3Search, [e.description, e.payee, e.category, e.amount]); });
 
-                document.getElementById('m1AuditInList').innerHTML = recsAll.map(function (r) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-emerald-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + escapeHtml(r.source + ': ' + r.description) + '</span><strong class="text-emerald-400 money-num flex-shrink-0">' + formatBRL(r.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center">Sem entradas.</p>';
-                document.getElementById('m1AuditOutList').innerHTML = expsAll.map(function (e) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400 money-num flex-shrink-0">' + formatBRL(e.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center">Sem gastos.</p>';
+                if (state.m1ViewMode === 'category') {
+                    document.getElementById('m1AuditInList').innerHTML = renderGroupedCategoriesHtml(recsAll, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Sem entradas.');
+                    document.getElementById('m1AuditOutList').innerHTML = renderGroupedCategoriesHtml(expsAll, function (e) { return e.category; }, function (e) { return e.amount; }, function (e) { return e.description; }, function (e) { return formatDateBR(e.date); }, 'text-rose-400', 'bg-rose-500', 'Sem gastos.');
+                } else {
+                    document.getElementById('m1AuditInList').innerHTML = recsAll.map(function (r) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-emerald-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + escapeHtml(r.source + ': ' + r.description) + '</span><strong class="text-emerald-400 money-num flex-shrink-0">' + formatBRL(r.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center">Sem entradas.</p>';
+                    document.getElementById('m1AuditOutList').innerHTML = expsAll.map(function (e) { return '<div class="flex justify-between gap-2 bg-[#08140f] border border-rose-500/20 rounded-xl px-2.5 py-1.5"><span class="truncate">' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</span><strong class="text-rose-400 money-num flex-shrink-0">' + formatBRL(e.amount) + '</strong></div>'; }).join('') || '<p class="text-slate-400 text-center">Sem gastos.</p>';
+                }
 
                 document.getElementById('m2RecCount').textContent = String(recsFiltered.length);
-                document.getElementById('m2ReceiptsList').innerHTML = recsFiltered.map(function (r) {
-                    return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div class="min-w-0"><strong>💵 ' + escapeHtml(r.description) + '</strong> <span class="text-emerald-300 font-bold">(' + escapeHtml(r.source) + ')</span><p class="text-[10px] text-slate-400">' + formatDateBR(r.date) + '</p></div><div class="flex items-center gap-1.5"><strong class="text-emerald-400 text-sm money-num">' + formatBRL(r.amount) + '</strong><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhum recebimento.</p>';
+                document.getElementById('m2ReceiptsList').innerHTML = state.m2ViewMode === 'category'
+                    ? renderGroupedCategoriesHtml(recsFiltered, function (r) { return r.source; }, function (r) { return r.amount; }, function (r) { return r.description; }, function (r) { return formatDateBR(r.date); }, 'text-emerald-400', 'bg-emerald-500', 'Nenhum recebimento.')
+                    : (recsFiltered.map(function (r) {
+                        return '<div class="matrix-card rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div class="min-w-0"><strong>💵 ' + escapeHtml(r.description) + '</strong> <span class="text-emerald-300 font-bold">(' + escapeHtml(r.source) + ')</span><p class="text-[10px] text-slate-400">' + formatDateBR(r.date) + '</p></div><div class="flex items-center gap-1.5"><strong class="text-emerald-400 text-sm money-num">' + formatBRL(r.amount) + '</strong><button type="button" data-del-rec="' + r.id + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button></div></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhum recebimento.</p>');
 
                 document.getElementById('m3PaidCycle').textContent = formatBRL(t.expPaid);
                 document.getElementById('m3PendingCycle').textContent = formatBRL(t.expPending);
-                document.getElementById('m3ExpensesList').innerHTML = expsFiltered.map(function (e) {
-                    var paid = e.status === 'paid';
-                    var loanBadge = e.loan ? ('<p class="text-[10px] mt-1 font-semibold break-words ' + (e.loan.status === 'paid' ? 'text-emerald-400' : 'text-amber-300') + '">' + escapeHtml(formatLoanObsText(e.loan)) + '</p>') : '';
-                    return '<div class="matrix-card ' + (e.loan && e.loan.status !== 'paid' ? 'border-amber-400/50' : '') + ' rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div class="min-w-0 flex-1"><p class="break-words"><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong>' + (e.payee ? ' <span class="text-sky-300">[' + escapeHtml(e.payee) + ']</span>' : '') + ' <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span></p><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1 flex-shrink-0"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-edit-exp="' + e.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta.</p>';
+                document.getElementById('m3ExpensesList').innerHTML = state.m3ViewMode === 'category'
+                    ? renderGroupedCategoriesHtml(expsFiltered, function (e) { return e.category; }, function (e) { return e.amount; }, function (e) { return e.description; }, function (e) { return formatDateBR(e.date); }, 'text-rose-400', 'bg-rose-500', 'Nenhuma conta.')
+                    : (expsFiltered.map(function (e) {
+                        var paid = e.status === 'paid';
+                        var loanBadge = e.loan ? ('<p class="text-[10px] mt-1 font-semibold break-words ' + (e.loan.status === 'paid' ? 'text-emerald-400' : 'text-amber-300') + '">' + escapeHtml(formatLoanObsText(e.loan)) + '</p>') : '';
+                        return '<div class="matrix-card ' + (e.loan && e.loan.status !== 'paid' ? 'border-amber-400/50' : '') + ' rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs"><div class="min-w-0 flex-1"><p class="break-words"><strong>' + getCategoryIcon(e.category) + ' ' + escapeHtml(e.description) + '</strong>' + (e.payee ? ' <span class="text-sky-300">[' + escapeHtml(e.payee) + ']</span>' : '') + ' <span class="text-rose-400 font-bold money-num">' + formatBRL(e.amount) + '</span></p><p class="text-[10px] text-slate-400">' + escapeHtml(e.category) + ' • ' + formatDateBR(e.date) + '</p>' + loanBadge + '</div><div class="flex gap-1 flex-shrink-0"><button type="button" data-pay-exp="' + e.id + '" class="' + (paid ? 'bg-[#072417] text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950') + ' font-extrabold text-[10px] px-2 py-1 rounded-lg cursor-pointer">' + (paid ? 'Estornar' : 'Pagar') + '</button><button type="button" data-edit-exp="' + e.id + '" class="bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] px-2 py-1 rounded-lg cursor-pointer">✏️</button><button type="button" data-del-exp="' + e.id + '" class="text-rose-400 font-bold px-1 cursor-pointer">🗑️</button></div></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma conta.</p>');
 
-                var sales = state.profile.sales || [];
+                var sales = (state.profile.sales || []).filter(function (s) { return matchesText(state.m5Search, [s.product, s.client, s.category]); });
                 document.getElementById('m5SalesCountBadge').textContent = String(sales.length);
-                document.getElementById('m5SalesList').innerHTML = sales.map(function (s) {
-                    return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex justify-between items-center gap-2 text-xs"><div class="min-w-0"><strong>' + escapeHtml(s.product) + '</strong><p class="text-[10px] text-slate-400">' + formatDateBR(s.date) + '</p></div><div class="flex items-center gap-1.5 flex-shrink-0"><strong class="text-amber-300 money-num">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 px-1 cursor-pointer">🗑️</button></div></div>';
-                }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda.</p>';
+                document.getElementById('m5SalesList').innerHTML = state.m5ViewMode === 'category'
+                    ? renderGroupedCategoriesHtml(sales, function (s) { return s.category || 'Outros'; }, function (s) { return s.price; }, function (s) { return s.product; }, function (s) { return formatDateBR(s.date); }, 'text-amber-300', 'bg-amber-400', 'Nenhuma venda.')
+                    : (sales.map(function (s) {
+                        return '<div class="matrix-card border-amber-400/30 rounded-2xl p-3 flex justify-between items-center gap-2 text-xs"><div class="min-w-0"><strong>' + escapeHtml(s.product) + '</strong><p class="text-[10px] text-slate-400">' + formatDateBR(s.date) + '</p></div><div class="flex items-center gap-1.5 flex-shrink-0"><strong class="text-amber-300 money-num">' + formatBRL(s.price) + '</strong><button type="button" data-del-sale="' + s.id + '" class="text-rose-400 px-1 cursor-pointer">🗑️</button></div></div>';
+                    }).join('') || '<p class="text-slate-400 text-center py-4">Nenhuma venda.</p>');
 
                 renderMascot();
             }
@@ -1032,7 +1238,7 @@
                 document.getElementById('btnSwitchMode').textContent = '🎙️ Voz';
                 document.querySelectorAll('.menu-tab-btn').forEach(function (b) {
                     var isT = b.getAttribute('data-menu') === state.activeMenu, isAdm = b.getAttribute('data-menu') === '8';
-                    b.className = 'menu-tab-btn btn-press flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer ' + (isT ? (isAdm ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'matrix-card ' + (isAdm ? 'border-amber-400/50 text-amber-300' : 'text-slate-300'));
+                    b.className = 'menu-tab-btn btn-press px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer ' + (isT ? (isAdm ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-slate-950') : 'matrix-card ' + (isAdm ? 'border-amber-400/50 text-amber-300' : 'text-slate-300'));
                 });
                 document.querySelectorAll('.menu-panel').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'menuPanel' + state.activeMenu); });
                 renderAll();
@@ -1072,6 +1278,8 @@
             document.getElementById('m2SearchInput').addEventListener('input', function (e) { state.m2Search = e.target.value || ''; renderAll(); });
             document.getElementById('m3SearchInput').addEventListener('input', function (e) { state.m3Search = e.target.value || ''; document.getElementById('btnClearM3Search').classList.toggle('hidden', !state.m3Search); renderAll(); });
             document.getElementById('btnClearM3Search').addEventListener('click', function () { state.m3Search = ''; document.getElementById('m3SearchInput').value = ''; this.classList.add('hidden'); renderAll(); });
+            document.getElementById('m4SearchInput').addEventListener('input', function (e) { state.m4Search = e.target.value || ''; renderAll(); });
+            document.getElementById('m5SearchInput').addEventListener('input', function (e) { state.m5Search = e.target.value || ''; renderAll(); });
 
             document.getElementById('btnToggleLoginPassword').addEventListener('click', function () { var i = document.getElementById('loginPasswordInput'); i.type = i.type === 'password' ? 'text' : 'password'; });
             document.getElementById('loginPasswordForm').addEventListener('submit', function (e) {
@@ -1112,6 +1320,7 @@
             });
             document.getElementById('btnExitImpersonation').addEventListener('click', function () { state.impersonatedUser = null; state.adminTargetName = state.currentUser.name; subscribeProfileRealtime(state.currentUser.name); renderAll(); syncAvatarBubbleWithCycle(); });
             document.getElementById('adminTargetUserSelect').addEventListener('change', function (e) { switchActiveProfileData(e.target.value, false); });
+            document.getElementById('m3PeriodModeSelect').addEventListener('change', function (e) { state.m3PeriodMode = e.target.value; renderAll(); });
 
             document.getElementById('btnCreateManagedProfile').addEventListener('click', function () {
                 var nm = document.getElementById('newProfileNameInput').value.trim(), pw = document.getElementById('newProfilePassInput').value.trim(), gd = document.getElementById('newProfileGenderSelect').value;
@@ -1141,6 +1350,20 @@
                 var el = e.target;
                 if (el.closest('[data-open-new-cat]')) { openNewCategoryModal(); return; }
                 if (el.getAttribute('data-edit-exp')) { openEditExpenseModal(el.getAttribute('data-edit-exp')); return; }
+                if (el.getAttribute('data-m1-view')) { state.m1ViewMode = el.getAttribute('data-m1-view'); renderAll(); return; }
+                if (el.getAttribute('data-m2-view')) { state.m2ViewMode = el.getAttribute('data-m2-view'); renderAll(); return; }
+                if (el.getAttribute('data-m3-view')) { state.m3ViewMode = el.getAttribute('data-m3-view'); renderAll(); return; }
+                if (el.getAttribute('data-m5-view')) { state.m5ViewMode = el.getAttribute('data-m5-view'); renderAll(); return; }
+                if (el.getAttribute('data-export-pdf')) { openInteractivePdfPreview(el.getAttribute('data-export-pdf')); return; }
+                if (el.getAttribute('data-export-excel')) {
+                    var csv = '\uFEFF"Data";"Quem Recebe";"Categoria";"Descricao";"Status";"Valor";"Observacao Emprestimo"\n';
+                    (state.profile.expenses || []).filter(matchesCycle).forEach(function (ex) {
+                        var lObs = ex.loan ? formatLoanObsText(ex.loan) : '';
+                        csv += '"' + formatDateBR(ex.date) + '";"' + (ex.payee || '-') + '";"' + ex.category + '";"' + ex.description + '";"' + (ex.status === 'paid' ? 'Pago' : 'A Pagar') + '";"' + formatBRL(ex.amount) + '";"' + lObs + '"\n';
+                    });
+                    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'ZyonFinance_' + getActiveProfileName() + '_' + state.selectedCycleYm + '.csv'; a.click();
+                    notify('Excel/CSV baixado!'); return;
+                }
                 if (el.getAttribute('data-quick-switch-user')) { switchActiveProfileData(el.getAttribute('data-quick-switch-user'), false); return; }
                 if (el.getAttribute('data-adm-togglepw')) { var nm = el.getAttribute('data-adm-togglepw'); state.revealedPasswords[nm] = (state.revealedPasswords[nm] === false); renderAll(); return; }
                 if (el.getAttribute('data-adm-copypw')) { copyTextFallback(el.getAttribute('data-adm-copypw')); return; }
